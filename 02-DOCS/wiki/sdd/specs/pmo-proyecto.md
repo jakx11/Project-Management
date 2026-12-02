@@ -372,6 +372,7 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
 | 2026-12-02 | Spec aprobado por el responsable, ítem por ítem (no en autopiloto): «Apruebo el spec». | Cierre de specify; sigue `clarify`. |
 | 2026-12-02 | *Clarify*: 4 preguntas resueltas; suposición de pantallas reemplazada por restricción de diseño PULSE + Hallmark y boceto previo a `plan`; CA-25 a CA-31. | Respuestas del responsable (ver *Aclaraciones*). Suposiciones 1 a 6 pendientes de validar. |
 | 2026-12-02 | *Clarify* cerrado: 6 suposiciones validadas por el responsable («Sí, las 6»); estado `clarified`. | Pendiente antes de `plan`: boceto aprobado y enmienda v1.0.1 de la constitución. |
+| 2026-12-02 | Spec aclarado aprobado por el responsable, ítem por ítem (no en autopiloto): «Apruebo el spec aclarado». | Cierre de la etapa 2 (Spec) de ASDD. |
 
 ## Aclaraciones
 
