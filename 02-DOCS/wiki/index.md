@@ -8,3 +8,5 @@
 | Constitución del proyecto (no negociables SDD) | `02-DOCS/wiki/sdd/constitution.md` |
 | Decisiones del proyecto (SDD) | `02-DOCS/wiki/sdd/decisions.md` |
 | Guía de revisión | `REVIEW.md` |
+| Spec — Núcleo PMO · Proyecto y gobierno (`sdd/specs`) | `02-DOCS/wiki/sdd/specs/pmo-proyecto.md` |
+| Paquete de contexto PULSE y la app PMO (fuente) | `02-DOCS/raw/paquete-contexto-pulse-app-pmo.md` |

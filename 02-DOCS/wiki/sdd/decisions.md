@@ -17,3 +17,16 @@ Registro append-only. Cada entrada: fecha, decisión, opciones consideradas, por
 |----------|---------|-----------------------|--------|
 | Control de versiones | `git init` con rama `main` | Sin git | Los controles de commit, revisión y entrega del harness requieren git. |
 | Revisión obligatoria | `.rsc/sello-config.json` activo (`enabled: true`), con nivel 2 en `src/main/`, `src/preload/`, `src/shared/schema/` y configuración del instalador | Solo informativo en `REVIEW.md` | Lo que está en `REVIEW.md` como "siempre una persona" debe aplicarse, no solo listarse. |
+
+## 2026-12-02 — Alcance del Núcleo PMO (fase specify, spec `pmo-proyecto`)
+
+| Decisión | Elegida | Opciones consideradas | Porqué |
+|----------|---------|-----------------------|--------|
+| División del Núcleo PMO | 4 specs en orden: `pmo-proyecto`, `pmo-cronograma`, `pmo-transferencia-cierre`, `pmo-portafolio` | Un solo spec del núcleo | Son subsistemas distintos; los otros tres leen los datos del primero. |
+| Unidad de archivo | Un `.xlsx` por proyecto con todo adentro | Un libro por persona (PULSE actual, hasta 40 proyectos y rango de IDs) | Cumple la constitución (principio 3); elimina rangos de IDs y el tope de 40. |
+| Ciclo de vida | Las 7 fases PULSE con PC1 a PC7 | Las 5 etapas de la constitución | Es la metodología que el equipo ya usa. Requiere enmienda PATCH (v1.0.1) antes de `plan`. |
+| Archivos PULSE existentes | No se importan en este ciclo; se conservan nombres de hojas y columnas | Importar desde el primer ciclo | Reduce alcance; la importación será un spec aparte. |
+| Escalamiento de riesgo Alto | Regla del Tutorial: Patrocinador; además Comité Directivo en Estratégico | Regla del libro: Comité Directivo siempre | El Tutorial y el Tablero 21 coinciden; el libro era la versión desalineada. |
+| Regla de ancla del RAID | Campo nuevo «Ancla afectada»; con ancla, el riesgo es Alto | Dejar la regla solo escrita en el Tutorial | Hoy ninguna fórmula la aplica. |
+| Clasificación de cambios | Fuera de este ciclo (decisión diferida) | Incluirla | Falta definir el umbral; ningún archivo la registra hoy. |
+| Modo de trabajo ASDD | Aprobar fase por fase | Autopiloto | Primer spec del proyecto; fija el estilo de los siguientes. |
