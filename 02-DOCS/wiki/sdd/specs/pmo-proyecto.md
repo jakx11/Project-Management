@@ -6,14 +6,14 @@ tags: [sdd, spec, pmo]
 timestamp: 2026-12-02T23:00:00Z
 topic: sdd
 slug: pmo-proyecto
-status: clarified
+status: draft
 branch: spec-pmo-proyecto
 ---
 
 # Spec — Núcleo PMO · Proyecto y gobierno
 
-> Slug: `pmo-proyecto` · Estado: aclarado · Creado: 2026-12-02
-> Hereda: [constitución](../constitution.md) v1.0.0
+> Slug: `pmo-proyecto` · Estado: borrador (revisión por constitución v2.0.0) · Creado: 2026-12-02
+> Hereda: [constitución](../constitution.md) v2.0.0
 > Fuente: [Paquete de contexto PULSE y la app PMO](../../../raw/paquete-contexto-pulse-app-pmo.md) (en adelante, «el paquete»),
 > el Tutorial «Flujo de la metodología PULSE» y el Tablero de Estatus del Portafolio (21), leídos el 2026-12-02.
 > Primer spec del Núcleo PMO. Los siguientes: `pmo-cronograma`, `pmo-transferencia-cierre`, `pmo-portafolio`.
@@ -40,33 +40,39 @@ si esta base no es confiable, nada de lo demás lo es.
 
 Seguir con los HTML y los libros, y solo corregir las dos reglas rotas (anclas y escalamiento) dentro del
 libro. Resuelve la incoherencia de reglas, pero no el reparto a 14 carpetas, ni el permiso por sesión, ni
-el tope de 40, ni el archivo por persona que choca con la constitución (principio 3: un archivo por
-proyecto). Por eso no alcanza. **No construir** queda registrado como dirección válida y descartada por el
+el tope de 40, ni deja a la app como fuente principal de los datos (constitución v2.0.0, principios 3a y
+4a). Por eso no alcanza. **No construir** queda registrado como dirección válida y descartada por el
 responsable el 2026-12-02.
 
 ## Objetivos
 
-- Una persona del equipo registra un proyecto PULSE **una sola vez**, en un archivo propio de ese proyecto,
-  y la app lo vuelve a abrir sin pedir nada más.
+- Una persona del equipo registra un proyecto PULSE **una sola vez, en la app**, y lo vuelve a encontrar al
+  abrirla sin pedir nada más. La app es la fuente principal de los datos.
+- Cada guardado deja una **copia de solo lectura** del proyecto en la carpeta del equipo, para que el resto
+  del equipo y el Portafolio la vean, y para que ningún dato viva solo en un equipo.
 - El nivel de gobierno, el modo de aprobación de cada Punto de Control y la salud del proyecto **los
   calcula la app** con las reglas PULSE vigentes, sin que nadie los escriba.
 - Las reglas que hoy solo están escritas en el Tutorial (regla de ancla del RAID, escalamiento) **se
   aplican**, no solo se muestran.
-- El archivo resultante es un `.xlsx` legible por cualquier persona del equipo, con los mismos nombres de
-  hojas y columnas que PULSE.
+- Con un botón, el proyecto se **exporta a `.xlsx`** con el formato del libro de portafolio PULSE (mismos
+  nombres de hojas y columnas), legible por cualquier persona.
 
 ## Fuera de alcance
 
 - Cronograma, Fechas clave y Resumen del cronograma → spec `pmo-cronograma`.
 - Transferencia y Cierre (paquete, pendientes, contratos, firmas) → spec `pmo-transferencia-cierre`.
 - La vista Portafolio que junta varios proyectos, filtros por gerente, beneficios por tipo → spec `pmo-portafolio`.
-- **Importar** libros PULSE existentes (por persona, 25, 27) → spec aparte, más adelante.
+- **Importar** desde Excel (un Excel exportado por la app o un libro PULSE heredado: por persona, 25, 27),
+  incluido tomar un proyecto publicado por otra persona para seguir editándolo → spec `pmo-importacion`.
+- Ver proyectos de otras personas → spec `pmo-portafolio` (lee las copias publicadas).
+- Editar los datos en Excel y que vuelvan a la app sin importar: no existe; Excel no es fuente de datos.
 - Clasificación de cambios (Menor, Moderado, Mayor) → decisión diferida (umbral sin definir).
 - Base compartida en la nube, SharePoint Lists, Microsoft Graph, Databricks → fuera por constitución (principio 4).
 - Módulo de Plantas de Energía → módulo separado (principio 10).
 - Envío de correos, notificaciones o recordatorios de escalamiento: la app **muestra** a quién se escala,
   no avisa a nadie.
-- Permisos por persona dentro de la app (quién puede editar qué): el acceso lo da la carpeta de SharePoint.
+- Permisos por persona dentro de la app: cada persona edita solo los proyectos de su propia base; el acceso a
+  la carpeta del equipo lo da SharePoint.
 - Cosas que un agente podría agregar «por si acaso» y nadie pidió: plantillas de correo, exportar a PDF,
   gráficos de tendencia, historial de versiones del proyecto, modo multiusuario simultáneo.
 
@@ -94,15 +100,18 @@ Cualquier persona con la app instalada y acceso a la carpeta del proyecto puede:
    en el RAID.
 5. **Guardar como borrador y retomar** cualquier formulario; un cierre inesperado pierde como máximo el
    último campo editado (principio 20).
-6. **Abrir un proyecto existente** creado por la app, aunque lo haya creado otra persona.
-7. **Indicar una sola vez la carpeta del equipo** (la de SharePoint sincronizada con OneDrive). Los proyectos
-   nuevos se crean dentro de ella; la persona puede elegir una subcarpeta.
+6. **Ver la lista de sus proyectos y retomar cualquiera** de los guardados en su app.
+7. **Indicar una sola vez la carpeta del equipo** (la de SharePoint sincronizada con OneDrive). Ahí la app
+   publica las copias de sus proyectos; la persona puede elegir una subcarpeta propia.
 8. **Editar los parámetros del equipo** (rangos de Presupuesto y Duración, pesos de los 10 factores) en una
    pantalla aparte, que avisa antes de guardar que el cambio afecta a todos los proyectos.
 9. **Cambiar entre fondo oscuro y fondo claro**; la app recuerda la elección de cada persona.
+10. **Exportar un proyecto a Excel** con un botón, eligiendo dónde guardar el archivo.
+11. **Recuperar sus proyectos** desde sus copias publicadas en la carpeta del equipo, si su base local se
+    perdió o cambió de equipo (principio 4b).
 
-Condición previa: el archivo debe ser de la app (hoja `_meta` válida, principio 3). Nadie necesita
-credenciales; la app no controla quién edita (eso lo decide la carpeta de SharePoint).
+Condición previa: la carpeta del equipo está configurada. Nadie necesita credenciales. Los datos se guardan
+en la base local de cada persona (principio 3a), que nunca está en una carpeta sincronizada (principio 4a).
 
 ## Qué resultado obtiene
 
@@ -117,7 +126,11 @@ credenciales; la app no controla quién edita (eso lo decide la carpeta de Share
 - **Salud del proyecto** (Saludable, Atención o Crítico) y la señal que la causa (riesgos, hitos, calidad o
   presupuesto), siempre con texto o ícono, nunca solo color (principio 19).
 - **% de avance hacia la meta** de cada beneficio.
-- Un archivo `.xlsx` por proyecto, con los nombres de hojas y columnas de PULSE y su hoja `_meta`.
+- **Copia publicada** del proyecto en la carpeta del equipo después de cada guardado, con su estado visible:
+  «Publicado» o «Pendiente de publicar» (si la carpeta no está disponible).
+- **Excel exportado** con las hojas del libro de portafolio PULSE (Proyectos, Clasificación, Puntos de
+  Control, Hitos, RAID, Pruebas, Beneficios), sus mismos encabezados de columna, y una hoja oculta `_meta`
+  con versión de esquema, tipo «pmo-proyecto», ID, autor y fecha (principio 3b).
 
 **Referencia visual.** Un boceto de la pantalla del proyecto (datos generales, nivel de gobierno y matriz de
 Puntos de Control), en modo oscuro y en modo claro, **aprobado por el responsable antes de `plan`**. Ese boceto
@@ -129,18 +142,21 @@ pantallas no tienen referencia y `plan` no empieza.
 
 ## Qué debe respetar
 
-- **Constitución v1.0.0** completa; en especial: un archivo por proyecto con `_meta` (3), sin nube ni
-  credenciales (4), TDD y ≥ 80 % de cobertura en dominio (7), fixture por versión de esquema (8), español en
-  pantalla, hojas y columnas (9), módulo PMO aislado de Plantas (10), errores visibles (11), Electron seguro
-  y Excel como entrada no confiable, solo `.xlsx` (16-17), WCAG 2.2 AA (19), borrador y recuperación (20).
-- **Decisiones del 2026-12-02** (decisions.md): Excel con `_meta`; Portafolio leerá la carpeta sincronizada;
-  interfaz en español y código en inglés.
+- **Constitución v2.0.0** completa; en especial: SQLite local por persona (3a), Excel solo para exportar e
+  importar con `_meta` (3b), copia publicada en la carpeta del equipo y base nunca sincronizada (4a), datos
+  recuperables desde la copia (4b), TDD y ≥ 80 % de cobertura en dominio (7), migraciones y fixtures (8a),
+  español en pantalla, hojas y columnas (9), módulo PMO aislado de Plantas (10), errores visibles (11),
+  Electron seguro y copias como entrada no confiable (16-17), WCAG 2.2 AA (19), borrador y recuperación (20).
+- **Decisiones del 2026-12-02** (decisions.md): constitución v2.0.0 (la app es la fuente principal, SQLite,
+  publicación, Excel para exportar e importar); interfaz en español y código en inglés.
 - **Decisiones de este spec (2026-12-02)**, aceptadas por el responsable:
-  1. Un `.xlsx` por proyecto con todo adentro; se acaban los rangos de IDs por persona y el tope de 40.
+  1. ~~Un `.xlsx` por proyecto con todo adentro~~ *(reemplazada por la constitución v2.0.0: los datos viven
+     en la app y se publica una copia por proyecto)*. Se mantiene: se acaban los rangos de IDs por persona y
+     el tope de 40.
   2. El ciclo de vida son las **7 fases PULSE** con PC1 a PC7. Las 5 etapas de la constitución quedan como
-     texto descriptivo → **requiere enmienda PATCH** de la constitución (v1.0.1). **Prerrequisito de
-     `plan`:** la enmienda se ratifica antes de planificar, y este spec pasa a heredar esa versión.
-  3. No se importan archivos PULSE existentes en este ciclo; se conservan nombres de hojas y columnas.
+     texto descriptivo → incorporado en la constitución v2.0.0 (ratificada el 2026-12-02).
+  3. La importación (Excel propio y libros PULSE) va en el spec `pmo-importacion`; la exportación conserva
+     los nombres de hojas y columnas de PULSE.
   4. Escalamiento Alto = regla del Tutorial (Patrocinador; además Comité Directivo si el proyecto es Estratégico).
   5. Campo nuevo «Ancla afectada» en el RAID; si trae ancla, el riesgo es Alto sin importar su puntaje.
   6. Clasificación de cambios: fuera de este ciclo.
@@ -154,16 +170,18 @@ pantallas no tienen referencia y `plan` no empieza.
 
 - Una prueba automática por cada criterio de aceptación, nombrada con su código (CA-xx), que corre en cada
   cambio. Su salida queda en el archivo de verificación del spec (`progress/pmo-proyecto.md`).
-- Excepción: los criterios marcados *(verificación manual)* (CA-20 y CA-24) se comprueban a mano; su
+- Excepción: los criterios marcados *(verificación manual)* (CA-20, CA-24 y CA-31) se comprueban a mano; su
   evidencia (captura y recorrido con teclado, con fecha) queda en el mismo archivo de verificación.
 - Los ejemplos numéricos y los Anexos A, B y C son datos de prueba fijos: el resultado esperado está escrito
   aquí, no lo decide quien prueba. Todos los criterios usan los valores por defecto del Anexo A.
-- Un archivo de ejemplo de la versión 1 del esquema en `fixtures/`, con una prueba que lo abre (principio 8).
+- Un ejemplo de la copia publicada y otro del Excel exportado (versión 1) en `fixtures/`, cada uno con una
+  prueba que lo lee, y una prueba de migración de la base desde cada versión anterior (principio 8a).
 
 ## Comportamiento
 
 **Camino principal.** La persona crea el proyecto, captura sus datos y clasificación, y la app muestra de
-inmediato nivel, matriz de Puntos de Control y salud. Cada cambio queda guardado en el archivo del proyecto.
+inmediato nivel, matriz de Puntos de Control y salud. Cada cambio queda guardado en la app y, al guardar, se
+publica la copia del proyecto en la carpeta del equipo.
 
 **Nivel de gobierno** (paquete §4.1, Tutorial):
 - Puntaje ponderado = suma de peso × calificación de los 10 factores (pesos de §4.1, suman 100 %). Se exigen
@@ -214,19 +232,36 @@ inmediato nivel, matriz de Puntos de Control y salud. Cada cambio queda guardado
 **Beneficios** (paquete §4.8): % avance = (real − línea base) ÷ (meta − línea base), entre 0 % y 100 %;
 vacío si falta un valor o si meta = línea base.
 
+**Publicación.**
+- Cada guardado publica una copia de solo lectura del proyecto en la carpeta del equipo (o en la subcarpeta
+  de la persona). La copia identifica módulo, versión de esquema, ID, autor y fecha.
+- Si la carpeta no está disponible (OneDrive detenido, sin permiso, disco lleno), lo capturado **queda
+  guardado en la app**, el proyecto se marca «Pendiente de publicar» y se publica solo cuando la carpeta vuelve.
+- Nadie edita la copia publicada: si alguien la modifica a mano, la siguiente publicación la reemplaza.
+
+**Exportación a Excel.** El botón «Exportar a Excel» genera el libro con el formato PULSE descrito en *Qué
+resultado obtiene*, en la ubicación que elija la persona. Exportar no cambia nada en la app.
+
+**Recuperación.** «Recuperar mis proyectos» busca en la carpeta del equipo las copias publicadas por esa
+persona y reconstruye su base local con ellas; si en la app ya existe un proyecto con el mismo ID, pregunta
+antes de reemplazarlo.
+
 **Carpeta del equipo e ID.**
 - Al primer uso, la app pide la carpeta del equipo. Sin carpeta configurada no se puede crear un proyecto.
 - Al crear un proyecto, la app propone como ID `P-` más tres dígitos: el número siguiente al más alto que
-  encuentra en la carpeta del equipo y sus subcarpetas (`P-001` si no hay ninguno). La persona puede aceptarlo
+  encuentra entre las copias publicadas en la carpeta del equipo y sus subcarpetas y los proyectos de su propia
+  app (`P-001` si no hay ninguno). La persona puede aceptarlo
   o escribir otro libre con el mismo formato.
-- Una vez creado, el ID no se cambia. Única excepción: si dos archivos tienen el mismo ID, la app los muestra
-  con un error en español y permite reasignar el ID de uno de los dos.
+- Una vez creado, el ID no se cambia. Única excepción: si dos copias publicadas tienen el mismo ID (por
+  ejemplo, dos personas crearon un proyecto antes de que OneDrive sincronizara), la app de cada autor muestra
+  el choque con un error en español y permite reasignar el ID de su propio proyecto.
 - Un ID con otro formato, o uno que ya existe, no se acepta y la app dice por qué.
 
 **Parámetros del equipo.**
 - Hay un solo juego de parámetros para todo el equipo, guardado en la carpeta del equipo. Todos los proyectos
   calculan con él.
-- Cada proyecto guarda una copia de los valores con que se calculó la última vez, visible en su archivo.
+- Cada proyecto guarda los valores con que se calculó la última vez; se ven en su copia publicada y en el
+  Excel exportado.
 - Si al abrir un proyecto los parámetros del equipo difieren de su copia, la app recalcula y, si el nivel
   cambió, lo dice («El nivel pasó de Estándar a Estratégico por cambio de parámetros»).
 - Si no existe el archivo de parámetros del equipo, la app usa los valores del Anexo A y lo dice.
@@ -245,20 +280,19 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
 - Pesos que no suman 100 %: aviso visible; no se calcula el nivel.
 
 **Errores.**
-- Archivo sin `_meta` válida, de otro módulo o de una versión de esquema desconocida: no se abre; mensaje
-  con el motivo, en español (principio 11).
-- Archivo editado a mano en Excel con un valor inválido (fuera de la lista o del rango): se abre; la celda
-  se marca con el motivo y **su fila se excluye de todo cálculo** hasta corregirla, diciendo cuál.
-- Archivo bloqueado o sin permiso de escritura (por OneDrive u otra persona): se avisa y no se pierde lo
-  capturado.
-- Archivo con etiqueta de sensibilidad cifrada: mensaje que lo explica; no se intenta leer.
-- Archivo `.xlsm` o con macros: se rechaza (principio 17).
+- Carpeta del equipo no disponible: se guarda en la app y queda «Pendiente de publicar» (ver *Publicación*).
+- Copia publicada ilegible, de otro módulo o de una versión de esquema desconocida (al proponer ID o al
+  recuperar): no se usa, pero se lista con el motivo, en español (principio 11).
+- Base local de una versión anterior: se migra al abrir la app, sin perder datos (principio 8a); si la
+  migración falla, la app no abre la base, lo dice y ofrece «Recuperar mis proyectos».
+- El destino elegido para exportar no se puede escribir (por ejemplo, el archivo está abierto en Excel):
+  se avisa y no se pierde nada en la app.
 
 ## Criterios de aceptación
 
-- **CA-01** Dado que no hay proyectos, cuando la persona crea uno con nombre y datos generales y cierra la
-  app, entonces al abrirla de nuevo el proyecto se abre con los mismos datos y su archivo contiene una
-  hoja `_meta` con versión de esquema, tipo «pmo-proyecto», ID, autor y fecha.
+- **CA-01** Dado que no hay proyectos, cuando la persona crea uno con nombre y datos generales, guarda y cierra
+  la app, entonces al abrirla de nuevo el proyecto está con los mismos datos, y en la carpeta del equipo hay
+  una copia publicada que lo identifica con módulo, versión de esquema, ID, autor y fecha.
 - **CA-02** Dado un proyecto con presupuesto aprobado de 40.000 USD, inicio 2027-01-04 y fin planificado
   2027-02-15 (1,4 meses), los 8 factores manuales en 1 y las 4 anclas en 1, cuando se calcula con los valores
   del Anexo A, entonces Presupuesto y Duración valen 1, el nivel es Simple y el motivo dice que lo define el
@@ -291,13 +325,15 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
   100 %; con real 5 es 0 %; con meta vacía queda vacío.
 - **CA-16** Dado un formulario a medio llenar, cuando la app se cierra de forma inesperada y se vuelve a
   abrir, entonces se recupera todo menos, como máximo, el último campo que se estaba editando.
-- **CA-17** Dado un `.xlsx` sin hoja `_meta`, cuando se intenta abrir, entonces no se abre y se muestra un
-  mensaje en español que dice que no es un archivo de la app.
-- **CA-18** Dado un archivo de la app editado en Excel con «Estado RAID» = «Quizás» en un riesgo de puntaje
-  20, cuando se abre, entonces la celda se marca con el motivo, esa fila no cuenta en la salud y la app dice
-  que la excluyó.
-- **CA-19** Dado el archivo de ejemplo de la versión 1 del esquema en `fixtures/`, cuando corre la suite,
-  entonces se abre sin errores.
+- **CA-17** Dada la carpeta del equipo no disponible, cuando la persona guarda un cambio, entonces el cambio
+  queda en la app, el proyecto muestra «Pendiente de publicar», y cuando la carpeta vuelve a estar disponible
+  la copia se publica y el estado pasa a «Publicado».
+- **CA-18** Dada una base local vacía y tres copias publicadas por esa persona en la carpeta del equipo,
+  cuando usa «Recuperar mis proyectos», entonces los tres proyectos aparecen en su app con los mismos datos;
+  si uno ya existía con el mismo ID, la app pregunta antes de reemplazarlo.
+- **CA-19** Dados los ejemplos en `fixtures/` de la copia publicada y del Excel exportado (versión 1), y una
+  base de la versión anterior, cuando corre la suite, entonces los ejemplos se leen sin errores y la base se
+  migra sin perder datos.
 - **CA-20** *(verificación manual)* Dado cualquier estado de salud o nivel mostrado, cuando se inspecciona la
   pantalla, entonces lleva texto o ícono además del color, y todas las acciones de este spec se pueden hacer
   solo con teclado.
@@ -309,11 +345,11 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
   anclas vacías, el nivel es «Sin clasificar».
 - **CA-23** Dado un proyecto sin presupuesto ejecutado capturado, cuando se calcula la salud, entonces la
   señal de presupuesto aparece como «no calculada: falta presupuesto ejecutado» y la salud usa las otras tres.
-- **CA-25** Dada una carpeta del equipo con proyectos `P-003` y `P-017` (en subcarpetas distintas), cuando se
+- **CA-25** Dada una carpeta del equipo con copias publicadas `P-003` y `P-017` (en subcarpetas distintas), cuando se
   crea un proyecto nuevo, entonces la app propone `P-018`; en una carpeta vacía propone `P-001`.
-- **CA-26** Dados dos archivos con ID `P-005` en la carpeta del equipo, cuando la app los encuentra, entonces
-  muestra los dos con un error en español y permite reasignar el ID solo a uno de ellos; en cualquier otro
-  caso, el ID de un proyecto creado no se puede editar.
+- **CA-26** Dadas dos copias publicadas con ID `P-005` de autores distintos, cuando la app de uno de ellos las
+  encuentra, entonces muestra el choque con un error en español y permite reasignar el ID de su propio
+  proyecto; en cualquier otro caso, el ID de un proyecto creado no se puede editar.
 - **CA-27** Dado un proyecto con factores 5,3,4,3,4,3,4,4,3,3 (orden del Anexo B) y anclas en 1, calculado con
   los pesos del Anexo A (puntaje 3,70, Estándar), cuando los parámetros del equipo cambian Impacto a 20 % y
   Número de proveedores a 3 % y se abre el proyecto, entonces la app muestra puntaje 3,80, nivel Estratégico
@@ -326,8 +362,11 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
   cambia a claro, cierra y vuelve a abrir, se ve en claro.
 - **CA-31** *(verificación manual)* Dado el equipo sin conexión a internet, cuando se usan todas las pantallas
   de este spec, entonces se ven igual (mismas fuentes) y no hay ningún intento de conexión externa.
-- **CA-24** *(verificación manual)* Dado un archivo creado por la app, cuando se abre en Excel, entonces se
-  abre sin avisos de reparación.
+- **CA-24** *(verificación manual)* Dado un proyecto exportado con «Exportar a Excel», cuando se abre en Excel,
+  entonces se abre sin avisos de reparación y tiene las hojas Proyectos, Clasificación, Puntos de Control,
+  Hitos, RAID, Pruebas y Beneficios con los encabezados de la plantilla PULSE, más la hoja oculta `_meta`.
+- **CA-32** Dado un proyecto con datos en todas sus secciones, cuando se exporta a Excel, entonces cada valor
+  capturado aparece en la hoja y columna PULSE que le corresponde, y los datos en la app no cambian.
 
 ## Puntos a clarificar
 
@@ -351,15 +390,20 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
   dependencias, cambia la señal de riesgos.
 - **suposición tomada** *(validada 2026-12-02)* — En este ciclo, el % de avance del cronograma se captura a mano en los datos
   generales; cuando exista `pmo-cronograma`, se calcula desde ahí y deja de capturarse. *Base:* Decisión 1
-  (todo en un archivo) y duda 7 del paquete. *Riesgo:* el campo cambia de capturado a calculado en el
+  (los datos del proyecto juntos en la app) y duda 7 del paquete. *Riesgo:* el campo cambia de capturado a calculado en el
   siguiente spec.
+- **suposición tomada** — «Recuperar mis proyectos» entra en este spec, no en `pmo-importacion`. *Base:* el
+  principio 4b exige que ningún dato viva solo en un equipo desde la primera versión. *Riesgo:* bajo; suma
+  una acción y el CA-18.
+- **suposición tomada** — Se publica en **cada guardado**, sin botón «Publicar». *Base:* recomendación A
+  aceptada («cada vez que guarda»). *Riesgo:* si se prefiere publicar a mano, el Portafolio puede ver datos
+  a medio capturar o atrasados.
 - **decisión diferida** — Mayúsculas en encabezados de tabla y etiquetas (Hallmark las prohíbe; es estética,
   no accesibilidad). Se decide con el boceto.
 - **decisión diferida** — Clasificación de cambios (Menor, Moderado, Mayor) y su umbral (duda 4 del paquete).
 - **decisión diferida** — Validación de pesos y rangos con el Comité Directivo (duda 15 del paquete).
-- **decisión diferida** — Importar libros PULSE existentes (Decisión 3).
-- **área no formulable** — Qué pasa cuando dos personas abren y editan el mismo archivo a la vez desde
-  OneDrive. Se sabe que puede pasar; todavía no está claro si es un caso real del equipo.
+- **decisión diferida** — Importar desde Excel (propio y libros PULSE) y tomar proyectos de otra persona:
+  spec `pmo-importacion`.
 - **área no formulable** — Los controles adicionales por fase del Tutorial (Caso de Negocio, Dictamen de
   Ciberseguridad, Revisión de Arquitectura…): si la app debe registrarlos o solo mostrarlos como guía.
 
@@ -373,6 +417,7 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
 | 2026-12-02 | *Clarify*: 4 preguntas resueltas; suposición de pantallas reemplazada por restricción de diseño PULSE + Hallmark y boceto previo a `plan`; CA-25 a CA-31. | Respuestas del responsable (ver *Aclaraciones*). Suposiciones 1 a 6 pendientes de validar. |
 | 2026-12-02 | *Clarify* cerrado: 6 suposiciones validadas por el responsable («Sí, las 6»); estado `clarified`. | Pendiente antes de `plan`: boceto aprobado y enmienda v1.0.1 de la constitución. |
 | 2026-12-02 | Spec aclarado aprobado por el responsable, ítem por ítem (no en autopiloto): «Apruebo el spec aclarado». | Cierre de la etapa 2 (Spec) de ASDD. |
+| 2026-12-02 | **Revisión por constitución v2.0.0**: datos en la app (SQLite local), publicación de copia de solo lectura, exportación a Excel con formato PULSE, recuperación desde copias; CA-01, CA-17, CA-18, CA-19, CA-24, CA-25, CA-26 reescritos; CA-32 nuevo; importación movida a `pmo-importacion`; cerrada el área «edición simultánea» (cada persona edita solo su base). Estado vuelve a borrador. | Pedido del responsable: «QUIERO QUE LA APLICACION SEA LA FUENTE PRINCIPAL DE INSERCION DE DATOS». Las reglas de negocio no cambian. |
 
 ## Aclaraciones
 
