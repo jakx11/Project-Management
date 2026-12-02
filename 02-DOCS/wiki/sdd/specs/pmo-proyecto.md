@@ -6,13 +6,13 @@ tags: [sdd, spec, pmo]
 timestamp: 2026-12-02T23:00:00Z
 topic: sdd
 slug: pmo-proyecto
-status: draft
+status: clarified
 branch: spec-pmo-proyecto
 ---
 
 # Spec — Núcleo PMO · Proyecto y gobierno
 
-> Slug: `pmo-proyecto` · Estado: borrador (revisión por constitución v2.0.0) · Creado: 2026-12-02
+> Slug: `pmo-proyecto` · Estado: aclarado (revisado por constitución v2.0.0) · Creado: 2026-12-02
 > Hereda: [constitución](../constitution.md) v2.0.0
 > Fuente: [Paquete de contexto PULSE y la app PMO](../../../raw/paquete-contexto-pulse-app-pmo.md) (en adelante, «el paquete»),
 > el Tutorial «Flujo de la metodología PULSE» y el Tablero de Estatus del Portafolio (21), leídos el 2026-12-02.
@@ -392,10 +392,10 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
   generales; cuando exista `pmo-cronograma`, se calcula desde ahí y deja de capturarse. *Base:* Decisión 1
   (los datos del proyecto juntos en la app) y duda 7 del paquete. *Riesgo:* el campo cambia de capturado a calculado en el
   siguiente spec.
-- **suposición tomada** — «Recuperar mis proyectos» entra en este spec, no en `pmo-importacion`. *Base:* el
+- **suposición tomada** *(validada 2026-12-02)* — «Recuperar mis proyectos» entra en este spec, no en `pmo-importacion`. *Base:* el
   principio 4b exige que ningún dato viva solo en un equipo desde la primera versión. *Riesgo:* bajo; suma
   una acción y el CA-18.
-- **suposición tomada** — Se publica en **cada guardado**, sin botón «Publicar». *Base:* recomendación A
+- **suposición tomada** *(validada 2026-12-02)* — Se publica en **cada guardado**, sin botón «Publicar». *Base:* recomendación A
   aceptada («cada vez que guarda»). *Riesgo:* si se prefiere publicar a mano, el Portafolio puede ver datos
   a medio capturar o atrasados.
 - **decisión diferida** — Mayúsculas en encabezados de tabla y etiquetas (Hallmark las prohíbe; es estética,
@@ -418,6 +418,7 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
 | 2026-12-02 | *Clarify* cerrado: 6 suposiciones validadas por el responsable («Sí, las 6»); estado `clarified`. | Pendiente antes de `plan`: boceto aprobado y enmienda v1.0.1 de la constitución. |
 | 2026-12-02 | Spec aclarado aprobado por el responsable, ítem por ítem (no en autopiloto): «Apruebo el spec aclarado». | Cierre de la etapa 2 (Spec) de ASDD. |
 | 2026-12-02 | **Revisión por constitución v2.0.0**: datos en la app (SQLite local), publicación de copia de solo lectura, exportación a Excel con formato PULSE, recuperación desde copias; CA-01, CA-17, CA-18, CA-19, CA-24, CA-25, CA-26 reescritos; CA-32 nuevo; importación movida a `pmo-importacion`; cerrada el área «edición simultánea» (cada persona edita solo su base). Estado vuelve a borrador. | Pedido del responsable: «QUIERO QUE LA APLICACION SEA LA FUENTE PRINCIPAL DE INSERCION DE DATOS». Las reglas de negocio no cambian. |
+| 2026-12-02 | Suposiciones de recuperación y publicación en cada guardado validadas («Sí, las 2»); estado `clarified`. | Cierre de *clarify* de la revisión v2.0.0. |
 
 ## Aclaraciones
 
