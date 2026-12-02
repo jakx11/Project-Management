@@ -52,3 +52,14 @@ Registro append-only. Cada entrada: fecha, decisión, opciones consideradas, por
 | Formato de exportación de `pmo-proyecto` | Plantilla del libro de portafolio PULSE: Proyectos, Clasificación, Puntos de Control, Hitos, RAID, Pruebas, Beneficios, más `_meta` | Formato propio | Pedido del responsable: «usando los formatos de los artefactos ya brindados». |
 | Dependencia nueva (principio 18) | SQLite | — | Dominio público, embebida, sin servidor, madura. La librería concreta para Electron se elige y justifica en `plan`. |
 | Enmienda v1.0.1 | Descartada; su contenido (7 fases PULSE) quedó dentro de v2.0.0 | Ratificarla por separado | Nunca se ratificó; la v2.0.0 la incluye. |
+
+## 2026-12-02 — Boceto de `pmo-proyecto` aprobado
+
+| Decisión | Elegida | Opciones consideradas | Porqué |
+|----------|---------|-----------------------|--------|
+| Referencia visual | Boceto `02-DOCS/wiki/design/bocetos/pmo-proyecto.html` («Apruebo el boceto») | — | Requisito previo a `plan` (spec, *Qué resultado obtiene*). |
+| Estilo base | `data-terminal` (seed 427948842) con paleta y tipografía PULSE | `true-black-flat` | Sesiones largas con tablas densas; el acento queda como una línea de 1 px que marca selección. |
+| Navegación | Barra lateral con etiquetas | Riel de íconos (lo que dio el sorteo) | Equipo con nivel técnico mixto: etiquetas por defecto. |
+| Tipografía | IBM Plex Sans (texto y cifras con dígitos tabulares) + IBM Plex Mono (solo IDs), dentro del instalador | Archivo + Plex Sans + Plex Mono (3 familias, como el artefacto PULSE) | Máximo 2 familias (Hallmark); sin fuentes de internet. |
+| Mayúsculas | No: mayúscula inicial en todo | Encabezados en mayúsculas | Lectura de tablas; Hallmark. |
+| Elemento propio | Línea de vida PULSE: 7 fases como estaciones sobre las 7 columnas de PC | Matriz sola | Hace la pantalla de PULSE y no de cualquier herramienta. |

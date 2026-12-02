@@ -42,10 +42,12 @@ topic: design
 | Fotos de Wikimedia | Sin fotos | Sin llamadas externas; no aportan a una herramienta de gestión. |
 | Reglas de landing (portada, 6–9 secciones, ≤ 80 palabras por pantalla, tablas de 5 filas) | No aplican | La app tiene tablas largas y densas (RAID, hitos, pruebas). |
 | Reglas de redacción en inglés | Se reescriben en español | Principio 9. |
-| Prohibir mayúsculas en encabezados y etiquetas | **Decisión diferida**, se decide con el primer boceto | Es estética, no accesibilidad. |
+| Prohibir mayúsculas en encabezados y etiquetas | **Se adopta** (decidido con el boceto, 2026-12-02): mayúscula inicial en todo | Las tablas densas leen mejor; visto en el boceto aprobado. |
 | Scripts y generación de imágenes (requieren red y clave de API) | No se usan | Principios 4 y 15. |
 
 ## Cómo se aprueba
 
 Cada spec con pantallas necesita un **boceto aprobado por el responsable** antes de `plan`. El primero es la
-pantalla del proyecto en `pmo-proyecto` (modo oscuro y claro).
+pantalla del proyecto en `pmo-proyecto` (modo oscuro y claro), aprobado el 2026-12-02:
+[`bocetos/pmo-proyecto.html`](bocetos/pmo-proyecto.html). El sistema visual que salió de él está en `DESIGN.md`
+(raíz del proyecto); los bocetos siguientes lo heredan.

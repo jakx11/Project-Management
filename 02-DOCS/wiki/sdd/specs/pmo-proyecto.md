@@ -133,7 +133,9 @@ en la base local de cada persona (principio 3a), que nunca está en una carpeta 
   con versión de esquema, tipo «pmo-proyecto», ID, autor y fecha (principio 3b).
 
 **Referencia visual.** Un boceto de la pantalla del proyecto (datos generales, nivel de gobierno y matriz de
-Puntos de Control), en modo oscuro y en modo claro, **aprobado por el responsable antes de `plan`**. Ese boceto
+Puntos de Control), en modo oscuro y en modo claro, **aprobado por el responsable antes de `plan`**.
+**Aprobado el 2026-12-02:** [`bocetos/pmo-proyecto.html`](../../design/bocetos/pmo-proyecto.html); el sistema
+visual quedó registrado en `DESIGN.md` (raíz del proyecto). Ese boceto
 aplica la identidad PULSE y los [principios de diseño adaptados de Hallmark](../../design/principios-de-diseno.md):
 fondo oscuro por defecto con cambio a claro, paleta PULSE con el naranja como acento-señal, modo oscuro
 diseñado aparte (nunca invertido), máximo 2 familias tipográficas y 3 pesos, escala fija de espacios, 8 estados
@@ -370,8 +372,8 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
 
 ## Puntos a clarificar
 
-- **pregunta abierta** *(bloquea `plan`)* — ¿El responsable aprueba el boceto de la pantalla del proyecto
-  (modo oscuro y claro)? Hasta entonces, *Qué resultado obtiene* no tiene referencia visual.
+- ~~**pregunta abierta** *(bloquea `plan`)* — ¿El responsable aprueba el boceto de la pantalla del proyecto
+  (modo oscuro y claro)?~~ **Resuelta el 2026-12-02:** boceto aprobado («Apruebo el boceto»); ver *Aclaraciones*.
 - **suposición tomada** *(validada 2026-12-02)* — Se agregan Patrocinador y Ubicación a los datos generales. *Base:* el Cronograma y
   la Transferencia los piden y hoy se escriben a mano (paquete §3.4, §6.2). *Riesgo:* bajo; si no se
   quieren, se quitan dos campos.
@@ -398,8 +400,8 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
 - **suposición tomada** *(validada 2026-12-02)* — Se publica en **cada guardado**, sin botón «Publicar». *Base:* recomendación A
   aceptada («cada vez que guarda»). *Riesgo:* si se prefiere publicar a mano, el Portafolio puede ver datos
   a medio capturar o atrasados.
-- **decisión diferida** — Mayúsculas en encabezados de tabla y etiquetas (Hallmark las prohíbe; es estética,
-  no accesibilidad). Se decide con el boceto.
+- ~~**decisión diferida** — Mayúsculas en encabezados de tabla y etiquetas.~~ **Decidida con el boceto
+  (2026-12-02):** sin mayúsculas sostenidas; todo en mayúscula inicial.
 - **decisión diferida** — Clasificación de cambios (Menor, Moderado, Mayor) y su umbral (duda 4 del paquete).
 - **decisión diferida** — Validación de pesos y rangos con el Comité Directivo (duda 15 del paquete).
 - **decisión diferida** — Importar desde Excel (propio y libros PULSE) y tomar proyectos de otra persona:
@@ -420,6 +422,7 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
 | 2026-12-02 | **Revisión por constitución v2.0.0**: datos en la app (SQLite local), publicación de copia de solo lectura, exportación a Excel con formato PULSE, recuperación desde copias; CA-01, CA-17, CA-18, CA-19, CA-24, CA-25, CA-26 reescritos; CA-32 nuevo; importación movida a `pmo-importacion`; cerrada el área «edición simultánea» (cada persona edita solo su base). Estado vuelve a borrador. | Pedido del responsable: «QUIERO QUE LA APLICACION SEA LA FUENTE PRINCIPAL DE INSERCION DE DATOS». Las reglas de negocio no cambian. |
 | 2026-12-02 | Suposiciones de recuperación y publicación en cada guardado validadas («Sí, las 2»); estado `clarified`. | Cierre de *clarify* de la revisión v2.0.0. |
 | 2026-12-02 | Spec revisado aprobado por el responsable, ítem por ítem (no en autopiloto): «Apruebo el spec revisado». | Cierre de la etapa 2 (Spec) bajo la constitución v2.0.0. Pendiente antes de `plan`: boceto aprobado. |
+| 2026-12-02 | Boceto de la pantalla del proyecto aprobado por el responsable: «Apruebo el boceto». Pregunta abierta cerrada; decisión de mayúsculas tomada. | Ya no hay puntos que bloqueen `plan`. |
 
 ## Aclaraciones
 
@@ -429,6 +432,8 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
 | 2026-12-02 | ¿Cómo se asigna un ID único sin servidor? | `P-###`, la app propone el siguiente al más alto de la carpeta; inmutable; los duplicados se muestran como error y se reasigna uno. | Sin rangos que administrar; compatible con los IDs PULSE actuales. Riesgo aceptado: choque raro por demora de sincronización, que la app detecta. |
 | 2026-12-02 | ¿Parámetros del equipo o de cada archivo? | Un solo juego del equipo en su carpeta; cada proyecto guarda copia de lo usado; recálculo con aviso. | Dos proyectos iguales dan el mismo nivel; un cambio del Comité se aplica una vez. Riesgo aceptado: sin permisos, cualquiera puede editarlos (con aviso). |
 | 2026-12-02 | ¿Qué es «beneficio en dinero» (PC7 en Simple)? | Tipos *Ahorro de costos*, *Incremento de margen* y *Prevención de pérdidas*. | Ya se captura el tipo; regla automática. Riesgo aceptado: *Reducción de ineficiencias* nunca activa PC7 en Simple. |
+| 2026-12-02 | ¿El responsable aprueba el boceto? | Sí: [`bocetos/pmo-proyecto.html`](../../design/bocetos/pmo-proyecto.html), oscuro por defecto y claro; estados «Pendiente de publicar» (`#pendiente`) y «Sin clasificar» (`#sin-clasificar`). | Pasó el inspector a 1440, 768 y 390 px en ambos modos y la revisión en frío («ship»). |
+| 2026-12-02 | ¿Mayúsculas en encabezados y etiquetas? | No: mayúscula inicial en todo. | Las tablas leen mejor y coincide con Hallmark; se ve en el boceto aprobado. |
 | 2026-12-02 | ¿Referencia visual de las pantallas? (era suposición) | Identidad PULSE, fondo oscuro por defecto con cambio a claro, principios de Hallmark adaptados a app de escritorio sin internet; boceto aprobado antes de `plan`. | Pedido del responsable: «me gustan los colores, fondo oscuro, toggle a fondo claro … conceptos de diseño» de Hallmark. |
 
 ## Anexo A — Valores por defecto

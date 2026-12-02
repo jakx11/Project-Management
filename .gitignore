@@ -1,4 +1,5 @@
 # Dependencias y compilados
+.taste-skill/
 node_modules/
 dist/
 out/
