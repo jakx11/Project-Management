@@ -30,3 +30,13 @@ Registro append-only. Cada entrada: fecha, decisión, opciones consideradas, por
 | Regla de ancla del RAID | Campo nuevo «Ancla afectada»; con ancla, el riesgo es Alto | Dejar la regla solo escrita en el Tutorial | Hoy ninguna fórmula la aplica. |
 | Clasificación de cambios | Fuera de este ciclo (decisión diferida) | Incluirla | Falta definir el umbral; ningún archivo la registra hoy. |
 | Modo de trabajo ASDD | Aprobar fase por fase | Autopiloto | Primer spec del proyecto; fija el estilo de los siguientes. |
+
+## 2026-12-02 — Clarify de `pmo-proyecto`
+
+| Decisión | Elegida | Opciones consideradas | Porqué |
+|----------|---------|-----------------------|--------|
+| Dónde se crean los proyectos | Carpeta del equipo (SharePoint sincronizada), configurada una vez; subcarpetas permitidas | Elegir carpeta cada vez | Es la que leerá Portafolio; habilita el ID único sin servidor. |
+| ID de proyecto | `P-###`, siguiente libre de la carpeta; inmutable; duplicados se muestran como error | Prefijo por persona (`YH-001`); rangos por persona | Sin rangos; compatible con PULSE. Choque raro por sincronización, detectado y visible. |
+| Parámetros de clasificación | Un juego único del equipo en su carpeta; copia en cada proyecto; recálculo con aviso | Fijos en la app; por archivo | Coherencia entre proyectos; un cambio se aplica una vez. |
+| Beneficio en dinero (PC7 en Simple) | Por tipo: Ahorro de costos, Incremento de margen, Prevención de pérdidas | Campo Sí/No por beneficio | Sin campo extra; regla automática. |
+| Diseño visual | Identidad PULSE, oscuro por defecto con cambio a claro, principios de Hallmark adaptados; boceto aprobado antes de `plan` | Copiar Dashboard 24 y Tutorial | Pedido del responsable. Hallmark (MIT) se usa como referencia, no como dependencia: sin fuentes ni fotos de internet. |

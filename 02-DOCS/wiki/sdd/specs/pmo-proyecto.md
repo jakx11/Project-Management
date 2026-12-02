@@ -95,6 +95,11 @@ Cualquier persona con la app instalada y acceso a la carpeta del proyecto puede:
 5. **Guardar como borrador y retomar** cualquier formulario; un cierre inesperado pierde como máximo el
    último campo editado (principio 20).
 6. **Abrir un proyecto existente** creado por la app, aunque lo haya creado otra persona.
+7. **Indicar una sola vez la carpeta del equipo** (la de SharePoint sincronizada con OneDrive). Los proyectos
+   nuevos se crean dentro de ella; la persona puede elegir una subcarpeta.
+8. **Editar los parámetros del equipo** (rangos de Presupuesto y Duración, pesos de los 10 factores) en una
+   pantalla aparte, que avisa antes de guardar que el cambio afecta a todos los proyectos.
+9. **Cambiar entre fondo oscuro y fondo claro**; la app recuerda la elección de cada persona.
 
 Condición previa: el archivo debe ser de la app (hoja `_meta` válida, principio 3). Nadie necesita
 credenciales; la app no controla quién edita (eso lo decide la carpeta de SharePoint).
@@ -114,8 +119,13 @@ credenciales; la app no controla quién edita (eso lo decide la carpeta de Share
 - **% de avance hacia la meta** de cada beneficio.
 - Un archivo `.xlsx` por proyecto, con los nombres de hojas y columnas de PULSE y su hoja `_meta`.
 
-Referencia visual de las pantallas: el Dashboard de llenado (24) y el Tutorial, que son las herramientas que
-el responsable ya usa y aprobó. Se valida en *clarify* (ver Puntos a aclarar).
+**Referencia visual.** Un boceto de la pantalla del proyecto (datos generales, nivel de gobierno y matriz de
+Puntos de Control), en modo oscuro y en modo claro, **aprobado por el responsable antes de `plan`**. Ese boceto
+aplica la identidad PULSE y los [principios de diseño adaptados de Hallmark](../../design/principios-de-diseno.md):
+fondo oscuro por defecto con cambio a claro, paleta PULSE con el naranja como acento-señal, modo oscuro
+diseñado aparte (nunca invertido), máximo 2 familias tipográficas y 3 pesos, escala fija de espacios, 8 estados
+por control y movimiento corto que respeta «reducir movimiento». Hasta que el boceto esté aprobado, las
+pantallas no tienen referencia y `plan` no empieza.
 
 ## Qué debe respetar
 
@@ -136,6 +146,9 @@ el responsable ya usa y aprobó. Se valida en *clarify* (ver Puntos a aclarar).
   6. Clasificación de cambios: fuera de este ciclo.
 - **Reglas PULSE vigentes** (paquete §4.1, §4.2, §4.4, §4.8 y Tablero 21), resumidas en *Comportamiento*.
 - El tipo de proyecto solo ordena el portafolio: **no** entra en el puntaje ni cambia nivel ni Puntos de Control.
+- **Decisiones de *clarify* (2026-12-02)**, una por pregunta (ver *Aclaraciones*): carpeta del equipo
+  configurada una vez; ID `P-###` siguiente libre e inmutable; parámetros únicos del equipo; beneficio en
+  dinero por tipo; diseño PULSE + Hallmark adaptado, sin recursos de internet (fuentes dentro del instalador).
 
 ## Cómo lo demuestra
 
@@ -200,6 +213,29 @@ inmediato nivel, matriz de Puntos de Control y salud. Cada cambio queda guardado
 
 **Beneficios** (paquete §4.8): % avance = (real − línea base) ÷ (meta − línea base), entre 0 % y 100 %;
 vacío si falta un valor o si meta = línea base.
+
+**Carpeta del equipo e ID.**
+- Al primer uso, la app pide la carpeta del equipo. Sin carpeta configurada no se puede crear un proyecto.
+- Al crear un proyecto, la app propone como ID `P-` más tres dígitos: el número siguiente al más alto que
+  encuentra en la carpeta del equipo y sus subcarpetas (`P-001` si no hay ninguno). La persona puede aceptarlo
+  o escribir otro libre con el mismo formato.
+- Una vez creado, el ID no se cambia. Única excepción: si dos archivos tienen el mismo ID, la app los muestra
+  con un error en español y permite reasignar el ID de uno de los dos.
+- Un ID con otro formato, o uno que ya existe, no se acepta y la app dice por qué.
+
+**Parámetros del equipo.**
+- Hay un solo juego de parámetros para todo el equipo, guardado en la carpeta del equipo. Todos los proyectos
+  calculan con él.
+- Cada proyecto guarda una copia de los valores con que se calculó la última vez, visible en su archivo.
+- Si al abrir un proyecto los parámetros del equipo difieren de su copia, la app recalcula y, si el nivel
+  cambió, lo dice («El nivel pasó de Estándar a Estratégico por cambio de parámetros»).
+- Si no existe el archivo de parámetros del equipo, la app usa los valores del Anexo A y lo dice.
+
+**Beneficio en dinero.** Cuenta como beneficio en dinero un beneficio de tipo *Ahorro de costos*, *Incremento
+de margen* o *Prevención de pérdidas*. En un proyecto Simple, PC7 aplica si existe al menos uno.
+
+**Apariencia.** La app abre en fondo oscuro la primera vez; el cambio a claro (y de vuelta) se recuerda por
+persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
 
 **Casos borde.**
 - Proyecto recién creado sin clasificación: «Sin clasificar»; la matriz de PC no se muestra y dice por qué.
@@ -273,22 +309,30 @@ vacío si falta un valor o si meta = línea base.
   anclas vacías, el nivel es «Sin clasificar».
 - **CA-23** Dado un proyecto sin presupuesto ejecutado capturado, cuando se calcula la salud, entonces la
   señal de presupuesto aparece como «no calculada: falta presupuesto ejecutado» y la salud usa las otras tres.
+- **CA-25** Dada una carpeta del equipo con proyectos `P-003` y `P-017` (en subcarpetas distintas), cuando se
+  crea un proyecto nuevo, entonces la app propone `P-018`; en una carpeta vacía propone `P-001`.
+- **CA-26** Dados dos archivos con ID `P-005` en la carpeta del equipo, cuando la app los encuentra, entonces
+  muestra los dos con un error en español y permite reasignar el ID solo a uno de ellos; en cualquier otro
+  caso, el ID de un proyecto creado no se puede editar.
+- **CA-27** Dado un proyecto con factores 5,3,4,3,4,3,4,4,3,3 (orden del Anexo B) y anclas en 1, calculado con
+  los pesos del Anexo A (puntaje 3,70, Estándar), cuando los parámetros del equipo cambian Impacto a 20 % y
+  Número de proveedores a 3 % y se abre el proyecto, entonces la app muestra puntaje 3,80, nivel Estratégico
+  y el aviso «El nivel pasó de Estándar a Estratégico por cambio de parámetros».
+- **CA-28** Dada una carpeta del equipo sin archivo de parámetros, cuando se calcula un proyecto, entonces usa
+  los valores del Anexo A y muestra que está usando los valores por defecto.
+- **CA-29** Dado un proyecto Simple cuyo único beneficio es de tipo *Reducción de ineficiencias*, cuando se
+  muestra la matriz, entonces PC7 «no aplica»; si se agrega un beneficio de tipo *Ahorro de costos*, PC7 aplica.
+- **CA-30** Dada una instalación nueva, cuando se abre la app, entonces se ve en fondo oscuro; si la persona
+  cambia a claro, cierra y vuelve a abrir, se ve en claro.
+- **CA-31** *(verificación manual)* Dado el equipo sin conexión a internet, cuando se usan todas las pantallas
+  de este spec, entonces se ven igual (mismas fuentes) y no hay ningún intento de conexión externa.
 - **CA-24** *(verificación manual)* Dado un archivo creado por la app, cuando se abre en Excel, entonces se
   abre sin avisos de reparación.
 
 ## Puntos a clarificar
 
-- **pregunta abierta** *(bloquea `plan`)* — ¿Cómo se asigna el ID de un proyecto ahora que no hay rangos por
-  persona, y cómo se evita que dos personas usen el mismo ID sin un servidor? (Ejemplo: la app propone uno y
-  avisa si ya existe en la carpeta.)
-- **pregunta abierta** *(bloquea `plan`)* — Parámetros y pesos (rangos de presupuesto y duración, pesos de
-  los 10 factores): ¿son **del equipo** (iguales en todos los proyectos) o **de cada archivo**? Si son de cada
-  archivo, dos proyectos iguales pueden dar niveles distintos; si son del equipo, hay que decidir dónde viven
-  sin servidor.
-- **pregunta abierta** — ¿Qué define «beneficio en dinero» para que PC7 aplique en un proyecto Simple?
-  (¿Un tipo de beneficio concreto, como Ahorro de costos o Incremento de margen?)
-- **pregunta abierta** — ¿Dónde se crea el archivo de un proyecto nuevo: lo elige la persona cada vez o la
-  app propone siempre la carpeta sincronizada del equipo?
+- **pregunta abierta** *(bloquea `plan`)* — ¿El responsable aprueba el boceto de la pantalla del proyecto
+  (modo oscuro y claro)? Hasta entonces, *Qué resultado obtiene* no tiene referencia visual.
 - **suposición tomada** — Se agregan Patrocinador y Ubicación a los datos generales. *Base:* el Cronograma y
   la Transferencia los piden y hoy se escriben a mano (paquete §3.4, §6.2). *Riesgo:* bajo; si no se
   quieren, se quitan dos campos.
@@ -309,9 +353,8 @@ vacío si falta un valor o si meta = línea base.
   generales; cuando exista `pmo-cronograma`, se calcula desde ahí y deja de capturarse. *Base:* Decisión 1
   (todo en un archivo) y duda 7 del paquete. *Riesgo:* el campo cambia de capturado a calculado en el
   siguiente spec.
-- **suposición tomada** — Las pantallas siguen como referencia el Dashboard de llenado (24) y el Tutorial.
-  *Base:* son las herramientas que el responsable ya usa. *Riesgo:* si el responsable quiere otro diseño,
-  hace falta un boceto aprobado antes de `plan`.
+- **decisión diferida** — Mayúsculas en encabezados de tabla y etiquetas (Hallmark las prohíbe; es estética,
+  no accesibilidad). Se decide con el boceto.
 - **decisión diferida** — Clasificación de cambios (Menor, Moderado, Mayor) y su umbral (duda 4 del paquete).
 - **decisión diferida** — Validación de pesos y rangos con el Comité Directivo (duda 15 del paquete).
 - **decisión diferida** — Importar libros PULSE existentes (Decisión 3).
@@ -327,6 +370,17 @@ vacío si falta un valor o si meta = línea base.
 | 2026-12-02 | Borrador inicial. | Fase specify de ASDD; 6 decisiones de alcance aceptadas por el responsable (más el modo de trabajo: aprobar fase por fase). |
 | 2026-12-02 | Revisión en frío: PC «no aplica» se saltan; anclas parcialmente vacías; tipos del RAID; señal de presupuesto sin datos; celda→fila; verificación manual de CA-20 y CA-24; enmienda como prerrequisito; Anexos A-C; CA-21 a CA-24. | 12 hallazgos del revisor; ninguno de aritmética. |
 | 2026-12-02 | Spec aprobado por el responsable, ítem por ítem (no en autopiloto): «Apruebo el spec». | Cierre de specify; sigue `clarify`. |
+| 2026-12-02 | *Clarify*: 4 preguntas resueltas; suposición de pantallas reemplazada por restricción de diseño PULSE + Hallmark y boceto previo a `plan`; CA-25 a CA-31. | Respuestas del responsable (ver *Aclaraciones*). Suposiciones 1 a 6 pendientes de validar. |
+
+## Aclaraciones
+
+| Fecha | Pregunta | Decisión | Porqué |
+|-------|----------|----------|--------|
+| 2026-12-02 | ¿Dónde se crea el archivo de un proyecto nuevo? | En la carpeta del equipo, configurada una vez por persona; se puede elegir subcarpeta. | Es la carpeta que leerá Portafolio; permite resolver el ID único sin servidor. |
+| 2026-12-02 | ¿Cómo se asigna un ID único sin servidor? | `P-###`, la app propone el siguiente al más alto de la carpeta; inmutable; los duplicados se muestran como error y se reasigna uno. | Sin rangos que administrar; compatible con los IDs PULSE actuales. Riesgo aceptado: choque raro por demora de sincronización, que la app detecta. |
+| 2026-12-02 | ¿Parámetros del equipo o de cada archivo? | Un solo juego del equipo en su carpeta; cada proyecto guarda copia de lo usado; recálculo con aviso. | Dos proyectos iguales dan el mismo nivel; un cambio del Comité se aplica una vez. Riesgo aceptado: sin permisos, cualquiera puede editarlos (con aviso). |
+| 2026-12-02 | ¿Qué es «beneficio en dinero» (PC7 en Simple)? | Tipos *Ahorro de costos*, *Incremento de margen* y *Prevención de pérdidas*. | Ya se captura el tipo; regla automática. Riesgo aceptado: *Reducción de ineficiencias* nunca activa PC7 en Simple. |
+| 2026-12-02 | ¿Referencia visual de las pantallas? (era suposición) | Identidad PULSE, fondo oscuro por defecto con cambio a claro, principios de Hallmark adaptados a app de escritorio sin internet; boceto aprobado antes de `plan`. | Pedido del responsable: «me gustan los colores, fondo oscuro, toggle a fondo claro … conceptos de diseño» de Hallmark. |
 
 ## Anexo A — Valores por defecto
 

@@ -10,3 +10,4 @@
 | Guía de revisión | `REVIEW.md` |
 | Spec — Núcleo PMO · Proyecto y gobierno (`sdd/specs`) | `02-DOCS/wiki/sdd/specs/pmo-proyecto.md` |
 | Paquete de contexto PULSE y la app PMO (fuente) | `02-DOCS/raw/paquete-contexto-pulse-app-pmo.md` |
+| Principios de diseño (PULSE + Hallmark adaptado) | `02-DOCS/wiki/design/principios-de-diseno.md` |
