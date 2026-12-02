@@ -6,13 +6,13 @@ tags: [sdd, spec, pmo]
 timestamp: 2026-12-02T23:00:00Z
 topic: sdd
 slug: pmo-proyecto
-status: draft
+status: clarified
 branch: spec-pmo-proyecto
 ---
 
 # Spec — Núcleo PMO · Proyecto y gobierno
 
-> Slug: `pmo-proyecto` · Estado: borrador · Creado: 2026-12-02
+> Slug: `pmo-proyecto` · Estado: aclarado · Creado: 2026-12-02
 > Hereda: [constitución](../constitution.md) v1.0.0
 > Fuente: [Paquete de contexto PULSE y la app PMO](../../../raw/paquete-contexto-pulse-app-pmo.md) (en adelante, «el paquete»),
 > el Tutorial «Flujo de la metodología PULSE» y el Tablero de Estatus del Portafolio (21), leídos el 2026-12-02.
@@ -333,23 +333,23 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
 
 - **pregunta abierta** *(bloquea `plan`)* — ¿El responsable aprueba el boceto de la pantalla del proyecto
   (modo oscuro y claro)? Hasta entonces, *Qué resultado obtiene* no tiene referencia visual.
-- **suposición tomada** — Se agregan Patrocinador y Ubicación a los datos generales. *Base:* el Cronograma y
+- **suposición tomada** *(validada 2026-12-02)* — Se agregan Patrocinador y Ubicación a los datos generales. *Base:* el Cronograma y
   la Transferencia los piden y hoy se escriben a mano (paquete §3.4, §6.2). *Riesgo:* bajo; si no se
   quieren, se quitan dos campos.
-- **suposición tomada** — La app no tiene topes de filas (40 proyectos, 300 RAID, etc.); solo cumple los
+- **suposición tomada** *(validada 2026-12-02)* — La app no tiene topes de filas (40 proyectos, 300 RAID, etc.); solo cumple los
   presupuestos de rendimiento de la constitución. *Base:* los topes venían del diseño de la plantilla.
   *Riesgo:* bajo.
-- **suposición tomada** — Solo son editables los rangos de Presupuesto y Duración y los pesos de los 10
+- **suposición tomada** *(validada 2026-12-02)* — Solo son editables los rangos de Presupuesto y Duración y los pesos de los 10
   factores (lo que hoy está en la hoja Parámetros). Los cortes de nivel (2,5 / 3,8), del RAID (7 / 15), de
   presupuesto (12 / 25 puntos) y las reglas de anclas son fijos. *Base:* el paquete solo declara editables
   los rangos; los pesos se avisan si no suman 100 %. *Riesgo:* si el responsable quiere editar cortes, crece
   la lista de parámetros y los criterios siguen valiendo solo con los valores por defecto.
-- **suposición tomada** — El presupuesto ejecutado se captura a mano en los datos generales, como hoy.
+- **suposición tomada** *(validada 2026-12-02)* — El presupuesto ejecutado se captura a mano en los datos generales, como hoy.
   *Base:* la hoja Proyectos ya lo tiene. *Riesgo:* bajo.
-- **suposición tomada** — Las reglas del RAID (puntaje, ancla, escalamiento y salud) valen para sus cuatro
+- **suposición tomada** *(validada 2026-12-02)* — Las reglas del RAID (puntaje, ancla, escalamiento y salud) valen para sus cuatro
   tipos. *Base:* así lo calcula hoy el Tablero 21. *Riesgo:* si el responsable quiere excluir supuestos o
   dependencias, cambia la señal de riesgos.
-- **suposición tomada** — En este ciclo, el % de avance del cronograma se captura a mano en los datos
+- **suposición tomada** *(validada 2026-12-02)* — En este ciclo, el % de avance del cronograma se captura a mano en los datos
   generales; cuando exista `pmo-cronograma`, se calcula desde ahí y deja de capturarse. *Base:* Decisión 1
   (todo en un archivo) y duda 7 del paquete. *Riesgo:* el campo cambia de capturado a calculado en el
   siguiente spec.
@@ -371,6 +371,7 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
 | 2026-12-02 | Revisión en frío: PC «no aplica» se saltan; anclas parcialmente vacías; tipos del RAID; señal de presupuesto sin datos; celda→fila; verificación manual de CA-20 y CA-24; enmienda como prerrequisito; Anexos A-C; CA-21 a CA-24. | 12 hallazgos del revisor; ninguno de aritmética. |
 | 2026-12-02 | Spec aprobado por el responsable, ítem por ítem (no en autopiloto): «Apruebo el spec». | Cierre de specify; sigue `clarify`. |
 | 2026-12-02 | *Clarify*: 4 preguntas resueltas; suposición de pantallas reemplazada por restricción de diseño PULSE + Hallmark y boceto previo a `plan`; CA-25 a CA-31. | Respuestas del responsable (ver *Aclaraciones*). Suposiciones 1 a 6 pendientes de validar. |
+| 2026-12-02 | *Clarify* cerrado: 6 suposiciones validadas por el responsable («Sí, las 6»); estado `clarified`. | Pendiente antes de `plan`: boceto aprobado y enmienda v1.0.1 de la constitución. |
 
 ## Aclaraciones
 
