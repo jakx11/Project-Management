@@ -419,6 +419,7 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
 | 2026-12-02 | Spec aclarado aprobado por el responsable, ítem por ítem (no en autopiloto): «Apruebo el spec aclarado». | Cierre de la etapa 2 (Spec) de ASDD. |
 | 2026-12-02 | **Revisión por constitución v2.0.0**: datos en la app (SQLite local), publicación de copia de solo lectura, exportación a Excel con formato PULSE, recuperación desde copias; CA-01, CA-17, CA-18, CA-19, CA-24, CA-25, CA-26 reescritos; CA-32 nuevo; importación movida a `pmo-importacion`; cerrada el área «edición simultánea» (cada persona edita solo su base). Estado vuelve a borrador. | Pedido del responsable: «QUIERO QUE LA APLICACION SEA LA FUENTE PRINCIPAL DE INSERCION DE DATOS». Las reglas de negocio no cambian. |
 | 2026-12-02 | Suposiciones de recuperación y publicación en cada guardado validadas («Sí, las 2»); estado `clarified`. | Cierre de *clarify* de la revisión v2.0.0. |
+| 2026-12-02 | Spec revisado aprobado por el responsable, ítem por ítem (no en autopiloto): «Apruebo el spec revisado». | Cierre de la etapa 2 (Spec) bajo la constitución v2.0.0. Pendiente antes de `plan`: boceto aprobado. |
 
 ## Aclaraciones
 
