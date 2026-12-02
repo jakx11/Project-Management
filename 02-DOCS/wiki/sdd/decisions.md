@@ -40,3 +40,15 @@ Registro append-only. Cada entrada: fecha, decisión, opciones consideradas, por
 | Parámetros de clasificación | Un juego único del equipo en su carpeta; copia en cada proyecto; recálculo con aviso | Fijos en la app; por archivo | Coherencia entre proyectos; un cambio se aplica una vez. |
 | Beneficio en dinero (PC7 en Simple) | Por tipo: Ahorro de costos, Incremento de margen, Prevención de pérdidas | Campo Sí/No por beneficio | Sin campo extra; regla automática. |
 | Diseño visual | Identidad PULSE, oscuro por defecto con cambio a claro, principios de Hallmark adaptados; boceto aprobado antes de `plan` | Copiar Dashboard 24 y Tutorial | Pedido del responsable. Hallmark (MIT) se usa como referencia, no como dependencia: sin fuentes ni fotos de internet. |
+
+## 2026-12-02 — Constitución v2.0.0: la app es la fuente principal de datos
+
+| Decisión | Elegida | Opciones consideradas | Porqué |
+|----------|---------|-----------------------|--------|
+| Fuente principal de datos | La app, con base **SQLite** local por persona (embebida, gratis, sin instalación) | Excel `.xlsx` por proyecto (v1.0.0); base por proyecto en la carpeta del equipo; una base única compartida en OneDrive | Pedido del responsable. Una base en carpeta sincronizada se puede dañar con guardados simultáneos. **Reemplaza** la decisión del 2026-12-02 «Archivo de intercambio: Excel `.xlsx` con `_meta`». |
+| Cómo se comparten los datos | Copia de solo lectura publicada en cada guardado en la carpeta del equipo (OneDrive); el Portafolio la lee; la base local se reconstruye desde ella | SharePoint Lists vía Graph (pendiente de TI); servidor propio | Sin servidor ni credenciales (principio 4a); ningún dato vive solo en un equipo (4b). |
+| Papel de Excel | Exportar (formatos PULSE + `_meta`) e importar cuando haga falta | Excel como captura principal | Pedido del responsable. |
+| Importación | Spec aparte `pmo-importacion`: Excel exportado por la app y libros PULSE heredados | Dentro de `pmo-proyecto` | Mantiene acotado el primer spec. |
+| Formato de exportación de `pmo-proyecto` | Plantilla del libro de portafolio PULSE: Proyectos, Clasificación, Puntos de Control, Hitos, RAID, Pruebas, Beneficios, más `_meta` | Formato propio | Pedido del responsable: «usando los formatos de los artefactos ya brindados». |
+| Dependencia nueva (principio 18) | SQLite | — | Dominio público, embebida, sin servidor, madura. La librería concreta para Electron se elige y justifica en `plan`. |
+| Enmienda v1.0.1 | Descartada; su contenido (7 fases PULSE) quedó dentro de v2.0.0 | Ratificarla por separado | Nunca se ratificó; la v2.0.0 la incluye. |
