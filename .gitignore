@@ -61,3 +61,9 @@ Thumbs.db
 .claude/commands/resume-session.md
 .claude/commands/rsc-ship.md
 .claude/commands/save-session.md
+.claude/skills/accessibility
+.claude/skills/electron
+.claude/skills/react
+.claude/skills/sqlite-turso
+.claude/skills/testing-web
+.claude/skills/typescript
