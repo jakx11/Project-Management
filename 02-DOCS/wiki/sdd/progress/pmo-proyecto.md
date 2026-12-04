@@ -28,3 +28,16 @@ _(vacía)_
 - review: 3 reportados → 3 únicos → 3 corregidos en la ronda 1 (falta dependencia en decisions.md; umbral de cobertura 80 % no aplicado; `@electron-forge/shared-types` sin declarar). Los 3 se comprobaron leyendo los archivos; no hizo falta re-revisión porque las correcciones se verifican con los mismos comandos.
 - controls: tests ✅ build (typecheck) ✅ security (`npm audit --omit=dev` 0) ✅ traceability ✅ (const. 1-2, 5-7, 18). `npm run build` (empaquetar) **no corrido** aquí: lo cubre T002 con `npm run make`.
 - decision: `tar` alta solo en desarrollo, aceptada (decisions.md 2026-12-04 — Dependencias del esqueleto)
+
+## T002 — 2026-12-04
+
+- status: complete (tier 2 aprobado por el responsable: «Apruebo T002»)
+- spike: `node:sqlite` funciona en Electron 45.6.1 (Node 24.23.0) sin módulo nativo → plan B elegido; `better-sqlite3` no se instaló (decisions.md, «Driver SQLite»)
+- red: `npx vitest run src/shared/db` → 2 failed (`Error: no implementado`, stub); ronda 1: 2 failed en `selfCheckFile` (stub devolvía `{ ok: false }`)
+- green: 6/6 pruebas; `connection.ts` 100 % líneas
+- installer: `npm run make` → `out/make/squirrel.windows/x64/PULSE PMO-0.1.0 Setup.exe`; instalado con `--silent` (por usuario, sin administrador); `PULSE PMO.exe --self-check` → salida 0, `self-check.json`: `ok: true`, `readAfterReopen` = `written` (2026-12-04T19:31:08.608Z), Electron 45.6.1, `userData` en `%LOCALAPPDATA%\PULSE PMO`
+- files: src/shared/db/connection(.test).ts, src/main/main.ts, forge.config.mts (`tmpdir: false`), package.json (`allowScripts`), decisions.md
+- risk: tier 2 (default, docs, migrations) — 3 refutadores
+- review: 5 reportados → 5 únicos (2 nit, 3 question; 0 blocker, 0 should-fix) → los 5 corregidos en la ronda 1: base fuera de Roaming; self-check en su propio archivo; cierre-reapertura dentro de Electron; salida garantizada si falla el reporte; prueba que mata el mutante `ORDER BY ASC`
+- controls: tests ✅ build (`npm run make`) ✅ security (`npm audit --omit=dev` 0) ✅ traceability ✅ (CA-01, CA-19 persistencia; const. 3a, 4a, 18)
+- nota: la primera instalación de prueba dejó `%APPDATA%\PULSE PMO\pulse.db` (con la tabla `app_health`), que ya no se usa; se puede borrar a mano

@@ -121,3 +121,31 @@ Principio 18: cada dependencia nueva se justifica aquí. Todas fijadas a versió
 exige `tar` 8, fuera del rango de node-gyp; forzarlo arriesga romper la compilación nativa (T002). Solo corre en
 la máquina de desarrollo al compilar módulos nativos de fuentes conocidas y no entra en el instalador.
 **Aceptado**; se revisa al actualizar Forge.
+
+## 2026-12-04 — Driver SQLite: `node:sqlite` (plan B), no `better-sqlite3`  (feature: pmo-proyecto, task: T002)
+
+- **Contexto:** spike del riesgo R-1 (el driver nativo no compila o no se empaqueta para Electron).
+- **Opciones:** (a) `better-sqlite3` 13.2.0, la recomendación del plan: módulo nativo. (b) `node:sqlite`, integrado
+  en el Node de Electron. (c) sql.js (WASM): descartado sin probar, porque escribe toda la base en memoria y
+  la vuelca entera al guardar.
+- **Evidencia:** Electron 45.6.1 trae Node 24.23.0, y `node:sqlite` abre, escribe y lee sin bandera. El instalador
+  `PULSE PMO-0.1.0 Setup.exe` (Squirrel, por usuario, sin administrador) se instaló en modo silencioso.
+  `PULSE PMO.exe --self-check` escribió y releyó una fila en `%APPDATA%\PULSE PMO\pulse.db` (`ok: true`,
+  salida 0). Las pruebas de Vitest usan la misma API en Node 26.
+- **Decisión:** `node:sqlite` (`DatabaseSync`), con diario WAL y claves foráneas activas.
+- **Por qué:** sin módulo nativo, no hay que compilar dos veces (ABI de Electron y ABI de Node para las
+  pruebas), ni sacarlo del empaquetado de Vite, ni desempaquetarlo del asar. Además es la misma API en las
+  pruebas y en la app, y no agrega ninguna dependencia (principio 18). **Riesgo aceptado:** la API figura como
+  «release candidate» en Node 24. Si cambia al actualizar Electron, lo detectan las pruebas de la capa
+  `src/shared/db`, y el plan A (`better-sqlite3`) sigue disponible.
+- **npm 11 bloquea los scripts de instalación por defecto:** se aprueban solo `electron@45.6.1` (descarga su
+  binario) y `electron-winstaller@5.4.4` (elige el 7z del instalador) en `allowScripts` de `package.json`. Sin
+  esto, `npm install` deja Electron sin binario.
+- **`npm audit --omit=dev`:** 0 vulnerabilidades.
+- **Ubicación de los datos (revisión de T002):** `userData` se fija en `%LOCALAPPDATA%\PULSE PMO`, no en
+  Roaming (`%APPDATA%`). Los perfiles móviles y la redirección de carpetas por GPO copian Roaming a un servidor,
+  y la base no puede vivir en una carpeta sincronizada (3a/4a). La comprobación usa su propio `self-check.db`,
+  de modo que `pulse.db` queda vacía para las migraciones (T010). Además escribe, cierra, reabre y relee.
+  Repetida en la app instalada: `ok: true`, salida 0.
+- **Empaquetado:** `packagerConfig.tmpdir: false`. Con la carpeta temporal, el antivirus corporativo bloqueaba
+  el renombrado de la plantilla copiada (`EPERM`, 3 intentos seguidos). Sin ella, `npm run make` sale con 0.

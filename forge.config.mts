@@ -8,6 +8,8 @@ const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
     name: 'PULSE PMO',
+    // Sin carpeta temporal: el antivirus corporativo bloquea el renombrado de la plantilla copiada (EPERM).
+    tmpdir: false,
   },
   rebuildConfig: {},
   // Solo Windows: instalador por usuario (Squirrel), sin permisos de administrador (plan R-3).
