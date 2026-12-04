@@ -1,0 +1,14 @@
+node_modules/
+.vite/
+out/
+coverage/
+package-lock.json
+02-DOCS/
+01-TOOLS/
+.claude/
+.rsc/
+.taste-skill/
+.worktrees/
+DESIGN.md
+REVIEW.md
+.rsc.json

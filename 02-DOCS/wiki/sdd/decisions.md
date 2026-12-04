@@ -98,3 +98,26 @@ Registro append-only. Cada entrada: fecha, decisión, opciones consideradas, por
 | Entrega | 6 bloques de commits directo en `main`, sin PR; revisión por tier en cada tarea y `verify` al cerrar cada bloque | Enmendar el principio 13 para exigir PR | Decisión del responsable («Directo a main»). Cumple la constitución tal cual; el equipo sigue siendo de una persona. |
 | Parámetros en el Excel | 8.ª hoja visible «Parámetros» (CA-33) | Columnas en `_meta`; quitar la frase del spec | Decisión del responsable («8.ª hoja Parámetros»): el libro PULSE ya la tiene y `_meta` está oculta. |
 | Formato Excel en el wiki | Tarea nueva T030 antes de T017 | Escribir los encabezados solo en código | Principio 24; deja revisar las columnas contra la plantilla antes de construir. |
+
+## 2026-12-04 — Dependencias del esqueleto  (feature: pmo-proyecto, task: T001)
+
+Principio 18: cada dependencia nueva se justifica aquí. Todas fijadas a versión exacta en `package.json`.
+
+| Dependencia | Versión | Para qué | Licencia | Alternativa descartada |
+|-------------|---------|----------|----------|------------------------|
+| electron | 45.6.1 | Shell de escritorio (constitución 1) | MIT | — (fijado por la constitución) |
+| @electron-forge/cli, maker-squirrel, plugin-vite, plugin-fuses, shared-types, @electron/fuses | 8.0.1 · 2.1.3 | Empaquetar e instalador por usuario de Windows; fusibles de seguridad | MIT | electron-builder: Forge es la herramienta oficial y trae la plantilla Vite |
+| electron-squirrel-startup | 1.0.1 | Accesos directos al instalar/desinstalar en Windows | Apache-2.0 | — (requisito de Squirrel) |
+| vite, @vitejs/plugin-react | 8.4.1 · 6.3.1 | Compilar main, preload e interfaz | MIT | webpack: más lento, la plantilla oficial usa Vite |
+| react, react-dom | 19.3.1 | Interfaz (constitución 1) | MIT | — (fijado por la constitución) |
+| zod | 4.6.7 | Validar copias, parámetros y argumentos IPC (plan §7, constitución 16-17) | MIT | Validación a mano: más código y sin tipos derivados |
+| typescript | 6.0.3 | Tipado `strict` (constitución 5) | Apache-2.0 | — |
+| vitest, @vitest/coverage-v8 | 5.1.2 | TDD y cobertura ≥ 80 % (constitución 7) | MIT | Jest: más lento con ESM/Vite |
+| eslint, @eslint/js, typescript-eslint, eslint-plugin-react-hooks, eslint-config-prettier, globals, prettier | 10.16.0 · 10.0.1 · 8.74.0 · 7.1.1 · 10.1.9 · 17.15.0 · 3.10.2 | Lint y formato sin advertencias (constitución 5) | MIT / Apache-2.0 | oxlint + oxfmt (venían en la plantilla): el plan fija ESLint + Prettier |
+| @types/node, @types/react, @types/react-dom, @types/electron-squirrel-startup | 22.20.7 · 19.3.3 · 19.3.0 · 1.0.2 | Tipos | MIT | — |
+
+**`npm audit`:** `--omit=dev` → 0 vulnerabilidades. Con dependencias de desarrollo: 1 alta en `tar` ≤ 8.0.1
+(GHSA-9hmx-4f52-v64x), traída por `@electron-forge/cli` → `@electron/rebuild` → `node-gyp` → `tar` 7. El arreglo
+exige `tar` 8, fuera del rango de node-gyp; forzarlo arriesga romper la compilación nativa (T002). Solo corre en
+la máquina de desarrollo al compilar módulos nativos de fuentes conocidas y no entra en el instalador.
+**Aceptado**; se revisa al actualizar Forge.
