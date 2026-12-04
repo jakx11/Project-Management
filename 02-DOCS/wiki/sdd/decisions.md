@@ -89,4 +89,12 @@ Registro append-only. Cada entrada: fecha, decisión, opciones consideradas, por
 |----------|---------|-----------------------|--------|
 | Plan técnico | Aprobado tal cual, tras leer el PDF visual | Pedir cambios | El responsable lo revisó («ok, revisé el pdf, y podemos continuar»). |
 | Bocetos de las demás pantallas | Tarea propia (T020) antes de construir la UI (T021+) | Diseñarlas durante `implement` | Diseño primero: cada pantalla necesita una referencia aprobada (CA-20, CA-30). |
-| Entrega | *autochain*: 6 PR por bloque | Un solo PR | 7.000-10.000 líneas superan el presupuesto de revisión de 400. |
+| Entrega | ~~*autochain*: 6 PR por bloque~~ — reemplazada abajo | Un solo PR | 7.000-10.000 líneas superan el presupuesto de revisión de 400. |
+
+## 2026-12-04 — Entrega de `pmo-proyecto`: directo a `main` (hallazgo #1 de `analyze`)
+
+| Decisión | Elegida | Opciones consideradas | Porqué |
+|----------|---------|-----------------------|--------|
+| Entrega | 6 bloques de commits directo en `main`, sin PR; revisión por tier en cada tarea y `verify` al cerrar cada bloque | Enmendar el principio 13 para exigir PR | Decisión del responsable («Directo a main»). Cumple la constitución tal cual; el equipo sigue siendo de una persona. |
+| Parámetros en el Excel | 8.ª hoja visible «Parámetros» (CA-33) | Columnas en `_meta`; quitar la frase del spec | Decisión del responsable («8.ª hoja Parámetros»): el libro PULSE ya la tiene y `_meta` está oculta. |
+| Formato Excel en el wiki | Tarea nueva T030 antes de T017 | Escribir los encabezados solo en código | Principio 24; deja revisar las columnas contra la plantilla antes de construir. |

@@ -3,7 +3,7 @@ type: spec
 title: Spec — Núcleo PMO · Proyecto y gobierno
 description: QUÉ y PORQUÉ del registro de un proyecto PULSE en la app — datos generales, nivel de gobierno, Puntos de Control, hitos, RAID, pruebas, beneficios y salud del proyecto.
 tags: [sdd, spec, pmo]
-timestamp: 2026-12-02T23:00:00Z
+timestamp: 2026-12-04T12:00:00Z
 topic: sdd
 slug: pmo-proyecto
 status: clarified
@@ -129,8 +129,10 @@ en la base local de cada persona (principio 3a), que nunca está en una carpeta 
 - **Copia publicada** del proyecto en la carpeta del equipo después de cada guardado, con su estado visible:
   «Publicado» o «Pendiente de publicar» (si la carpeta no está disponible).
 - **Excel exportado** con las hojas del libro de portafolio PULSE (Proyectos, Clasificación, Puntos de
-  Control, Hitos, RAID, Pruebas, Beneficios), sus mismos encabezados de columna, y una hoja oculta `_meta`
-  con versión de esquema, tipo «pmo-proyecto», ID, autor y fecha (principio 3b).
+  Control, Hitos, RAID, Pruebas, Beneficios), sus mismos encabezados de columna, una hoja visible
+  **Parámetros** con los valores con que se calculó el proyecto (rangos de Presupuesto y Duración y pesos de
+  los 10 factores, como la hoja Parámetros del libro PULSE) y una hoja oculta `_meta` con versión de
+  esquema, tipo «pmo-proyecto», ID, autor y fecha (principio 3b).
 
 **Referencia visual.** Un boceto de la pantalla del proyecto (datos generales, nivel de gobierno y matriz de
 Puntos de Control), en modo oscuro y en modo claro, **aprobado por el responsable antes de `plan`**.
@@ -208,8 +210,9 @@ publica la copia del proyecto en la carpeta del equipo.
 - En Simple, PC7 solo aplica si el proyecto tiene un beneficio en dinero que medir.
 - Quién aprueba cada PC por nivel: Anexo C (copiado del Tutorial el 2026-12-02).
 - Una conformidad «Veto» se muestra como bloqueo del Punto de Control, con texto.
-- Próximo PC = el primero **que aplica** cuya decisión no es «Aprobar» ni «Aprobar con condiciones». Los PC
-  que no aplican se saltan. Si todos los que aplican están aprobados: «Todos los Puntos de Control aplicables
+- Próximo PC = el primero **que aplica** cuya decisión no es «Aprobar» ni «Aprobar con condiciones», o que
+  tiene conformidad Ciber/OT «Veto» (un PC vetado no cuenta como aprobado y se muestra «Bloqueado por veto
+  Ciber/OT»; validado el 2026-12-04). Los PC que no aplican se saltan. Si todos los que aplican están aprobados: «Todos los Puntos de Control aplicables
   aprobados».
 
 **RAID** (paquete §4.2):
@@ -262,8 +265,8 @@ antes de reemplazarlo.
 **Parámetros del equipo.**
 - Hay un solo juego de parámetros para todo el equipo, guardado en la carpeta del equipo. Todos los proyectos
   calculan con él.
-- Cada proyecto guarda los valores con que se calculó la última vez; se ven en su copia publicada y en el
-  Excel exportado.
+- Cada proyecto guarda los valores con que se calculó la última vez; se ven en su copia publicada y en la
+  hoja Parámetros del Excel exportado.
 - Si al abrir un proyecto los parámetros del equipo difieren de su copia, la app recalcula y, si el nivel
   cambió, lo dice («El nivel pasó de Estándar a Estratégico por cambio de parámetros»).
 - Si no existe el archivo de parámetros del equipo, la app usa los valores del Anexo A y lo dice.
@@ -366,9 +369,13 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
   de este spec, entonces se ven igual (mismas fuentes) y no hay ningún intento de conexión externa.
 - **CA-24** *(verificación manual)* Dado un proyecto exportado con «Exportar a Excel», cuando se abre en Excel,
   entonces se abre sin avisos de reparación y tiene las hojas Proyectos, Clasificación, Puntos de Control,
-  Hitos, RAID, Pruebas y Beneficios con los encabezados de la plantilla PULSE, más la hoja oculta `_meta`.
+  Hitos, RAID, Pruebas, Beneficios y Parámetros con los encabezados de la plantilla PULSE, más la hoja
+  oculta `_meta`.
 - **CA-32** Dado un proyecto con datos en todas sus secciones, cuando se exporta a Excel, entonces cada valor
   capturado aparece en la hoja y columna PULSE que le corresponde, y los datos en la app no cambian.
+- **CA-33** Dado un proyecto calculado con parámetros del equipo que cambian Impacto a 20 %, cuando se
+  exporta a Excel, entonces la hoja Parámetros muestra Impacto 20 % y los rangos de Presupuesto y Duración
+  con que se calculó, iguales a los de su copia publicada.
 
 ## Puntos a clarificar
 
@@ -387,6 +394,14 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
   la lista de parámetros y los criterios siguen valiendo solo con los valores por defecto.
 - **suposición tomada** *(validada 2026-12-02)* — El presupuesto ejecutado se captura a mano en los datos generales, como hoy.
   *Base:* la hoja Proyectos ya lo tiene. *Riesgo:* bajo.
+- **suposición tomada** *(validada 2026-12-04, de `analyze` #8)* — CA-19 se cumple en esta versión con los ejemplos
+  v1 y la migración desde una base vacía; la prueba de «migrar sin perder datos» se vuelve real con el
+  primer esquema v2. *Base:* no existe una versión anterior con datos. *Riesgo:* bajo; la ruta de
+  migración queda probada desde el primer día.
+- **suposición tomada** *(validada 2026-12-04, de `analyze` #11)* — Un PC con conformidad «Veto» no cuenta como
+  aprobado aunque su decisión diga «Aprobar»: sigue siendo el próximo PC y se muestra «Bloqueado por veto
+  Ciber/OT». *Base:* el veto existe para frenar el avance. *Riesgo:* si el Comité quiere que el veto solo
+  sea informativo, cambia una regla de `nextControlPoint`.
 - **suposición tomada** *(validada 2026-12-02)* — Las reglas del RAID (puntaje, ancla, escalamiento y salud) valen para sus cuatro
   tipos. *Base:* así lo calcula hoy el Tablero 21. *Riesgo:* si el responsable quiere excluir supuestos o
   dependencias, cambia la señal de riesgos.
@@ -423,6 +438,8 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
 | 2026-12-02 | Suposiciones de recuperación y publicación en cada guardado validadas («Sí, las 2»); estado `clarified`. | Cierre de *clarify* de la revisión v2.0.0. |
 | 2026-12-02 | Spec revisado aprobado por el responsable, ítem por ítem (no en autopiloto): «Apruebo el spec revisado». | Cierre de la etapa 2 (Spec) bajo la constitución v2.0.0. Pendiente antes de `plan`: boceto aprobado. |
 | 2026-12-02 | Boceto de la pantalla del proyecto aprobado por el responsable: «Apruebo el boceto». Pregunta abierta cerrada; decisión de mayúsculas tomada. | Ya no hay puntos que bloqueen `plan`. |
+| 2026-12-04 | *Clarify* desde `analyze` (#3): el Excel lleva una 8.ª hoja visible Parámetros; CA-24 actualizado; CA-33 nuevo. Suposición sobre CA-19 (#8). | Respuesta del responsable: «8.ª hoja Parámetros». |
+| 2026-12-04 | Suposiciones de CA-19 (v0 vacía) y del veto (no cuenta como aprobado) validadas: «Sí, las 2». | Cierre de *clarify* desde `analyze`. |
 
 ## Aclaraciones
 
@@ -434,6 +451,7 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
 | 2026-12-02 | ¿Qué es «beneficio en dinero» (PC7 en Simple)? | Tipos *Ahorro de costos*, *Incremento de margen* y *Prevención de pérdidas*. | Ya se captura el tipo; regla automática. Riesgo aceptado: *Reducción de ineficiencias* nunca activa PC7 en Simple. |
 | 2026-12-02 | ¿El responsable aprueba el boceto? | Sí: [`bocetos/pmo-proyecto.html`](../../design/bocetos/pmo-proyecto.html), oscuro por defecto y claro; estados «Pendiente de publicar» (`#pendiente`) y «Sin clasificar» (`#sin-clasificar`). | Pasó el inspector a 1440, 768 y 390 px en ambos modos y la revisión en frío («ship»). |
 | 2026-12-02 | ¿Mayúsculas en encabezados y etiquetas? | No: mayúscula inicial en todo. | Las tablas leen mejor y coincide con Hallmark; se ve en el boceto aprobado. |
+| 2026-12-04 | ¿Dónde se ven en el Excel los parámetros usados? | En una 8.ª hoja visible «Parámetros», con la estructura de la hoja Parámetros del libro PULSE. | El libro PULSE ya la tiene y el equipo la conoce; `_meta` está oculta y es para la máquina. |
 | 2026-12-02 | ¿Referencia visual de las pantallas? (era suposición) | Identidad PULSE, fondo oscuro por defecto con cambio a claro, principios de Hallmark adaptados a app de escritorio sin internet; boceto aprobado antes de `plan`. | Pedido del responsable: «me gustan los colores, fondo oscuro, toggle a fondo claro … conceptos de diseño» de Hallmark. |
 
 ## Anexo A — Valores por defecto

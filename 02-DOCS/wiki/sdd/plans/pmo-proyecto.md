@@ -13,7 +13,8 @@ status: approved
 
 > Spec: [../specs/pmo-proyecto.md](../specs/pmo-proyecto.md) · Constitución: [../constitution.md](../constitution.md) v2.0.0 ·
 > Diseño: [`DESIGN.md`](../../../../DESIGN.md) + [boceto aprobado](../../design/bocetos/pmo-proyecto.html) · Estado: **aprobado** (2026-12-04)
-> Última actualización: 2026-12-04 (plan aprobado tras leer el PDF; se agrega la lista de tareas)
+> Última actualización: 2026-12-04 (ajustes de `analyze`: entrega directo a `main`, hoja Parámetros, T030 y
+> done-checks de reglas, rechazos y migración fallida)
 
 Este plan dice **cómo** se construye. No trae código: los contratos se escriben en pseudotipos y la sintaxis
 concreta la deciden las skills de stack (`electron`, `react`, `typescript`, `testing-web`, `sqlite-turso`,
@@ -31,7 +32,7 @@ Toda tarea las cumple aunque no las repita. El revisor las lee primero.
 - **Compartir:** cada guardado publica una copia de **solo lectura** del proyecto en la carpeta del equipo
   (OneDrive). Sin servidor, sin nube fuera de M365, sin credenciales, **sin ninguna llamada de red** (4a, 17).
 - **Excel:** solo exportación en este spec; hojas y encabezados PULSE (Proyectos, Clasificación, Puntos de
-  Control, Hitos, RAID, Pruebas, Beneficios) + hoja oculta `_meta` con versión de esquema, tipo
+  Control, Hitos, RAID, Pruebas, Beneficios, Parámetros) + hoja oculta `_meta` con versión de esquema, tipo
   `pmo-proyecto`, ID, autor y fecha (3b). Solo `.xlsx`, sin fórmulas ni macros (17).
 - **Electron seguro:** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`; la interfaz solo
   toca disco por un `preload` con API mínima y tipada; cada argumento que llega al proceso principal se valida
@@ -135,7 +136,9 @@ controlPoints(level, anchors, benefits: Benefit[]) -> ControlPoint[7]
                    approvers: string, cyberOtVeto: bool }
   - reglas de Comportamiento §Puntos de Control y Anexo C, tal cual
 
-nextControlPoint(points, decisions) -> { n, plannedDate } | AllApproved
+nextControlPoint(points, decisions) -> { n, plannedDate, blockedByVeto: bool } | AllApproved
+  - un PC con conformidad «Veto» no cuenta como aprobado: sigue siendo el próximo, con blockedByVeto = true
+    («Bloqueado por veto Ciber/OT»); suposición del spec del 2026-12-04
 riskLevel(risk, projectLevel) -> { score?, level?: "Bajo"|"Medio"|"Alto", escalation: string[] }
 health(project, today) -> { status: "Saludable"|"Atención"|"Crítico", cause?, signals: Signal[4] }
   Signal = { name, status | NotComputed { missing }, reason: string }
@@ -150,7 +153,8 @@ Toda respuesta es `Ok<T> | Err { code, message }` con `message` en español. El 
 argumento contra el esquema del contrato antes de actuar.
 
 ```text
-setup.getState() -> { teamFolder?: path, teamFolderAvailable: bool, theme: "dark"|"light", author }
+setup.getState() -> { teamFolder?: path, teamFolderAvailable: bool, theme: "dark"|"light", author,
+                      dbState: "ok" | "MigrationFailed", dbError?: string }
 setup.chooseTeamFolder() -> path | Cancelled               (diálogo nativo; se guarda una vez)
 setup.setTheme(theme) -> ok
 projects.list() -> ProjectSummary[]                        (ID, nombre, nivel, salud, estado de publicación)
@@ -194,7 +198,11 @@ budgetRanges[4], durationRanges[4] }`. Si falta o es inválido → Anexo A + avi
 
 Hojas y encabezados copiados de la plantilla del libro de portafolio PULSE (paquete §3.1), una fila por
 registro; valores calculados (nivel, puntaje, % avance, nivel de escalamiento) como **valores**, no fórmulas.
+8.ª hoja visible **Parámetros**: la instantánea `paramsSnapshot` del proyecto (rangos de Presupuesto y
+Duración, pesos de los 10 factores) con la estructura de la hoja Parámetros del libro PULSE (CA-33).
 Hoja `_meta` oculta: `schemaVersion=1`, `type=pmo-proyecto`, `projectId`, `author`, `generatedAt`.
+La lista exacta de hojas, columnas y campo de origen vive en la página del wiki
+`02-DOCS/wiki/pmo/formato-excel-pulse.md` (principio 24), escrita en T030 antes de T017; el código la copia.
 
 ## 4. Modelo de datos y flujo
 
@@ -231,6 +239,9 @@ Hoja `_meta` oculta: `schemaVersion=1`, `type=pmo-proyecto`, `projectId`, `autho
   (puede ir atrás de la base mientras esté «Pendiente»). Nada se pierde si falla la publicación.
 - **Migraciones:** esquema v1 nuevo (sin datos previos). El marco de migraciones y la prueba «v0 → v1» se
   construyen igual desde el inicio para cumplir 8a; v0 = base vacía.
+- **Migración que falla:** se hace en una transacción; si falla, se deshace, la base no se abre y
+  `setup.getState()` devuelve `dbState: "MigrationFailed"` con el motivo; la UI lo dice y ofrece «Recuperar
+  mis proyectos» (spec, *Errores*).
 
 ## 5. Estrategia de pruebas
 
@@ -256,6 +267,10 @@ temporales.
 | CA-27, CA-28 | integración | recálculo 3,70 → 3,80 con aviso exacto; Anexo A + aviso sin archivo | archivo de parámetros |
 | CA-30 | e2e | primera apertura oscura; cambia a claro y persiste | perfil de usuario temporal |
 | CA-32 | integración | cada valor capturado aparece en su hoja/columna PULSE; la base no cambia | archivo destino temporal |
+| CA-33 | integración | la hoja Parámetros muestra Impacto 20 % y los rangos usados, iguales a la copia publicada | archivo destino temporal |
+| Reglas sin CA (`regla:`) | unidad | ancla 5 → Comité en PC3/PC5; Anexo C; veto bloquea el próximo PC; Medio → Atención; «Pendiente» en fases finales; meta = línea base | nada |
+| Casos borde (`rechazo:`) | integración | 4 rechazos con motivo en español y sin escritura | nada |
+| Migración que falla | integración | error forzado → base sin cambios y `MigrationFailed` | migración que lanza error |
 | CA-24, CA-20, CA-31 | manual | Excel abre sin reparación; teclado y estado con texto; sin red | — (evidencia con fecha en `progress/pmo-proyecto.md`) |
 | Revisión anti-slop (principios §anti-slop) | revisión con capturas | las 6 preguntas por pantalla a 375, 768 y 1440 px en los dos modos; evidencia en `progress/pmo-proyecto.md` | — |
 | Seguridad Electron (16) | e2e | `require`/`process` no existen en la interfaz; argumentos inválidos al IPC se rechazan | — |
@@ -281,7 +296,8 @@ temporales.
 8. **Carpeta del equipo: lector, validación, propuesta de ID, choques, parámetros** (CA-25-28) — depende de 2, 7.
 9. **Publicador con cola «Pendiente»** + formato v1 y fixture (CA-01, CA-17, CA-19 parte copia) — depende de 7, 8.
 10. **Recuperación** (CA-18) — depende de 8, 9.
-11. **Exportador Excel** + fixture (CA-24, CA-32, CA-19 parte Excel) — depende de 2-7.
+11. **Exportador Excel** + hoja Parámetros + fixture (CA-24, CA-32, CA-33, CA-19 parte Excel) — depende de
+    2-7, de los parámetros del equipo (T014) y de la página del wiki del formato (T030).
 12. **IPC + preload tipados y validados** — depende de 7-11.
 13. **UI: shell, tema, primera ejecución (carpeta)** (CA-30) — depende de 12.
 14. **UI: pantalla del proyecto** según el boceto, borradores por campo (CA-16, CA-20) — depende de 13.
@@ -325,44 +341,50 @@ Cada tarea se hace con TDD: la prueba con el código del criterio (`CA-xx`) se e
 (la salida roja queda en `progress/pmo-proyecto.md`); después se hace pasar. «Verde» abajo significa eso.
 En la tabla, `\|` es solo el escape de Markdown: el comando real usa `|` (alternativa de la expresión
 regular de `-t`). Un done-check con `-t` solo vale si la salida muestra **al menos una prueba ejecutada por
-cada criterio citado**; «0 pruebas» es un fallo, no un verde.
+cada criterio citado**; «0 pruebas» es un fallo, no un verde. Las pruebas nombradas `regla:`, `rechazo:` y
+`migración falla` se corren **aparte**, con su propio `-t` (por ejemplo `-t "regla:"`), y la salida debe
+mostrar **cada una de las pruebas listadas** en la fila; si falta una, la tarea no está hecha aunque el
+comando combinado salga en verde.
 Riesgo = `npx @ericrisco/rsc risk` sobre las rutas previstas (2026-12-04); `implement` lo recalcula sobre el
 diff real.
 
 | ID | [P] | Tarea | Done-check | Depende de | Traza | Riesgo |
 | --- | --- | --- | --- | --- | --- | --- |
-| T001 |  | Crear el esqueleto: Electron Forge + React + TS `strict`, ESLint/Prettier, Vitest con cobertura, carpetas `src/modules/pmo`, `src/shared`, `src/preload`, zod | `npm run lint && npm run typecheck && npm test -- --coverage` salen con 0 y corre 1 prueba de humo | — | §0 (const. 1-2, 5-7) | 1 |
-| T002 |  | Probar el driver SQLite (spike R-1): `better-sqlite3` reconstruido para Electron y empaquetado; plan B `node:sqlite` | `npm run make` genera el instalador; la app instalada escribe y lee una fila en la carpeta de datos de usuario; decisión en `decisions.md` | T001 | CA-01, CA-19 (persistencia) | 1 |
-| T003 |  | Configurar la ventana segura, la CSP sin orígenes remotos y las fuentes Plex empaquetadas | prueba de unidad de las opciones de `BrowserWindow` (`contextIsolation`, `sandbox`, `nodeIntegration: false`) y de la CSP: verde | T001 | CA-31, const. 16-17 | 1 |
+| T001 |  | Crear el esqueleto: Electron Forge + React + TS `strict`, ESLint/Prettier, Vitest con cobertura, carpetas `src/modules/pmo`, `src/shared`, `src/preload`, zod | `npm run lint && npm run typecheck && npm test -- --coverage` salen con 0 y corre 1 prueba de humo; una entrada en `decisions.md` por cada dependencia nueva; `npm audit --omit=dev` sin hallazgos altos ni críticos | — | §0 (const. 1-2, 5-7, 18) | 1 |
+| T002 |  | Probar el driver SQLite (spike R-1): `better-sqlite3` reconstruido para Electron y empaquetado; plan B `node:sqlite` | `npm audit --omit=dev` sin hallazgos altos ni críticos; `npm run make` genera el instalador; la app instalada escribe y lee una fila en la carpeta de datos de usuario; decisión del driver en `decisions.md` | T001 | CA-01, CA-19 (persistencia), const. 18 | 1 |
+| T003 |  | Configurar la ventana segura, la CSP sin orígenes remotos y las fuentes Plex empaquetadas | prueba de unidad de las opciones de `BrowserWindow` (`contextIsolation`, `sandbox`, `nodeIntegration: false`) y de la CSP: verde; si las fuentes llegan como dependencia npm, entrada en `decisions.md` y `npm audit --omit=dev` sin altos ni críticos | T001 | CA-31, const. 16-18 | 1 |
 | T004 | [P] | Implementar `classify` (puntajes, cortes, anclas, «Sin clasificar», pesos ≠ 100) | `npx vitest run src/modules/pmo/domain -t "CA-0[2-5]\|CA-22"` verde con los 4 casos del Anexo B | T001 | CA-02, CA-03, CA-04, CA-05, CA-22 | 1 |
 | T005 |  | Implementar `levelChangeNotice` | `npx vitest run src/modules/pmo/domain -t "CA-27"` verde (3,70 → 3,80, texto exacto) | T004 | CA-27 | 1 |
-| T006 |  | Implementar `controlPoints` y `nextControlPoint` | `npx vitest run src/modules/pmo/domain -t "CA-0[678]\|CA-14\|CA-21\|CA-29"` verde | T004 | CA-06, CA-07, CA-08, CA-14, CA-21, CA-29 | 1 |
+| T006 |  | Implementar `controlPoints` y `nextControlPoint` | `npx vitest run src/modules/pmo/domain -t "CA-0[678]\|CA-14\|CA-21\|CA-29\|regla:"` verde, con pruebas `regla:` para: ancla 5 → Comité en PC3 y PC5; aprobadores del Anexo C por nivel; PC con «Veto» sigue como próximo con `blockedByVeto` | T004 | CA-06, CA-07, CA-08, CA-14, CA-21, CA-29 | 1 |
 | T007 | [P] | Implementar `riskLevel` y el escalamiento por nivel | `npx vitest run src/modules/pmo/domain -t "CA-09\|CA-10"` verde | T001 | CA-09, CA-10 | 1 |
-| T008 |  | Implementar `health` con `today` fijo | `npx vitest run src/modules/pmo/domain -t "CA-1[123]\|CA-23"` verde | T007 | CA-11, CA-12, CA-13, CA-23 | 1 |
-| T009 | [P] | Implementar `benefitProgress` e `isMonetaryBenefit` | `npx vitest run src/modules/pmo/domain -t "CA-15"` verde (100 %, 0 %, vacío) | T001 | CA-15 | 1 |
-| T010 | [P] | Crear el esquema v1 y el marco de migraciones con prueba v0 → v1 | `npx vitest run src/shared/db -t "CA-19"` verde sobre SQLite real en archivo temporal | T002 | CA-19 | **2** |
+| T008 |  | Implementar `health` con `today` fijo | `npx vitest run src/modules/pmo/domain -t "CA-1[123]\|CA-23\|regla:"` verde, con pruebas `regla:` para: riesgo Medio → Atención; prueba «Pendiente» en Despliegue, Cierre o Realización de Beneficios → Atención | T007 | CA-11, CA-12, CA-13, CA-23 | 1 |
+| T009 | [P] | Implementar `benefitProgress` e `isMonetaryBenefit` | `npx vitest run src/modules/pmo/domain -t "CA-15\|regla:"` verde (100 %, 0 %, vacío), con prueba `regla:` meta = línea base → vacío | T001 | CA-15 | 1 |
+| T010 | [P] | Crear el esquema v1 y el marco de migraciones con prueba v0 → v1 | `npx vitest run src/shared/db -t "CA-19\|migración falla"` verde sobre SQLite real en archivo temporal; la prueba «migración falla» fuerza un error y comprueba que la base queda sin cambios y se devuelve `MigrationFailed` | T002 | CA-19, spec *Errores* | **2** |
 | T011 |  | Implementar el repositorio: proyecto, secciones, borradores, preferencias; una transacción por sección | `npx vitest run src/shared/db src/modules/pmo/main -t "CA-01\|CA-16"` verde (cerrar base → reabrir → mismos datos; el borrador se borra en la misma transacción) | T010 | CA-01, CA-16 | **2** |
 | T012 | [P] | Implementar el lector de la carpeta del equipo con validación de esquema y lista de problemas | `npx vitest run src/shared/team-folder` verde: JSON inválido, otro módulo, versión desconocida y archivo no descargado salen con motivo en español | T001 | CA-26, R-2 | 1 |
 | T013 |  | Implementar la propuesta de ID, la detección de choques y la reasignación | `npx vitest run src/shared/team-folder src/modules/pmo/main -t "CA-25\|CA-26"` verde (`P-018` con `P-003`/`P-017` en subcarpetas; `P-001` en carpeta vacía) | T011, T012 | CA-25, CA-26 | 1 |
 | T014 |  | Implementar los parámetros del equipo: leer, guardar, Anexo A por defecto, instantánea y aviso de cambio | `npx vitest run src/modules/pmo/main -t "CA-27\|CA-28"` verde | T005, T011, T012 | CA-27, CA-28 | 1 |
 | T015 |  | Implementar el publicador v1 (temporal + renombrar), la cola «Pendiente de publicar» y el fixture de copia | `npx vitest run src/modules/pmo/main -t "CA-01\|CA-17\|CA-19"` verde con una carpeta que desaparece y vuelve | T006, T008, T011, T012 | CA-01, CA-17, CA-19 | 1 |
 | T016 |  | Implementar la recuperación (`scan` / `apply` con conflictos) | `npx vitest run src/modules/pmo/main -t "CA-18"` verde: 3 copias reconstruyen la base; un conflicto no se reemplaza sin `replaceConflicts` | T015 | CA-18 | 1 |
-| T017 | [P] | Implementar el exportador Excel con hojas PULSE, hoja `_meta` oculta y fixture | `npx vitest run src/modules/pmo/export -t "CA-19\|CA-32"` verde (celda a celda; la base no cambia) | T004-T009, T011 | CA-19, CA-24, CA-32 | 1 |
-| T018 |  | Implementar el servicio de proyectos: guardar → recalcular → instantánea → publicar | `npx vitest run src/modules/pmo/main -t "CA-01"` verde de punta a punta con carpeta temporal | T006, T008, T013, T014, T015 | CA-01 | 1 |
-| T019 |  | Exponer `window.pulse` por IPC tipado y validado | `npx vitest run src/preload src/main` verde: cada operación de §3.2 rechaza argumentos inválidos con `Err` en español | T016, T017, T018 | const. 16; base de todos los CA de UI | 1 |
+| T017 |  | Implementar el exportador Excel con hojas PULSE, hoja Parámetros, hoja `_meta` oculta y fixture | `npx vitest run src/modules/pmo/export -t "CA-19\|CA-32\|CA-33"` verde (celda a celda contra la página de T030; la base no cambia); entrada de `exceljs` en `decisions.md` y `npm audit --omit=dev` sin altos ni críticos | T004-T009, T011, T014, T030 | CA-19, CA-24, CA-32, CA-33, const. 18 | 1 |
+| T018 |  | Implementar el servicio de proyectos: guardar → recalcular → instantánea → publicar | `npx vitest run src/modules/pmo/main -t "CA-01\|rechazo:"` verde de punta a punta con carpeta temporal, con 4 pruebas `rechazo:` (factor fuera de 1-5, probabilidad o impacto fuera de 1-5, fin antes que inicio, presupuesto negativo) que devuelven `Err(Validation[])` con motivo en español y no escriben nada | T006, T008, T013, T014, T015 | CA-01, spec *Casos borde* | 1 |
+| T019 |  | Exponer `window.pulse` por IPC tipado y validado | `npx vitest run src/preload src/main` verde: cada operación de §3.2 rechaza argumentos inválidos con `Err` en español; con una migración forzada a fallar, `setup.getState()` devuelve `dbState: "MigrationFailed"` y `dbError` en español | T010, T016, T017, T018 | const. 16; base de todos los CA de UI | 1 |
 | T020 | [P] | Hacer y aprobar los bocetos de las demás pantallas: Mis proyectos, primera vez (carpeta), secciones de captura, Parámetros, Recuperar | `node .claude/skills/design/engine/scripts/lint.mjs --app` + `inspect.mjs --app` (misma carpeta, skill `design` instalada en el checkout principal) a 1440/768/390 en los dos modos con 0 FAIL; capturas a 375 px para la revisión de 6 preguntas; aprobación del responsable en `decisions.md` | — | CA-20, CA-30 (referencia aprobada de cada pantalla) | 1 |
 | T021 |  | Construir el shell, el tema y la primera ejecución (elegir carpeta) | prueba de componente + axe sin violaciones; revisión anti-slop con capturas en `progress/` | T019, T020 | CA-30 | 1 |
 | T022 |  | Construir «Mis proyectos» | prueba de componente (lista, vacío, error, cargando) + axe; revisión anti-slop | T021 | CA-01 | 1 |
 | T023 |  | Construir la pantalla del proyecto según el boceto, con borradores por campo | prueba de componente con los datos SCADA del boceto + axe; revisión anti-slop | T021 | CA-16, CA-20 | 1 |
 | T024 |  | Construir las secciones de captura: clasificación, PC, hitos, RAID, pruebas, beneficios | pruebas de componente por sección (orden, encabezado fijo, estados) + axe; revisión anti-slop | T023 | CA-02 a CA-15, CA-20 | 1 |
 | T025 | [P] | Construir la pantalla de parámetros del equipo | prueba de componente: pesos ≠ 100 se avisan antes de guardar; aviso «afecta a todo el equipo»; axe | T021 | CA-27, CA-28 | 1 |
-| T026 |  | Construir recuperar, exportar y la lista de problemas de la carpeta | pruebas de componente + axe; revisión anti-slop | T023 | CA-18, CA-24, CA-26 | 1 |
+| T026 |  | Construir recuperar, exportar, la lista de problemas de la carpeta y el aviso de migración fallida | pruebas de componente + axe (incluye `dbState: "MigrationFailed"` → mensaje y botón «Recuperar mis proyectos»); revisión anti-slop | T023 | CA-18, CA-24, CA-26, spec *Errores* | 1 |
 | T027 |  | Escribir las pruebas e2e: borrador tras cierre forzado, tema persistente, seguridad, sin red, arranque ≤ 5 s | `npm run e2e` verde con los 5 recorridos | T022-T026 | CA-16, CA-30, CA-31, const. 16 y 21 | 1 |
 | T028 |  | Hacer las verificaciones manuales con evidencia fechada | entradas con fecha y capturas en `progress/pmo-proyecto.md` para CA-20, CA-24 y CA-31 | T027 | CA-20, CA-24, CA-31 | 1 |
-| T029 |  | Pasar todas las comprobaciones y `verify` | cada fila anterior marcada; `npm run lint`, `npm run typecheck`, `npm test -- --coverage` (≥ 80 % en dominio, base, migraciones, publicación y exportación) y `npm run build` salen con 0 | todas | todos los CA | — |
+| T029 |  | Pasar todas las comprobaciones y `verify` | cada fila anterior marcada; `npm run lint`, `npm run typecheck`, `npm test -- --coverage` (≥ 80 % en dominio, base, migraciones, publicación, exportación y lector/validación de la carpeta del equipo) y `npm run build` salen con 0 | todas | todos los CA | — |
+| T030 |  | Escribir la página del wiki del formato Excel: cada hoja, cada columna en orden, su campo de origen (o «calculado») y la hoja Parámetros | `02-DOCS/wiki/pmo/formato-excel-pulse.md` existe, enlazada en `02-DOCS/wiki/index.md`, con las 8 hojas visibles + `_meta`, y el responsable la aprueba contra la plantilla PULSE (entrada en `decisions.md`) | — | CA-24, CA-32, CA-33, const. 24 | 0 |
 
-**Cobertura en los dos sentidos:** CA-01 a CA-32 tienen al menos una tarea; toda tarea traza a un criterio o a
-un principio de la constitución (T001-T003, T019).
+**Cobertura en los dos sentidos:** CA-01 a CA-33 tienen al menos una tarea; toda tarea traza a un criterio o a
+un principio de la constitución (T001-T003, T019, T030). Las reglas de *Comportamiento* sin CA se prueban con
+pruebas nombradas `regla:` (T006, T008, T009) y los rechazos de *Casos borde* con `rechazo:` (T018).
+T030 va en el bloque 4, antes de T017 (los IDs no se renumeran).
 
 ### Interfaces por tarea (para quien implemente sin ver el plan)
 
@@ -387,14 +409,31 @@ Las restricciones de §0 valen para todas y no se repiten aquí.
 - Tablas: `project`, `classification` (1:1), `control_point` (7 por proyecto), `milestone`, `raid_item`, `test_case`, `benefit`, `draft`, `preference`, `schema_version`. Solo datos capturados + `params_snapshot` y `last_level`.
 - Produce: `repo.updateSection(id, section, rows)`, que escribe la sección y borra su borrador en **una** transacción.
 
+**T012 — Interfaces**
+- Consume: §3.3 (copia v1) y §3.4 (parámetros). Produce: `readTeamFolder(root) -> { copies: PublishedCopyV1[], problems: { file, reason }[] }`, que recorre `pmo-proyecto/*.json` en la carpeta y sus subcarpetas; `reason` en español para: JSON inválido, `module` distinto, `schemaVersion` desconocida, archivo no descargado.
+
+**T013 — Interfaces**
+- Consume: `readTeamFolder` (T012); `repo.listIds()` (T011). Produce: `proposeId() -> "P-###"` (siguiente al más alto; `P-001` si no hay); `findIdConflicts() -> { id, files: string[] }[]`; `reassignId(oldId, newId) -> Ok | Err(InvalidId | DuplicateId | NoConflict)`.
+
 **T014 — Interfaces**
 - `<carpeta>/parametros-equipo.json` = `{ meta: { schemaVersion: 1, savedBy, savedAt }, weights, budgetRanges[4], durationRanges[4] }`; sin archivo o inválido → Anexo A + aviso, con `source: "por defecto (Anexo A)"`.
 
 **T015 — Interfaces**
 - Produce: `<carpeta>/<subcarpeta?>/pmo-proyecto/<ID>.json` = `{ meta: { module: "pmo-proyecto", schemaVersion: 1, projectId, author, publishedAt, appVersion }, paramsUsed, computed: { level, weightedScore, health, nextControlPoint }, data: { general, classification, controlPoints[], milestones[], raid[], tests[], benefits[] } }`; estado `"Publicado" | "Pendiente de publicar"`; reintento al enfocar la app y cada 60 s.
 
+**T016 — Interfaces**
+- Consume: `readTeamFolder` (T012), filtrado por `meta.author` = usuario de la sesión; `PublishedCopyV1.data` (T015) como fuente; `repo` (T011).
+- Produce: `recovery.scan() -> { found: ProjectRef[], conflicts: Id[], invalid: { file, reason }[] }`; `recovery.apply(ids, replaceConflicts: Id[]) -> restoredCount`; un ID en `conflicts` que no esté en `replaceConflicts` no se toca.
+
 **T017 — Interfaces**
-- Hojas: Proyectos, Clasificación, Puntos de Control, Hitos, RAID, Pruebas, Beneficios + `_meta` oculta (`schemaVersion=1`, `type=pmo-proyecto`, `projectId`, `author`, `generatedAt`). Encabezados copiados de la plantilla PULSE a una constante probada; valores, no fórmulas.
+- Consume: la página `02-DOCS/wiki/pmo/formato-excel-pulse.md` (T030); `paramsSnapshot` del proyecto (T014); las funciones del dominio (T004-T009) para los valores calculados.
+- CA-33 se prueba contra `paramsSnapshot`, que es lo mismo que la copia publicada guarda en `paramsUsed` (T015); no hace falta publicar para exportar.
+- Hojas: Proyectos, Clasificación, Puntos de Control, Hitos, RAID, Pruebas, Beneficios, Parámetros + `_meta` oculta (`schemaVersion=1`, `type=pmo-proyecto`, `projectId`, `author`, `generatedAt`). Encabezados copiados de la página de T030 a una constante probada; valores, no fórmulas.
+- Produce: `exportProjectToXlsx(project, computed, paramsSnapshot, destPath) -> Ok<savedPath> | Err(CannotWrite)`.
+
+**T018 — Interfaces**
+- Consume: `repo.updateSection` (T011), `classify`/`controlPoints`/`health` (T004-T008), `proposeId`/`reassignId` (T013), `params.get` y `levelChangeNotice` (T014, T005), `publish(project) -> "Publicado" | "Pendiente de publicar"` (T015).
+- Produce: `projects.create/get/update/list` de §3.2. Orden en `update`: validar → transacción (sección + borrar borrador) → recalcular → guardar `paramsSnapshot`/`lastLevel` → publicar. Una validación fallida devuelve `Err(Validation[])` y no escribe nada.
 
 **T019 — Interfaces**
 - Produce exactamente las operaciones de §3.2 (`setup.*`, `projects.*`, `drafts.*`, `params.*`, `export.toExcel`, `recovery.*`, `teamFolder.problems`), cada una `Ok<T> | Err { code, message }`.
@@ -406,4 +445,4 @@ Las restricciones de §0 valen para todas y no se repiten aquí.
 | Líneas cambiadas | 7.000-10.000 (≈ 45 % pruebas) | 29 tareas; proyecto nuevo desde cero |
 | Archivos / áreas | ≈ 90 archivos en 8 áreas: esqueleto, dominio, base, carpeta del equipo, publicación, Excel, IPC, UI | §2 |
 | Riesgo | máximo **tier 2**; 2 tareas tier 2 (T010, T011: migraciones) | piden tres revisores y aprobación humana |
-| Entrega sugerida | **autochain**: un PR por bloque — (1) T001-T003, (2) T004-T009, (3) T010-T011, (4) T012-T019, (5) T020, (6) T021-T029 | el total pasa con mucho el presupuesto de 400 líneas; muchas áreas con contratos entre ellas |
+| Entrega sugerida | **6 bloques de commits directo en `main`** (constitución, principio 13), sin PR; cada tarea pasa su revisión por tier antes de su commit, y cada bloque cierra con `verify` en verde — (1) T001-T003, (2) T004-T009, (3) T010-T011, (4) T012-T019 + T030 (antes de T017), (5) T020, (6) T021-T029 | el total pasa con mucho el presupuesto de 400 líneas; los bloques mantienen cada revisión pequeña. T010 y T011 (tier 2) esperan la aprobación del responsable antes de su commit |

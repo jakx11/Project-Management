@@ -14,4 +14,5 @@
 | Boceto aprobado: pantalla del proyecto (`pmo-proyecto`) | `02-DOCS/wiki/design/bocetos/pmo-proyecto.html` |
 | Sistema visual (tokens y reglas) | `DESIGN.md` |
 | Plan técnico: `pmo-proyecto` | `02-DOCS/wiki/sdd/plans/pmo-proyecto.md` |
+| Análisis de coherencia: `pmo-proyecto` | `02-DOCS/wiki/sdd/analysis/pmo-proyecto.md` |
 | Configuración de la cadena SDD | `02-DOCS/wiki/sdd/config.yaml` |
