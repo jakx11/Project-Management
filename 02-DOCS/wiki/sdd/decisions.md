@@ -63,3 +63,30 @@ Registro append-only. Cada entrada: fecha, decisión, opciones consideradas, por
 | Tipografía | IBM Plex Sans (texto y cifras con dígitos tabulares) + IBM Plex Mono (solo IDs), dentro del instalador | Archivo + Plex Sans + Plex Mono (3 familias, como el artefacto PULSE) | Máximo 2 familias (Hallmark); sin fuentes de internet. |
 | Mayúsculas | No: mayúscula inicial en todo | Encabezados en mayúsculas | Lectura de tablas; Hallmark. |
 | Elemento propio | Línea de vida PULSE: 7 fases como estaciones sobre las 7 columnas de PC | Matriz sola | Hace la pantalla de PULSE y no de cualquier herramienta. |
+
+## 2026-12-02 — Plan de `pmo-proyecto` (borrador, pendiente de aprobación)
+
+| Decisión | Elegida | Opciones consideradas | Porqué |
+|----------|---------|-----------------------|--------|
+| Forma de la app | Dominio PULSE puro y compartido; todo acceso a disco en el proceso principal tras una API IPC estrecha; la base guarda solo lo capturado y lo calculado se deriva al leer | Guardar valores calculados | La mayoría de los criterios se prueban como funciones puras; principio 16; sin datos desfasados al cambiar parámetros (CA-27). |
+| Formato de la copia publicada | Un JSON por proyecto, `pmo-proyecto/<ID>.json`, con `meta`, `paramsUsed`, `computed` y `data`; escritura atómica | `.xlsx` publicado; copiar la base `.db` | Validable por esquema, legible sin SQLite, sin fórmulas; una base en OneDrive se daña. |
+| Parámetros del equipo | `parametros-equipo.json` en la carpeta del equipo | Dentro de cada copia | Un solo juego para todos (decisión de *clarify*). |
+| Autor | Usuario de Windows de la sesión | Nombre capturado en la primera ejecución | Sin campo nuevo; se puede cambiar si el responsable lo pide. |
+| Dependencias propuestas (principio 18, se confirman en `implement`) | SQLite con `better-sqlite3` (plan B `node:sqlite`), `exceljs`, `zod`, Electron Forge | `node:sqlite` directo; SheetJS; validadores a mano; electron-builder | Madurez, licencias MIT/dominio público, sin red. El driver se decide con un spike en la tarea 1. |
+
+## 2026-12-02 — *anti-slop-design* para todo el frontend
+
+| Decisión | Elegida | Opciones consideradas | Porqué |
+|----------|---------|-----------------------|--------|
+| Guía de diseño del frontend | Skill `anthropic-skills:anti-slop-design`, adaptada en `principios-de-diseno.md` (§anti-slop), con orden constitución → `DESIGN.md` → principios → skill | Seguir solo Hallmark + `DESIGN.md` | Pedido del responsable. Las reglas clave se copian al wiki para que valgan sin la skill instalada. |
+| Tamaño de texto | 15 px texto, 14 px datos densos; escala de 6 tamaños 12 · 14 · 15 · 18 · 22 · 26 | 16 px (principio anterior); 14 px (boceto original) | La skill pide 15-18 px y 5-6 tamaños; 16 px resta densidad a una herramienta de tablas. Corrige un choque entre los principios (≥ 16) y el boceto (14). |
+| Diales | Varianza 2 · movimiento 3 · densidad 7 | — | Pantallas de trabajo en sesiones largas. |
+| Boceto aprobado | Ajustado a la nueva escala y a los detalles de pulido; misma estructura | Dejarlo como estaba | La referencia visual debe coincidir con las reglas; inspector 0 fallos en ambos modos. |
+
+## 2026-12-04 — Plan de `pmo-proyecto` aprobado y lista de tareas
+
+| Decisión | Elegida | Opciones consideradas | Porqué |
+|----------|---------|-----------------------|--------|
+| Plan técnico | Aprobado tal cual, tras leer el PDF visual | Pedir cambios | El responsable lo revisó («ok, revisé el pdf, y podemos continuar»). |
+| Bocetos de las demás pantallas | Tarea propia (T020) antes de construir la UI (T021+) | Diseñarlas durante `implement` | Diseño primero: cada pantalla necesita una referencia aprobada (CA-20, CA-30). |
+| Entrega | *autochain*: 6 PR por bloque | Un solo PR | 7.000-10.000 líneas superan el presupuesto de revisión de 400. |
