@@ -7,8 +7,14 @@ import { DatabaseSync } from 'node:sqlite';
  */
 export function openDatabase(filePath: string): DatabaseSync {
   const db = new DatabaseSync(filePath);
-  db.exec('PRAGMA journal_mode = WAL;');
-  db.exec('PRAGMA foreign_keys = ON;');
+  try {
+    db.exec('PRAGMA journal_mode = WAL;');
+    db.exec('PRAGMA foreign_keys = ON;');
+  } catch (error) {
+    // Un archivo que no es una base (T026): soltarlo, o en Windows no se puede apartar ni reemplazar.
+    db.close();
+    throw error;
+  }
   return db;
 }
 

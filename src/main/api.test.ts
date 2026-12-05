@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -13,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { PublishedCopyV1 } from '../modules/pmo/main/published-copy';
 import { pmoMigrations } from '../modules/pmo/main/schema';
 import { OPERATIONS, type IpcResult, type Operation } from '../shared/ipc/channels';
-import { createApp, type App } from './api';
+import { createApp, type App, type AppOptions } from './api';
 
 const ROOT = path.resolve(__dirname, '../..');
 const COPY = JSON.parse(
@@ -27,17 +28,20 @@ let folderChoice: string | null;
 let saveChoice: string | null;
 let app: App;
 
-const start = (migrations?: Parameters<typeof createApp>[0]['migrations']) =>
+let clock: string;
+
+const start = (migrations?: AppOptions['migrations'], extra: Partial<AppOptions> = {}) =>
   createApp({
     userDataDir: userData,
     author: 'ana.perez',
     appVersion: '0.1.0',
-    now: () => '2027-03-01T10:00:00.000Z',
+    now: () => clock,
     dialogs: {
       chooseFolder: () => Promise.resolve(folderChoice),
       chooseSavePath: () => Promise.resolve(saveChoice),
     },
     ...(migrations === undefined ? {} : { migrations }),
+    ...extra,
   });
 
 const ok = async <T>(operation: Operation, ...args: unknown[]): Promise<T> => {
@@ -47,6 +51,7 @@ const ok = async <T>(operation: Operation, ...args: unknown[]): Promise<T> => {
 };
 
 beforeEach(() => {
+  clock = '2027-03-01T10:00:00.000Z';
   dir = mkdtempSync(path.join(tmpdir(), 'pulse-api-'));
   userData = path.join(dir, 'datos');
   mkdirSync(userData);
@@ -66,6 +71,20 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     'setup.getState': [['sobra']],
     'setup.chooseTeamFolder': [['C:/otra']],
     'setup.setTheme': [[], ['azul'], [1]],
+    'setup.setSubfolder': [
+      [],
+      [1],
+      ['a/b'],
+      ['..'],
+      ['a\\b'],
+      ['x'.repeat(81)],
+      ['C:'],
+      ['CON'],
+      ['..ana'],
+      ['ana.'],
+      ['a\u0000b'],
+      ['uno', 'dos'],
+    ],
     'projects.list': [[1]],
     'projects.proposeId': [['P-001']],
     'projects.create': [[], ['P-1', {}], [null, {}], ['P-001']],
@@ -80,10 +99,11 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     'export.toExcel': [[], ['P-01']],
     'recovery.scan': [['x']],
     'recovery.apply': [[], [['P-001']], ['P-001', []], [['../x'], []]],
+    'recovery.rebuild': [['x']],
     'teamFolder.problems': [['x']],
   };
 
-  it('la tabla cubre las 18 operaciones del contrato', () => {
+  it('la tabla cubre las 20 operaciones del contrato', () => {
     expect(Object.keys(BAD).sort()).toEqual([...OPERATIONS].sort());
   });
 
@@ -138,6 +158,246 @@ describe('base local (T010 → T019)', () => {
   });
 });
 
+describe('T026: recuperar con la base rota', () => {
+  let breakIt: boolean;
+  const flaky = () => [
+    ...pmoMigrations,
+    {
+      version: 2,
+      description: 'rota',
+      up: () => {
+        if (breakIt) throw new Error('SQLITE_CORRUPT: database disk image is malformed');
+      },
+    },
+  ];
+  const publishOwnCopy = () => {
+    mkdirSync(path.join(team, 'ana', 'pmo-proyecto'), { recursive: true });
+    writeFileSync(path.join(team, 'ana', 'pmo-proyecto', 'P-001.json'), JSON.stringify(COPY));
+  };
+  const archived = () =>
+    readdirSync(userData)
+      .filter((f) => f.startsWith('pulse.db.rota-'))
+      .sort();
+  const restart = (broken: boolean, extra: Partial<AppOptions> = {}) => {
+    app.close();
+    breakIt = broken;
+    app = start(flaky(), extra);
+  };
+  const file = (name: string) => path.join(userData, name);
+  const bytes = (name: string) => readFileSync(file(name));
+  /** Acompañantes de la base rota, escritos con la app cerrada sobre ella (como tras un corte de luz). */
+  const writeCompanions = () => {
+    writeFileSync(file('pulse.db-wal'), 'wal de la base rota');
+    writeFileSync(file('pulse.db-shm'), 'shm de la base rota');
+  };
+  const STAMP = 'pulse.db.rota-2027-03-01-100000';
+
+  let tz: string | undefined;
+  beforeEach(() => {
+    // El nombre apartado lleva la hora local: las pruebas fijan la zona para no depender de la máquina.
+    tz = process.env.TZ;
+    process.env.TZ = 'UTC';
+    restart(true);
+  });
+  afterEach(() => {
+    if (tz === undefined) delete process.env.TZ;
+    else process.env.TZ = tz;
+  });
+
+  it('aparta también pulse.db-wal y pulse.db-shm, con los mismos bytes, junto a la base rota', async () => {
+    writeCompanions();
+    const before = bytes('pulse.db');
+    breakIt = false;
+
+    await ok('recovery.rebuild');
+
+    expect(archived()).toEqual([STAMP, `${STAMP}-shm`, `${STAMP}-wal`]);
+    expect(bytes(STAMP).equals(before)).toBe(true);
+    expect(bytes(`${STAMP}-wal`).toString()).toBe('wal de la base rota');
+    expect(bytes(`${STAMP}-shm`).toString()).toBe('shm de la base rota');
+    app.close();
+    expect(existsSync(file('pulse.db-wal'))).toBe(false);
+  });
+
+  it('si apartar un acompañante falla a medias, devuelve todo a su sitio y avisa (nada huérfano)', async () => {
+    restart(true, {
+      rename: (from, to) => {
+        if (to.endsWith('-wal')) throw new Error('EBUSY: el archivo está en uso');
+        renameSync(from, to);
+      },
+    });
+    writeCompanions();
+    const before = bytes('pulse.db');
+    breakIt = false;
+
+    const result = await app.handle('recovery.rebuild', []);
+
+    expect(result).toMatchObject({ ok: false, code: 'ArchiveFailed' });
+    expect((result as { message: string }).message).toMatch(/No se movió ni se borró nada/);
+    expect(bytes('pulse.db').equals(before)).toBe(true);
+    expect(bytes('pulse.db-wal').toString()).toBe('wal de la base rota');
+    expect(bytes('pulse.db-shm').toString()).toBe('shm de la base rota');
+    expect(archived()).toEqual([]);
+    expect(await ok('setup.getState')).toMatchObject({ dbState: 'MigrationFailed' });
+  });
+
+  it('si además no se puede deshacer, lo dice y no afirma que nada se movió', async () => {
+    const dbPath = file('pulse.db');
+    restart(true, {
+      rename: (from, to) => {
+        if (to.endsWith('-wal') || to === dbPath) throw new Error('EBUSY: el archivo está en uso');
+        renameSync(from, to);
+      },
+    });
+    writeCompanions();
+    breakIt = false;
+
+    const result = await app.handle('recovery.rebuild', []);
+
+    expect(result).toMatchObject({ ok: false, code: 'ArchiveFailed' });
+    expect((result as { message: string }).message).toContain(STAMP);
+    expect(archived()).toEqual([STAMP]);
+    expect(bytes('pulse.db-wal').toString()).toBe('wal de la base rota');
+  });
+
+  it('el nombre libre se busca también entre los acompañantes (Windows sobrescribe al renombrar)', async () => {
+    writeCompanions();
+    writeFileSync(file(`${STAMP}-wal`), 'wal apartado antes');
+    breakIt = false;
+
+    const value = await ok<{ archivedAs: string }>('recovery.rebuild');
+
+    expect(value.archivedAs).toBe(file(`${STAMP}-2`));
+    expect(bytes(`${STAMP}-wal`).toString()).toBe('wal apartado antes');
+    expect(bytes(`${STAMP}-2-wal`).toString()).toBe('wal de la base rota');
+  });
+
+  it('dos «Recuperar» a la vez: solo uno aparta la base; el otro ve que ya funciona', async () => {
+    const answers: ((folder: string | null) => void)[] = [];
+    restart(true, {
+      dialogs: {
+        chooseFolder: () => new Promise((resolve) => answers.push(resolve)),
+        chooseSavePath: () => Promise.resolve(null),
+      },
+    });
+    breakIt = false;
+
+    const first = app.handle('recovery.rebuild', []);
+    const second = app.handle('recovery.rebuild', []);
+    expect(answers).toHaveLength(2);
+    answers.forEach((answer) => answer(team));
+
+    expect(await first).toMatchObject({ ok: true });
+    expect(await second).toMatchObject({ ok: false, code: 'DatabaseOk' });
+    expect(archived()).toEqual([STAMP]);
+    expect(await ok('setup.getState')).toMatchObject({ dbState: 'ok' });
+  });
+
+  it('la fecha del nombre apartado es la hora local de la persona', async () => {
+    process.env.TZ = 'America/Tegucigalpa';
+    clock = '2027-03-01T02:30:05.000Z';
+    breakIt = false;
+
+    const value = await ok<{ archivedAs: string }>('recovery.rebuild');
+
+    expect(value.archivedAs).toBe(file('pulse.db.rota-2027-02-28-203005'));
+  });
+
+  it('si la base nueva no se puede abrir (rama catch), avisa RebuildFailed con un motivo nuevo', async () => {
+    const dbPath = file('pulse.db');
+    restart(true, {
+      rename: (from, to) => {
+        renameSync(from, to);
+        // Algo ocupa el lugar de la base nueva: abrirla lanza.
+        if (from === dbPath) mkdirSync(dbPath);
+      },
+    });
+    breakIt = false;
+    const old = await ok<{ dbError: string }>('setup.getState');
+
+    const result = await app.handle('recovery.rebuild', []);
+
+    expect(result).toMatchObject({ ok: false, code: 'RebuildFailed' });
+    expect(archived()).toEqual([STAMP]);
+    const state = await ok<{ dbState: string; dbError: string }>('setup.getState');
+    expect(state).toMatchObject({
+      dbState: 'MigrationFailed',
+      dbError: 'No se pudo crear la base de datos nueva.',
+    });
+    expect(state.dbError).not.toBe(old.dbError);
+    expect(await app.handle('projects.list', [])).toMatchObject({ ok: false, code: 'DatabaseUnavailable' });
+  });
+
+  it('reintentar tras RebuildFailed no aparta otra vez la base nueva y vacía del intento anterior', async () => {
+    expect(await app.handle('recovery.rebuild', [])).toMatchObject({ ok: false, code: 'RebuildFailed' });
+    breakIt = false;
+
+    const value = await ok<{ archivedAs: string }>('recovery.rebuild');
+
+    expect(archived()).toEqual([STAMP]);
+    expect(value.archivedAs).toBe(file(STAMP));
+    expect(await ok('setup.getState')).toMatchObject({ dbState: 'ok', teamFolder: team });
+  });
+
+  it('aparta la base rota con nombre fechado (no la borra), crea una nueva, pide la carpeta y recupera', async () => {
+    publishOwnCopy();
+    const before = readFileSync(path.join(userData, 'pulse.db'));
+    breakIt = false;
+
+    const value = await ok<{ archivedAs: string }>('recovery.rebuild');
+
+    expect(value.archivedAs).toBe(path.join(userData, 'pulse.db.rota-2027-03-01-100000'));
+    expect(archived()).toEqual(['pulse.db.rota-2027-03-01-100000']);
+    expect(readFileSync(value.archivedAs).equals(before)).toBe(true);
+    expect(existsSync(path.join(userData, 'pulse.db'))).toBe(true);
+    expect(await ok('setup.getState')).toMatchObject({ dbState: 'ok', teamFolder: team });
+    expect(await ok('projects.list')).toEqual([]);
+    expect(await ok('recovery.scan')).toMatchObject({ found: [expect.objectContaining({ id: 'P-001' })] });
+    expect(await ok('recovery.apply', ['P-001'], [])).toBe(1);
+    expect(await ok('projects.list')).toEqual([expect.objectContaining({ id: 'P-001' })]);
+  });
+
+  it('si la persona cancela la carpeta, no se mueve nada', async () => {
+    folderChoice = null;
+    expect(await app.handle('recovery.rebuild', [])).toMatchObject({ ok: false, code: 'Cancelled' });
+    expect(archived()).toEqual([]);
+    expect(await ok('setup.getState')).toMatchObject({ dbState: 'MigrationFailed' });
+  });
+
+  it('una ruta que no es carpeta no mueve nada', async () => {
+    folderChoice = path.join(dir, 'no-existe');
+    expect(await app.handle('recovery.rebuild', [])).toMatchObject({ ok: false, code: 'NotAFolder' });
+    expect(archived()).toEqual([]);
+  });
+
+  it('si la base nueva tampoco se puede crear, la rota queda apartada y se avisa', async () => {
+    const result = await app.handle('recovery.rebuild', []);
+    expect(result).toMatchObject({ ok: false, code: 'RebuildFailed' });
+    expect(archived()).toEqual(['pulse.db.rota-2027-03-01-100000']);
+    expect(await ok('setup.getState')).toMatchObject({ dbState: 'MigrationFailed' });
+  });
+
+  it('dos recuperaciones en el mismo segundo no se pisan', async () => {
+    breakIt = false;
+    await ok('recovery.rebuild');
+    app.close();
+    writeFileSync(path.join(userData, 'pulse.db'), 'esto no es una base de datos');
+    app = start(flaky());
+    expect(await ok('setup.getState')).toMatchObject({ dbState: 'MigrationFailed' });
+    await ok('recovery.rebuild');
+    expect(archived().sort()).toEqual([
+      'pulse.db.rota-2027-03-01-100000',
+      'pulse.db.rota-2027-03-01-100000-2',
+    ]);
+  });
+
+  it('con la base sana no hay nada que reconstruir', async () => {
+    restart(false);
+    expect(await app.handle('recovery.rebuild', [])).toMatchObject({ ok: false, code: 'DatabaseOk' });
+    expect(archived()).toEqual([]);
+  });
+});
+
 describe('recorrido completo por window.pulse', () => {
   it('primera vez: sin carpeta, tema oscuro y autor de la sesión', async () => {
     expect(await ok('setup.getState')).toEqual({
@@ -169,6 +429,30 @@ describe('recorrido completo por window.pulse', () => {
     expect(await ok('projects.list')).toEqual([
       expect.objectContaining({ id: 'P-001', level: 'Estratégico', publicationStatus: 'Publicado' }),
     ]);
+  });
+
+  it('T021: la subcarpeta propia se guarda, se publica ahí y vacía vuelve a la raíz', async () => {
+    await ok('setup.chooseTeamFolder');
+    await ok('setup.setSubfolder', 'ana');
+    expect(await ok('setup.getState')).toMatchObject({ subfolder: 'ana' });
+    await ok('projects.create', 'P-001', COPY.data.general);
+    expect(existsSync(path.join(team, 'ana', 'pmo-proyecto', 'P-001.json'))).toBe(true);
+    await ok('setup.setSubfolder', '');
+    expect(await ok('setup.getState')).not.toHaveProperty('subfolder');
+  });
+
+  it('T021: sin carpeta del equipo no se guarda una subcarpeta', async () => {
+    const result = await app.handle('setup.setSubfolder', ['ana']);
+    expect(result).toMatchObject({ ok: false, code: 'NoTeamFolder' });
+    expect(await ok('setup.getState')).not.toHaveProperty('subfolder');
+  });
+
+  it('T021: la subcarpeta persiste al reabrir la app', async () => {
+    await ok('setup.chooseTeamFolder');
+    await ok('setup.setSubfolder', 'ana');
+    app.close();
+    app = start();
+    expect(await ok('setup.getState')).toMatchObject({ subfolder: 'ana' });
   });
 
   it('cancelar un diálogo → Err Cancelled, sin cambios', async () => {
@@ -264,10 +548,12 @@ describe('recorrido completo por window.pulse', () => {
       {
         file: path.join(team, 'ana', 'pmo-proyecto', 'P-001.json'),
         reason: 'El ID P-001 está repetido en la carpeta del equipo (ana.perez, luis.mora).',
+        duplicateId: 'P-001',
       },
       {
         file: path.join(team, 'luis', 'pmo-proyecto', 'P-001.json'),
         reason: 'El ID P-001 está repetido en la carpeta del equipo (ana.perez, luis.mora).',
+        duplicateId: 'P-001',
       },
     ]);
   });

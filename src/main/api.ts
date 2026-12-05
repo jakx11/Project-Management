@@ -1,4 +1,4 @@
-import { statSync } from 'node:fs';
+import { existsSync, renameSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
@@ -15,6 +15,7 @@ import { createProjectService, makeBuildCopy, type ProjectService } from '../mod
 import { SECTIONS } from '../modules/pmo/model';
 import { openDatabase } from '../shared/db/connection';
 import { migrate, type Migration } from '../shared/db/migrations';
+import { subfolderProblem } from '../shared/ipc/subfolder';
 import { OPERATIONS, type IpcResult, type Operation } from '../shared/ipc/channels';
 import { readTeamFolder, type TeamFolderProblem } from '../shared/team-folder/read';
 
@@ -38,6 +39,8 @@ export interface AppOptions {
   dialogs: Dialogs;
   /** Solo para pruebas: forzar una migración que falla. */
   migrations?: readonly Migration[];
+  /** Solo para pruebas: forzar que apartar un archivo falle (por defecto, `fs.renameSync`). */
+  rename?: (from: string, to: string) => void;
 }
 
 export interface App {
@@ -62,6 +65,11 @@ const MESSAGES: Record<string, string> = {
     'Hay un valor fuera de rango en los parámetros: los pesos van de 0 a 100 y los rangos deben crecer.',
   CannotWrite: 'No se pudo guardar el archivo. Si está abierto en Excel, ciérralo y vuelve a intentarlo.',
   NotAFolder: 'La ruta elegida no es una carpeta.',
+  DatabaseOk: 'La base de datos local funciona: no hay nada que reconstruir.',
+  RebuildFailed:
+    'Se apartó la base dañada, pero no se pudo crear una nueva. Tus datos no se borraron: la base dañada quedó guardada con la fecha en su nombre.',
+  ArchiveFailed:
+    'No se pudo apartar la base dañada: puede que otro programa la tenga abierta. No se movió ni se borró nada. Cierra ese programa y vuelve a intentarlo.',
   Cancelled: 'Cancelado.',
   DraftTooLarge: 'El borrador es demasiado grande para guardarse (más de 256 KB).',
   Unexpected: 'Ocurrió un error inesperado. Lo ya guardado no se perdió.',
@@ -76,6 +84,9 @@ const failure = (code: string, message = MESSAGES[code] ?? MESSAGES.Unexpected ?
 });
 
 // --- Esquemas de los argumentos -----------------------------------------------------------------------------
+
+/** Nombre de una sola carpeta dentro de la del equipo (`subfolderProblem`); vacío = la raíz. */
+const subfolderName = z.string().refine((name) => subfolderProblem(name) === null);
 
 const projectId = z.string().regex(PROJECT_ID_PATTERN);
 const section = z.enum(SECTIONS as readonly [string, ...string[]]);
@@ -100,6 +111,7 @@ const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
   'setup.getState': z.tuple([]),
   'setup.chooseTeamFolder': z.tuple([]),
   'setup.setTheme': z.tuple([z.enum(['dark', 'light'])]),
+  'setup.setSubfolder': z.tuple([subfolderName]),
   'projects.list': z.tuple([]),
   'projects.proposeId': z.tuple([]),
   'projects.create': z.tuple([projectId, fieldValues]),
@@ -114,6 +126,7 @@ const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
   'export.toExcel': z.tuple([projectId]),
   'recovery.scan': z.tuple([]),
   'recovery.apply': z.tuple([z.array(projectId), z.array(projectId)]),
+  'recovery.rebuild': z.tuple([]),
   'teamFolder.problems': z.tuple([]),
 } as Record<Operation, z.ZodType<unknown[]>>;
 
@@ -121,6 +134,21 @@ const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
 const MAX_DRAFT_CHARS = 256 * 1024;
 
 const isOperation = (value: string): value is Operation => (OPERATIONS as readonly string[]).includes(value);
+
+const two = (n: number): string => String(n).padStart(2, '0');
+
+/**
+ * Instante ISO → `AAAA-MM-DD-HHMMSS` en hora local (como `when()` de la interfaz): la fecha que lleva el nombre
+ * de la base apartada, la que la persona reconoce en su reloj.
+ */
+const stampOf = (iso: string): string => {
+  const at = new Date(iso);
+  const day = `${String(at.getFullYear())}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
+  return `${day}-${two(at.getHours())}${two(at.getMinutes())}${two(at.getSeconds())}`;
+};
+
+/** La base y sus acompañantes de SQLite: se apartan siempre juntos y con el mismo nombre. */
+const DB_FILES = ['', '-wal', '-shm'] as const;
 
 const isDirectory = (dir: string): boolean => {
   try {
@@ -199,7 +227,7 @@ export function createApp(options: AppOptions): App {
   };
 
   /** Copias ilegibles, de otro módulo o de otra versión, e IDs repetidos (principio 11). */
-  const problemsOf = (folder: string): TeamFolderProblem[] => {
+  const problemsOf = (folder: string): (TeamFolderProblem & { duplicateId?: string })[] => {
     const content = readTeamFolder(folder, { module: COPY_MODULE, schemas: { 1: publishedCopyV1Schema } });
     const byId = new Map<string, { files: string[]; authors: Set<string> }>();
     for (const { file, copy } of content.copies) {
@@ -214,6 +242,7 @@ export function createApp(options: AppOptions): App {
         e.files.map((file) => ({
           file,
           reason: `El ID ${id} está repetido en la carpeta del equipo (${[...e.authors].sort().join(', ')}).`,
+          duplicateId: id,
         })),
       );
     return [...content.problems, ...duplicates].sort((a, b) =>
@@ -232,7 +261,7 @@ export function createApp(options: AppOptions): App {
       : failure(code);
   };
 
-  const handlers: Record<Exclude<Operation, 'setup.getState'>, Handler> = {
+  const handlers: Record<Exclude<Operation, 'setup.getState' | 'recovery.rebuild'>, Handler> = {
     'setup.chooseTeamFolder': async (r) => {
       const chosen = await dialogs.chooseFolder();
       if (chosen === null) return failure('Cancelled');
@@ -243,6 +272,12 @@ export function createApp(options: AppOptions): App {
     },
     'setup.setTheme': (r, [theme]: [string]) => {
       r.repo.setPreference('theme', theme);
+      return success(null);
+    },
+    'setup.setSubfolder': (r, [name]: [string]) => {
+      if (r.repo.getPreference('teamFolder') === null) return failure('NoTeamFolder');
+      r.repo.setPreference('subfolder', name);
+      r.publisher.retryPending();
       return success(null);
     },
     'projects.list': (r) => success(r.service.list()),
@@ -297,6 +332,104 @@ export function createApp(options: AppOptions): App {
     },
   };
 
+  /**
+   * Base dañada (T026): aparta `pulse.db` con la fecha en el nombre (nunca se borra), crea una nueva y guarda la
+   * carpeta del equipo. La carpeta se pide antes de mover nada: si la persona cancela, todo queda como estaba.
+   * Después, `recovery.scan`/`recovery.apply` traen los proyectos desde las copias publicadas.
+   */
+  const rename = options.rename ?? renameSync;
+
+  /**
+   * Aparta `pulse.db`, `-wal` y `-shm` con un nombre fechado libre para los tres (en Windows renombrar sobrescribe).
+   * Todo o nada: si un renombrado falla, lo ya movido vuelve a su nombre en orden inverso. Un `-wal` separado de su
+   * base se descartaría al abrir una base nueva, y con él las últimas transacciones.
+   */
+  const archive = (dbPath: string): { ok: true; name: string } | { ok: false; result: Result } => {
+    const base = `${dbPath}.rota-${stampOf(now())}`;
+    const taken = (name: string) => DB_FILES.some((suffix) => existsSync(name + suffix));
+    let name = base;
+    for (let n = 2; taken(name); n += 1) name = `${base}-${String(n)}`;
+
+    const moved: [from: string, to: string][] = [];
+    try {
+      for (const suffix of DB_FILES) {
+        if (!existsSync(dbPath + suffix)) continue;
+        rename(dbPath + suffix, name + suffix);
+        moved.push([dbPath + suffix, name + suffix]);
+      }
+      return { ok: true, name };
+    } catch {
+      const stuck: string[] = [];
+      for (const [from, to] of moved.reverse()) {
+        try {
+          rename(to, from);
+        } catch {
+          stuck.push(path.basename(to));
+        }
+      }
+      return {
+        ok: false,
+        result:
+          stuck.length === 0
+            ? failure('ArchiveFailed')
+            : failure(
+                'ArchiveFailed',
+                `No se pudo apartar la base dañada por completo y no se pudo deshacer: ${stuck.join(', ')} quedó en la carpeta de datos con la fecha en el nombre. No se borró nada. Cierra los programas que puedan tener la base abierta y vuelve a intentarlo.`,
+              ),
+      };
+    }
+  };
+
+  /**
+   * Nombre con el que se apartó la base dañada cuando el intento anterior creó una base nueva pero no pudo
+   * actualizarla: esa `pulse.db` es nuestra y está vacía (nunca llegó a usarse), así que el reintento no la aparta.
+   */
+  let archivedBefore: string | null = null;
+
+  /**
+   * Base dañada (T026): aparta `pulse.db` con la fecha en el nombre (nunca se borra), crea una nueva y guarda la
+   * carpeta del equipo. La carpeta se pide antes de mover nada: si la persona cancela, todo queda como estaba.
+   * Después, `recovery.scan`/`recovery.apply` traen los proyectos desde las copias publicadas.
+   */
+  const rebuild = async (): Promise<Result> => {
+    const chosen = await dialogs.chooseFolder();
+    // Mientras el diálogo estaba abierto, otro «Recuperar» pudo terminar: no se aparta la base nueva.
+    if (ready !== null) return failure('DatabaseOk');
+    if (chosen === null) return failure('Cancelled');
+    if (!isDirectory(chosen)) return failure('NotAFolder');
+
+    const dbPath = path.join(options.userDataDir, 'pulse.db');
+    let archivedAs: string;
+    if (archivedBefore !== null) {
+      archivedAs = archivedBefore;
+    } else {
+      const archived = archive(dbPath);
+      if (!archived.ok) return archived.result;
+      archivedAs = archived.name;
+    }
+
+    let db: DatabaseSync | null = null;
+    try {
+      db = openDatabase(dbPath);
+      const migrated = migrate(db, options.migrations ?? pmoMigrations);
+      if (!migrated.ok) {
+        db.close();
+        archivedBefore = archivedAs;
+        dbError = migrated.message;
+        return failure('RebuildFailed');
+      }
+      ready = wire(db);
+    } catch {
+      if (db?.isOpen) db.close();
+      dbError = 'No se pudo crear la base de datos nueva.';
+      return failure('RebuildFailed');
+    }
+    archivedBefore = null;
+    ready.repo.setPreference('teamFolder', chosen);
+    dbError = null;
+    return success({ archivedAs });
+  };
+
   const recoveryOf = (r: Ready) =>
     createRecovery({ repo: r.repo, author, teamFolder: () => teamFolderOf(r) });
 
@@ -310,8 +443,10 @@ export function createApp(options: AppOptions): App {
         dbError: dbError ?? MESSAGES.Unexpected,
       });
     const folder = ready.repo.getPreference('teamFolder');
+    const subfolder = ready.repo.getPreference('subfolder');
     return success({
       ...(folder === null ? {} : { teamFolder: folder }),
+      ...(subfolder === null || subfolder === '' ? {} : { subfolder }),
       teamFolderAvailable: folder !== null && isDirectory(folder),
       theme: ready.repo.getPreference('theme') === 'light' ? 'light' : 'dark',
       author,
@@ -328,6 +463,7 @@ export function createApp(options: AppOptions): App {
         return failure('InvalidArgs', `Datos no válidos para «${operation}». No se hizo ningún cambio.`);
       try {
         if (operation === 'setup.getState') return getState();
+        if (operation === 'recovery.rebuild') return ready === null ? await rebuild() : failure('DatabaseOk');
         if (ready === null)
           return failure('DatabaseUnavailable', `La base de datos local no se pudo abrir: ${dbError ?? ''}`);
         return await handlers[operation](ready, parsed.data as never);
