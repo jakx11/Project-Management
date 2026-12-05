@@ -330,3 +330,17 @@ la máquina de desarrollo al compilar módulos nativos de fuentes conocidas y no
 - Mismo proyecto en dos formatos y mismo autor: gana la lectura más reciente, sin aviso de repetido. Autor distinto: sufijo y aviso.
 - Sin librería de gráficos nueva (SVG y CSS propios); sin base nueva; caché por archivo en el proceso principal; una operación IPC nueva (`portfolio.load`).
 - Reglas solo en el dominio; golden común con `Mis proyectos`. Lector y agregados puros se construyen sin esperar al look and feel (B) ni a la exportación igualada (C); la interfaz sí espera.
+
+## 2026-12-05 — Look and feel de CMI aprobado (fase B, base)
+
+Boceto aprobado: `02-DOCS/wiki/design/bocetos/look-and-feel-cmi.html`. Decisiones de la persona responsable:
+
+- **Variante A (tonal)** de barra lateral, con botón para esconderla (ícono estándar de panel lateral) y estado recordado por persona (`setup.setSidebar`, preferencia `sidebarCollapsed`; la operación 21 del contrato IPC).
+- **Tipografía:** Archivo en títulos y cifras de KPI (como los dashboards originales); cuerpo IBM Plex Sans; IDs en IBM Plex Mono. Archivo se empaqueta con `@fontsource/archivo` 5.3.0 (OFL-1.1), pesos 600 y 700, subconjunto latino. `npm audit --omit=dev`: sin hallazgos nuevos (siguen las 7 moderadas de `exceljs`).
+- **Logo de CMI solo en la cabecera de cada pantalla**, sobre placa blanca; no en la barra lateral. El PNG sale del build como archivo (`assets/somoscmi-*.png`, > 4 KB, no se incrusta); la CSP no cambió (`img-src 'self' data:` ya lo permite).
+- **Naranja `#ff8800` en claro aceptado** como en el boceto (2,2:1 como forma sin texto); el estado va también en texto, glifo y relleno.
+- **Sin atajo de teclado** para la barra. En ≤ 1100 px la barra pasa a barra superior con «Menú» y el botón de panel no aplica.
+- **Tokens del boceto** en `src/renderer/pulse.css`; el naranja pasa a poder usarse como relleno (botón primario, chip activo, ítem activo de la barra, borde de KPI). DESIGN.md reescrito.
+- **Decisiones mías dentro del margen, a confirmar:** (1) pesos de Archivo 600 y 700 (el boceto no usa Archivo); (2) el borde de los campos conserva `control` en vez de `border` del boceto; (3) la píldora «naranja» lleva fondo `accent-soft` y las de la barra lateral fondo sólido, porque el tinte del boceto no llegaba a 4,5:1 en claro; (4) grupos «Trabajo» / «Ajustes» en la barra: Mis proyectos / Parámetros del equipo y Recuperar mis proyectos; (5) las pantallas aún sin `PageHeader` reciben del Shell una barra mínima (botón de panel, tema, logo); el botón de tema salió de la barra lateral; (6) altura de controles 34 → 40 px.
+- **Pregunta abierta:** el borde de campos (`control`) queda en 1,7-1,9:1 como forma (WCAG 1.4.11 pide 3:1); el boceto usa uno aún más tenue. Hay que decidir si se sube.
+- **No verificado:** instalador empaquetado (e2e usa el build sin empaquetar), lector de pantalla real.
