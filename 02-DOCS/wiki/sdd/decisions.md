@@ -301,3 +301,11 @@ la máquina de desarrollo al compilar módulos nativos de fuentes conocidas y no
 - **Nota de estructura:** las pantallas del Núcleo PMO viven en `src/modules/pmo/ui/`; el caparazón y las piezas genéricas, en `src/renderer/`.
 - **Preguntas abiertas para el responsable (T026), no decididas:** (Q1) ofrecer «Recuperar mis proyectos» cuando la base es de una versión más nueva aparta una base sana; (S2) la reconstrucción no restaura la subcarpeta de T021. Abierta también (T024, S2): unicidad y obligatoriedad de los ID H-nn / R-nn / PR-nn, y el prefijo `PR`, inventado.
 - **Laguna conocida de CA-16 (T023/T027):** el borrador se guarda a los 400 ms y no hay vaciado al cerrar la ventana; cerrar de inmediato tras teclear pierde lo de ese instante. Está dentro de «como máximo el último campo», pero conviene decidir si se añade `pagehide`.
+
+## 2026-12-05 — Decisiones de spec del bloque 6 (responsable)
+
+- **Q1 (T026):** bloquear «Recuperar mis proyectos» cuando `MigrationFailed` es una base de versión más nueva o un fallo pasajero; solo se muestra «Actualiza la app» y no se aparta nada. `rebuild` queda para bases realmente rotas.
+- **CA-16:** añadir vaciado del borrador pendiente al cerrar la ventana (`pagehide`), con prueba e2e de cierre forzado.
+- **S2 (T026):** `rebuild` restaura la subcarpeta de T021 (de las copias publicadas, o la pregunta) y la guarda junto a `teamFolder`.
+- **S2 (T024):** los ID H-nn / R-nn / PR-nn son obligatorios y únicos dentro del proyecto. Falta confirmar el prefijo `PR` de pruebas.
+- Estado: decididas, **aún sin implementar**. Cada una necesita su tarea con prueba en rojo primero; Q1 y la subcarpeta tocan código de tier 2.
