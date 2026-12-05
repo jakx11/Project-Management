@@ -13,6 +13,7 @@ import type {
   SectionRows,
   TestRecord,
 } from '../model';
+import { SECTIONS } from '../model';
 
 export type RepoResult<T> =
   { ok: true; value: T } | { ok: false; code: 'InvalidId' | 'DuplicateId' | 'NotFound' };
@@ -34,6 +35,12 @@ export interface ProjectRepository {
   updateSection<S extends Section>(id: string, section: S, rows: SectionRows[S]): RepoResult<Project>;
   saveSnapshot(id: string, paramsSnapshot: TeamParams, lastLevel: Level | null): RepoResult<null>;
   setPublication(id: string, status: PublicationStatus, publishedAt: string | null): RepoResult<null>;
+  /** Cambia el ID (solo para resolver un choque, CA-26): cascada a las tablas hijas, mueve los borradores y
+   * deja el proyecto «Pendiente de publicar». Quién puede llamarlo lo decide el servicio de IDs (T013). */
+  renameId(oldId: string, newId: string): RepoResult<null>;
+  /** Recuperación (CA-18): reemplaza por completo el proyecto `id` (si existe, con sus borradores) por los
+   * datos de su copia publicada, en una sola transacción. Queda «Publicado» en `publishedAt`. */
+  restore(id: string, data: SectionRows, paramsUsed: TeamParams, publishedAt: string): RepoResult<null>;
   saveDraft(formKey: string, fieldValues: Record<string, unknown>): void;
   getDraft(formKey: string): Record<string, unknown> | null;
   discardDraft(formKey: string): void;
@@ -343,6 +350,45 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
         publishedAt,
         id,
       );
+      return ok(null);
+    },
+
+    renameId(oldId, newId) {
+      if (!/^P-\d{3}$/.test(newId)) return { ok: false, code: 'InvalidId' };
+      if (!exists(oldId)) return notFound;
+      if (exists(newId)) return { ok: false, code: 'DuplicateId' };
+      const prefix = `${oldId}:`;
+      const newPrefix = `${newId}:`;
+      inTransaction(() => {
+        db.prepare('UPDATE project SET id = ? WHERE id = ?').run(newId, oldId);
+        // Borradores huérfanos del ID nuevo (no hay proyecto con ese ID): ceden su clave a los que se mueven.
+        db.prepare('DELETE FROM draft WHERE substr(form_key, 1, ?) = ?').run(newPrefix.length, newPrefix);
+        db.prepare(
+          `UPDATE draft SET form_key = ? || substr(form_key, ?)
+           WHERE substr(form_key, 1, ?) = ?`,
+        ).run(newId, prefix.length, prefix.length, prefix);
+        db.prepare(
+          "UPDATE project SET publication_status = 'Pendiente de publicar', updated_at = ? WHERE id = ?",
+        ).run(now(), newId);
+      });
+      return ok(null);
+    },
+
+    restore(id, data, paramsUsed, publishedAt) {
+      if (!/^P-\d{3}$/.test(id)) return { ok: false, code: 'InvalidId' };
+      const prefix = `${id}:`;
+      const at = now();
+      inTransaction(() => {
+        db.prepare('DELETE FROM project WHERE id = ?').run(id);
+        db.prepare('DELETE FROM draft WHERE substr(form_key, 1, ?) = ?').run(prefix.length, prefix);
+        db.prepare(
+          `INSERT INTO project (id, name, publication_status, last_published_at, params_snapshot, created_at, updated_at)
+           VALUES (?, ?, 'Publicado', ?, ?, ?, ?)`,
+        ).run(id, data.general.name, publishedAt, JSON.stringify(paramsUsed), at, at);
+        for (const section of SECTIONS) {
+          (writers[section] as (id: string, rows: SectionRows[Section]) => void)(id, data[section]);
+        }
+      });
       return ok(null);
     },
 
