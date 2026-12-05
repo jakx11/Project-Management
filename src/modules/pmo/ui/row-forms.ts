@@ -25,15 +25,32 @@ const rating = (s: string): Rating => {
   return Number.isInteger(n) && n >= 1 && n <= 5 ? (n as Rating) : null;
 };
 
-/** Siguiente ID de la serie: `H-04`, `H-05` → `H-06`. Si no hay ninguno, `H-01`. */
+/** Un ID se compara sin mayúsculas y sin espacios en los bordes. */
+export const idKey = (id: string | null): string => (id ?? '').trim().toLowerCase();
+
+/**
+ * Siguiente ID libre de la serie: `H-04`, `H-05` → `H-06`; sin ninguno, `H-01`. Sin distinguir mayúsculas, y nunca
+ * uno que ya exista aunque la serie tenga huecos o formatos raros.
+ */
 export function nextId(prefix: string, existing: readonly (string | null)[]): string {
-  const pattern = new RegExp(`^${prefix}-(\\d+)$`);
+  const pattern = new RegExp(`^${prefix.toLowerCase()}-(\\d+)$`);
+  const taken = new Set(existing.map(idKey));
   let max = 0;
-  for (const id of existing) {
-    const n = id === null ? undefined : pattern.exec(id)?.[1];
+  for (const id of taken) {
+    const n = pattern.exec(id)?.[1];
     if (n !== undefined) max = Math.max(max, Number(n));
   }
-  return `${prefix}-${String(max + 1).padStart(2, '0')}`;
+  let candidate = max + 1;
+  while (taken.has(`${prefix.toLowerCase()}-${String(candidate).padStart(2, '0')}`)) candidate += 1;
+  return `${prefix}-${String(candidate).padStart(2, '0')}`;
+}
+
+/** Aviso del campo ID: obligatorio y distinto del de las demás filas de la sección (T034). `null` si está bien. */
+export function idError(value: string, others: readonly (string | null)[]): string | null {
+  const id = value.trim();
+  if (id === '') return 'El ID es obligatorio.';
+  const clash = others.find((o) => idKey(o) === idKey(id));
+  return clash === undefined ? null : `El ID ${(clash ?? '').trim()} ya está en otra fila.`;
 }
 
 // ── Hitos ──

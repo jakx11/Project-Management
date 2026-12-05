@@ -165,7 +165,8 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
           code: 'Validation',
           issues: [{ field: String(section), message: `La sección «${String(section)}» no existe.` }],
         };
-      const validated = validateSection(section, rows);
+      const stored = repo.get(id)?.[section as Exclude<Section, 'general'>];
+      const validated = validateSection(section, rows, stored);
       if (!validated.ok) return { ok: false, code: 'Validation', issues: validated.issues };
       const updated = repo.updateSection(id, section, validated.value as SectionRows[typeof section]);
       if (!updated.ok) return { ok: false, code: updated.code };

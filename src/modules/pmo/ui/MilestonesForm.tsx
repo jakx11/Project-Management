@@ -51,6 +51,8 @@ export function MilestonesForm({
       toRow: formToMilestone,
       labels: MILESTONE_LABELS,
       idOf: (f) => f.milestoneId || f.name,
+      idField: 'milestoneId',
+      rowId: (r) => r.milestoneId,
     },
     onSaved,
   );

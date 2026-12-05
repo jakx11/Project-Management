@@ -64,6 +64,8 @@ export function RaidForm({
       toRow: formToRaid,
       labels: RAID_LABELS,
       idOf: (f) => f.itemId || f.description,
+      idField: 'itemId',
+      rowId: (r) => r.itemId,
     },
     onSaved,
   );

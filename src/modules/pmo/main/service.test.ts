@@ -312,6 +312,112 @@ describe('projects.update — rechazos (spec, Casos borde)', () => {
   });
 });
 
+describe('projects.update — ID de filas obligatorios y únicos por sección (T034)', () => {
+  const idIssues = (result: ReturnType<ProjectService['update']>) =>
+    !result.ok && result.code === 'Validation' ? result.issues : null;
+
+  it('hitos: un ID vacío o repetido (sin mayúsculas ni espacios) falla por fila, y no escribe', () => {
+    created();
+    const before = repo.get('P-001');
+    const [a, b] = COPY.data.milestones;
+    if (a === undefined || b === undefined) throw new Error('fixture sin hitos');
+    const rows = [
+      { ...a, milestoneId: 'H-01' },
+      { ...b, milestoneId: ' h-01 ' },
+      { ...b, milestoneId: '  ' },
+      { ...b, milestoneId: null },
+    ];
+
+    const issues = idIssues(service.update('P-001', 'milestones', rows));
+
+    expect(issues).toEqual([
+      {
+        field: 'milestones[1].milestoneId',
+        message: 'Hitos, fila 2 — ID hito: el ID H-01 ya está en otra fila.',
+      },
+      { field: 'milestones[2].milestoneId', message: 'Hitos, fila 3 — ID hito: el ID es obligatorio.' },
+      { field: 'milestones[3].milestoneId', message: 'Hitos, fila 4 — ID hito: el ID es obligatorio.' },
+    ]);
+    expect(repo.get('P-001')).toEqual(before);
+  });
+
+  it('RAID y pruebas aplican la misma regla', () => {
+    created();
+    const [r] = COPY.data.raid;
+    const [t] = COPY.data.tests;
+    if (r === undefined || t === undefined) throw new Error('fixture sin filas');
+
+    expect(
+      idIssues(
+        service.update('P-001', 'raid', [
+          { ...r, itemId: 'R-01' },
+          { ...r, itemId: 'r-01' },
+        ]),
+      ),
+    ).toEqual([{ field: 'raid[1].itemId', message: 'RAID, fila 2 — ID: el ID R-01 ya está en otra fila.' }]);
+    expect(idIssues(service.update('P-001', 'tests', [{ ...t, testId: null }]))).toEqual([
+      { field: 'tests[0].testId', message: 'Pruebas, fila 1 — ID: el ID es obligatorio.' },
+    ]);
+  });
+
+  it('el mismo ID en secciones distintas es válido, y las filas con ID únicos se guardan', () => {
+    created();
+    const [m] = COPY.data.milestones;
+    const [r] = COPY.data.raid;
+    if (m === undefined || r === undefined) throw new Error('fixture sin filas');
+
+    expect(service.update('P-001', 'milestones', [{ ...m, milestoneId: 'X-01' }]).ok).toBe(true);
+    expect(service.update('P-001', 'raid', [{ ...r, itemId: 'X-01' }]).ok).toBe(true);
+  });
+
+  it('guardar de nuevo la misma fila (mismo ID) no choca consigo misma', () => {
+    created();
+    const rows = COPY.data.milestones;
+
+    expect(service.update('P-001', 'milestones', rows).ok).toBe(true);
+    expect(service.update('P-001', 'milestones', rows).ok).toBe(true);
+  });
+
+  it('datos viejos: filas sin ID o con ID repetido que no cambian no bloquean guardar las que sí se corrigen', () => {
+    created();
+    const [m] = COPY.data.milestones;
+    if (m === undefined) throw new Error('fixture sin hitos');
+    // Forma anterior a T034 (o recuperada sin validar): dos hitos sin ID y tres con el mismo.
+    repo.updateSection('P-001', 'milestones', [
+      { ...m, milestoneId: null },
+      { ...m, milestoneId: null },
+      { ...m, milestoneId: 'H-09' },
+      { ...m, milestoneId: 'H-09' },
+      { ...m, milestoneId: 'H-09' },
+    ] as never);
+    const stored = repo.get('P-001')?.milestones ?? [];
+
+    // Corregir una fila a la vez: la guardada lleva su ID nuevo y las demás siguen como estaban.
+    const step1 = stored.map((r, i) => (i === 0 ? { ...r, milestoneId: 'H-01' } : r));
+    expect(service.update('P-001', 'milestones', step1).ok).toBe(true);
+    const step2 = (repo.get('P-001')?.milestones ?? []).map((r, i) =>
+      i === 1 ? { ...r, milestoneId: 'H-02' } : r,
+    );
+    expect(service.update('P-001', 'milestones', step2).ok).toBe(true);
+
+    // Una fila que cambia sigue sujeta a la regla: no puede repetir el ID de otra.
+    const step3 = (repo.get('P-001')?.milestones ?? []).map((r, i) =>
+      i === 0 ? { ...r, milestoneId: 'h-02' } : r,
+    );
+    expect(idIssues(service.update('P-001', 'milestones', step3))).toEqual([
+      {
+        field: 'milestones[0].milestoneId',
+        message: 'Hitos, fila 1 — ID hito: el ID H-02 ya está en otra fila.',
+      },
+    ]);
+    // Y una fila nueva sin ID tampoco pasa.
+    const step4 = [...(repo.get('P-001')?.milestones ?? []), { ...m, milestoneId: null }];
+    expect(idIssues(service.update('P-001', 'milestones', step4))).toEqual([
+      { field: 'milestones[5].milestoneId', message: 'Hitos, fila 6 — ID hito: el ID es obligatorio.' },
+    ]);
+  });
+});
+
 describe('projects.update — guardar → recalcular → instantánea → publicar', () => {
   it('guarda la sección, borra su borrador, guarda la instantánea y publica', () => {
     created();

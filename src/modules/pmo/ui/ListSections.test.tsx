@@ -504,3 +504,127 @@ describe('T024 beneficios (CA-15)', () => {
     expect(within(dialog()).getByRole('status').textContent).toContain('35,3 %');
   });
 });
+
+// ───────────────────── ID de fila obligatorio y único por sección (T034) ─────────────────────
+describe('T034 ID de fila: obligatorio y único dentro de la sección', () => {
+  const cases = [
+    {
+      tab: 'hitos',
+      add: 'Agregar hito',
+      nameField: 'Hito',
+      name: 'SAT',
+      existing: 'Montaje de RTU en Planta Umaña',
+      taken: 'H-01',
+      save: 'Guardar H-04',
+    },
+    {
+      tab: 'raid',
+      add: 'Agregar fila',
+      nameField: 'Descripción',
+      name: 'Fallo de fibra',
+      existing: 'Ventana de parada de planta sin confirmar',
+      taken: 'R-01',
+      save: 'Guardar R-03',
+    },
+  ] as const;
+
+  for (const c of cases) {
+    it(`${c.tab}: un ID vacío se avisa junto al campo, con texto y foco, y no se guarda`, async () => {
+      const user = userEvent.setup();
+      const { client, update } = sectionClient();
+      showSection(client, c.tab);
+      await user.click(screen.getAllByRole('button', { name: c.add })[0] as HTMLElement);
+      await user.clear(field('ID'));
+      await user.type(field(c.nameField), c.name);
+      await user.click(within(dialog()).getByRole('button', { name: /^Guardar/ }));
+      expect(update).not.toHaveBeenCalled();
+      expect(within(dialog()).getByText('El ID es obligatorio.')).toBeTruthy();
+      expect(field('ID').getAttribute('aria-invalid')).toBe('true');
+      expect(document.activeElement).toBe(field('ID'));
+      await expectNoViolations();
+    });
+
+    it(`${c.tab}: un ID de otra fila (sin mayúsculas ni espacios) no se guarda; el de la propia fila sí`, async () => {
+      const user = userEvent.setup();
+      const { client, update } = sectionClient();
+      showSection(client, c.tab);
+      await user.click(screen.getByRole('button', { name: c.existing }));
+      await user.clear(field('ID'));
+      await user.type(field('ID'), ` ${c.taken.toLowerCase()} `);
+      await user.click(within(dialog()).getByRole('button', { name: /^Guardar/ }));
+      expect(update).not.toHaveBeenCalled();
+      expect(within(dialog()).getByText(`El ID ${c.taken} ya está en otra fila.`)).toBeTruthy();
+      expect(document.activeElement).toBe(field('ID'));
+      await expectNoViolations();
+      // Con su propio ID otra vez, no choca consigo misma.
+      await user.clear(field('ID'));
+      await user.type(field('ID'), c.save.replace('Guardar ', ''));
+      await user.click(within(dialog()).getByRole('button', { name: /^Guardar/ }));
+      expect(update).toHaveBeenCalledTimes(1);
+    });
+  }
+
+  it('pruebas: ID vacío y repetido se avisan junto al campo', async () => {
+    const user = userEvent.setup();
+    const tests: TestRecord[] = [
+      { testId: 'PR-01', name: 'Lazo', result: 'Pasa', severity: null, comment: null },
+    ];
+    const { client, update } = sectionClient();
+    showSection(client, 'pruebas', scadaView({ tests }));
+    await user.click(screen.getByRole('button', { name: 'Agregar prueba' }));
+    await user.type(field('Prueba'), 'FAT');
+    await user.clear(field('ID'));
+    await user.click(within(dialog()).getByRole('button', { name: /^Guardar/ }));
+    expect(within(dialog()).getByText('El ID es obligatorio.')).toBeTruthy();
+    expect(document.activeElement).toBe(field('ID'));
+    await user.type(field('ID'), 'pr-01');
+    await user.click(within(dialog()).getByRole('button', { name: /^Guardar/ }));
+    expect(within(dialog()).getByText('El ID PR-01 ya está en otra fila.')).toBeTruthy();
+    expect(update).not.toHaveBeenCalled();
+    await expectNoViolations();
+  });
+
+  it('el mismo ID en otra sección es válido: R-01 en un hito no choca con el RAID', async () => {
+    const user = userEvent.setup();
+    const { client, update } = sectionClient();
+    showSection(client, 'hitos');
+    await user.click(screen.getAllByRole('button', { name: 'Agregar hito' })[0] as HTMLElement);
+    await user.clear(field('ID'));
+    await user.type(field('ID'), 'R-01');
+    await user.type(field('Hito'), 'SAT');
+    await user.click(within(dialog()).getByRole('button', { name: 'Guardar R-01' }));
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it('proyecto con ID viejos repetidos: se abre sin romper, y el servicio que rechaza lo dice sin perder lo escrito', async () => {
+    const user = userEvent.setup();
+    const base = scadaProject();
+    const milestones: MilestoneRecord[] = base.milestones.map((m, i) => ({
+      ...m,
+      milestoneId: i < 2 ? 'H-01' : m.milestoneId,
+    }));
+    const { client } = sectionClient({
+      update: () =>
+        Promise.resolve({
+          ok: false,
+          code: 'Validation',
+          message: 'No se guardó.',
+          issues: [
+            {
+              field: 'milestones[1].milestoneId',
+              message: 'Hitos, fila 2 — ID hito: el ID H-01 ya está en otra fila.',
+            },
+          ],
+        }),
+    });
+    showSection(client, 'hitos', scadaView({ milestones }));
+    expect(bodyRows()).toHaveLength(4);
+    await user.click(screen.getByRole('button', { name: 'Montaje de RTU en Planta Umaña' }));
+    await user.type(field('Responsable'), 'x');
+    await user.click(within(dialog()).getByRole('button', { name: 'Guardar H-04' }));
+    expect(
+      await within(dialog()).findByText(/fila 2 — ID hito: el ID H-01 ya está en otra fila/),
+    ).toBeTruthy();
+    expect(field('Responsable').value).toContain('x');
+  });
+});

@@ -47,6 +47,8 @@ export function TestsForm({
       toRow: formToTest,
       labels: TEST_LABELS,
       idOf: (f) => f.testId || f.name,
+      idField: 'testId',
+      rowId: (r) => r.testId,
     },
     onSaved,
   );

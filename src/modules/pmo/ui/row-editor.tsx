@@ -3,7 +3,7 @@ import type { Client, ProjectView, Section } from '../../../renderer/api';
 import { Dialog } from '../../../renderer/ui/Dialog';
 import { StateIcon } from '../../../renderer/ui/icons';
 import { Pill } from '../../../renderer/ui/Pill';
-import type { RowResult } from './row-forms';
+import { idError, type RowResult } from './row-forms';
 import { issueKey, SAVE_FAILED, useFormErrors } from './section-kit';
 import { countChanges, useDraft } from './useDraft';
 
@@ -28,6 +28,10 @@ export interface RowEditorConfig<Row, F extends Fields> {
   labels: Record<keyof F, string>;
   /** Cómo se nombra la fila en los avisos: su ID, o su nombre si no tiene. */
   idOf: (form: F) => string;
+  /** Campo ID de la fila, si la sección lo exige obligatorio y único (hitos, RAID, pruebas). */
+  idField?: keyof F & string;
+  /** ID guardado de una fila, para compararlo con el de la que se edita. */
+  rowId?: (row: Row) => string | null;
 }
 
 /** «A», «A y B», «A, B y C». */
@@ -117,12 +121,19 @@ export function useRowEditor<Row, F extends Fields>(
     setFailure(null);
     const sent = draft.values;
     const converted = cfg.toRow(fieldsOf(sent));
-    if (!converted.ok) {
-      form.fail(converted.errors);
+    const at = target >= 0 ? target : cfg.rows.length;
+    const errors: Record<string, string> = converted.ok ? {} : { ...converted.errors };
+    if (cfg.idField !== undefined && cfg.rowId !== undefined) {
+      const others = cfg.rows.filter((_, i) => i !== at).map(cfg.rowId);
+      const problem = idError(sent[cfg.idField] ?? '', others);
+      // Primero el ID: es el campo más arriba del editor, y el que lleva el foco.
+      if (problem !== null) Object.assign(errors, { [cfg.idField]: problem });
+    }
+    if (!converted.ok || Object.keys(errors).length > 0) {
+      form.fail(errors);
       return;
     }
     const next = [...cfg.rows];
-    const at = target >= 0 ? target : next.length;
     next[at] = converted.row;
     setBusy(true);
     try {

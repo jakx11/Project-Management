@@ -171,11 +171,67 @@ function businessIssues(section: Section, value: unknown, path: PathKey[] = []):
   return issues;
 }
 
+/** Campo del ID de fila por sección: obligatorio y único dentro de la sección (T034, S2 de T024). */
+const ROW_ID_FIELDS: Partial<Record<Section, string>> = {
+  milestones: 'milestoneId',
+  raid: 'itemId',
+  tests: 'testId',
+};
+
+/**
+ * ID vacío o repetido (sin distinguir mayúsculas, recortando espacios), un aviso por fila. Solo dentro de la misma
+ * sección: `H-01` y `R-01` conviven. Solo se mira al guardar; abrir un proyecto con ID viejos vacíos no se toca.
+ * Una fila cuyo ID no cambió respecto a lo guardado (`stored`, misma posición) queda exenta: así los datos viejos o
+ * recuperados sin validar no congelan la sección, y se corrigen fila a fila. Toda fila nueva o cambiada sí cumple.
+ */
+function rowIdIssues(section: Section, rows: unknown, stored: unknown): ValidationIssue[] {
+  const key = ROW_ID_FIELDS[section];
+  if (key === undefined || !Array.isArray(rows)) return [];
+  // `undefined`: la fila no es un objeto o el ID no es texto (la forma ya lo dice).
+  const idOf = (row: unknown): string | undefined => {
+    if (typeof row !== 'object' || row === null) return undefined;
+    const raw = (row as Record<string, unknown>)[key];
+    if (raw === null || raw === undefined) return '';
+    return typeof raw === 'string' ? raw.trim() : undefined;
+  };
+  const ids = rows.map(idOf);
+  const lowerAt = (i: number) => ids[i]?.toLowerCase();
+  // Una fila cuyo ID no cambió respecto a lo guardado está exenta (datos viejos o recuperados sin validar).
+  const exempt = ids.map((id, i) => {
+    const storedId = Array.isArray(stored) ? idOf(stored[i]) : undefined;
+    return id !== undefined && storedId !== undefined && storedId.toLowerCase() === id.toLowerCase();
+  });
+  const issues: ValidationIssue[] = [];
+  ids.forEach((id, i) => {
+    if (id === undefined || exempt[i] === true) return;
+    const path: PathKey[] = [i, key];
+    const field = fieldPath(section, path);
+    if (id === '') {
+      issues.push({ field, message: `${where(section, path)}: el ID es obligatorio.` });
+      return;
+    }
+    // Repite si hay otra fila igual antes, o después pero exenta (la fila nueva no puede chocar con una vieja).
+    const clash = ids.findIndex(
+      (_, j) => j !== i && lowerAt(j) === lowerAt(i) && (j < i || exempt[j] === true),
+    );
+    if (clash === -1) return;
+    issues.push({
+      field,
+      message: `${where(section, path)}: el ID ${ids[clash] ?? id} ya está en otra fila.`,
+    });
+  });
+  return issues;
+}
+
 export function isSection(value: unknown): value is Section {
   return typeof value === 'string' && (SECTIONS as readonly string[]).includes(value);
 }
 
-export function validateSection<S extends Section>(section: S, rows: unknown): Validated<S> {
+export function validateSection<S extends Section>(
+  section: S,
+  rows: unknown,
+  stored?: unknown,
+): Validated<S> {
   const schema = SECTION_SCHEMAS[section] as unknown as z.ZodType<SectionRows[S]>;
   const parsed = schema.safeParse(rows);
   const shape: ValidationIssue[] = parsed.success
@@ -185,7 +241,7 @@ export function validateSection<S extends Section>(section: S, rows: unknown): V
         message: shapeMessage(section, issue),
       }));
   // Las reglas de negocio se miran también con errores de forma, para decir todo de una vez.
-  const business = businessIssues(section, rows);
+  const business = [...businessIssues(section, rows), ...rowIdIssues(section, rows, stored)];
   const seen = new Set(shape.map((i) => i.field));
   const issues = [...shape, ...business.filter((i) => !seen.has(i.field))];
   if (issues.length > 0 || !parsed.success) return { ok: false, issues };
