@@ -6,6 +6,7 @@ export const OPERATIONS = [
   'setup.getState',
   'setup.chooseTeamFolder',
   'setup.setTheme',
+  'setup.setSidebar',
   'setup.setSubfolder',
   'projects.list',
   'projects.proposeId',

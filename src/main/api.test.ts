@@ -80,6 +80,7 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     'setup.getState': [['sobra']],
     'setup.chooseTeamFolder': [['C:/otra']],
     'setup.setTheme': [[], ['azul'], [1]],
+    'setup.setSidebar': [[], ['x'], [1], [null], ['true'], [true, false]],
     'setup.setSubfolder': [
       [],
       [1],
@@ -112,7 +113,7 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     'teamFolder.problems': [['x']],
   };
 
-  it('la tabla cubre las 20 operaciones del contrato', () => {
+  it('la tabla cubre las 21 operaciones del contrato', () => {
     expect(Object.keys(BAD).sort()).toEqual([...OPERATIONS].sort());
   });
 
@@ -594,6 +595,7 @@ describe('recorrido completo por window.pulse', () => {
     expect(await ok('setup.getState')).toEqual({
       teamFolderAvailable: false,
       theme: 'dark',
+      sidebarCollapsed: false,
       author: 'ana.perez',
       dbState: 'ok',
     });
@@ -748,6 +750,19 @@ describe('recorrido completo por window.pulse', () => {
     expect(await ok('drafts.get', 'nuevo:general')).toEqual({ name: 'proyecto nuevo' });
     await ok('drafts.discard', 'P-001:general');
     expect(await ok('drafts.get', 'P-001:general')).toBeNull();
+  });
+
+  it('la barra lateral: nace visible, se esconde, y el estado persiste al reabrir la app', async () => {
+    expect(await ok('setup.getState')).toMatchObject({ sidebarCollapsed: false });
+    expect(await ok('setup.setSidebar', true)).toBeNull();
+    expect(await ok('setup.getState')).toMatchObject({ sidebarCollapsed: true });
+    app.close();
+    app = start();
+    expect(await ok('setup.getState')).toMatchObject({ sidebarCollapsed: true });
+    await ok('setup.setSidebar', false);
+    app.close();
+    app = start();
+    expect(await ok('setup.getState')).toMatchObject({ sidebarCollapsed: false });
   });
 
   it('parámetros: por defecto con aviso; guardar pesos que no suman 100 → WeightsNot100', async () => {

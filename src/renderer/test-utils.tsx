@@ -23,7 +23,7 @@ export function fakeClient(overrides: Overrides = {}): Client {
       ]),
     ) as Client[G];
   return {
-    setup: group('setup', ['getState', 'chooseTeamFolder', 'setTheme', 'setSubfolder']),
+    setup: group('setup', ['getState', 'chooseTeamFolder', 'setTheme', 'setSidebar', 'setSubfolder']),
     projects: group('projects', ['list', 'proposeId', 'create', 'get', 'update', 'reassignId']),
     drafts: group('drafts', ['save', 'get', 'discard']),
     params: group('params', ['get', 'save']),
@@ -36,6 +36,7 @@ export function fakeClient(overrides: Overrides = {}): Client {
 export const setupState = (patch: Partial<SetupState> = {}): SetupState => ({
   teamFolderAvailable: false,
   theme: 'dark',
+  sidebarCollapsed: false,
   author: 'landino',
   dbState: 'ok',
   ...patch,

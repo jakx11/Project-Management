@@ -48,6 +48,15 @@ export function App({ client }: { client: Client }) {
     });
   };
 
+  const toggleSidebar = () => {
+    if (state === null) return;
+    const collapsed = !state.sidebarCollapsed;
+    setState({ ...state, sidebarCollapsed: collapsed });
+    void client.setup.setSidebar(collapsed).then((result) => {
+      if (!result.ok) void reload();
+    });
+  };
+
   if (failure !== null) {
     return (
       <main className="canvas">
@@ -72,7 +81,7 @@ export function App({ client }: { client: Client }) {
     route.name !== 'recover' &&
     (state.teamFolder === undefined || route.name === 'folder' || state.subfolderMissing === true);
   return (
-    <Shell state={state} route={route} onToggleTheme={toggleTheme}>
+    <Shell state={state} route={route} onToggleTheme={toggleTheme} onToggleSidebar={toggleSidebar}>
       {needsFolder ? (
         <FirstRun client={client} state={state} onChanged={reload} />
       ) : route.name === 'projects' ? (

@@ -16,6 +16,8 @@ export interface SetupState {
   subfolder?: string;
   teamFolderAvailable: boolean;
   theme: 'dark' | 'light';
+  /** La persona escondió la barra lateral (se recuerda por persona, como el tema). */
+  sidebarCollapsed: boolean;
   author: string;
   dbState: 'ok' | 'MigrationFailed';
   dbError?: string;
@@ -43,6 +45,7 @@ export interface Client {
     getState(): Promise<Result<SetupState>>;
     chooseTeamFolder(): Promise<Result<string>>;
     setTheme(theme: 'dark' | 'light'): Promise<Result<null>>;
+    setSidebar(collapsed: boolean): Promise<Result<null>>;
     setSubfolder(name: string): Promise<Result<null>>;
   };
   projects: {

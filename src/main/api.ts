@@ -118,6 +118,7 @@ const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
   'setup.getState': z.tuple([]),
   'setup.chooseTeamFolder': z.tuple([]),
   'setup.setTheme': z.tuple([z.enum(['dark', 'light'])]),
+  'setup.setSidebar': z.tuple([z.boolean()]),
   'setup.setSubfolder': z.tuple([subfolderName]),
   'projects.list': z.tuple([]),
   'projects.proposeId': z.tuple([]),
@@ -297,6 +298,10 @@ export function createApp(options: AppOptions): App {
     },
     'setup.setTheme': (r, [theme]: [string]) => {
       r.repo.setPreference('theme', theme);
+      return success(null);
+    },
+    'setup.setSidebar': (r, [collapsed]: [boolean]) => {
+      r.repo.setPreference('sidebarCollapsed', collapsed ? '1' : '0');
       return success(null);
     },
     'setup.setSubfolder': (r, [name]: [string]) => {
@@ -490,6 +495,7 @@ export function createApp(options: AppOptions): App {
       return success({
         teamFolderAvailable: false,
         theme: 'dark',
+        sidebarCollapsed: false,
         author,
         dbState: 'MigrationFailed',
         dbError: dbError ?? MESSAGES.Unexpected,
@@ -503,6 +509,7 @@ export function createApp(options: AppOptions): App {
       ...(ready.repo.getPreference(SUBFOLDER_MISSING) === '1' ? { subfolderMissing: true } : {}),
       teamFolderAvailable: folder !== null && isDirectory(folder),
       theme: ready.repo.getPreference('theme') === 'light' ? 'light' : 'dark',
+      sidebarCollapsed: ready.repo.getPreference('sidebarCollapsed') === '1',
       author,
       dbState: 'ok',
     });

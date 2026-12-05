@@ -63,7 +63,7 @@ describe('e2e: sin red (CA-31)', () => {
     try {
       // Recarga con los oyentes puestos: se ven también los recursos de la carga inicial.
       await page.reload();
-      await page.locator('aside.side').waitFor();
+      await page.locator('aside.sb').waitFor();
       await seedScada(page);
 
       for (const [hash, heading] of SCREENS) {

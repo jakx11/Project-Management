@@ -64,43 +64,28 @@ export function FolderIcon() {
   );
 }
 
-export function Mark({ size }: { size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="1" y="1" width="22" height="22" rx="6" fill="none" stroke="var(--accent)" strokeWidth="1.5" />
-      <path
-        d="M5 13h3l2-5 3 9 2-6 1 2h3"
-        fill="none"
-        stroke="var(--accent)"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 export function NavIcon({ kind }: { kind: 'proyectos' | 'parametros' | 'recuperar' }) {
   const paths: Record<typeof kind, ReactNode> = {
     proyectos: <path d="M2 4.5h4l1.5 1.5H14v6.5H2z" />,
     parametros: (
       <>
         <path d="M3 4h10M3 8h10M3 12h10" />
-        <circle cx="6" cy="4" r="1.3" fill="var(--ground)" />
-        <circle cx="10" cy="8" r="1.3" fill="var(--ground)" />
-        <circle cx="5" cy="12" r="1.3" fill="var(--ground)" />
+        <circle cx="6" cy="4" r="1.3" fill="currentColor" />
+        <circle cx="10" cy="8" r="1.3" fill="currentColor" />
+        <circle cx="5" cy="12" r="1.3" fill="currentColor" />
       </>
     ),
     recuperar: <path d="M3 8a5 5 0 1 0 1.5-3.5M3 2.5v3h3" />,
   };
   return (
     <svg
-      width="16"
-      height="16"
+      className="ico"
+      width="20"
+      height="20"
       viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.5"
+      strokeWidth="1.4"
       aria-hidden="true"
     >
       {paths[kind]}
@@ -133,6 +118,32 @@ export function ThemeIcon({ dark }: { dark: boolean }) {
       aria-hidden="true"
     >
       <path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z" />
+    </svg>
+  );
+}
+
+/** Ícono estándar de panel lateral: la franja izquierda se rellena cuando la barra se ve y se vacía cuando se esconde. */
+export function PanelIcon() {
+  return (
+    <svg
+      className="ico"
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="4.5" width="18" height="15" rx="3.5" />
+      <path
+        className="fillbar"
+        stroke="none"
+        d="M6.5 4.5H9v15H6.5A3.5 3.5 0 0 1 3 16V8a3.5 3.5 0 0 1 3.5-3.5z"
+      />
+      <path d="M9 4.5v15" />
     </svg>
   );
 }

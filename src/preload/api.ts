@@ -8,7 +8,7 @@ export type Invoke = (channel: string, ...args: unknown[]) => Promise<unknown>;
 type Call = (...args: unknown[]) => Promise<IpcResult<unknown>>;
 
 export interface PulseApi {
-  setup: { getState: Call; chooseTeamFolder: Call; setTheme: Call; setSubfolder: Call };
+  setup: { getState: Call; chooseTeamFolder: Call; setTheme: Call; setSidebar: Call; setSubfolder: Call };
   projects: { list: Call; proposeId: Call; create: Call; get: Call; update: Call; reassignId: Call };
   drafts: { save: Call; get: Call; discard: Call };
   params: { get: Call; save: Call };
@@ -27,6 +27,7 @@ export function createPulseApi(invoke: Invoke): PulseApi {
       getState: call('setup.getState'),
       chooseTeamFolder: call('setup.chooseTeamFolder'),
       setTheme: call('setup.setTheme'),
+      setSidebar: call('setup.setSidebar'),
       setSubfolder: call('setup.setSubfolder'),
     },
     projects: {

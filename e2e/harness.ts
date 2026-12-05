@@ -82,9 +82,9 @@ export interface Session {
   startupMs: number;
 }
 
-/** Espera la primera pantalla real: el menú lateral y el título de la pantalla (no «Abriendo la app…»). */
+/** Espera la primera pantalla real (la barra lateral puede estar escondida por preferencia: basta con que exista): el menú lateral y el título de la pantalla (no «Abriendo la app…»). */
 export async function waitForFirstScreen(page: Page): Promise<void> {
-  await page.locator('aside.side').waitFor({ state: 'visible' });
+  await page.locator('aside.sb').waitFor({ state: 'attached' });
   await page.locator('main.canvas:not([aria-busy="true"]) h1').first().waitFor({ state: 'visible' });
 }
 
