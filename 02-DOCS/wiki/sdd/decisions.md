@@ -164,3 +164,13 @@ la máquina de desarrollo al compilar módulos nativos de fuentes conocidas y no
 - **`npm audit --omit=dev`:** 0 vulnerabilidades.
 - **CSP:** se inserta como `<meta>` solo en el paquete (plugin de Vite con `apply: 'build'`). El servidor de
   desarrollo no la lleva, porque el HMR de Vite usa scripts en línea.
+
+## 2026-12-04 — Formato del Excel PULSE aprobado (feature: pmo-proyecto, task: T030)
+
+- **Contexto:** el exportador (T017) copia la página `02-DOCS/wiki/pmo/formato-excel-pulse.md` (principio 24). En el
+  repositorio no hay un libro PULSE con que compararla; seis posiciones de columna eran supuestas.
+- **Decisión:** el responsable aprueba la página tal como está: «Apruebo T030». Quedan confirmadas las seis
+  posiciones (Nivel de gobierno en la col. 18 de Proyectos; Presupuesto y Duración intercalados en Clasificación;
+  Puntaje y Nivel de escalamiento tras Impacto en RAID; % avance antes de Estado en Beneficios; columnas nuevas al
+  final; nombres exactos).
+- **Por qué:** sin esta aprobación, la prueba celda a celda de T017 compararía contra un formato no validado.
