@@ -49,3 +49,8 @@ const withoutHash = (url: string): string => url.split('#')[0] ?? url;
 export function shouldBlockNavigation(targetUrl: string, currentUrl: string): boolean {
   return withoutHash(targetUrl) !== withoutHash(currentUrl);
 }
+
+/** Solo la página de la propia ventana puede llamar a `window.pulse` (constitución 16). */
+export function isTrustedSender(senderUrl: string | undefined, appUrl: string): boolean {
+  return senderUrl !== undefined && senderUrl !== '' && !shouldBlockNavigation(senderUrl, appUrl);
+}

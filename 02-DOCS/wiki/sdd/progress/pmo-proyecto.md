@@ -18,6 +18,14 @@ slug: pmo-proyecto
 - **review-after** (T006, 2026-12-04) — Un «Veto» registrado sigue bloqueando un PC aunque ese PC ya no lleve conformidad Ciber/OT (por ejemplo, si después se baja el ancla). El spec dice «tiene conformidad Ciber/OT Veto», sin más. *Recomendación:* dejarlo así; la persona cambia la conformidad a mano si el veto ya no vale. No bloquea.
 - **review-after** (T005 → T014, 2026-12-04) — `levelChangeNotice` dice siempre «por cambio de parámetros». T014 debe llamarla **solo** cuando los parámetros del equipo difieren de `paramsUsed`; su prueba CA-27 tiene que cubrir que una edición normal no produce aviso. No bloquea.
 - **review-after** (T010 → T019, 2026-12-04) — `migrate` trata un archivo SQLite sin `schema_version` como base vacía y le agrega las tablas PMO. T019 debe abrir **solo** `pulse.db` en la carpeta de datos de la app, nunca una ruta elegida por la persona; y mostrar `message` (español), nunca `detail` (texto técnico del motor). No bloquea.
+- **review-after** (T013 → T018, 2026-12-04) — `reassignId` deja reasignar cualquier proyecto local cuyo ID esté en un choque, aunque la copia en choque no sea de la persona. *Recomendación:* T018 solo ofrece reasignar si una de las copias en choque es de la persona (`authors` incluye al usuario de la sesión) o si su proyecto aún no está publicado; al reasignar, borra su copia vieja y publica la nueva. No bloquea.
+- **review-after** (T015 → T018, 2026-12-04) — El esquema v1 exige nombre no vacío; el repositorio no. T018 debe rechazar un nombre vacío al validar, o el proyecto quedaría «Pendiente de publicar» para siempre. Y un fallo de esquema se ve igual que una carpeta desconectada: T018/T019 deben distinguir el motivo si la interfaz lo necesita. No bloquea.
+
+- **review-after** (T019 → T026, 2026-12-04) — Con la base dañada (`MigrationFailed`), `recovery.*` responde `DatabaseUnavailable`: recuperar necesita una base nueva y la carpeta del equipo, que hoy se guarda dentro de la base. *Recomendación:* en T026, «Recuperar mis proyectos» aparta `pulse.db` (renombrada con fecha, sin borrarla), crea una nueva, pide la carpeta y recupera. No bloquea el bloque 4.
+- **review-after** (T019, 2026-12-04) — El spec deja elegir una subcarpeta propia, pero §3.2 no tiene operación para guardarla; hoy se lee de la preferencia `subfolder` (vacía → raíz de la carpeta del equipo). *Recomendación:* agregar `setup.setSubfolder(nombre)` cuando se haga la pantalla de primera vez (T021). No bloquea.
+- **review-after** (T017, 2026-12-04) — Tras cambiar los parámetros del equipo y antes del siguiente guardado, la pantalla muestra el nivel con los parámetros nuevos (y el aviso de CA-27), mientras el Excel muestra el de la instantánea, igual que la copia publicada (CA-33). *Recomendación:* dejarlo así; la hoja Parámetros dice con qué valores se calculó. No bloquea.
+
+- **review-after** (T017, CA-33, 2026-12-04) — El registro de revisiones marca objeciones distintas a CA-33 en 3 rondas. Todas eran sobre **de dónde salen** los parámetros de la hoja y su etiqueta, no sobre si se puede cumplir. Quedó así: valores = instantánea del proyecto (igual a `paramsUsed`); etiqueta «Origen» deducida de esos valores (iguales al Anexo A → «por defecto (Anexo A)», si no → «equipo»), porque la instantánea no guarda el origen. *Recomendación:* aceptarlo; si el equipo fija valores idénticos al Anexo A, la etiqueta dice «por defecto» con los mismos números. No bloquea.
 
 ## T001 — 2026-12-04
 
@@ -134,3 +142,83 @@ Controles del bloque: tests ✅ (76/76; dominio 100 % líneas) · build (typeche
   - question: un JSON dañado (borrador o instantánea) hacía fallar `get`/`list` → se lee como vacío, con prueba; documentado qué se pierde
   - nit: `list()` dependía de `this` → función local, con prueba de métodos sueltos
 - controls: tests ✅ build (typecheck + lint) ✅ security (sin dependencias nuevas; nombres de tabla y columna solo de constantes, valores siempre enlazados) ✅ traceability ✅ (CA-01, CA-16, const. 20)
+
+## Bloque 4 (T030, T012-T019) — 2026-12-04
+
+### T030 — página del formato del Excel
+
+- status: complete — aprobada por el responsable el 2026-12-04 («Apruebo T030»); `02-DOCS/wiki/pmo/formato-excel-pulse.md`, enlazada en `index.md`.
+- risk: tier 0 (docs)
+
+### T012 — lector de la carpeta del equipo
+
+- red: `npx vitest run src/shared/team-folder` → `Cannot find module './read'`
+- green: 18/18 (JSON inválido, otro módulo, sin meta, versión desconocida, esquema, nombre ≠ ID, no descargado, sin permiso, > 5 MB, carpeta inexistente, orden, BOM, mayúsculas, enlaces, esquema que lanza)
+- files: src/shared/team-folder/read(.test).ts — genérico; el esquema de cada versión lo da el módulo dueño
+- risk: tier 1 → 1 revisor. review: 3 reportados (1 question, 2 nit; 0 blocker), los 3 corregidos con prueba: enlaces/junctions salen como problema (no se siguen); BOM; esquema que lanza → problema
+- controls: tests ✅ build ✅ security (entrada no confiable validada, tope de tamaño, sin seguir enlaces) ✅ traceability ✅ (CA-26, R-2)
+
+### T013 — IDs: propuesta, choques, reasignación
+
+- red: `Cannot find module './ids'`
+- green: `-t "CA-25|CA-26"` 16/16 (P-018 con P-003/P-017 en subcarpetas; P-001 en carpeta vacía)
+- files: src/modules/pmo/main/ids(.test).ts; `repo.renameId` en repository.ts (cascada + borradores + «Pendiente de publicar»)
+- risk: tier 1 → 1 revisor. review: 2 question (0 blocker): borrador huérfano bajo el ID nuevo hacía lanzar `renameId` → corregido con prueba; la otra va a la Decision queue (T018)
+- controls: tests ✅ build ✅ security ✅ traceability ✅ (CA-25, CA-26)
+
+### T014 — parámetros del equipo
+
+- red: `Cannot find module './params'`
+- green: `-t "CA-27|CA-28"` 22/22 (Anexo A por defecto con aviso, 6 archivos inválidos, guardado atómico, `WeightsNot100`/`OutOfRange`, CA-27 de punta a punta con la base)
+- files: src/modules/pmo/main/params(.test).ts — `levelNoticeFor` llama a `levelChangeNotice` solo si los parámetros difieren (honra la nota T005→T014)
+- risk: tier 1 → 1 revisor. review: 0 hallazgos
+- controls: tests ✅ build ✅ security ✅ traceability ✅ (CA-27, CA-28)
+
+### T015 — publicador v1 y cola «Pendiente de publicar»
+
+- red: `Cannot find module './publisher'`; luego CA-19 rojo hasta escribir el fixture
+- green: `-t "CA-01|CA-17|CA-19"` 22/22 (carpeta que desaparece y vuelve; subcarpeta que se sale → pendiente; copia inválida no se publica)
+- files: src/modules/pmo/main/published-copy.ts (esquema v1 zod), publisher(.test).ts, fixtures/copia-publicada-v1/ana/pmo-proyecto/P-001.json
+- decisión: el publicador nunca crea la carpeta del equipo (OneDrive desmontado no se reemplaza por una carpeta vacía)
+- risk: tier 1 → 1 revisor. review: 1 nit + 1 question (0 blocker) → Decision queue (T018)
+- controls: tests ✅ build ✅ security (subcarpeta no puede salir de la carpeta del equipo; escritura atómica) ✅ traceability ✅ (CA-01, CA-17, CA-19)
+
+### T016 — recuperación
+
+- red: `Cannot find module './recovery'`
+- green: `-t "CA-18"` 10/10 + 2 pruebas de la ronda 1
+- files: src/modules/pmo/main/recovery(.test).ts; `repo.restore` (una transacción, reemplazo completo)
+- risk: tier 1 → 1 revisor. review: 1 should-fix confirmado por prueba roja: una copia con PC repetido pasaba el esquema y hacía lanzar `apply` a mitad → el esquema rechaza `n` repetido y `apply` sigue con los demás si uno falla
+- controls: tests ✅ build ✅ security ✅ traceability ✅ (CA-18, CA-19)
+
+### T030 — aprobación
+
+- El responsable aprobó la página del formato Excel («Apruebo T030»). Entrada en `decisions.md`; la página ya no lleva `status: borrador`.
+
+### T017 — exportador Excel
+
+- red: `Cannot find module './format'` (y luego 2 fallos útiles: puntaje 3,29 por una copia de ejemplo que no seguía el Anexo B; falta del Excel de ejemplo)
+- green: `-t "CA-19|CA-32|CA-33"` verde; 29 pruebas en `src/modules/pmo/export`
+- files: src/modules/pmo/export/{format,sheets,xlsx}(.test).ts; `fixtures/excel-exportado-v1/P-001.xlsx` (generado por el exportador); copia de ejemplo alineada con el caso SCADA del Anexo B (factores, anclas, salud «Crítico», próximo PC4)
+- firma: `exportProjectToXlsx(project, { currentParams, paramsSource, author, generatedAt }, destPath) -> Promise<Ok<ruta> | Err(CannotWrite)>`. Lo calculado sale del dominio con la instantánea del proyecto (`paramsSnapshot`), igual a `paramsUsed` de su copia (CA-33); `currentParams` solo si nunca se calculó.
+- dependencia: `exceljs` 4.4.0 (decisión en `decisions.md`); `npm audit --omit=dev` 0 altas, 0 críticas, 7 moderadas no alcanzables
+- risk: tier 1 → 1 revisor por ronda. Ronda 1: 1 pregunta (usar la instantánea) + 5 nits, todos corregidos con prueba. Ronda 2: 1 should-fix (la etiqueta de origen salía del contexto, no de la instantánea) + 1 nit (deriva sin formatos), corregidos con prueba roja.
+- controls: tests ✅ build ✅ security ✅ (dependencia auditada) traceability ✅
+
+### T018 — servicio de proyectos
+
+- red: 2 pruebas rojas de la ronda 1 (reasignar con borrado fallido; `buildCopy` que lanza)
+- green: `-t "CA-01|rechazo:"` verde; 4 `rechazo:` sin escritura (base, borradores, copia y archivos iguales)
+- files: src/modules/pmo/main/{compute,validation,service}(.test).ts; `ids.isAvailable`; `publisher.unpublish`
+- notas de la cola honradas: nombre vacío rechazado (T015→T018); reasignar solo si el choque incluye una copia propia o el proyecto no se publicó, borrando la copia vieja (T013→T018)
+- risk: tier 1. Ronda 1: 1 should-fix (borrado de la copia vieja sin comprobar → ahora se deshace el cambio de ID y se devuelve `CannotWrite`) + 1 pregunta (marcar «Pendiente» antes de publicar → hecho) + 1 nit (borradores de la sección rechazada → probado)
+- controls: tests ✅ build ✅ security ✅ traceability ✅
+
+### T019 — `window.pulse` por IPC
+
+- red: no se registró una corrida en rojo antes de escribir `api.ts` (las pruebas y el código se escribieron en el mismo paso). La prueba de migración rota sí falló primero (caía sobre una base ya migrada) y se corrigió.
+- green: `npx vitest run src/main src/preload` verde: las 18 operaciones rechazan argumentos inválidos con `InvalidArgs` en español; con una actualización de la base forzada a fallar, `getState` da `MigrationFailed` con el `message` en español
+- files: src/shared/ipc/channels.ts; src/preload/{api,preload}.ts; src/main/{api,main,security}.ts; solo la página de la ventana puede llamar (`isTrustedSender`); reintento de publicación al enfocar y cada 60 s
+- nota T010→T019 honrada: solo se abre `<datos de la app>/pulse.db`; se muestra `message`, nunca `detail`
+- risk: tier 1, revisado con la lente de seguridad (es la frontera interfaz ↔ disco). Ronda 1: 0 bloqueos; 5 nits + 1 pregunta. Corregidos con prueba: `getState` y el reintento nunca lanzan; borrador > 256 KB → `DraftTooLarge`. Corregido sin prueba automática: el ancla de confianza es la URL que la ventana cargó primero (no `getURL()` de cada momento); el cableado de `main.ts` depende de Electron y se comprueba en e2e (T027). Pregunta abierta para T026: `teamFolder.problems` entrega rutas absolutas (sirven para abrir el archivo en el Explorador).
+- controls: tests ✅ build ✅ security ✅ (revisión de seguridad) traceability ✅

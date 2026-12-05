@@ -1,6 +1,12 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { injectCspMeta, PRODUCTION_CSP, secureWebPreferences, shouldBlockNavigation } from './security';
+import {
+  injectCspMeta,
+  isTrustedSender,
+  PRODUCTION_CSP,
+  secureWebPreferences,
+  shouldBlockNavigation,
+} from './security';
 
 const directives = (csp: string): Map<string, string[]> =>
   new Map(
@@ -85,5 +91,21 @@ describe('fuentes Plex dentro del paquete (CA-31, DESIGN.md)', () => {
     }
     expect(fonts).toContain('@fontsource/ibm-plex-mono/latin-400.css');
     expect(fonts).not.toMatch(/https?:\/\//);
+  });
+});
+
+describe('quién puede llamar a window.pulse (constitución 16)', () => {
+  const app = 'file:///C:/app/renderer/main_window/index.html';
+
+  it('la página de la ventana, con o sin ancla', () => {
+    expect(isTrustedSender(app, app)).toBe(true);
+    expect(isTrustedSender(app + '#/proyecto/P-001', app)).toBe(true);
+  });
+
+  it('otra página, un iframe sin URL o un remitente desconocido: no', () => {
+    expect(isTrustedSender('https://example.com/', app)).toBe(false);
+    expect(isTrustedSender('file:///C:/otra.html', app)).toBe(false);
+    expect(isTrustedSender('', app)).toBe(false);
+    expect(isTrustedSender(undefined, app)).toBe(false);
   });
 });

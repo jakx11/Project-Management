@@ -1,10 +1,13 @@
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { userInfo } from 'node:os';
 import { APP_NAME } from '../shared/app-info';
 import { selfCheckFile } from '../shared/db/connection';
-import { secureWebPreferences, shouldBlockNavigation } from './security';
+import { channelOf, OPERATIONS } from '../shared/ipc/channels';
+import { createApp, type App } from './api';
+import { isTrustedSender, secureWebPreferences, shouldBlockNavigation } from './security';
 
 // El instalador de Windows (Squirrel) lanza la app al instalar/desinstalar para crear accesos directos.
 if (started) {
@@ -15,7 +18,10 @@ if (started) {
 // copian Roaming a un servidor, y la base no puede vivir en una carpeta sincronizada (constitución 3a/4a).
 app.setPath('userData', path.join(app.getPath('appData'), '..', 'Local', APP_NAME));
 
-const createWindow = (): void => {
+/** Reintento de publicación (CA-17): al enfocar la ventana y cada 60 s. */
+const RETRY_MS = 60_000;
+
+const createWindow = (): BrowserWindow => {
   const mainWindow = new BrowserWindow({
     width: 1280,
     height: 800,
@@ -36,6 +42,83 @@ const createWindow = (): void => {
   } else {
     void mainWindow.loadFile(path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`));
   }
+  return mainWindow;
+};
+
+/** Registra `window.pulse`: un canal por operación; solo responde a la página de la ventana. */
+const registerApi = (pulse: App, appUrl: () => string | null): void => {
+  for (const operation of OPERATIONS) {
+    ipcMain.handle(channelOf(operation), (event, ...args: unknown[]) => {
+      const expected = appUrl();
+      if (expected === null || !isTrustedSender(event.senderFrame?.url, expected)) {
+        return {
+          ok: false,
+          code: 'Forbidden',
+          message: 'Solo la ventana de la app puede hacer esta operación.',
+        };
+      }
+      return pulse.handle(operation, args);
+    });
+  }
+};
+
+const startApp = (): void => {
+  let mainWindow: BrowserWindow | null = null;
+  const pulse = createApp({
+    userDataDir: app.getPath('userData'),
+    author: userInfo().username,
+    appVersion: app.getVersion(),
+    now: () => new Date().toISOString(),
+    dialogs: {
+      chooseFolder: async () => {
+        const options = { properties: ['openDirectory' as const], title: 'Elegir la carpeta del equipo' };
+        const result =
+          mainWindow === null
+            ? await dialog.showOpenDialog(options)
+            : await dialog.showOpenDialog(mainWindow, options);
+        return result.canceled ? null : (result.filePaths[0] ?? null);
+      },
+      chooseSavePath: async (defaultName) => {
+        const options = {
+          title: 'Exportar a Excel',
+          defaultPath: path.join(app.getPath('documents'), defaultName),
+          filters: [{ name: 'Libro de Excel', extensions: ['xlsx'] }],
+        };
+        const result =
+          mainWindow === null
+            ? await dialog.showSaveDialog(options)
+            : await dialog.showSaveDialog(mainWindow, options);
+        return result.canceled || result.filePath === undefined ? null : result.filePath;
+      },
+    },
+  });
+  // Ancla fija: la URL de la página que la ventana cargó primero, no la de cada momento (revisión T019).
+  let appUrl: string | null = null;
+  registerApi(pulse, () => appUrl);
+
+  const retry = (): void => {
+    pulse.retryPending();
+  };
+  const timer = setInterval(retry, RETRY_MS);
+  const open = (): void => {
+    const win = createWindow();
+    mainWindow = win;
+    win.webContents.once('did-finish-load', () => {
+      appUrl ??= win.webContents.getURL();
+    });
+    win.on('focus', retry);
+    win.on('closed', () => {
+      mainWindow = null;
+    });
+  };
+  open();
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) open();
+  });
+  app.on('will-quit', () => {
+    clearInterval(timer);
+    pulse.close();
+  });
 };
 
 /**
@@ -64,12 +147,7 @@ void app.whenReady().then(() => {
     runInstalledSelfCheck();
     return;
   }
-  createWindow();
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow();
-    }
-  });
+  startApp();
 });
 
 app.on('window-all-closed', () => {
