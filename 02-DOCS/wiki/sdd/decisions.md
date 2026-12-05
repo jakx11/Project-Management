@@ -189,3 +189,21 @@ la máquina de desarrollo al compilar módulos nativos de fuentes conocidas y no
   y aquí solo se comprimen búferes en memoria). Ninguna se alcanza desde nuestro uso. La corrección que propone
   npm baja a `exceljs` 3.4.0, una versión vieja: se descarta.
 - **Riesgo aceptado:** `exceljs` no publica desde 2024. Si un aviso alto o crítico aparece, se revisa la opción (c).
+
+## 2026-12-04 — Bocetos de las demás pantallas aprobados (feature: pmo-proyecto, task: T020)
+
+- **Contexto:** cada pantalla necesita una referencia aprobada antes de construir la interfaz (CA-20, CA-30;
+  decisión del plan «Bocetos de las demás pantallas»).
+- **Decisión:** el responsable aprueba los cinco bocetos: «apruebo». Están en `02-DOCS/wiki/design/bocetos/`:
+  `mis-proyectos.html`, `primera-vez.html`, `captura.html` (clasificación, Puntos de Control, hitos, RAID, pruebas,
+  beneficios y datos generales), `parametros.html` y `recuperar.html`, con estilos y shell comunes en `_pulse.css`
+  y `_shell.js`. Heredan `DESIGN.md` y el boceto aprobado de la pantalla del proyecto; no se repartió una dirección
+  nueva.
+- **Evidencia:** `lint.mjs --app` 0 FAIL; `inspect.mjs --app` 0 FAIL en las cinco pantallas a 1440, 768 y 375 px,
+  en fondo oscuro y claro (más las vistas de PC con veto y del editor RAID). Avisos aceptados: crema PULSE, mono
+  solo en IDs, líneas de 1 px con `box-shadow`, panel lateral fijo más corto que la columna principal. Un revisor
+  sin contexto dio «fix»; sus cinco defectos se corrigieron (calificación seleccionada sin relleno de botón
+  principal, motivo de salud visible en teléfono, «Recuperar proyectos» en una línea, guardar siempre visible en
+  Parámetros, marca de datos de ejemplo en todas las pantallas).
+- **Entrega del bloque 6:** el responsable pide correr T021–T029 en una **sesión nueva con el modelo Sonnet**, para
+  ahorrar uso semanal; Opus queda para las tareas tier 2.

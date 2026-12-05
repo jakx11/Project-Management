@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parámetros del equipo — PULSE PMO</title>
+<!--
+  Boceto «Parámetros del equipo» (spec pmo-proyecto, T020; «Parámetros del equipo», CA-27, CA-28, casos borde).
+  Pregunta de la pantalla: «¿Con qué valores calcula el equipo, y qué cambia si los toco?». La responde la
+  vista previa del caso SCADA (Anexo B), recalculada en vivo con los pesos y rangos de la pantalla.
+  Un solo modelo de guardado: «Guardar parámetros» al pie, con confirmación (afecta a todos los proyectos).
+  Estados (cambia la URL): #por-defecto · #suma · #confirmar · #sin-carpeta
+-->
+<link rel="stylesheet" href="_pulse.css">
+<style>
+  .wt { list-style: none; margin: 0; padding: 0; }
+  .wt li { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: var(--s4); align-items: center; padding: 6px 0; border-top: 1px solid var(--rule); }
+  .wt li:first-child { border-top: 0; }
+  .wt label { font-size: var(--fs-data); }
+  .wt label small { display: block; color: var(--muted); font-size: var(--fs-small); line-height: 16px; }
+  .wt .total { padding-top: 10px; border-top: 1px solid var(--border); font-weight: 600; }
+  
+  .ranges { width: 100%; border-collapse: collapse; font-size: var(--fs-data); }
+  .ranges th { text-align: right; font-weight: 400; color: var(--muted); font-size: var(--fs-small); padding: 0 0 8px 12px; white-space: nowrap; }
+  .ranges th:first-child { text-align: left; padding-left: 0; }
+  .ranges td { padding: 4px 0 4px 12px; border-top: 1px solid var(--rule); }
+  .ranges td:first-child { padding-left: 0; color: var(--muted); font-variant-numeric: tabular-nums; width: 64px; }
+  .ranges td.fixed { color: var(--muted); text-align: right; padding-right: 11px; }
+  .fixedlist { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; font-size: var(--fs-data); }
+  .fixedlist dt, .fixedlist dd { margin: 0; padding: 6px 0; border-top: 1px solid var(--rule); }
+  .fixedlist dt:first-of-type, .fixedlist dd:first-of-type { border-top: 0; }
+  .fixedlist dt { color: var(--muted); }
+  .fixedlist dd { text-align: right; font-variant-numeric: tabular-nums; }
+  .preview { margin-top: var(--s4); }
+  .preview .lead { font-size: var(--fs-title); line-height: 28px; }
+  @media (max-width: 760px) { .wt li { grid-template-columns: minmax(0, 1fr) 96px; } .ranges th, .ranges td { padding-left: 6px; } }
+</style>
+</head>
+<body>
+<div class="app" data-page="parametros" data-folder="ok" id="app">
+  <main class="canvas">
+    <div class="h1row">
+      <div>
+        <h1>Parámetros del equipo</h1>
+        <p class="sub" id="sub">Un solo juego para todo el equipo, guardado en la carpeta del equipo. Todos los proyectos calculan su nivel con él.</p>
+      </div>
+      <span class="stamp" id="stamp"></span>
+    </div>
+    <div id="aviso"></div>
+
+    <div class="split section-gap">
+      <div class="panel">
+        <section class="setrow first" aria-labelledby="h-pesos">
+          <div><h2 id="h-pesos">Pesos de los 10 factores</h2><p class="desc">El puntaje ponderado es la suma de peso × calificación. Los pesos deben sumar 100 %; si no, ningún proyecto tiene nivel.</p></div>
+          <ul class="wt" id="pesos"></ul>
+        </section>
+        <section class="setrow" aria-labelledby="h-rangos">
+          <div><h2 id="h-rangos">Rangos de Presupuesto y Duración</h2><p class="desc">Convierten montos y fechas en un puntaje de 1 a 5. Un valor justo en el corte cae en el puntaje menor. Cada corte debe ser mayor que el anterior.</p></div>
+          <table class="ranges">
+            <thead><tr><th>Puntaje</th><th>Presupuesto, hasta (USD)</th><th>Duración, hasta (meses)</th></tr></thead>
+            <tbody id="rangos"></tbody>
+          </table>
+        </section>
+        <section class="setrow" aria-labelledby="h-fijos">
+          <div><h2 id="h-fijos">Cortes fijos</h2><p class="desc">Vienen del Tutorial PULSE y no se editan aquí.</p></div>
+          <dl class="fixedlist">
+            <dt>Nivel por puntaje</dt><dd>Estándar desde 2,50 · Estratégico desde 3,80</dd>
+            <dt>Riesgo RAID (probabilidad × impacto)</dt><dd>Medio desde 7 · Alto desde 15</dd>
+            <dt>Señal de presupuesto (% ejecutado − % avance)</dt><dd>Atención &gt; 12 · Crítico &gt; 25 puntos</dd>
+          </dl>
+        </section>
+        <div class="savebar pin">
+          <span class="msg" id="msg">Sin cambios.</span>
+          <button class="btn" type="button" id="deshacer">Volver a los del Anexo A</button>
+          <button class="btn primary" type="button" id="guardar" data-open="dlg-ok">Guardar parámetros</button>
+        </div>
+      </div>
+
+      <aside class="stack sticky">
+        <section class="panel" aria-labelledby="h-prev">
+          <div class="panel-h"><h2 id="h-prev">Vista previa</h2><span class="meta">Caso SCADA, Anexo B</span></div>
+          <p class="note" style="margin:0">Con los valores de esta pantalla, el caso de prueba del Tutorial daría:</p>
+          <div class="preview" id="prev"></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<div class="scrim" id="dlg-ok" role="dialog" aria-modal="true" aria-labelledby="h-ok">
+  <div class="dialog">
+    <h2 id="h-ok">¿Guardar los parámetros para todo el equipo?</h2>
+    <p class="sub">El cambio afecta a todos los proyectos, no solo a los tuyos. Cada proyecto se recalcula la próxima vez que alguien lo abra, y avisa si su nivel cambió («El nivel pasó de Estándar a Estratégico por cambio de parámetros»).</p>
+    <dl class="kv" id="cambios" style="margin-top:0"></dl>
+    <div class="dialog-foot">
+      <button class="btn" type="button" data-close autofocus>Revisar otra vez</button>
+      <button class="btn primary" type="button" data-close>Guardar para todo el equipo</button>
+    </div>
+  </div>
+</div>
+
+<script src="_shell.js"></script>
+<script>
+const F = [
+  ["imp", "Impacto al negocio", 15, 4], ["pres", "Presupuesto", 12, null, "sale del monto aprobado"], ["tec", "Complejidad tecnológica", 12, 4],
+  ["dur", "Duración", 10, null, "sale de las fechas"], ["impl", "Complejidad de implementación", 10, 3], ["dep", "Dependencias", 10, 3],
+  ["crit", "Criticidad operacional", 10, 4], ["areas", "Número de áreas involucradas", 8, 3], ["prov", "Número de proveedores", 8, 3],
+  ["riesgo", "Riesgo residual general", 5, 3],
+];
+const DEF = { pesos: Object.fromEntries(F.map(f => [f[0], f[2]])), pres: [50000, 150000, 500000, 2000000], dur: [2, 4, 8, 14] };
+const SCADA = { presUsd: 420000, meses: 7.8, otAncla: 4 };
+let cur;
+const corte = (v, c) => { const i = c.findIndex(x => v <= x); return i === -1 ? 5 : i + 1; };
+const toNum = s => Number(String(s).replace(/\./g, "").replace(",", "."));
+
+function pinta() {
+  document.getElementById("pesos").innerHTML = F.map(([k, n, , , why]) => `<li><label for="w-${k}">${n}${why ? `<small>${why}</small>` : ""}</label><div class="unit"><input class="input r" id="w-${k}" inputmode="decimal" value="${cur.pesos[k]}"><span>%</span></div></li>`).join("")
+    + `<li class="total"><span>Suma</span><div class="unit"><span class="num" id="suma" style="flex:1;text-align:right;padding-right:11px;color:var(--text);font-size:var(--fs-data)"></span><span>%</span></div></li>`;
+  document.getElementById("rangos").innerHTML = [0, 1, 2, 3].map(i => `<tr><td>${i + 1}</td><td><input class="input r" aria-label="Presupuesto, puntaje ${i + 1}, hasta" value="${fmtN(cur.pres[i])}"></td><td><input class="input r" aria-label="Duración, puntaje ${i + 1}, hasta" value="${cur.dur[i]}"></td></tr>`).join("")
+    + `<tr><td>5</td><td class="fixed">más de ${fmtN(cur.pres[3])}</td><td class="fixed">más de ${cur.dur[3]}</td></tr>`;
+  document.querySelectorAll("#pesos input").forEach((el, i) => el.addEventListener("input", () => { cur.pesos[F[i][0]] = toNum(el.value) || 0; calc(); }));
+  document.querySelectorAll("#rangos input").forEach((el, i) => el.addEventListener("input", () => { const v = toNum(el.value); if (i % 2 === 0) cur.pres[i / 2] = v; else cur.dur[(i - 1) / 2] = v; calc(); }));
+  calc();
+}
+function calc() {
+  const suma = Object.values(cur.pesos).reduce((a, b) => a + b, 0);
+  const ok = Math.abs(suma - 100) < 1e-9;
+  document.getElementById("suma").innerHTML = ok ? `<span class="pill good">${SVG.ok}${fmtN(suma)}</span>` : `<span class="pill warn">${SVG.warn}${fmtN(suma)}</span>`;
+  const g = document.getElementById("guardar"), msg = document.getElementById("msg");
+  const cambiado = JSON.stringify(cur) !== JSON.stringify(DEF);
+  g.disabled = !ok || !cambiado || document.getElementById("app").dataset.folder === "no";
+  msg.innerHTML = !ok ? `<span class="err">${SVG.crit}Los pesos suman ${fmtN(suma)} %. Ajusta ${suma > 100 ? "a la baja" : "al alza"} ${fmtN(Math.abs(100 - suma))} puntos para poder guardar.</span>`
+    : document.getElementById("app").dataset.folder === "no" ? "No se puede guardar sin la carpeta del equipo."
+    : cambiado ? "Hay cambios sin guardar." : "Sin cambios.";
+  const prev = document.getElementById("prev");
+  if (!ok) { prev.innerHTML = `<div class="lead"><span class="pill neutral" style="height:28px;font-size:14px">${SVG.wait}Sin nivel</span></div><p class="lead-sub">Con pesos que no suman 100 %, ningún proyecto se clasifica.</p>`; return; }
+  const cal = { imp: 4, pres: corte(SCADA.presUsd, cur.pres), tec: 4, dur: corte(SCADA.meses, cur.dur), impl: 3, dep: 3, crit: 4, areas: 3, prov: 3, riesgo: 3 };
+  const p = Math.round(F.reduce((s, [k]) => s + cur.pesos[k] * cal[k], 0)) / 100;
+  const porP = p >= 3.8 ? "Estratégico" : p >= 2.5 ? "Estándar" : "Simple";
+  prev.innerHTML = `<div class="lead">Estratégico</div>
+    <p class="lead-sub">Lo eleva el ancla <strong>Impacto OT = 4</strong>. Por puntaje sería ${porP}.</p>
+    <dl class="kv">
+      <dt>Presupuesto 420.000 USD</dt><dd>puntaje <span class="num">${cal.pres}</span></dd>
+      <dt>Duración 7,8 meses</dt><dd>puntaje <span class="num">${cal.dur}</span></dd>
+      <dt>Puntaje ponderado</dt><dd><span class="num">${fmt2(p)}</span> <small>→ ${porP}</small></dd>
+    </dl>
+    ${cambiado ? `<p class="note" style="margin-top:12px">Con los del Anexo A: 3,37 → Estándar por puntaje.</p>` : ""}`;
+  document.getElementById("cambios").innerHTML = F.filter(([k]) => cur.pesos[k] !== DEF.pesos[k]).map(([k, n]) => `<dt>${n}</dt><dd><span class="num">${DEF.pesos[k]} %</span> <small>→</small> <span class="num">${cur.pesos[k]} %</span></dd>`).join("")
+    + [0, 1, 2, 3].filter(i => cur.pres[i] !== DEF.pres[i]).map(i => `<dt>Presupuesto, puntaje ${i + 1}</dt><dd><span class="num">${fmtN(DEF.pres[i])}</span> <small>→</small> <span class="num">${fmtN(cur.pres[i])}</span> <small>USD</small></dd>`).join("");
+}
+function render() {
+  const e = location.hash.slice(1);
+  document.querySelectorAll(".scrim").forEach(d => d.classList.remove("open"));
+  cur = structuredClone(DEF);
+  const app = document.getElementById("app"); app.dataset.folder = e === "sin-carpeta" ? "no" : "ok";
+  if (e === "suma") { cur.pesos.imp = 13; }
+  if (e === "confirmar") { cur.pesos.imp = 20; cur.pesos.riesgo = 0; }
+  const stamp = document.getElementById("stamp"), aviso = document.getElementById("aviso");
+  stamp.innerHTML = e === "por-defecto" ? "" : `Versión 3 · guardada por kmatute el 18 nov 2026`;
+  aviso.innerHTML = e === "por-defecto"
+    ? `<div class="notice section-gap"><span class="pill neutral">${SVG.wait}Por defecto</span><p>La carpeta del equipo no tiene archivo de parámetros. Los proyectos calculan con los valores del Anexo A hasta que alguien guarde esta pantalla.</p></div>`
+    : e === "sin-carpeta"
+      ? `<div class="notice section-gap"><span class="pill warn">${SVG.warn}Solo lectura</span><p>La carpeta del equipo no está disponible. Ves los últimos parámetros leídos; para guardar cambios hace falta la carpeta.</p></div>`
+      : "";
+  pinta();
+  if (e === "confirmar") document.getElementById("dlg-ok").classList.add("open");
+}
+document.getElementById("deshacer").addEventListener("click", () => { cur = structuredClone(DEF); pinta(); });
+addEventListener("hashchange", render);
+render();
+</script>
+</body>
+</html>

@@ -26,6 +26,9 @@ slug: pmo-proyecto
 - **review-after** (T017, 2026-12-04) — Tras cambiar los parámetros del equipo y antes del siguiente guardado, la pantalla muestra el nivel con los parámetros nuevos (y el aviso de CA-27), mientras el Excel muestra el de la instantánea, igual que la copia publicada (CA-33). *Recomendación:* dejarlo así; la hoja Parámetros dice con qué valores se calculó. No bloquea.
 
 - **review-after** (T017, CA-33, 2026-12-04) — El registro de revisiones marca objeciones distintas a CA-33 en 3 rondas. Todas eran sobre **de dónde salen** los parámetros de la hoja y su etiqueta, no sobre si se puede cumplir. Quedó así: valores = instantánea del proyecto (igual a `paramsUsed`); etiqueta «Origen» deducida de esos valores (iguales al Anexo A → «por defecto (Anexo A)», si no → «equipo»), porque la instantánea no guarda el origen. *Recomendación:* aceptarlo; si el equipo fija valores idénticos al Anexo A, la etiqueta dice «por defecto» con los mismos números. No bloquea.
+- **review-after** (T020 → T022, 2026-12-04) — El boceto de «Mis proyectos» muestra el motivo de la salud bajo cada píldora; `projects.list` hoy devuelve solo el estado. *Recomendación:* sumar la señal que causa la salud (nombre y texto corto) al resumen en T022. No bloquea.
+- **review-after** (T020 → T025, 2026-12-04) — El boceto de Parámetros muestra «Versión 3 · guardada por … el …». *Recomendación:* en T025, mostrarlo solo si el archivo de parámetros guarda versión, autor y fecha; si no, quitar la línea. No bloquea.
+- **review-after** (T020 → T021, 2026-12-04) — La primera vez tiene un paso 2 «Tu subcarpeta»: confirma la nota de T019 sobre `setup.setSubfolder`. No bloquea.
 
 ## T001 — 2026-12-04
 
@@ -222,3 +225,12 @@ Controles del bloque: tests ✅ (76/76; dominio 100 % líneas) · build (typeche
 - nota T010→T019 honrada: solo se abre `<datos de la app>/pulse.db`; se muestra `message`, nunca `detail`
 - risk: tier 1, revisado con la lente de seguridad (es la frontera interfaz ↔ disco). Ronda 1: 0 bloqueos; 5 nits + 1 pregunta. Corregidos con prueba: `getState` y el reintento nunca lanzan; borrador > 256 KB → `DraftTooLarge`. Corregido sin prueba automática: el ancla de confianza es la URL que la ventana cargó primero (no `getURL()` de cada momento); el cableado de `main.ts` depende de Electron y se comprueba en e2e (T027). Pregunta abierta para T026: `teamFolder.problems` entrega rutas absolutas (sirven para abrir el archivo en el Explorador).
 - controls: tests ✅ build ✅ security ✅ (revisión de seguridad) traceability ✅
+
+## Bloque 5 (T020) — 2026-12-04
+
+### T020 — bocetos de las demás pantallas
+
+- files: 02-DOCS/wiki/design/bocetos/{mis-proyectos,primera-vez,captura,parametros,recuperar}.html, _pulse.css, _shell.js; DESIGN.md (componentes nuevos)
+- done-check: `lint.mjs --app` 0 FAIL; `inspect.mjs --app` 0 FAIL a 1440/768/375 en los dos modos; capturas a 375 px revisadas con las 6 preguntas por un revisor sin contexto («fix», 5 defectos corregidos y reinspeccionados); aprobación del responsable en `decisions.md`
+- risk: tier 1 (solo documentación de diseño); sin código de la app
+- notas: tres huecos entre boceto y código van a la cola (T021, T022, T025); el bloque 6 corre en sesión nueva con Sonnet

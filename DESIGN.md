@@ -127,6 +127,16 @@ abrir la pantalla. Con «reducir movimiento» se apaga todo.
   arreglarlo, con «Reintentar»), éxito.
 - **Selección y barras de desplazamiento:** selección en `accent-soft`; barra en `control` sobre `ground`.
 - **Estado de publicación:** píldora «Publicado» + hora, o «Pendiente de publicar · se publica al volver».
+- **Campos (T020):** etiqueta arriba (14/500), control de 34 px; en claro el campo es blanco, en oscuro `ground`.
+  Error bajo el campo en rojo con ✕ y la regla en palabras; nada se guarda si hay un error.
+- **Calificación 1-5:** cinco botones juntos (`radiogroup`); el elegido lleva el fondo `active`, texto en ink y
+  borde fino, nunca el relleno del botón principal. Sin calificar: borde punteado.
+- **Resultado en vivo:** junto a cada captura, lo que produce (nivel y puntaje, P × I y escalamiento, avance).
+- **Guardado:** cada campo se guarda solo como borrador («Borrador guardado 14:41 · 2 cambios sin guardar»); un
+  botón «Guardar …» por vista, al pie, valida, recalcula y publica.
+- **Diálogo:** lo único con sombra (dos capas tenues); título 18/600, foco en el primer campo, Escape cierra.
+- **Tablas en teléfono:** filas de dos líneas (ID + nombre + estado; el resto en 12 px gris con su etiqueta).
+- **Bocetos de referencia:** `02-DOCS/wiki/design/bocetos/` (estilos comunes en `_pulse.css`).
 
 ## Do's and Don'ts
 

@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P-014 · Captura — PULSE PMO</title>
+<!--
+  Boceto de las secciones de captura del proyecto (spec pmo-proyecto, T020; CA-02 a CA-16, casos borde).
+  Mismo encabezado y pestañas que el boceto aprobado pmo-proyecto.html (pestaña «Resumen»).
+  Pregunta de cada pestaña: «¿Qué dato falta o está mal, y qué cambia el resultado?». La responde el
+  resultado en vivo junto a la captura (nivel, puntaje y escalamiento del riesgo, avance del beneficio).
+  Modelo de guardado: cada campo se guarda solo como borrador (CA-16); «Guardar …» al pie valida, guarda la
+  sección, recalcula y publica. Datos: caso SCADA del Anexo B, nombres inventados.
+  Vistas (cambia la URL): #clasificacion · #clasificacion-falta · #pc · #pc-veto · #hitos · #raid · #raid-editar ·
+  #raid-borrador · #pruebas · #beneficios · #datos · #datos-error
+-->
+<link rel="stylesheet" href="_pulse.css">
+<style>
+  .anchors li { grid-template-columns: minmax(0, 1fr) 172px 112px; }
+  .pcsel { font-size: var(--fs-data); }
+  table.data td .input { height: 30px; }
+  table.data td select.input { padding-right: 4px; }
+  .pcrow-next td { background: var(--raised); }
+  table.data tbody tr.pcrow-next:hover td { background: var(--raised); }
+  .rule-note { font-size: var(--fs-small); line-height: 16px; color: var(--muted); margin-top: 2px; }
+  .live { margin-top: var(--s4); padding: var(--s3) var(--s4); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--ground); font-size: var(--fs-data); line-height: 20px; }
+  .live strong { font-weight: 600; }
+  .bar2 { height: 2px; background: var(--rule); margin-top: 6px; position: relative; }
+  .bar2 i { position: absolute; inset: 0 auto 0 0; background: var(--muted); }
+  .grp-h { font-size: var(--fs-data); font-weight: 600; margin: 0 0 var(--s2); }
+  .form + .grp-h, .grp-h.mt { margin-top: var(--s6); }
+  @media (max-width: 760px) { .anchors li { grid-template-columns: minmax(0, 1fr) auto; } }
+</style>
+</head>
+<body>
+<div class="app" data-page="proyectos" data-folder="ok">
+  <main class="canvas">
+    <div class="crumb"><a href="mis-proyectos.html">Mis proyectos</a><span aria-hidden="true">/</span><a href="pmo-proyecto.html" class="mono">P-014</a><span class="pill neutral" style="margin-left:8px">Datos de ejemplo: caso SCADA, nombres inventados</span></div>
+    <div class="titlerow">
+      <div>
+        <h1><span class="id mono">P-014</span>Modernización SCADA Planta Umaña</h1>
+        <p class="finding">Próximo: <strong>PC3 Listo para ejecutar</strong>, el 15 dic 2026 (en <span class="num">13</span> días), ante Comité Directivo. Falta la conformidad Ciber/OT, que tiene veto.</p>
+      </div>
+      <div class="actions">
+        <span class="stamp"><span class="pill good" id="stamp-pill"></span> hoy 14:32</span>
+        <button class="btn" type="button">Exportar a Excel</button>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Secciones del proyecto" id="tabs"></nav>
+    <div id="view"></div>
+  </main>
+</div>
+
+<!-- Editor de una fila RAID -->
+<div class="scrim" id="dlg-raid" role="dialog" aria-modal="true" aria-labelledby="h-raid">
+  <div class="dialog" style="width:min(720px,100%)">
+    <h2 id="h-raid">Editar <span class="mono">R-03</span></h2>
+    <p class="sub">Ventana de parada de planta sin confirmar</p>
+    <div id="raid-form"></div>
+    <div class="dialog-foot">
+      <span class="draft" style="margin-right:auto" id="raid-draft"></span>
+      <button class="btn" type="button" data-close>Cerrar</button>
+      <button class="btn primary" type="button" data-close>Guardar R-03</button>
+    </div>
+  </div>
+</div>
+
+<script src="_shell.js"></script>
+<script>
+document.getElementById("stamp-pill").innerHTML = SVG.ok + "Publicado";
+const TABS = [["resumen", "Resumen"], ["clasificacion", "Clasificación"], ["pc", "Puntos de Control"], ["hitos", "Hitos"], ["raid", "RAID"], ["pruebas", "Pruebas"], ["beneficios", "Beneficios"]];
+const HOY = "2026-12-02";
+const rate = (v, label) => `<div class="rate${v ? "" : " empty"}" role="radiogroup" aria-label="${label}">${[1, 2, 3, 4, 5].map(n => `<button type="button" role="radio" aria-checked="${n === v}" aria-label="${n}">${n}</button>`).join("")}</div>`;
+const dash = `<span class="dash" aria-label="Sin dato">—</span>`;
+const draftStamp = (n) => `<span class="draft">${SVG.wait}Borrador guardado 14:41 · ${n} ${n === 1 ? "cambio" : "cambios"} sin guardar</span>`;
+const savebar = (label, n, extra = "") => `<div class="savebar"><span class="msg">${n ? draftStamp(n) : "Sin cambios."}${extra}</span><button class="btn" type="button"${n ? "" : " disabled"}>Descartar cambios</button><button class="btn primary" type="button"${n ? "" : " disabled"}>${label}</button></div>`;
+const sel = (opts, v, label, cls = "") => `<select class="input ${cls}" aria-label="${label}">${opts.map(o => `<option${o === v ? " selected" : ""}>${o}</option>`).join("")}</select>`;
+
+/* ── Clasificación ── */
+const FACT = [
+  ["imp", "Impacto al negocio", 15, 4], ["pres", "Presupuesto", 12, "auto", "420.000 USD → 3"], ["tec", "Complejidad tecnológica", 12, 4],
+  ["dur", "Duración", 10, "auto", "7,8 meses → 3"], ["impl", "Complejidad de implementación", 10, 3], ["dep", "Dependencias", 10, 3],
+  ["crit", "Criticidad operacional", 10, 4], ["areas", "Número de áreas involucradas", 8, 3], ["prov", "Número de proveedores", 8, 3], ["riesgo", "Riesgo residual general", 5, 3],
+];
+const ANC = [["Ciberseguridad", 4, "5 → Estratégico · 4 → Estándar"], ["Impacto OT", 4, "4 o 5 → Estratégico · 3 → Estándar"], ["Impacto regulatorio", 2, "4 o 5 → Estándar"], ["Continuidad de negocio", 3, "5 → Estratégico · 4 → Estándar"]];
+function vClasificacion(falta) {
+  const f = FACT.map(x => [...x]);
+  if (falta) { f[5][3] = null; f[9][3] = null; }
+  const val = k => { const x = f.find(y => y[0] === k); return x[3] === "auto" ? 3 : x[3]; };
+  const completo = f.every(x => x[3] !== null);
+  const p = completo ? Math.round(f.reduce((s, x) => s + x[2] * val(x[0]), 0)) / 100 : null;
+  const elev = (n, v) => n === "Ciberseguridad" ? (v === 5 ? "Estratégico" : v === 4 ? "Estándar" : "no eleva") : n === "Impacto OT" ? (v >= 4 ? "Estratégico" : v === 3 ? "Estándar" : "no eleva") : n === "Impacto regulatorio" ? (v >= 4 ? "Estándar" : "no eleva") : (v === 5 ? "Estratégico" : v === 4 ? "Estándar" : "no eleva");
+  const lista = f.map(([k, n, w, v, d]) => `<li class="${v === null ? "missing" : ""}"><span class="name">${n}${v === "auto" ? `<small>Sale de los datos generales</small>` : v === null ? `<small>Falta calificar</small>` : ""}</span><span class="w">${w} %</span>${v === "auto" ? `<span class="derived">${d}</span>` : rate(v, n)}<span class="out">${v === null ? dash : `<strong>${fmt2(w * (v === "auto" ? 3 : v) / 100)}</strong> pts`}</span></li>`).join("");
+  const anclas = ANC.map(([n, v, r]) => `<li class="${n === "Impacto OT" ? "decider" : ""}"><span class="name">${n}<small>${r}</small></span>${rate(v, n)}<span class="out"><strong>${elev(n, v)}</strong></span></li>`).join("");
+  const res = completo
+    ? `<div class="lead">Estratégico</div><p class="lead-sub">Lo eleva el ancla <strong>Impacto OT</strong>. Por puntaje sería Estándar.</p>
+       <dl class="kv"><dt>Puntaje ponderado</dt><dd><span class="num">${fmt2(p)}</span> <small>→ Estándar</small></dd><dt>Estándar desde</dt><dd><span class="num">2,50</span></dd><dt>Estratégico desde</dt><dd><span class="num">3,80</span></dd><div style="display:contents" class="decider"><dt>Por anclas</dt><dd>Estratégico <small>(Impacto OT = 4)</small></dd></div></dl>
+       <p class="implica-h">Qué implica</p><ul class="implica"><li>Los 7 Puntos de Control son formales.</li><li>PC2 a PC5 llevan conformidad Ciber/OT, que puede vetar.</li></ul>`
+    : `<div class="lead"><span class="pill neutral" style="height:28px;font-size:14px">${SVG.wait}Sin clasificar</span></div><p class="lead-sub">Faltan 2 de 10 factores: <strong>Dependencias</strong> y <strong>Riesgo residual general</strong>. Sin nivel no hay matriz de Puntos de Control.</p>`;
+  return `<div class="split">
+    <div class="stack">
+      <section class="panel" aria-labelledby="h-fac"><div class="panel-h"><h2 id="h-fac">Factores</h2><span class="meta">Califica de 1 (bajo) a 5 (alto) · ${falta ? "8" : "10"} de 10</span></div><ul class="factors">${lista}</ul></section>
+      <section class="panel" aria-labelledby="h-anc"><div class="panel-h"><h2 id="h-anc">Anclas</h2><span class="meta">Elevan el nivel sin importar el puntaje</span></div><ul class="factors anchors">${anclas}</ul>
+        ${savebar("Guardar clasificación", falta ? 0 : 1)}</section>
+    </div>
+    <aside class="panel sticky" aria-labelledby="h-res"><div class="panel-h"><h2 id="h-res">Nivel de gobierno</h2><span class="meta">Parámetros v3</span></div>${res}</aside>
+  </div>`;
+}
+
+/* ── Puntos de Control ── */
+const PCS = [
+  ["PC1", "Listo para el kickoff", "Descubrimiento", "Formal", "Patrocinador + TI; Comité informado", "2026-08-14", "2026-08-18", "Aprobar", "No aplica"],
+  ["PC2", "Listo para iniciar la planificación", "Inicio", "Formal", "Patrocinador + TI + Finanzas", "2026-10-02", "2026-10-06", "Aprobar con condiciones", "Conforme"],
+  ["PC3", "Listo para ejecutar", "Planificación", "Formal", "Comité Directivo", "2026-12-15", "", "Pendiente", "Pendiente"],
+  ["PC4", "Listo para desplegar", "Ejecución", "Formal", "Patrocinador + Arquitectura", "2027-01-29", "", "Pendiente", "Pendiente"],
+  ["PC5", "Listo para operar", "Despliegue", "Formal", "Operaciones + Patrocinador + Comité", "2027-02-12", "", "Pendiente", "Pendiente"],
+  ["PC6", "Listo para cerrar", "Cierre", "Formal", "Patrocinador + Dueño del Negocio", "2027-02-26", "", "Pendiente", "No aplica"],
+  ["PC7", "Beneficios confirmados", "Realización de beneficios", "Formal", "Dueño del Negocio + Finanzas; Comité informado", "2027-08-27", "", "Pendiente", "No aplica"],
+];
+const DEC = ["Pendiente", "Aprobar", "Aprobar con condiciones", "En espera", "No aprobar"];
+const CON = ["Pendiente", "Conforme", "Con observaciones", "Veto"];
+function vPc(veto) {
+  const rows = PCS.map((r, i) => {
+    const next = i === 2, con = veto && i === 2 ? "Veto" : r[8];
+    return `<tr class="${next ? "pcrow-next" : ""}">
+      <td style="width:176px"><span class="mono" style="font-weight:600">${r[0]}</span><small>${r[1]}</small></td>
+      <td class="l2" data-label="Modo">${r[3]}<small>${esc(r[4])}</small></td>
+      <td class="l2" data-label="Planificada" style="width:144px"><input type="date" class="input" aria-label="${r[0]} fecha planificada" value="${r[5]}"></td>
+      <td class="l2" data-label="Real" style="width:144px"><input type="date" class="input" aria-label="${r[0]} fecha real" value="${r[6]}"></td>
+      <td class="l2" data-label="Decisión" style="width:232px">${sel(DEC, r[7], r[0] + " decisión")}</td>
+      <td class="l2" data-label="Ciber/OT" style="width:170px">${r[8] === "No aplica" ? `<span class="dash" aria-label="No aplica">—</span><small>No aplica</small>` : sel(CON, con, r[0] + " conformidad Ciber/OT")}${veto && i === 2 ? `<div class="err" style="margin-top:6px">${SVG.crit}Bloqueado por veto Ciber/OT</div>` : r[8] !== "No aplica" ? `<small>con veto</small>` : ""}</td>
+    </tr>`;
+  }).join("");
+  return `<section class="panel" aria-labelledby="h-pcs">
+    <div class="panel-h"><h2 id="h-pcs">Puntos de Control</h2><span class="meta">Nivel Estratégico · modo y quién aprueba salen del nivel y las anclas</span></div>
+    ${veto ? `<div class="notice" style="margin-bottom:16px"><span class="pill crit">${SVG.crit}Veto</span><p>Ciberseguridad/OT vetó PC3. No cuenta como aprobado aunque la decisión sea «Aprobar»: el proyecto no pasa a Ejecución hasta que la conformidad cambie.</p></div>` : ""}
+    <div class="tablewrap"><table class="data stackable"><thead><tr><th>Punto de Control</th><th>Modo · quién aprueba</th><th>Planificada</th><th>Real</th><th>Decisión</th><th>Conformidad Ciber/OT</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="form section-gap">
+      <div class="field"><label for="pc-apr">PC3 · Aprobó (nombre)</label><input class="input" id="pc-apr" placeholder="Quién firmó la decisión"><span class="hint">Según el Anexo C aprueba el Comité Directivo.</span></div>
+      <div class="field"><label for="pc-obs">PC3 · Observaciones</label><textarea class="input" id="pc-obs">Pendiente confirmar la ventana de parada con Operaciones antes del comité.</textarea></div>
+    </div>
+    ${savebar("Guardar Puntos de Control", veto ? 1 : 2)}
+  </section>`;
+}
+
+/* ── Hitos ── */
+const HITOS = [
+  ["H-01", "Ingeniería básica aprobada", "Kevin Matute", "2026-08-14", "Planos firmados por Operaciones", "Completado"],
+  ["H-02", "Compra de RTU adjudicada", "Lucía Andino", "2026-10-02", "Orden de compra emitida", "Completado"],
+  ["H-03", "FAT del nuevo SCADA en fábrica", "Integrador", "2026-12-11", "Protocolo FAT firmado sin pendientes críticos", "Atención"],
+  ["H-04", "Montaje de RTU en Planta Umaña", "Ramón Castellanos", "2027-01-22", "RTU comunicando con el centro de control", "Saludable"],
+  ["H-05", "SAT y pruebas de lazo", "Kevin Matute", "2027-02-12", "100 % de señales verificadas", "Saludable"],
+  ["H-06", "Puesta en servicio", "Lucía Andino", "2027-02-26", "Operación 72 h sin fallas", "Saludable"],
+];
+const MST = ["Saludable", "Atención", "En riesgo", "Crítico", "Completado"];
+function vHitos() {
+  const rows = HITOS.map(h => {
+    const pasada = h[5] !== "Completado" && h[3] < HOY;
+    return `<tr><td style="width:64px"><span class="mono">${h[0]}</span></td><td class="cut"><a class="rowlink" href="#hitos"><span>${esc(h[1])}</span></a><small>${esc(h[4])}</small></td>
+      <td class="l2" data-label="Responsable">${esc(h[2])}</td><td class="r l2" data-label="Fecha">${h[3]}${pasada ? `<small style="color:var(--warn)">Fecha pasada</small>` : ""}</td>
+      <td>${h[5] === "Completado" ? `<span class="pill good">${SVG.ok}Completado</span>` : h[5] === "Atención" || h[5] === "En riesgo" ? `<span class="pill warn">${SVG.warn}${h[5]}</span>` : `<span class="muted">${h[5]}</span>`}</td></tr>`;
+  }).join("");
+  return `<section class="panel" aria-labelledby="h-hit">
+    <div class="panel-h"><h2 id="h-hit">Hitos</h2><span class="meta">6 hitos · 2 completados · ninguno con fecha pasada</span></div>
+    <div class="tablewrap"><table class="data stackable"><thead><tr><th>ID</th><th>Hito</th><th>Responsable</th><th class="r" aria-sort="ascending"><button type="button">Fecha${SVG.sort}</button></th><th>Estado</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="savebar"><span class="msg">Cada hito se guarda desde su editor.</span><button class="btn" type="button">Agregar hito</button></div>
+  </section>`;
+}
+
+/* ── RAID ── */
+const RAID = [
+  ["R-01", "Riesgo", "Repuestos de RTU con 10 semanas de entrega", 2, 3, null, "Abierto", "Kevin Matute"],
+  ["R-02", "Dependencia", "Enlace de fibra a la subestación", 2, 2, null, "Abierto", "Ramón Castellanos"],
+  ["R-03", "Riesgo", "Ventana de parada de planta sin confirmar", 3, 3, null, "En mitigación", "Lucía Andino"],
+  ["R-04", "Supuesto", "Licencias del historiador cubiertas por contrato marco", 1, 3, null, "Abierto", "Kevin Matute"],
+  ["R-05", "Riesgo", "Rotación del integrador", 2, 2, null, "Cerrado", "Lucía Andino"],
+];
+const nivelRaid = (p, i, a) => { const s = p * i; return a ? ["Alto", s, `Alto por ancla ${a}`] : [s >= 15 ? "Alto" : s >= 7 ? "Medio" : "Bajo", s, ""]; };
+const ESC = { Bajo: "Gerente de proyecto", Medio: "Patrocinador, revisión cada 2 semanas", Alto: "Patrocinador de inmediato + Comité Directivo" };
+const pillRiesgo = n => n === "Alto" ? `<span class="pill crit">${SVG.crit}Alto</span>` : n === "Medio" ? `<span class="pill warn">${SVG.warn}Medio</span>` : `<span class="pill neutral">Bajo</span>`;
+function vRaid(borrador) {
+  const rows = [...RAID].sort((a, b) => (a[6] === "Cerrado") - (b[6] === "Cerrado") || b[3] * b[4] - a[3] * a[4]).map(r => {
+    const [n, s, why] = nivelRaid(r[3], r[4], r[5]);
+    const cerrado = r[6] === "Cerrado";
+    return `<tr><td style="width:64px"><span class="mono">${r[0]}</span></td><td class="l2" data-label="Tipo" style="width:110px">${r[1]}</td>
+      <td class="cut"><a class="rowlink" href="#raid-editar"><span>${esc(r[2])}</span></a><small>${esc(r[7])}</small></td>
+      <td class="r l2" data-label="P × I" style="width:96px">${r[3]} × ${r[4]} = <strong style="font-weight:500">${s}</strong></td>
+      <td style="width:190px">${cerrado ? `<span class="muted">${n}</span>` : pillRiesgo(n)}<small>${cerrado ? "Cerrado: no cuenta para la salud" : why || "Escala a " + ESC[n].split(",")[0].toLowerCase()}</small></td>
+      <td class="l2" data-label="Estado" style="width:120px">${r[6]}</td></tr>`;
+  }).join("");
+  return `${borrador ? `<div class="notice" style="margin-bottom:16px"><span class="pill neutral">${SVG.wait}Borrador</span><p>La app se cerró mientras editabas <span class="mono">R-03</span>. Lo que escribiste quedó guardado como borrador: Mitigación y Fecha de revisión.</p><div class="act"><a class="btn" href="#raid-editar">Seguir editando</a><button class="btn ghost" type="button">Descartar</button></div></div>` : ""}
+  <section class="panel" aria-labelledby="h-raid-t">
+    <div class="panel-h"><h2 id="h-raid-t">RAID</h2><span class="meta">5 filas · 4 no cerradas · 1 Medio → salud Atención</span></div>
+    <div class="tablewrap"><table class="data stackable"><thead><tr><th>ID</th><th>Tipo</th><th>Descripción</th><th class="r">P × I</th><th aria-sort="descending"><button type="button">Nivel${SVG.sort}</button></th><th>Estado</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="savebar"><span class="msg">Cada fila se guarda desde su editor. Riesgo, Incidencia, Dependencia y Supuesto se puntúan igual.</span><button class="btn" type="button">Agregar fila</button></div>
+  </section>`;
+}
+function raidForm() {
+  document.getElementById("raid-form").innerHTML = `<div class="form">
+    <div class="field"><label for="r-tipo">Tipo</label>${sel(["Riesgo", "Incidencia", "Dependencia", "Supuesto"], "Riesgo", "Tipo").replace("<select", '<select id="r-tipo"')}</div>
+    <div class="field"><label for="r-estado">Estado</label>${sel(["Abierto", "En mitigación", "Cerrado", "Materializado"], "En mitigación", "Estado").replace("<select", '<select id="r-estado"')}</div>
+    <div class="field wide"><label for="r-desc">Descripción</label><input class="input" id="r-desc" value="Ventana de parada de planta sin confirmar"></div>
+    <div class="field"><span class="label" id="l-p">Probabilidad</span>${rate(3, "Probabilidad")}</div>
+    <div class="field"><span class="label" id="l-i">Impacto</span>${rate(3, "Impacto")}</div>
+    <div class="field"><label for="r-ancla">Ancla afectada</label>${sel(["Ninguna", "Ciberseguridad", "Impacto OT", "Impacto regulatorio", "Continuidad de negocio"], "Ninguna", "Ancla afectada").replace("<select", '<select id="r-ancla"')}<span class="hint">Con un ancla, el nivel es Alto sin importar el puntaje.</span></div>
+    <div class="field"><label for="r-resp">Responsable</label><input class="input" id="r-resp" value="Lucía Andino"></div>
+    <div class="field wide"><div class="live" role="status"><strong>3 × 3 = 9</strong> → ${pillRiesgo("Medio")} Se informa al Patrocinador y se revisa cada dos semanas. Si marcas un ancla afectada, pasa a Alto.</div></div>
+    <div class="field wide"><label for="r-mit">Mitigación</label><textarea class="input" id="r-mit">Acordar con Operaciones dos ventanas alternativas en enero.</textarea></div>
+    <div class="field"><label for="r-trig">Evento disparador</label><input class="input" id="r-trig" value="Sin fecha confirmada al 20 dic"></div>
+    <div class="field"><label for="r-cont">Contingencia</label><input class="input" id="r-cont" value="Montaje por etapas sin parada total"></div>
+    <div class="field"><label for="r-rev">Fecha de revisión</label><input type="date" class="input" id="r-rev" value="2026-12-16"></div>
+  </div>`;
+  document.getElementById("raid-draft").innerHTML = draftStamp(2).replace('<span class="draft">', "").replace(/<\/span>$/, "");
+}
+
+/* ── Pruebas ── */
+function vPruebas() {
+  return `<section class="panel" aria-labelledby="h-pru">
+    <div class="panel-h"><h2 id="h-pru">Pruebas</h2><span class="meta">0 pruebas · señal de calidad Saludable</span></div>
+    <div class="tablewrap"><table class="data stackable"><thead><tr><th>ID</th><th>Prueba</th><th>Resultado</th><th>Severidad</th><th>Comentario</th></tr></thead><tbody>
+      <tr><td colspan="5" style="padding:0;border:0"><div class="empty" style="margin-top:8px"><p>Sin pruebas todavía. En este proyecto se esperan desde Ejecución (PC4); una prueba «Pendiente» en Despliegue pone la calidad en Atención.</p><button class="btn" type="button">Agregar prueba</button></div></td></tr>
+    </tbody></table></div>
+  </section>`;
+}
+
+/* ── Beneficios ── */
+function vBeneficios() {
+  const B = [
+    ["Menos horas de parada no programada", "Prevención de pérdidas", "Horas de parada por año", 120, 40, null, "2027-08-31", "Sin medir"],
+    ["Ahorro en mantenimiento correctivo", "Ahorro de costos", "USD por año", 0, 85000, 21000, "2027-08-31", "En curso"],
+    ["Reporte regulatorio automático", "Cumplimiento normativo", "Reportes generados a mano", 12, 0, 12, "2027-03-31", "Sin iniciar"],
+  ];
+  const av = (b, m, r) => r === null || m === b ? null : Math.max(0, Math.min(100, (r - b) / (m - b) * 100));
+  const rows = B.map(x => { const a = av(x[3], x[4], x[5]); return `<tr>
+    <td class="cut"><a class="rowlink" href="#beneficios"><span>${esc(x[0])}</span></a><small>${esc(x[1])}${["Ahorro de costos", "Incremento de margen", "Prevención de pérdidas"].includes(x[1]) ? " · en dinero" : ""}</small></td>
+    <td class="l2" data-label="KPI">${esc(x[2])}</td>
+    <td class="r l2" data-label="Línea base">${fmtN(x[3])}</td><td class="r l2" data-label="Meta">${fmtN(x[4])}</td><td class="r l2" data-label="Real">${x[5] === null ? dash : fmtN(x[5])}</td>
+    <td class="r" style="width:120px">${a === null ? dash : `${fmt1(a)} %<div class="bar2" aria-hidden="true"><i style="width:${a}%"></i></div>`}</td>
+    <td class="r l2" data-label="Medición">${x[6]}</td></tr>`; }).join("");
+  return `<section class="panel" aria-labelledby="h-ben">
+    <div class="panel-h"><h2 id="h-ben">Beneficios</h2><span class="meta">3 beneficios · 2 en dinero · avance = (real − línea base) ÷ (meta − línea base)</span></div>
+    <div class="tablewrap"><table class="data stackable"><thead><tr><th>Beneficio</th><th>KPI</th><th class="r">Línea base</th><th class="r">Meta</th><th class="r">Real</th><th class="r">Avance</th><th class="r">Medición</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="savebar"><span class="msg">Sin valor real, el avance queda vacío; no es 0 %.</span><button class="btn" type="button">Agregar beneficio</button></div>
+  </section>`;
+}
+
+/* ── Datos generales ── */
+function vDatos(err) {
+  const f = (id, label, v, extra = "") => `<div class="field"><label for="${id}">${label}</label>${extra || `<input class="input" id="${id}" value="${esc(v)}">`}</div>`;
+  const num = (id, label, v, u) => `<div class="field"><label for="${id}">${label}</label><div class="unit"><input class="input r" id="${id}" inputmode="decimal" value="${v}"><span>${u}</span></div></div>`;
+  return `<section class="panel" aria-labelledby="h-dat">
+    <div class="panel-h"><h2 id="h-dat">Datos generales</h2><span class="meta">Presupuesto y fechas también clasifican el proyecto</span></div>
+    ${err ? `<div class="notice" style="margin-bottom:16px"><span class="pill crit">${SVG.crit}2 datos no válidos</span><p>No se guardó nada. Corrige los campos marcados.</p></div>` : ""}
+    <p class="grp-h">Proyecto</p>
+    <div class="form">
+      ${f("d-nombre", "Nombre del proyecto", "Modernización SCADA Planta Umaña")}
+      ${f("d-tipo", "Tipo de proyecto", "Infraestructura OT")}
+      <div class="field"><label for="d-fase">Fase actual</label>${sel(["Descubrimiento", "Inicio", "Planificación", "Ejecución", "Despliegue", "Cierre", "Realización de Beneficios"], "Planificación", "Fase actual").replace("<select", '<select id="d-fase"')}</div>
+      <div class="field"><label for="d-estado">Estado</label>${sel(["Activo", "En pausa", "Cerrado"], "Activo", "Estado").replace("<select", '<select id="d-estado"')}</div>
+      ${f("d-ubic", "Ubicación", "Planta Umaña")}
+    </div>
+    <p class="grp-h mt">Personas</p>
+    <div class="form">
+      ${f("d-dueno", "Dueño del negocio", "Operaciones de Generación")}${f("d-patro", "Patrocinador", "Ramón Castellanos")}
+      ${f("d-gp", "Gerente de proyecto", "Lucía Andino")}${f("d-socio", "Socio de negocio de TI", "Kevin Matute")}
+    </div>
+    <p class="grp-h mt">Fechas y presupuesto</p>
+    <div class="form">
+      <div class="field"><label for="d-ini">Fecha de inicio</label><input type="date" class="input" id="d-ini" value="2026-07-06"></div>
+      <div class="field"><label for="d-fin">Fin planificado</label><input type="date" class="input" id="d-fin" value="${err ? "2026-06-30" : "2027-02-26"}"${err ? ' aria-invalid="true" aria-describedby="e-fin"' : ""}>${err ? `<span class="err" id="e-fin">${SVG.crit}El fin planificado no puede ser anterior al inicio (2026-07-06).</span>` : `<span class="hint">7,8 meses → puntaje de Duración 3</span>`}</div>
+      <div class="field"><label for="d-apr">Presupuesto aprobado</label><div class="unit"><input class="input r" id="d-apr" inputmode="decimal" value="420.000"><span>USD</span></div><span class="hint">→ puntaje de Presupuesto 3</span></div>
+      <div class="field"><label for="d-eje">Presupuesto ejecutado</label><div class="unit"><input class="input r" id="d-eje" inputmode="decimal" value="${err ? "-168.000" : "168.000"}"${err ? ' aria-invalid="true" aria-describedby="e-eje"' : ""}><span>USD</span></div>${err ? `<span class="err" id="e-eje">${SVG.crit}El presupuesto ejecutado no puede ser negativo.</span>` : `<span class="hint">40,0 % del aprobado</span>`}</div>
+      ${num("d-av", "Avance del cronograma", "31,0", "%")}
+    </div>
+    <p class="grp-h mt">Seguimiento</p>
+    <div class="form">
+      <div class="field wide"><label for="d-dec">Decisión pendiente</label><input class="input" id="d-dec" value="Confirmar ventana de parada con Operaciones"></div>
+      <div class="field wide"><label for="d-com">Comentario de estado</label><textarea class="input" id="d-com">FAT con 3 pendientes menores; montaje sigue en enero si se confirma la parada.</textarea></div>
+    </div>
+    ${savebar("Guardar datos generales", err ? 2 : 1)}
+  </section>`;
+}
+
+function render() {
+  const h = location.hash.slice(1) || "clasificacion";
+  const base = h.split("-")[0] === "datos" ? "datos" : h.split("-")[0];
+  document.querySelectorAll(".scrim").forEach(d => d.classList.remove("open"));
+  document.getElementById("tabs").innerHTML = TABS.map(([k, l]) => `<a href="${k === "resumen" ? "pmo-proyecto.html" : "#" + k}"${k === base ? ' aria-current="page"' : ""}>${l}</a>`).join("");
+  const v = document.getElementById("view");
+  v.innerHTML = base === "clasificacion" ? vClasificacion(h === "clasificacion-falta")
+    : base === "pc" ? vPc(h === "pc-veto")
+    : base === "hitos" ? vHitos()
+    : base === "raid" ? vRaid(h === "raid-borrador")
+    : base === "pruebas" ? vPruebas()
+    : base === "beneficios" ? vBeneficios()
+    : vDatos(h === "datos-error");
+  raidForm();
+  if (h === "raid-editar") document.getElementById("dlg-raid").classList.add("open");
+}
+addEventListener("hashchange", render);
+render();
+</script>
+</body>
+</html>
