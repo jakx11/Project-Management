@@ -1,8 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Client, ProjectView, Section } from '../../../renderer/api';
 import { Dialog } from '../../../renderer/ui/Dialog';
 import { StateIcon } from '../../../renderer/ui/icons';
 import { Pill } from '../../../renderer/ui/Pill';
+import { SavedPill } from './fields';
 import { idError, type RowResult } from './row-forms';
 import { issueKey, SAVE_FAILED, useFormErrors } from './section-kit';
 import { countChanges, useDraft } from './useDraft';
@@ -230,12 +231,19 @@ export function DraftNotice<F extends Fields>({ editor }: { editor: RowEditor<F>
   );
 }
 
-/** Aviso de guardado de la fila, sobre la lista. */
+/**
+ * Aviso de guardado de la fila, sobre la lista. Se queda hasta que la persona abre otra fila, y se trae a la
+ * vista (la lista puede ser larga y estar desplazada).
+ */
 export function SavedNotice({ show, text }: { show: boolean; text: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (show) box.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [show]);
   if (!show) return null;
   return (
-    <div className="notice" style={{ marginBottom: 16 }} role="status">
-      <Pill tone="good">Guardado</Pill>
+    <div className="notice" style={{ marginBottom: 16 }} role="status" ref={box}>
+      <SavedPill />
       <p>{text}</p>
     </div>
   );

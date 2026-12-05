@@ -277,8 +277,13 @@ describe('T023: datos generales con borrador por campo (CA-16)', () => {
       phase: 'Planificación',
       pendingDecision: null,
     });
-    expect(await screen.findByText('Guardado')).toBeTruthy();
-    expect(screen.getByText('Sin cambios.')).toBeTruthy();
+    const saved = await screen.findByText('Guardado exitosamente');
+    // Junto al botón Guardar (no arriba del panel, donde quedaba fuera de pantalla) y como aviso de estado.
+    expect(
+      saved.closest('.savebar')?.contains(screen.getByRole('button', { name: 'Guardar datos generales' })),
+    ).toBe(true);
+    expect(saved.closest('[role="status"]')).not.toBeNull();
+    expect(screen.queryByText('Sin cambios.')).toBeNull();
   });
 
   it('un número mal escrito se avisa bajo el campo y no se llama al servicio', async () => {
@@ -385,8 +390,15 @@ describe('T023: datos generales con borrador por campo (CA-16)', () => {
     const comment = screen.getByLabelText('Comentario de estado') as HTMLTextAreaElement;
     await userEvent.type(comment, 'nota nueva');
     release(scadaView({ general: { ...scadaView().general, location: 'Planta Umaña2' } }));
-    await waitFor(() => expect(screen.getByText('Guardado')).toBeTruthy());
+    // Terminó el guardado (el botón vuelve a estar disponible porque queda un cambio nuevo).
+    await waitFor(() =>
+      expect(
+        (screen.getAllByRole('button', { name: 'Guardar datos generales' })[0] as HTMLButtonElement).disabled,
+      ).toBe(false),
+    );
     expect(comment.value).toBe('nota nueva');
+    // Lo escrito después de pulsar Guardar es una edición nueva: no se anuncia «Guardado exitosamente».
+    expect(screen.queryByText('Guardado exitosamente')).toBeNull();
   });
 
   it('un Punto de Control vencido dice «vencido hace N días», no «en -N días»', async () => {

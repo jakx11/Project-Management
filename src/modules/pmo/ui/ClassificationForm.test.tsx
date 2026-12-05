@@ -149,7 +149,7 @@ describe('T024 clasificación: borrador y guardado (CA-16)', () => {
       },
       anchors: { cyber: 4, ot: 4, regulatory: 2, continuity: 3 },
     });
-    expect(await screen.findByText(/se guardó y el proyecto se recalculó/)).toBeTruthy();
+    expect(await screen.findByText('Guardado exitosamente')).toBeTruthy();
     expect(onSaved).toHaveBeenCalledTimes(1);
   });
 

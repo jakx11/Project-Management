@@ -4,6 +4,10 @@ import { Pill } from '../../../renderer/ui/Pill';
 
 // «Exportar a Excel» (CA-24): el diálogo de guardar lo abre el proceso principal; aquí solo se ve el resultado.
 
+/** Textos del resultado de exportar, en un solo sitio. */
+export const EXPORT_OK = 'Proyecto exportado exitosamente';
+export const EXPORT_FAILED = 'No se pudo exportar el proyecto';
+
 export type ExportOutcome = { kind: 'ok'; path: string } | { kind: 'error'; message: string };
 
 export function ExportButton({
@@ -27,7 +31,7 @@ export function ExportButton({
       // Cancelar el diálogo de guardar no es un error: no se muestra nada.
       else if (result.code !== 'Cancelled') onOutcome({ kind: 'error', message: result.message });
     } catch {
-      onOutcome({ kind: 'error', message: 'No se pudo exportar. Vuelve a intentarlo.' });
+      onOutcome({ kind: 'error', message: 'Vuelve a intentarlo.' });
     } finally {
       setBusy(false);
     }
@@ -44,14 +48,14 @@ export function ExportNotice({ outcome }: { outcome: ExportOutcome | null }) {
   if (outcome === null) return null;
   return outcome.kind === 'ok' ? (
     <div className="notice" style={{ marginTop: 16 }} role="status" aria-label="Resultado de la exportación">
-      <Pill tone="good">Exportado</Pill>
+      <Pill tone="good">{EXPORT_OK}</Pill>
       <p>
         El libro se guardó en <span className="mono">{outcome.path}</span>. Exportar no cambia nada en la app.
       </p>
     </div>
   ) : (
     <div className="notice" style={{ marginTop: 16 }} role="alert">
-      <Pill tone="crit">No se exportó</Pill>
+      <Pill tone="crit">{EXPORT_FAILED}</Pill>
       <p>{outcome.message}</p>
     </div>
   );

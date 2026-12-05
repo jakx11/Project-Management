@@ -364,8 +364,6 @@ export function ControlPointsForm({
           FIELD_KEY.test(key) ||
           (key.startsWith(`${String(detailIndex)}.`) && /\.(approver|notes)$/.test(key))
         }
-        saved={sectionSave.saved}
-        savedText="Los Puntos de Control se guardaron y el proyecto se recalculó."
       />
       <section className="panel" aria-labelledby="h-pcs">
         <div className="panel-h">
@@ -427,6 +425,7 @@ export function ControlPointsForm({
           stamp={draft.stamp}
           failure={sectionSave.failure ?? draft.failure}
           busy={sectionSave.busy}
+          saved={sectionSave.saved}
           onDiscard={() => void sectionSave.discard()}
           onSave={() => void sectionSave.save()}
         />

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Client, SetupState, TeamParams, TeamParamsRead } from '../../../renderer/api';
@@ -172,9 +172,9 @@ describe('T025: parámetros del equipo (CA-27, CA-28)', () => {
       durationRanges: [2, 4.5, 8, 14],
     };
     expect(save.mock.calls[0]?.[0]).toEqual(expected);
-    expect(await screen.findByText(/se guardaron para todo el equipo/)).toBeTruthy();
+    expect(await screen.findByText('Guardado exitosamente')).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByText('Sin cambios.')).toBeTruthy();
+    expect(screen.getByText('Guardado exitosamente').closest('.savebar')).not.toBeNull();
     expect(saveButton().hasAttribute('disabled')).toBe(true);
   });
 
@@ -344,8 +344,10 @@ describe('T025: parámetros del equipo (CA-27, CA-28)', () => {
       expect(save).toHaveBeenCalledTimes(1);
     });
     await setValue(user, 'd-1', '5');
-    finish?.();
-    await screen.findByText(/se guardaron para todo el equipo/);
+    await act(async () => {
+      finish?.();
+      await Promise.resolve();
+    });
     expect(input('d-1').value).toBe('5');
     expect(input('w-businessImpact').value).toBe('20');
     expect(screen.getByText(/Hay cambios sin guardar/)).toBeTruthy();
@@ -396,7 +398,7 @@ describe('T025: parámetros del equipo (CA-27, CA-28)', () => {
     await waitFor(() => {
       expect(save).toHaveBeenCalledWith(ANNEX_A_PARAMS);
     });
-    expect(await screen.findByText(/se guardaron para todo el equipo/)).toBeTruthy();
+    expect(await screen.findByText('Guardado exitosamente')).toBeTruthy();
     expect(screen.queryByText('Por defecto')).toBeNull();
   });
 

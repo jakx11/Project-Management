@@ -8,6 +8,9 @@ import type { FormValues } from './useDraft';
 // Piezas comunes de las secciones de captura (T024): errores por campo con foco al primero inválido, el aviso de
 // errores y el guardado de una sección entera (clasificación y Puntos de Control).
 
+/** Título de la sección RAID: un solo sitio para cambiarlo. */
+export const RAID_TITLE = 'RAID (Risk, Assumption, Issue, Dependency)';
+
 export const SAVE_FAILED = 'No se pudo guardar. Lo escrito sigue como borrador.';
 
 /**
@@ -65,20 +68,16 @@ export function useFormErrors() {
   return { errors, fail, clear, clearAll, scope };
 }
 
-/** Avisos sobre la captura: borrador recuperado, datos no válidos (con los que no caben bajo un campo) y guardado. */
+/** Avisos sobre la captura: borrador recuperado y datos no válidos (con los que no caben bajo un campo). El guardado va en `SaveBar`. */
 export function SectionNotices({
   restored,
   errors,
   placed = (key) => key !== '',
-  saved,
-  savedText,
 }: {
   restored: boolean;
   errors: FormErrors;
   /** ¿Hay un campo en pantalla para este error? Si no, el aviso lo dice con todas sus letras. */
   placed?: (key: string) => boolean;
-  saved: boolean;
-  savedText: string;
 }) {
   const count = Object.keys(errors).length;
   const unplaced = Object.entries(errors).filter(([key]) => !placed(key));
@@ -101,12 +100,6 @@ export function SectionNotices({
               </span>
             ))}
           </p>
-        </div>
-      ) : null}
-      {saved ? (
-        <div className="notice" style={{ marginBottom: 16 }} role="status">
-          <Pill tone="good">Guardado</Pill>
-          <p>{savedText}</p>
         </div>
       ) : null}
     </>

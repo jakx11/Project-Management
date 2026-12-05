@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { StateIcon } from '../../../renderer/ui/icons';
+import { Pill } from '../../../renderer/ui/Pill';
 import type { Rating } from '../domain/types';
 
 // Campos de captura (DESIGN.md «Campos»): etiqueta arriba, control de 34 px, error bajo el campo con ✕ y la regla en
@@ -156,7 +157,7 @@ export function Rate({
 }) {
   return (
     <div
-      className={`rate${value === null ? ' empty' : ''}`}
+      className={`rate${value === null ? ' unrated' : ''}`}
       role="radiogroup"
       aria-label={label}
       aria-invalid={invalid ? true : undefined}
@@ -179,13 +180,26 @@ export function Rate({
   );
 }
 
-/** Pie de cada vista de captura: estado del borrador, descartar y el botón «Guardar …». */
+/** Texto del aviso de guardado, igual en todas las secciones (un solo sitio para cambiarlo). */
+export const SAVED_TEXT = 'Guardado exitosamente';
+
+/** Aviso de guardado: píldora con glifo y texto, nunca solo color. */
+export function SavedPill() {
+  return <Pill tone="good">{SAVED_TEXT}</Pill>;
+}
+
+/**
+ * Pie de cada vista de captura: estado del borrador, descartar y el botón «Guardar …». El aviso de guardado va
+ * aquí, junto al botón que la persona acaba de pulsar (arriba del panel quedaba fuera de pantalla), y se queda
+ * hasta que vuelva a editar o cambie de sección.
+ */
 export function SaveBar({
   label,
   changes,
   stamp,
   failure,
   busy,
+  saved = false,
   onDiscard,
   onSave,
   extra,
@@ -195,6 +209,8 @@ export function SaveBar({
   stamp: string | null;
   failure: string | null;
   busy: boolean;
+  /** Se guardó y no hay cambios nuevos desde entonces. */
+  saved?: boolean;
   onDiscard: () => void;
   onSave: () => void;
   extra?: ReactNode;
@@ -213,6 +229,8 @@ export function SaveBar({
             {stamp === null ? 'Borrador sin guardar' : `Borrador guardado ${stamp}`} · {changes}{' '}
             {changes === 1 ? 'cambio' : 'cambios'} sin guardar
           </span>
+        ) : saved ? (
+          <SavedPill />
         ) : (
           'Sin cambios.'
         )}

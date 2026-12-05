@@ -267,8 +267,6 @@ export function ClassificationForm({
           restored={draft.restored}
           errors={errors}
           placed={(key) => /^(factors|anchors)\.\w+$/.test(key)}
-          saved={sectionSave.saved}
-          savedText="La clasificación se guardó y el proyecto se recalculó."
         />
         <section className="panel" aria-labelledby="h-fac">
           <div className="panel-h">
@@ -318,6 +316,7 @@ export function ClassificationForm({
             stamp={draft.stamp}
             failure={sectionSave.failure ?? draft.failure}
             busy={sectionSave.busy}
+            saved={sectionSave.saved}
             onDiscard={() => void sectionSave.discard()}
             onSave={() => void sectionSave.save()}
           />

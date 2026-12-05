@@ -37,7 +37,7 @@ describe('T026: exportar a Excel (CA-24)', () => {
 
     expect(toExcel).toHaveBeenCalledWith('P-014');
     const done = await screen.findByRole('status', { name: 'Resultado de la exportación' });
-    expect(done.textContent).toContain('Exportado');
+    expect(done.textContent).toContain('Proyecto exportado exitosamente');
     expect(done.textContent).toContain('C:\\Documentos\\P-014.xlsx');
     await expectNoViolations();
   });
@@ -60,7 +60,7 @@ describe('T026: exportar a Excel (CA-24)', () => {
     await userEvent.setup().click(await exportButton());
 
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toContain('No se exportó');
+    expect(alert.textContent).toContain('No se pudo exportar el proyecto');
     expect(alert.textContent).toContain('Si está abierto en Excel, ciérralo');
     expect(screen.getByRole('button', { name: 'Exportar a Excel' })).toHaveProperty('disabled', false);
     await expectNoViolations();
@@ -77,7 +77,7 @@ describe('T026: exportar a Excel (CA-24)', () => {
   it('si el canal IPC se cae, también se muestra', async () => {
     show(() => Promise.reject(new Error('IPC roto')));
     await userEvent.setup().click(await exportButton());
-    expect((await screen.findByRole('alert')).textContent).toContain('No se pudo exportar');
+    expect((await screen.findByRole('alert')).textContent).toContain('No se pudo exportar el proyecto');
   });
 
   it('un resultado viejo se borra al exportar otra vez', async () => {

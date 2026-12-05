@@ -98,12 +98,6 @@ export function GeneralForm({
           <p>No se guardó nada. Corrige los campos marcados.</p>
         </div>
       ) : null}
-      {saved ? (
-        <div className="notice" style={{ marginBottom: 16 }} role="status">
-          <Pill tone="good">Guardado</Pill>
-          <p>Los datos generales se guardaron y el proyecto se recalculó.</p>
-        </div>
-      ) : null}
 
       <p className="grp-h">Proyecto</p>
       <div className="form">
@@ -149,6 +143,7 @@ export function GeneralForm({
         stamp={draft.stamp}
         failure={failure ?? draft.failure}
         busy={busy}
+        saved={saved}
         onDiscard={() => void discard()}
         onSave={() => void save()}
       />

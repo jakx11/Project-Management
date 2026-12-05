@@ -26,8 +26,11 @@ import { readTeamFolder, type TeamFolderProblem } from '../shared/team-folder/re
 export interface Dialogs {
   /** Carpeta elegida, o `null` si la persona canceló. */
   chooseFolder(): Promise<string | null>;
-  /** Ruta donde guardar, o `null` si la persona canceló. */
-  chooseSavePath(defaultName: string): Promise<string | null>;
+  /**
+   * Ruta donde guardar, o `null` si la persona canceló. `startFolder` es la carpeta donde abre el diálogo
+   * (la del equipo con su subcarpeta); sin ella, el diálogo abre donde siempre.
+   */
+  chooseSavePath(defaultName: string, startFolder?: string | undefined): Promise<string | null>;
 }
 
 export interface AppOptions {
@@ -335,7 +338,7 @@ export function createApp(options: AppOptions): App {
     'export.toExcel': async (r, [id]: [string]) => {
       const project = r.repo.get(id);
       if (project === null) return failure('NotFound');
-      const destination = await dialogs.chooseSavePath(`${id}.xlsx`);
+      const destination = await dialogs.chooseSavePath(`${id}.xlsx`, exportStartFolder(r));
       if (destination === null) return failure('Cancelled');
       const read = readTeamParams(teamFolderOf(r));
       return fromService(
@@ -460,6 +463,21 @@ export function createApp(options: AppOptions): App {
     ready.repo.setPreference('teamFolder', chosen);
     dbError = null;
     return success({ archivedAs });
+  };
+
+  /**
+   * Carpeta donde abre el «Guardar como» de la exportación: la del equipo con su subcarpeta (de donde salen las
+   * copias publicadas). Si no está disponible o no existe en disco, `undefined` y el diálogo abre donde siempre.
+   */
+  const exportStartFolder = (r: Ready): string | undefined => {
+    const folder = teamFolderOf(r);
+    if (folder === null || r.repo.getPreference(SUBFOLDER_MISSING) === '1') return undefined;
+    const root = path.resolve(folder);
+    const own = path.resolve(root, r.repo.getPreference('subfolder') ?? '.');
+    const relative = path.relative(root, own);
+    if (relative.startsWith('..') || path.isAbsolute(relative)) return undefined;
+    if (isDirectory(own)) return own;
+    return isDirectory(root) ? root : undefined; // la subcarpeta aún no existe: abre en la carpeta del equipo
   };
 
   const recoveryOf = (r: Ready) =>

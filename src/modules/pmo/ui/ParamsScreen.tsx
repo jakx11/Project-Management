@@ -4,6 +4,7 @@ import { Dialog } from '../../../renderer/ui/Dialog';
 import { StateIcon } from '../../../renderer/ui/icons';
 import { Pill } from '../../../renderer/ui/Pill';
 import { FACTOR_LABELS, WEIGHTED_FACTORS, ANNEX_A_PARAMS, type WeightedFactor } from '../domain/types';
+import { SavedPill } from './fields';
 import { fmt1, fmt2, fmtInt } from './format';
 import {
   draftToParams,
@@ -249,15 +250,6 @@ function ParamsEditor({
           <p>{notice}</p>
         </div>
       ) : null}
-      {justSaved ? (
-        <div className="notice section-gap" role="status">
-          <Pill tone="good">Guardado</Pill>
-          <p>
-            Los parámetros se guardaron para todo el equipo. Cada proyecto se recalcula la próxima vez que
-            alguien lo abra.
-          </p>
-        </div>
-      ) : null}
 
       <div className="split section-gap">
         <div className="panel">
@@ -399,6 +391,8 @@ function ParamsEditor({
                   <StateIcon glyph="wait" />
                   Hay cambios sin guardar.
                 </span>
+              ) : justSaved ? (
+                <SavedPill />
               ) : isDefault ? (
                 'Son los valores por defecto: el equipo aún no tiene parámetros guardados.'
               ) : (

@@ -646,6 +646,60 @@ describe('recorrido completo por window.pulse', () => {
     expect(await ok('setup.getState')).toMatchObject({ subfolder: 'ana' });
   });
 
+  describe('bloque 8: carpeta inicial del «Guardar como» al exportar', () => {
+    /** Reabre la app con un diálogo que anota con qué carpeta inicial se pidió la ruta de exportación. */
+    const startRecording = () => {
+      const calls: [string, string | undefined][] = [];
+      app.close();
+      app = start(undefined, {
+        dialogs: {
+          chooseFolder: () => Promise.resolve(folderChoice),
+          chooseSavePath: (name, folder) => {
+            calls.push([name, folder]);
+            return Promise.resolve(saveChoice);
+          },
+        },
+      });
+      return calls;
+    };
+
+    it('abre en la carpeta del equipo con su subcarpeta y sugiere el nombre del archivo', async () => {
+      const calls = startRecording();
+      await ok('setup.chooseTeamFolder');
+      await ok('setup.setSubfolder', 'ana');
+      await ok('projects.create', 'P-001', COPY.data.general);
+      await ok('export.toExcel', 'P-001');
+      expect(calls).toEqual([['P-001.xlsx', path.join(team, 'ana')]]);
+    });
+
+    it('sin subcarpeta (la raíz) abre en la carpeta del equipo', async () => {
+      const calls = startRecording();
+      await ok('setup.chooseTeamFolder');
+      await ok('projects.create', 'P-001', COPY.data.general);
+      await ok('export.toExcel', 'P-001');
+      expect(calls).toEqual([['P-001.xlsx', team]]);
+    });
+
+    it('si la carpeta no está disponible cae al comportamiento actual (sin carpeta inicial)', async () => {
+      const calls = startRecording();
+      await ok('setup.chooseTeamFolder');
+      await ok('setup.setSubfolder', 'ana');
+      await ok('projects.create', 'P-001', COPY.data.general);
+      rmSync(team, { recursive: true, force: true });
+      await ok('export.toExcel', 'P-001');
+      expect(calls).toEqual([['P-001.xlsx', undefined]]);
+    });
+
+    it('si la subcarpeta aún no existe en disco, abre en la carpeta del equipo', async () => {
+      const calls = startRecording();
+      await ok('setup.chooseTeamFolder');
+      await ok('projects.create', 'P-001', COPY.data.general);
+      await ok('setup.setSubfolder', 'nueva');
+      await ok('export.toExcel', 'P-001');
+      expect(calls).toEqual([['P-001.xlsx', path.resolve(team)]]);
+    });
+  });
+
   it('cancelar un diálogo → Err Cancelled, sin cambios', async () => {
     folderChoice = null;
     expect(await app.handle('setup.chooseTeamFolder', [])).toEqual({

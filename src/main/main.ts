@@ -82,10 +82,10 @@ const startApp = (): void => {
             : await dialog.showOpenDialog(mainWindow, options);
         return result.canceled ? null : (result.filePaths[0] ?? null);
       },
-      chooseSavePath: async (defaultName) => {
+      chooseSavePath: async (defaultName, startFolder) => {
         const options = {
           title: 'Exportar a Excel',
-          defaultPath: path.join(app.getPath('documents'), defaultName),
+          defaultPath: path.join(startFolder ?? app.getPath('documents'), defaultName),
           filters: [{ name: 'Libro de Excel', extensions: ['xlsx'] }],
         };
         const result =

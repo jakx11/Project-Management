@@ -6,6 +6,7 @@ import { ANCHOR_LABELS, ANCHORS, type AnchorName, type Rating } from '../domain/
 import { RateField, SelectField, TextAreaField, TextField } from './fields';
 import { AddBar, Dash, EmptyList, Live, plural, RowLink, SortTh } from './list-parts';
 import { DraftNotice, EditorDialog, SavedNotice, useRowEditor } from './row-editor';
+import { RAID_TITLE } from './section-kit';
 import {
   ANCHOR_OPTIONS,
   blankRaid,
@@ -114,7 +115,7 @@ export function RaidForm({
       <SavedNotice show={editor.saved} text="La fila se guardó y el proyecto se recalculó." />
       <section className="panel" aria-labelledby="h-raid-t">
         <div className="panel-h">
-          <h2 id="h-raid-t">RAID</h2>
+          <h2 id="h-raid-t">{RAID_TITLE}</h2>
           <span className="meta">
             {plural(view.raid.length, 'fila', 'filas')} · {plural(open, 'sin cerrar', 'sin cerrar')}
             {signal !== undefined && signal.computed ? ` · señal de riesgos ${signal.status}` : ''}
