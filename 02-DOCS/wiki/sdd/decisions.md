@@ -174,3 +174,18 @@ la máquina de desarrollo al compilar módulos nativos de fuentes conocidas y no
   Puntaje y Nivel de escalamiento tras Impacto en RAID; % avance antes de Estado en Beneficios; columnas nuevas al
   final; nombres exactos).
 - **Por qué:** sin esta aprobación, la prueba celda a celda de T017 compararía contra un formato no validado.
+
+## 2026-12-04 — Librería de Excel: `exceljs` 4.4.0 (feature: pmo-proyecto, task: T017)
+
+- **Contexto:** «Exportar a Excel» escribe un `.xlsx` con 8 hojas, una hoja oculta `_meta` y formatos de celda, sin
+  Excel instalado y sin red (principios 17 y 18).
+- **Opciones:** (a) `exceljs` 4.4.0 (MIT), la recomendación del plan. (b) SheetJS: la versión de npm está
+  congelada y las nuevas se publican fuera de npm. (c) Escribir el XML de Office a mano: demasiado código propio
+  para hojas ocultas y formatos.
+- **Decisión:** (a), versión fijada exacta.
+- **`npm audit --omit=dev`:** 0 críticas, 0 altas, 7 moderadas, todas de dependencias de `exceljs`:
+  `uuid` < 11.1.1 (falta de control de límites en v3/v5/v6 cuando se pasa un búfer; `exceljs` solo usa v4) y
+  `glob` (un patrón `ignore` absoluto se salta si la ruta tiene llaves; lo usa `archiver` para comprimir carpetas,
+  y aquí solo se comprimen búferes en memoria). Ninguna se alcanza desde nuestro uso. La corrección que propone
+  npm baja a `exceljs` 3.4.0, una versión vieja: se descarta.
+- **Riesgo aceptado:** `exceljs` no publica desde 2024. Si un aviso alto o crítico aparece, se revisa la opción (c).
