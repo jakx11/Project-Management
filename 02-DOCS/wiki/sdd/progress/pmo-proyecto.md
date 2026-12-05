@@ -17,6 +17,7 @@ slug: pmo-proyecto
 
 - **review-after** (T006, 2026-12-04) — Un «Veto» registrado sigue bloqueando un PC aunque ese PC ya no lleve conformidad Ciber/OT (por ejemplo, si después se baja el ancla). El spec dice «tiene conformidad Ciber/OT Veto», sin más. *Recomendación:* dejarlo así; la persona cambia la conformidad a mano si el veto ya no vale. No bloquea.
 - **review-after** (T005 → T014, 2026-12-04) — `levelChangeNotice` dice siempre «por cambio de parámetros». T014 debe llamarla **solo** cuando los parámetros del equipo difieren de `paramsUsed`; su prueba CA-27 tiene que cubrir que una edición normal no produce aviso. No bloquea.
+- **review-after** (T010 → T019, 2026-12-04) — `migrate` trata un archivo SQLite sin `schema_version` como base vacía y le agrega las tablas PMO. T019 debe abrir **solo** `pulse.db` en la carpeta de datos de la app, nunca una ruta elegida por la persona; y mostrar `message` (español), nunca `detail` (texto técnico del motor). No bloquea.
 
 ## T001 — 2026-12-04
 
@@ -102,3 +103,21 @@ Controles del bloque: tests ✅ (76/76; dominio 100 % líneas) · build (typeche
 - green: 5/5; `regla:` meta = línea base → vacío
 - files: benefits(.test).ts
 - review: 0 hallazgos
+
+## T010 — 2026-12-04
+
+- status: complete (tier 2 aprobado por el responsable: «Apruebo T010»)
+- red: `npx vitest run src/shared/db -t "CA-19|migración falla"` → 7 failed (stub: `currentVersion` −1, `migrate` siempre falla); la prueba «lista mal numerada» pasaba ya con el stub (lo respaldan las demás)
+- green: 14/14 en `src/shared/db` con `-t "CA-19|CA-26|migración falla"`; salida `--reporter=verbose` muestra las 7 pruebas «migración falla»; total 87/87; `migrations.ts` 94 % líneas
+- files: src/shared/db/migrations(.test).ts, src/modules/pmo/main/schema.ts
+- esquema v1: 10 tablas (`STRICT`), ID `P-###` por CHECK, calificaciones 1-5, PC 1-7, claves foráneas con cascada al borrar y al cambiar el ID
+- risk: tier 2 (default, migrations) — panel de 3 refutadores (correctness, security, tests), `ledger panel` registrado
+- review: 7 reportados → 6 únicos (2 should-fix, 2 nit, 2 question; 0 blocker). Verificados por reproducción (prueba roja antes del arreglo):
+  - should-fix: sin `ON UPDATE CASCADE`, reasignar el ID (CA-26, T013) daba `FOREIGN KEY constraint failed` → corregido + prueba CA-26
+  - should-fix: el camino «BEGIN falla porque otra conexión tiene la base» no tenía prueba → prueba nueva (devuelve `MigrationFailed`, no lanza)
+  - nit: una versión guardada −1 devolvía `ok: true` desde −1 → ahora se valida (entero ≥ 0) + prueba
+  - nit: `ROLLBACK` sin protección en el catch → protegido; su error va a `detail`
+  - question: el mensaje mezclaba inglés del motor → `message` solo en español; el texto técnico va en `detail`
+  - question: archivo ajeno sin versión = base vacía → aceptado; Decision queue para T019
+  - nit no corregido: la rama «no se pudo leer la versión» no tiene prueba (no se alcanza por la vía pública: `openDatabase` falla antes)
+- controls: tests ✅ build (typecheck + lint) ✅ security (sin dependencias nuevas; SQL sin datos no confiables) ✅ traceability ✅ (CA-19, CA-26, spec *Errores*, const. 8a)
