@@ -64,7 +64,7 @@ const SCORE_CUT_STRATEGIC = 3.8;
 const DAY_MS = 86_400_000;
 
 /** Puntaje 1-5: el primer rango cuyo límite (incluido) alcanza el valor; por encima del último, 5. */
-const scoreByRanges = (value: number, ranges: readonly number[]): number => {
+export const scoreByRanges = (value: number, ranges: readonly number[]): number => {
   const index = ranges.findIndex((limit) => value <= limit);
   return index === -1 ? ranges.length + 1 : index + 1;
 };
@@ -82,7 +82,7 @@ const levelByScore = (score: number): Level =>
   score >= SCORE_CUT_STRATEGIC ? 'Estratégico' : score >= SCORE_CUT_STANDARD ? 'Estándar' : 'Simple';
 
 /** Nivel que da cada ancla por sí sola (`null` = no eleva; un ancla vacía nunca eleva). */
-const anchorLevel = (anchor: AnchorName, rating: Rating): Level | null => {
+export const anchorLevel = (anchor: AnchorName, rating: Rating): Level | null => {
   if (rating === null) return null;
   switch (anchor) {
     case 'cyber':
