@@ -7,6 +7,7 @@ import { APP_NAME } from '../shared/app-info';
 import { selfCheckFile } from '../shared/db/connection';
 import { channelOf, OPERATIONS } from '../shared/ipc/channels';
 import { createApp, type App } from './api';
+import { userDataPath } from './paths';
 import { isTrustedSender, secureWebPreferences, shouldBlockNavigation } from './security';
 
 // El instalador de Windows (Squirrel) lanza la app al instalar/desinstalar para crear accesos directos.
@@ -16,7 +17,10 @@ if (started) {
 
 // Datos de usuario en %LOCALAPPDATA% (no en Roaming): los perfiles móviles y la redirección de carpetas
 // copian Roaming a un servidor, y la base no puede vivir en una carpeta sincronizada (constitución 3a/4a).
-app.setPath('userData', path.join(app.getPath('appData'), '..', 'Local', APP_NAME));
+app.setPath(
+  'userData',
+  userDataPath(app.commandLine.getSwitchValue('user-data-dir'), app.getPath('appData'), APP_NAME),
+);
 
 /** Reintento de publicación (CA-17): al enfocar la ventana y cada 60 s. */
 const RETRY_MS = 60_000;

@@ -31,8 +31,13 @@ export default tseslint.config(
     },
   },
   {
-    files: ['*.mts', '*.mjs'],
-    languageOptions: { globals: globals.node },
+    files: ['*.mts', '*.mjs', 'e2e/**/*.{ts,mjs,cjs}'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
+  {
+    // El detector de red del e2e es CommonJS: Electron lo carga con -r antes que la app.
+    files: ['e2e/**/*.cjs'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   prettier,
 );
