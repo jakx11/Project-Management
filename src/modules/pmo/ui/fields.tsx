@@ -1,0 +1,264 @@
+import type { ReactNode } from 'react';
+import { StateIcon } from '../../../renderer/ui/icons';
+import type { Rating } from '../domain/types';
+
+// Campos de captura (DESIGN.md «Campos»): etiqueta arriba, control de 34 px, error bajo el campo con ✕ y la regla en
+// palabras. Cada campo avisa al salir (`onBlur`) para que el borrador se guarde (CA-16).
+
+interface Common {
+  id: string;
+  label: string;
+  hint?: string;
+  error?: string | undefined;
+  wide?: boolean;
+}
+
+const describedBy = (id: string, c: Common) => (c.error ? `e-${id}` : c.hint ? `h-${id}` : undefined);
+
+function Wrap({ id, label, hint, error, wide, children }: Common & { children: ReactNode }) {
+  return (
+    <div className={`field${wide ? ' wide' : ''}`}>
+      <label htmlFor={id}>{label}</label>
+      {children}
+      {error ? (
+        <span className="err" id={`e-${id}`}>
+          <StateIcon glyph="crit" />
+          {error}
+        </span>
+      ) : hint ? (
+        <span className="hint" id={`h-${id}`}>
+          {hint}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+export function TextField(
+  c: Common & {
+    value: string;
+    onChange: (value: string) => void;
+    onBlur: () => void;
+    type?: 'text' | 'date';
+    placeholder?: string;
+  },
+) {
+  return (
+    <Wrap {...c}>
+      <input
+        className="input"
+        id={c.id}
+        type={c.type ?? 'text'}
+        value={c.value}
+        placeholder={c.placeholder}
+        onChange={(e) => c.onChange(e.target.value)}
+        onBlur={c.onBlur}
+        aria-invalid={c.error ? true : undefined}
+        aria-describedby={describedBy(c.id, c)}
+        autoComplete="off"
+      />
+    </Wrap>
+  );
+}
+
+export function NumberField(
+  c: Common & { value: string; unit: string; onChange: (value: string) => void; onBlur: () => void },
+) {
+  return (
+    <Wrap {...c}>
+      <div className="unit">
+        <input
+          className="input r"
+          id={c.id}
+          inputMode="decimal"
+          value={c.value}
+          onChange={(e) => c.onChange(e.target.value)}
+          onBlur={c.onBlur}
+          aria-invalid={c.error ? true : undefined}
+          aria-describedby={describedBy(c.id, c)}
+          autoComplete="off"
+        />
+        <span>{c.unit}</span>
+      </div>
+    </Wrap>
+  );
+}
+
+export function SelectField(
+  c: Common & {
+    value: string;
+    options: readonly (string | { value: string; label: string })[];
+    onChange: (value: string) => void;
+    onBlur: () => void;
+    /** Texto de la opción vacía; sin él, no hay opción vacía. */
+    empty?: string;
+  },
+) {
+  return (
+    <Wrap {...c}>
+      <select
+        className="input"
+        id={c.id}
+        value={c.value}
+        onChange={(e) => c.onChange(e.target.value)}
+        onBlur={c.onBlur}
+        aria-invalid={c.error ? true : undefined}
+        aria-describedby={describedBy(c.id, c)}
+      >
+        {c.empty === undefined ? null : <option value="">{c.empty}</option>}
+        {c.options.map((o) => {
+          const { value, label } = typeof o === 'string' ? { value: o, label: o } : o;
+          return (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          );
+        })}
+      </select>
+    </Wrap>
+  );
+}
+
+export function TextAreaField(
+  c: Common & { value: string; onChange: (value: string) => void; onBlur: () => void },
+) {
+  return (
+    <Wrap {...c}>
+      <textarea
+        className="input"
+        id={c.id}
+        value={c.value}
+        onChange={(e) => c.onChange(e.target.value)}
+        onBlur={c.onBlur}
+        aria-invalid={c.error ? true : undefined}
+        aria-describedby={describedBy(c.id, c)}
+      />
+    </Wrap>
+  );
+}
+
+/** Calificación 1-5: cinco botones juntos (`radiogroup`); sin calificar, borde punteado. */
+export function Rate({
+  value,
+  label,
+  onChange,
+  onBlur,
+  invalid,
+  describedBy: described,
+}: {
+  value: Rating;
+  label: string;
+  onChange: (value: Rating) => void;
+  onBlur?: () => void;
+  /** Hay un error de esta calificación (`aria-invalid`; el foco va a su primer botón). */
+  invalid?: boolean;
+  describedBy?: string | undefined;
+}) {
+  return (
+    <div
+      className={`rate${value === null ? ' empty' : ''}`}
+      role="radiogroup"
+      aria-label={label}
+      aria-invalid={invalid ? true : undefined}
+      aria-describedby={described}
+    >
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button
+          key={n}
+          type="button"
+          role="radio"
+          aria-checked={n === value}
+          aria-label={String(n)}
+          onClick={() => onChange(n === value ? null : (n as Rating))}
+          onBlur={onBlur}
+        >
+          {n}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Pie de cada vista de captura: estado del borrador, descartar y el botón «Guardar …». */
+export function SaveBar({
+  label,
+  changes,
+  stamp,
+  failure,
+  busy,
+  onDiscard,
+  onSave,
+  extra,
+}: {
+  label: string;
+  changes: number;
+  stamp: string | null;
+  failure: string | null;
+  busy: boolean;
+  onDiscard: () => void;
+  onSave: () => void;
+  extra?: ReactNode;
+}) {
+  return (
+    <div className="savebar">
+      <span className="msg" role="status">
+        {failure !== null ? (
+          <span className="err">
+            <StateIcon glyph="crit" />
+            {failure}
+          </span>
+        ) : changes > 0 ? (
+          <span className="draft">
+            <StateIcon glyph="wait" />
+            {stamp === null ? 'Borrador sin guardar' : `Borrador guardado ${stamp}`} · {changes}{' '}
+            {changes === 1 ? 'cambio' : 'cambios'} sin guardar
+          </span>
+        ) : (
+          'Sin cambios.'
+        )}
+        {extra}
+      </span>
+      <button className="btn" type="button" disabled={changes === 0 || busy} onClick={onDiscard}>
+        Descartar cambios
+      </button>
+      <button className="btn primary" type="button" disabled={changes === 0 || busy} onClick={onSave}>
+        {label}
+      </button>
+    </div>
+  );
+}
+
+/** Error bajo un control: ✕ y la regla en palabras (también dentro de una celda de tabla). */
+export function FieldError({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <span className="err" id={id}>
+      <StateIcon glyph="crit" />
+      {children}
+    </span>
+  );
+}
+
+/** Campo de calificación 1-5 con etiqueta y error, para los formularios (no para las listas de factores). */
+export function RateField(c: {
+  id: string;
+  label: string;
+  value: Rating;
+  onChange: (value: Rating) => void;
+  onBlur: () => void;
+  error?: string | undefined;
+}) {
+  return (
+    <div className="field">
+      <span className="label">{c.label}</span>
+      <Rate
+        value={c.value}
+        label={c.label}
+        onChange={c.onChange}
+        onBlur={c.onBlur}
+        invalid={Boolean(c.error)}
+        describedBy={c.error ? `e-${c.id}` : undefined}
+      />
+      {c.error ? <FieldError id={`e-${c.id}`}>{c.error}</FieldError> : null}
+    </div>
+  );
+}
