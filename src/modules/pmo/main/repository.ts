@@ -1,0 +1,378 @@
+import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import { ANCHORS, MANUAL_FACTORS, type Level, type Rating, type TeamParams } from '../domain/types';
+import type {
+  BenefitRecord,
+  ClassificationData,
+  ControlPointRecord,
+  GeneralData,
+  MilestoneRecord,
+  Project,
+  PublicationStatus,
+  RaidRecord,
+  Section,
+  SectionRows,
+  TestRecord,
+} from '../model';
+
+export type RepoResult<T> =
+  { ok: true; value: T } | { ok: false; code: 'InvalidId' | 'DuplicateId' | 'NotFound' };
+
+/** Clave del borrador de una sección: un formulario = una sección de un proyecto. */
+export const draftKey = (projectId: string, section: Section): string => `${projectId}:${section}`;
+
+/**
+ * Acceso a la base local. Guarda solo lo capturado (plan §2). No valida reglas de negocio: eso lo hace el
+ * servicio antes de llamar (T018). Un error inesperado de SQLite (disco, restricción) se lanza después de
+ * deshacer la transacción, para que nada quede a medias.
+ */
+export interface ProjectRepository {
+  create(id: string, general: GeneralData): RepoResult<Project>;
+  get(id: string): Project | null;
+  list(): Project[];
+  listIds(): string[];
+  /** Escribe la sección y borra su borrador en **una** transacción (plan, T011). */
+  updateSection<S extends Section>(id: string, section: S, rows: SectionRows[S]): RepoResult<Project>;
+  saveSnapshot(id: string, paramsSnapshot: TeamParams, lastLevel: Level | null): RepoResult<null>;
+  setPublication(id: string, status: PublicationStatus, publishedAt: string | null): RepoResult<null>;
+  saveDraft(formKey: string, fieldValues: Record<string, unknown>): void;
+  getDraft(formKey: string): Record<string, unknown> | null;
+  discardDraft(formKey: string): void;
+  getPreference(key: string): string | null;
+  setPreference(key: string, value: string): void;
+}
+
+type Row = Record<string, SQLInputValue>;
+
+// Campo del modelo ↔ columna de la tabla, en el mismo orden.
+const GENERAL_COLUMNS: readonly [keyof GeneralData, string][] = [
+  ['name', 'name'],
+  ['businessOwner', 'business_owner'],
+  ['itBusinessPartner', 'it_business_partner'],
+  ['projectManager', 'project_manager'],
+  ['sponsor', 'sponsor'],
+  ['location', 'location'],
+  ['phase', 'phase'],
+  ['status', 'status'],
+  ['startDate', 'start_date'],
+  ['plannedEndDate', 'planned_end_date'],
+  ['approvedBudgetUsd', 'approved_budget_usd'],
+  ['executedBudgetUsd', 'executed_budget_usd'],
+  ['scheduleProgressPct', 'schedule_progress_pct'],
+  ['pendingDecision', 'pending_decision'],
+  ['statusComment', 'status_comment'],
+  ['projectType', 'project_type'],
+];
+
+const FACTOR_COLUMNS: Record<(typeof MANUAL_FACTORS)[number], string> = {
+  businessImpact: 'business_impact',
+  techComplexity: 'tech_complexity',
+  implementationComplexity: 'implementation_complexity',
+  dependencies: 'dependencies',
+  operationalCriticality: 'operational_criticality',
+  areasInvolved: 'areas_involved',
+  vendorCount: 'vendor_count',
+  residualRisk: 'residual_risk',
+};
+
+interface ListTable<R> {
+  table: string;
+  columns: readonly [keyof R, string][];
+}
+
+const MILESTONES: ListTable<MilestoneRecord> = {
+  table: 'milestone',
+  columns: [
+    ['milestoneId', 'milestone_id'],
+    ['name', 'name'],
+    ['owner', 'owner'],
+    ['date', 'date'],
+    ['acceptanceCriteria', 'acceptance_criteria'],
+    ['status', 'status'],
+  ],
+};
+const RAID: ListTable<RaidRecord> = {
+  table: 'raid_item',
+  columns: [
+    ['itemId', 'item_id'],
+    ['type', 'type'],
+    ['description', 'description'],
+    ['probability', 'probability'],
+    ['impact', 'impact'],
+    ['affectedAnchor', 'affected_anchor'],
+    ['owner', 'owner'],
+    ['mitigation', 'mitigation'],
+    ['triggerEvent', 'trigger_event'],
+    ['contingency', 'contingency'],
+    ['reviewDate', 'review_date'],
+    ['status', 'status'],
+  ],
+};
+const TESTS: ListTable<TestRecord> = {
+  table: 'test_case',
+  columns: [
+    ['testId', 'test_id'],
+    ['name', 'name'],
+    ['result', 'result'],
+    ['severity', 'severity'],
+    ['comment', 'comment'],
+  ],
+};
+const BENEFITS: ListTable<BenefitRecord> = {
+  table: 'benefit',
+  columns: [
+    ['name', 'name'],
+    ['type', 'type'],
+    ['kpi', 'kpi'],
+    ['baseline', 'baseline'],
+    ['target', 'target'],
+    ['measurementDate', 'measurement_date'],
+    ['actual', 'actual'],
+    ['status', 'status'],
+  ],
+};
+
+const emptyControlPoint = (n: ControlPointRecord['n']): ControlPointRecord => ({
+  n,
+  plannedDate: null,
+  actualDate: null,
+  decision: 'Pendiente',
+  approver: null,
+  cyberOtConformity: 'No aplica',
+  notes: null,
+});
+
+const fromColumns = <R>(row: Row, columns: readonly [keyof R, string][]): R =>
+  Object.fromEntries(columns.map(([field, column]) => [field, row[column] ?? null])) as R;
+
+const values = <R>(record: R, columns: readonly [keyof R, string][]): SQLInputValue[] =>
+  columns.map(([field]) => (record[field] ?? null) as SQLInputValue);
+
+/**
+ * JSON guardado en la base local (borrador, instantánea de parámetros). Si el texto está dañado devuelve
+ * `null` en vez de lanzar: un borrador o una instantánea ilegible no debe impedir abrir el proyecto. Perder
+ * la instantánea solo hace que el siguiente cálculo no muestre el aviso de CA-27; perder el borrador, que el
+ * formulario abra con lo último guardado.
+ */
+const parseStoredJson = <T>(text: unknown): T | null => {
+  if (typeof text !== 'string' || text === '') return null;
+  try {
+    const value: unknown = JSON.parse(text);
+    return typeof value === 'object' && value !== null ? (value as T) : null;
+  } catch {
+    return null;
+  }
+};
+
+export function createProjectRepository(db: DatabaseSync, now: () => string): ProjectRepository {
+  const inTransaction = <T>(work: () => T): T => {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const result = work();
+      db.exec('COMMIT');
+      return result;
+    } catch (error) {
+      if (db.isTransaction) db.exec('ROLLBACK');
+      throw error;
+    }
+  };
+
+  const exists = (id: string): boolean =>
+    db.prepare('SELECT 1 FROM project WHERE id = ?').get(id) !== undefined;
+
+  const touch = (id: string): void => {
+    db.prepare('UPDATE project SET updated_at = ? WHERE id = ?').run(now(), id);
+  };
+
+  const readList = <R>(id: string, spec: ListTable<R>): R[] =>
+    (db.prepare(`SELECT * FROM ${spec.table} WHERE project_id = ? ORDER BY position`).all(id) as Row[]).map(
+      (row) => fromColumns<R>(row, spec.columns),
+    );
+
+  const writeList = <R>(id: string, spec: ListTable<R>, rows: readonly R[]): void => {
+    db.prepare(`DELETE FROM ${spec.table} WHERE project_id = ?`).run(id);
+    const columns = spec.columns.map(([, column]) => column);
+    const insert = db.prepare(
+      `INSERT INTO ${spec.table} (project_id, position, ${columns.join(', ')})
+       VALUES (?, ?, ${columns.map(() => '?').join(', ')})`,
+    );
+    rows.forEach((row, position) => insert.run(id, position, ...values(row, spec.columns)));
+  };
+
+  const readClassification = (id: string): ClassificationData => {
+    const row = (db.prepare('SELECT * FROM classification WHERE project_id = ?').get(id) ?? {}) as Row;
+    const rating = (column: string): Rating => (row[column] ?? null) as Rating;
+    return {
+      factors: Object.fromEntries(
+        MANUAL_FACTORS.map((f) => [f, rating(FACTOR_COLUMNS[f])]),
+      ) as ClassificationData['factors'],
+      anchors: Object.fromEntries(ANCHORS.map((a) => [a, rating(a)])) as ClassificationData['anchors'],
+    };
+  };
+
+  const writeClassification = (id: string, data: ClassificationData): void => {
+    const columns = [...MANUAL_FACTORS.map((f) => FACTOR_COLUMNS[f]), ...ANCHORS];
+    const params = [...MANUAL_FACTORS.map((f) => data.factors[f]), ...ANCHORS.map((a) => data.anchors[a])];
+    db.prepare(
+      `INSERT OR REPLACE INTO classification (project_id, ${columns.join(', ')})
+       VALUES (?, ${columns.map(() => '?').join(', ')})`,
+    ).run(id, ...params);
+  };
+
+  const readControlPoints = (id: string): ControlPointRecord[] => {
+    const rows = db.prepare('SELECT * FROM control_point WHERE project_id = ?').all(id) as Row[];
+    return ([1, 2, 3, 4, 5, 6, 7] as const).map((n) => {
+      const row = rows.find((r) => r.n === n);
+      if (row === undefined) return emptyControlPoint(n);
+      return {
+        n,
+        plannedDate: (row.planned_date ?? null) as string | null,
+        actualDate: (row.actual_date ?? null) as string | null,
+        decision: row.decision as ControlPointRecord['decision'],
+        approver: (row.approver ?? null) as string | null,
+        cyberOtConformity: row.cyber_ot_conformity as ControlPointRecord['cyberOtConformity'],
+        notes: (row.notes ?? null) as string | null,
+      };
+    });
+  };
+
+  const writeControlPoints = (id: string, points: readonly ControlPointRecord[]): void => {
+    db.prepare('DELETE FROM control_point WHERE project_id = ?').run(id);
+    const insert = db.prepare(
+      `INSERT INTO control_point
+         (project_id, n, planned_date, actual_date, decision, approver, cyber_ot_conformity, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    for (const p of points) {
+      insert.run(id, p.n, p.plannedDate, p.actualDate, p.decision, p.approver, p.cyberOtConformity, p.notes);
+    }
+  };
+
+  const writeGeneral = (id: string, general: GeneralData): void => {
+    const sets = GENERAL_COLUMNS.map(([, column]) => `${column} = ?`).join(', ');
+    db.prepare(`UPDATE project SET ${sets} WHERE id = ?`).run(...values(general, GENERAL_COLUMNS), id);
+  };
+
+  const get = (id: string): Project | null => {
+    const row = db.prepare('SELECT * FROM project WHERE id = ?').get(id) as Row | undefined;
+    if (row === undefined) return null;
+    return {
+      id,
+      general: fromColumns<GeneralData>(row, GENERAL_COLUMNS),
+      classification: readClassification(id),
+      controlPoints: readControlPoints(id),
+      milestones: readList(id, MILESTONES),
+      raid: readList(id, RAID),
+      tests: readList(id, TESTS),
+      benefits: readList(id, BENEFITS),
+      publicationStatus: row.publication_status as PublicationStatus,
+      lastPublishedAt: (row.last_published_at ?? null) as string | null,
+      paramsSnapshot: parseStoredJson<TeamParams>(row.params_snapshot),
+      lastLevel: (row.last_level ?? null) as Level | null,
+      createdAt: String(row.created_at),
+      updatedAt: String(row.updated_at),
+    };
+  };
+
+  const writers: { [S in Section]: (id: string, rows: SectionRows[S]) => void } = {
+    general: writeGeneral,
+    classification: writeClassification,
+    controlPoints: writeControlPoints,
+    milestones: (id, rows) => writeList(id, MILESTONES, rows),
+    raid: (id, rows) => writeList(id, RAID, rows),
+    tests: (id, rows) => writeList(id, TESTS, rows),
+    benefits: (id, rows) => writeList(id, BENEFITS, rows),
+  };
+
+  const listIds = (): string[] =>
+    (db.prepare('SELECT id FROM project ORDER BY id').all() as { id: string }[]).map((r) => r.id);
+
+  const ok = <T>(value: T): RepoResult<T> => ({ ok: true, value });
+  const notFound = { ok: false, code: 'NotFound' } as const;
+
+  return {
+    create(id, general) {
+      if (!/^P-\d{3}$/.test(id)) return { ok: false, code: 'InvalidId' };
+      if (exists(id)) return { ok: false, code: 'DuplicateId' };
+      const at = now();
+      inTransaction(() => {
+        db.prepare('INSERT INTO project (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)').run(
+          id,
+          general.name,
+          at,
+          at,
+        );
+        writeGeneral(id, general);
+      });
+      return ok(get(id) as Project);
+    },
+
+    get,
+
+    list() {
+      return listIds()
+        .map(get)
+        .filter((p): p is Project => p !== null);
+    },
+
+    listIds,
+
+    updateSection(id, section, rows) {
+      if (!exists(id)) return notFound;
+      inTransaction(() => {
+        writers[section](id, rows);
+        db.prepare('DELETE FROM draft WHERE form_key = ?').run(draftKey(id, section));
+        touch(id);
+      });
+      return ok(get(id) as Project);
+    },
+
+    saveSnapshot(id, paramsSnapshot, lastLevel) {
+      if (!exists(id)) return notFound;
+      db.prepare('UPDATE project SET params_snapshot = ?, last_level = ? WHERE id = ?').run(
+        JSON.stringify(paramsSnapshot),
+        lastLevel,
+        id,
+      );
+      return ok(null);
+    },
+
+    setPublication(id, status, publishedAt) {
+      if (!exists(id)) return notFound;
+      db.prepare('UPDATE project SET publication_status = ?, last_published_at = ? WHERE id = ?').run(
+        status,
+        publishedAt,
+        id,
+      );
+      return ok(null);
+    },
+
+    saveDraft(formKey, fieldValues) {
+      db.prepare(
+        `INSERT INTO draft (form_key, field_values, updated_at) VALUES (?, ?, ?)
+         ON CONFLICT (form_key) DO UPDATE SET field_values = excluded.field_values, updated_at = excluded.updated_at`,
+      ).run(formKey, JSON.stringify(fieldValues), now());
+    },
+
+    getDraft(formKey) {
+      const row = db.prepare('SELECT field_values FROM draft WHERE form_key = ?').get(formKey) as
+        { field_values: string } | undefined;
+      return row === undefined ? null : parseStoredJson<Record<string, unknown>>(row.field_values);
+    },
+
+    discardDraft(formKey) {
+      db.prepare('DELETE FROM draft WHERE form_key = ?').run(formKey);
+    },
+
+    getPreference(key) {
+      const row = db.prepare('SELECT value FROM preference WHERE key = ?').get(key) as
+        { value: string } | undefined;
+      return row?.value ?? null;
+    },
+
+    setPreference(key, value) {
+      db.prepare(
+        'INSERT INTO preference (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+      ).run(key, value);
+    },
+  };
+}

@@ -121,3 +121,16 @@ Controles del bloque: tests ✅ (76/76; dominio 100 % líneas) · build (typeche
   - question: archivo ajeno sin versión = base vacía → aceptado; Decision queue para T019
   - nit no corregido: la rama «no se pudo leer la versión» no tiene prueba (no se alcanza por la vía pública: `openDatabase` falla antes)
 - controls: tests ✅ build (typecheck + lint) ✅ security (sin dependencias nuevas; SQL sin datos no confiables) ✅ traceability ✅ (CA-19, CA-26, spec *Errores*, const. 8a)
+
+## T011 — 2026-12-04
+
+- status: complete (aprobado por el responsable: «Apruebo T011»)
+- red: `npx vitest run src/shared/db src/modules/pmo/main -t "CA-01|CA-16"` → 12 failed (`Error: no implementado`)
+- green: 15/15 pruebas de T011 (CA-01 y CA-16); total 102/102; `repository.ts` 100 % líneas
+- files: src/modules/pmo/model.ts (tipos de los datos capturados), src/modules/pmo/main/repository(.test).ts
+- risk: el plan preveía tier 2; `rsc risk --base 4aeae88` sobre el diff real da **tier 1** (default, sin migraciones), y ese manda → 1 revisor. Se mantiene la aprobación humana que pide el plan.
+- review: 3 reportados → 3 únicos (1 should-fix, 1 question, 1 nit; 0 blocker), los 3 corregidos en la ronda 1:
+  - should-fix: ninguna prueba demostraba que el borrador se borra en la misma transacción → prueba con un trigger que hace fallar el borrado: la sección no cambia, `updatedAt` tampoco, el borrador sigue
+  - question: un JSON dañado (borrador o instantánea) hacía fallar `get`/`list` → se lee como vacío, con prueba; documentado qué se pierde
+  - nit: `list()` dependía de `this` → función local, con prueba de métodos sueltos
+- controls: tests ✅ build (typecheck + lint) ✅ security (sin dependencias nuevas; nombres de tabla y columna solo de constantes, valores siempre enlazados) ✅ traceability ✅ (CA-01, CA-16, const. 20)
