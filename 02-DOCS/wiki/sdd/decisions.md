@@ -316,3 +316,17 @@ la máquina de desarrollo al compilar módulos nativos de fuentes conocidas y no
 - **`recovery.rebuild` rechaza** con `NewerDatabase` o `TransientDatabase` (mensaje en español, «No se movió ni se borró nada») **antes** de abrir el diálogo de carpeta. `archive()` y el reintento tras `RebuildFailed` no cambian; un fallo dentro de la reconstrucción conserva la causa `corrupt` para que se pueda reintentar.
 - **«Reintentar» sin operación nueva:** con causa `transient`, `setup.getState` vuelve a intentar abrir y migrar la base (nunca aparta nada). Así el contrato IPC sigue con 20 operaciones; el botón «Reintentar» de Recuperar y de Mis proyectos solo vuelve a leer el estado.
 - **Subcarpeta al reconstruir (T032):** `findOwnSubfolder` (recovery.ts) mira dónde están las copias válidas de la persona: un solo sitio que sea la raíz o una subcarpeta válida de T021 → se guarda como `subfolder` antes que `teamFolder`. Si no hay copias propias, o están en varios sitios o en una carpeta anidada, se guarda la preferencia `subfolderMissing = '1'`: `getState` dice `subfolderMissing: true`, el publicador no publica (los proyectos quedan «Pendiente de publicar») y la interfaz lleva a «Tu subcarpeta» fuera de la pantalla de recuperar. `setup.setSubfolder` (también con la raíz) quita la marca y publica lo pendiente.
+
+## 2026-12-05 — Spec `pmo-portafolio` (borrador)
+
+- Tablero del portafolio: se **reescribe** sobre el dominio de la app (no se incrusta el HTML original). Lee **todos los libros** de la carpeta del equipo, originales y exportados por la app. Las 5 pestañas, en dos bloques. Todos lo ven, solo lectura.
+- Compatibilidad: la exportación de la app debe igualar el formato de los libros originales (fase C) y el Tablero debe nacer con el look and feel de CMI (fase B).
+- PDF: en el original son impresión del navegador a PDF en el Cronograma (horizontal) y en la Transferencia (Acta). Se mantienen en `pmo-cronograma` y `pmo-transferencia-cierre`; el Tablero original no lo tiene (pregunta abierta en la spec).
+- Tutorial de la metodología: elemento aparte, al final.
+
+## 2026-12-05 — Plan `pmo-portafolio` (borrador)
+
+- Dos lectores, un modelo: el Tablero lee los libros `.xlsx` y las copias JSON ya publicadas, y los normaliza al mismo modelo. No se publica un `.xlsx` desde la app (evita duplicar publicaciones y tocar T012–T018).
+- Mismo proyecto en dos formatos y mismo autor: gana la lectura más reciente, sin aviso de repetido. Autor distinto: sufijo y aviso.
+- Sin librería de gráficos nueva (SVG y CSS propios); sin base nueva; caché por archivo en el proceso principal; una operación IPC nueva (`portfolio.load`).
+- Reglas solo en el dominio; golden común con `Mis proyectos`. Lector y agregados puros se construyen sin esperar al look and feel (B) ni a la exportación igualada (C); la interfaz sí espera.

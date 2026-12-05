@@ -9,11 +9,13 @@
 | Decisiones del proyecto (SDD) | `02-DOCS/wiki/sdd/decisions.md` |
 | Guía de revisión | `REVIEW.md` |
 | Spec — Núcleo PMO · Proyecto y gobierno (`sdd/specs`) | `02-DOCS/wiki/sdd/specs/pmo-proyecto.md` |
+| Spec — Núcleo PMO · Tablero del portafolio (`sdd/specs`) | `02-DOCS/wiki/sdd/specs/pmo-portafolio.md` |
 | Paquete de contexto PULSE y la app PMO (fuente) | `02-DOCS/raw/paquete-contexto-pulse-app-pmo.md` |
 | Principios de diseño (PULSE + Hallmark adaptado) | `02-DOCS/wiki/design/principios-de-diseno.md` |
 | Boceto aprobado: pantalla del proyecto (`pmo-proyecto`) | `02-DOCS/wiki/design/bocetos/pmo-proyecto.html` |
 | Sistema visual (tokens y reglas) | `DESIGN.md` |
 | Plan técnico: `pmo-proyecto` | `02-DOCS/wiki/sdd/plans/pmo-proyecto.md` |
+| Plan técnico: `pmo-portafolio` | `02-DOCS/wiki/sdd/plans/pmo-portafolio.md` |
 | Análisis de coherencia: `pmo-proyecto` | `02-DOCS/wiki/sdd/analysis/pmo-proyecto.md` |
 | Configuración de la cadena SDD | `02-DOCS/wiki/sdd/config.yaml` |
 | Formato del Excel exportado (PULSE v1) | `02-DOCS/wiki/pmo/formato-excel-pulse.md` |
