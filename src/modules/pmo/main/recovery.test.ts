@@ -1,0 +1,208 @@
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import type { DatabaseSync } from 'node:sqlite';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { openDatabase } from '../../../shared/db/connection';
+import { migrate } from '../../../shared/db/migrations';
+import type { PublishedCopyV1 } from './published-copy';
+import { createRecovery, type Recovery } from './recovery';
+import { createProjectRepository, draftKey, type ProjectRepository } from './repository';
+import { pmoMigrations } from './schema';
+
+const FIXTURE = path.resolve(
+  __dirname,
+  '../../../../fixtures/copia-publicada-v1/ana/pmo-proyecto/P-001.json',
+);
+const base = JSON.parse(readFileSync(FIXTURE, 'utf8')) as PublishedCopyV1;
+
+let dir: string;
+let team: string;
+let db: DatabaseSync;
+let repo: ProjectRepository;
+let teamFolder: string | null;
+let recovery: Recovery;
+
+function publishAs(
+  subfolder: string,
+  id: string,
+  author: string,
+  name: string,
+  publishedAt = base.meta.publishedAt,
+) {
+  const folder = path.join(team, subfolder, 'pmo-proyecto');
+  mkdirSync(folder, { recursive: true });
+  const copy: PublishedCopyV1 = {
+    ...base,
+    meta: { ...base.meta, projectId: id, author, publishedAt },
+    data: { ...base.data, general: { ...base.data.general, name } },
+  };
+  const file = path.join(folder, `${id}.json`);
+  writeFileSync(file, JSON.stringify(copy));
+  return { file, copy };
+}
+
+beforeEach(() => {
+  dir = mkdtempSync(path.join(tmpdir(), 'pulse-rec-'));
+  team = path.join(dir, 'equipo');
+  mkdirSync(team);
+  db = openDatabase(path.join(dir, 'pulse.db'));
+  const migrated = migrate(db, pmoMigrations);
+  if (!migrated.ok) throw new Error(migrated.message);
+  repo = createProjectRepository(db, () => '2027-03-01T10:00:00.000Z');
+  teamFolder = team;
+  recovery = createRecovery({ repo, author: 'ana.perez', teamFolder: () => teamFolder });
+});
+afterEach(() => {
+  if (db.isOpen) db.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+describe('recovery.scan (CA-18)', () => {
+  it('CA-18: encuentra solo las copias de la persona, y lista lo ilegible', () => {
+    publishAs('ana', 'P-001', 'ana.perez', 'Uno');
+    publishAs('ana/2027', 'P-002', 'ana.perez', 'Dos');
+    publishAs('ana', 'P-003', 'ana.perez', 'Tres');
+    publishAs('luis', 'P-004', 'luis.mora', 'De Luis');
+    mkdirSync(path.join(team, 'roto', 'pmo-proyecto'), { recursive: true });
+    writeFileSync(path.join(team, 'roto', 'pmo-proyecto', 'P-009.json'), '{');
+
+    const result = recovery.scan();
+
+    expect(result.ok && result.value.found.map((f) => [f.id, f.name])).toEqual([
+      ['P-001', 'Uno'],
+      ['P-002', 'Dos'],
+      ['P-003', 'Tres'],
+    ]);
+    expect(result.ok && result.value.conflicts).toEqual([]);
+    expect(result.ok && result.value.invalid).toEqual([
+      {
+        file: path.join(team, 'roto', 'pmo-proyecto', 'P-009.json'),
+        reason: 'El archivo no es un JSON válido.',
+      },
+    ]);
+  });
+
+  it('CA-18: un ID que ya está en la app sale como conflicto', () => {
+    publishAs('ana', 'P-001', 'ana.perez', 'Uno');
+    repo.create('P-001', { ...base.data.general, name: 'Local' });
+
+    const result = recovery.scan();
+
+    expect(result.ok && result.value.conflicts).toEqual(['P-001']);
+  });
+
+  it('dos copias propias con el mismo ID: se toma la más reciente', () => {
+    publishAs('ana', 'P-001', 'ana.perez', 'Vieja', '2027-01-01T00:00:00.000Z');
+    publishAs('ana/otra', 'P-001', 'ana.perez', 'Nueva', '2027-02-01T00:00:00.000Z');
+
+    const result = recovery.scan();
+
+    expect(result.ok && result.value.found.map((f) => f.name)).toEqual(['Nueva']);
+  });
+
+  it('sin carpeta del equipo: NoTeamFolder', () => {
+    teamFolder = null;
+
+    expect(recovery.scan()).toEqual({ ok: false, code: 'NoTeamFolder' });
+  });
+});
+
+describe('recovery.apply (CA-18)', () => {
+  it('CA-18: base vacía y tres copias propias → los tres proyectos con los mismos datos, publicados', () => {
+    const copies = [
+      publishAs('ana', 'P-001', 'ana.perez', 'Uno'),
+      publishAs('ana', 'P-002', 'ana.perez', 'Dos'),
+      publishAs('ana', 'P-003', 'ana.perez', 'Tres'),
+    ];
+
+    expect(recovery.apply(['P-001', 'P-002', 'P-003'], [])).toEqual({ ok: true, value: 3 });
+
+    for (const { copy } of copies) {
+      const project = repo.get(copy.meta.projectId);
+      expect(project && { ...project.general }).toEqual(copy.data.general);
+      expect(project?.classification).toEqual(copy.data.classification);
+      expect(project?.controlPoints).toEqual(copy.data.controlPoints);
+      expect(project?.milestones).toEqual(copy.data.milestones);
+      expect(project?.raid).toEqual(copy.data.raid);
+      expect(project?.tests).toEqual(copy.data.tests);
+      expect(project?.benefits).toEqual(copy.data.benefits);
+      expect(project?.publicationStatus).toBe('Publicado');
+      expect(project?.lastPublishedAt).toBe(copy.meta.publishedAt);
+      expect(project?.paramsSnapshot).toEqual(copy.paramsUsed);
+    }
+  });
+
+  it('CA-18: un conflicto no se reemplaza sin replaceConflicts', () => {
+    publishAs('ana', 'P-001', 'ana.perez', 'Copia');
+    publishAs('ana', 'P-002', 'ana.perez', 'Dos');
+    repo.create('P-001', { ...base.data.general, name: 'Local' });
+
+    expect(recovery.apply(['P-001', 'P-002'], [])).toEqual({ ok: true, value: 1 });
+    expect(repo.get('P-001')?.general.name).toBe('Local');
+    expect(repo.get('P-002')?.general.name).toBe('Dos');
+  });
+
+  it('CA-18: con replaceConflicts se reemplaza entero y se descartan sus borradores', () => {
+    publishAs('ana', 'P-001', 'ana.perez', 'Copia');
+    repo.create('P-001', { ...base.data.general, name: 'Local' });
+    repo.updateSection('P-001', 'tests', []);
+    repo.saveDraft(draftKey('P-001', 'general'), { name: 'borrador local' });
+
+    expect(recovery.apply(['P-001'], ['P-001'])).toEqual({ ok: true, value: 1 });
+    expect(repo.get('P-001')?.general.name).toBe('Copia');
+    expect(repo.get('P-001')?.tests).toEqual(base.data.tests);
+    expect(repo.getDraft(draftKey('P-001', 'general'))).toBeNull();
+  });
+
+  it('ignora IDs que no son copias propias válidas', () => {
+    publishAs('luis', 'P-004', 'luis.mora', 'De Luis');
+
+    expect(recovery.apply(['P-004', 'P-404'], ['P-004'])).toEqual({ ok: true, value: 0 });
+    expect(repo.listIds()).toEqual([]);
+  });
+
+  it('sin carpeta del equipo: NoTeamFolder', () => {
+    teamFolder = null;
+
+    expect(recovery.apply(['P-001'], [])).toEqual({ ok: false, code: 'NoTeamFolder' });
+  });
+
+  it('CA-19: el ejemplo de fixtures se recupera sin errores', () => {
+    cpSync(path.dirname(path.dirname(FIXTURE)), path.join(team, 'ana'), { recursive: true });
+
+    expect(recovery.apply(['P-001'], [])).toEqual({ ok: true, value: 1 });
+    expect(repo.get('P-001')?.raid).toEqual(base.data.raid);
+  });
+
+  it('una copia con un Punto de Control repetido no es válida: sale en invalid y no se recupera', () => {
+    const { file, copy } = publishAs('ana', 'P-002', 'ana.perez', 'Dos');
+    const first = copy.data.controlPoints[0];
+    if (first === undefined) throw new Error('fixture sin PC');
+    writeFileSync(file, JSON.stringify({ ...copy, data: { ...copy.data, controlPoints: [first, first] } }));
+
+    const scan = recovery.scan();
+    expect(scan.ok && scan.value.found).toEqual([]);
+    expect(scan.ok && scan.value.invalid.map((p) => p.file)).toEqual([file]);
+    expect(recovery.apply(['P-002'], [])).toEqual({ ok: true, value: 0 });
+  });
+
+  it('si restaurar un proyecto falla, sigue con los demás y no lanza', () => {
+    publishAs('ana', 'P-001', 'ana.perez', 'Uno');
+    publishAs('ana', 'P-002', 'ana.perez', 'Dos');
+    const failing = createRecovery({
+      repo: {
+        listIds: () => repo.listIds(),
+        restore: (id, ...rest) => {
+          if (id === 'P-001') throw new Error('disco lleno');
+          return repo.restore(id, ...rest);
+        },
+      },
+      author: 'ana.perez',
+      teamFolder: () => teamFolder,
+    });
+
+    expect(failing.apply(['P-001', 'P-002'], [])).toEqual({ ok: true, value: 1 });
+    expect(repo.listIds()).toEqual(['P-002']);
+  });
+});
