@@ -68,6 +68,7 @@ export function useDraft<V extends FormValues>(
   const timer = useRef<number | null>(null);
   const dirty = useRef(false);
   const queue = useRef<Promise<void>>(Promise.resolve());
+  const inFlight = useRef(0);
 
   const persist = useCallback(async () => {
     if (timer.current !== null) window.clearTimeout(timer.current);
@@ -75,8 +76,10 @@ export function useDraft<V extends FormValues>(
     if (!dirty.current) return;
     dirty.current = false;
     const values = latest.current;
-    // Los guardados van en cola: uno no pisa a otro ni a un descarte posterior.
-    const run = queue.current.then(async () => {
+    // Los guardados van en cola: uno no pisa a otro ni a un descarte posterior. Con la cola libre se
+    // ejecuta ya, sin pasar por un `.then`: `drafts.save` (el `invoke` del IPC) se despacha dentro del mismo
+    // tick que lo pidió, lo que importa al cerrar la ventana, donde no hay promesa que esperar.
+    const exec = async () => {
       try {
         const result = await client.drafts.save(key, values);
         if (result.ok) {
@@ -90,8 +93,12 @@ export function useDraft<V extends FormValues>(
         dirty.current = true;
         setFailure('No se pudo guardar el borrador. Se reintentará.');
       }
+    };
+    const run = inFlight.current > 0 ? queue.current.then(exec) : exec();
+    inFlight.current++;
+    queue.current = run.finally(() => {
+      inFlight.current--;
     });
-    queue.current = run;
     await run;
   }, [client, key]);
 
@@ -127,6 +134,24 @@ export function useDraft<V extends FormValues>(
     },
     [persist],
   );
+
+  // Al cerrar la ventana (`pagehide`; `visibilitychange` a hidden cubre cuando solo se oculta o se cierra
+  // en móvil/Electron sin pagehide), se vacía lo pendiente sin esperar la espera corta. Usa la misma cola y
+  // la misma marca `dirty` que el resto: si ya se guardó, no hay nada que duplicar.
+  useEffect(() => {
+    const onHide = () => {
+      if (dirty.current) void persist();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') onHide();
+    };
+    window.addEventListener('pagehide', onHide);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', onHide);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [persist]);
 
   const replace = useCallback(
     (next: V) => {

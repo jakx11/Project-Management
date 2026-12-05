@@ -41,4 +41,35 @@ describe('e2e: borrador tras cierre forzado (CA-16)', () => {
       await closeGracefully(second);
     }
   });
+
+  it('descarga de la página justo tras teclear (sin esperar los 400 ms): el texto se vacía en pagehide y reaparece (T033)', async () => {
+    const userData = sandbox.make('perfil-cierre');
+    const teamFolder = sandbox.make('equipo-cierre');
+    const first = await launch({ userData, teamFolder });
+    try {
+      await seedScada(first.page);
+      await go(first.page, `#/p/${SCADA_ID}/datos`);
+      await first.page.getByLabel('Nombre del proyecto').waitFor();
+      // Teclear y descargar la página en el mismo turno: la espera de 400 ms no llega a vencer, así que
+      // lo único que puede guardar el texto es el vaciado de `pagehide`. (Con window.close() el mensaje del
+      // IPC no llega al proceso principal: ver informe de T033.)
+      await first.page.evaluate(() => {
+        const field = [...document.querySelectorAll<HTMLInputElement>('input')].find(
+          (el) => document.querySelector(`label[for="${el.id}"]`)?.textContent === 'Nombre del proyecto',
+        );
+        if (!field) throw new Error('Sin campo Nombre del proyecto');
+        const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        set?.call(field, 'Cierre inmediato e2e');
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        setTimeout(() => window.location.reload(), 0);
+      });
+      await first.page.waitForLoadState('load');
+      await first.page.getByLabel('Nombre del proyecto').waitFor();
+      await expect
+        .poll(() => first.page.getByLabel('Nombre del proyecto').inputValue())
+        .toBe('Cierre inmediato e2e');
+    } finally {
+      await closeGracefully(first);
+    }
+  });
 });
