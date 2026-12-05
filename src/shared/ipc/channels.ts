@@ -6,6 +6,7 @@ export const OPERATIONS = [
   'setup.getState',
   'setup.chooseTeamFolder',
   'setup.setTheme',
+  'setup.setSubfolder',
   'projects.list',
   'projects.proposeId',
   'projects.create',
@@ -20,6 +21,7 @@ export const OPERATIONS = [
   'export.toExcel',
   'recovery.scan',
   'recovery.apply',
+  'recovery.rebuild',
   'teamFolder.problems',
 ] as const;
 

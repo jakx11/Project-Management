@@ -8,12 +8,12 @@ export type Invoke = (channel: string, ...args: unknown[]) => Promise<unknown>;
 type Call = (...args: unknown[]) => Promise<IpcResult<unknown>>;
 
 export interface PulseApi {
-  setup: { getState: Call; chooseTeamFolder: Call; setTheme: Call };
+  setup: { getState: Call; chooseTeamFolder: Call; setTheme: Call; setSubfolder: Call };
   projects: { list: Call; proposeId: Call; create: Call; get: Call; update: Call; reassignId: Call };
   drafts: { save: Call; get: Call; discard: Call };
   params: { get: Call; save: Call };
   export: { toExcel: Call };
-  recovery: { scan: Call; apply: Call };
+  recovery: { scan: Call; apply: Call; rebuild: Call };
   teamFolder: { problems: Call };
 }
 
@@ -27,6 +27,7 @@ export function createPulseApi(invoke: Invoke): PulseApi {
       getState: call('setup.getState'),
       chooseTeamFolder: call('setup.chooseTeamFolder'),
       setTheme: call('setup.setTheme'),
+      setSubfolder: call('setup.setSubfolder'),
     },
     projects: {
       list: call('projects.list'),
@@ -39,7 +40,11 @@ export function createPulseApi(invoke: Invoke): PulseApi {
     drafts: { save: call('drafts.save'), get: call('drafts.get'), discard: call('drafts.discard') },
     params: { get: call('params.get'), save: call('params.save') },
     export: { toExcel: call('export.toExcel') },
-    recovery: { scan: call('recovery.scan'), apply: call('recovery.apply') },
+    recovery: {
+      scan: call('recovery.scan'),
+      apply: call('recovery.apply'),
+      rebuild: call('recovery.rebuild'),
+    },
     teamFolder: { problems: call('teamFolder.problems') },
   };
 }
