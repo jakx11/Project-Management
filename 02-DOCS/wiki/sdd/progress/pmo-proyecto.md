@@ -234,3 +234,77 @@ Controles del bloque: tests ✅ (76/76; dominio 100 % líneas) · build (typeche
 - done-check: `lint.mjs --app` 0 FAIL; `inspect.mjs --app` 0 FAIL a 1440/768/375 en los dos modos; capturas a 375 px revisadas con las 6 preguntas por un revisor sin contexto («fix», 5 defectos corregidos y reinspeccionados); aprobación del responsable en `decisions.md`
 - risk: tier 1 (solo documentación de diseño); sin código de la app
 - notas: tres huecos entre boceto y código van a la cola (T021, T022, T025); el bloque 6 corre en sesión nueva con Sonnet
+
+## Bloque 6 (T021–T029) — 2026-12-04
+
+Desviación declarada: las capturas de pantalla y la revisión de las 6 preguntas contra los bocetos se hacen en una sola pasada visual al final (Playwright con Electron, T027/T028), porque `playwright-core` aún no está instalado. Hasta entonces cada pantalla se comprueba con pruebas de componente (SCADA del boceto) y axe, sin evidencia visual.
+
+### T021 — `setup.setSubfolder`
+
+- red/green: `api.test.ts` (3 pruebas nuevas + fila de argumentos inválidos) y `subfolder.test.ts` (31 casos). Nota honesta: `subfolder.ts` se escribió junto con su prueba, no primero en rojo.
+- files: src/shared/ipc/{channels,subfolder}(.test).ts; src/preload/api.ts; src/main/api.ts. 19 operaciones.
+- validación compartida a ambos lados de la frontera: >80 caracteres, `\ / : * ? " < > |`, controles, espacios o punto al final, `..`, nombres reservados de Windows.
+- risk: tier 1, 1 revisor; sus puntos should-fix corregidos.
+
+### T022 — Mis proyectos y primera vez
+
+- `projects.list` suma `healthCause`, `projectType`, `lastPublishedAt`. `teamFolder.problems` lleva `duplicateId` estructurado (ya no se lee el texto en español).
+- files: src/renderer/{App,api,route,test-utils,main}.tsx|ts, ui/*, screens/FirstRun.tsx, css copiado de los bocetos; src/modules/pmo/ui/{ProjectsList,format}.
+- done-check: pruebas de componente con axe en 0 violaciones.
+- risk: tier 1; puntos del revisor corregidos (uno marcado falso, uno intencional).
+
+### T023 — pantalla del proyecto con borradores por campo (CA-16, CA-20)
+
+- red/green: `ProjectScreen.test.tsx`, 25 pruebas con los datos SCADA y axe; tras la revisión se añadieron 4 (reintento tras fallo, rechazo del IPC, edición durante el guardado, PC vencido). Suite completa: 412 verdes, lint y tsc limpios.
+- files: src/modules/pmo/ui/{ProjectScreen,Summary,GeneralForm,useDraft,general-form,fields,format,sections,test-fixtures}.ts(x)
+- risk: tier 1 → 1 revisor (correctness). Ronda 1: 2 must-fix (se perdía lo escrito durante el guardado; un borrador fallido no se reintentaba y un rechazo del IPC quedaba sin tratar) + 5 should-fix (carrera de `drafts.get`, cola de guardados y descarte, `todayIso` en UTC, «en -N días», errores pegados). Todos corregidos con prueba.
+- abiertos, sin corregir (no bloquean): flush al cerrar la ventana (T027 lo comprueba en Electron), ida y vuelta con más de 2 decimales (el servicio solo recibe 2 en la captura), «1.500» leído como 1500 (decisión de formato es-ES, con pista en el campo), pestaña «Datos» sin `aria-current`, pruebas del temporizador de 400 ms con relojes falsos.
+- sections.tsx es un stub hasta T024.
+
+### T024 — secciones de captura (CA-02 a CA-16)
+
+- red/green: con `sections.tsx` aún como stub, las 52 pruebas nuevas fallaron (52 de 52); luego pasaron. Mutación de control: cambiar `focus()` por `blur()` hizo fallar 8 pruebas de foco. Tras la revisión se añadieron 11 pruebas (`CaptureReview.test.tsx`), 9 rojas antes de corregir.
+- files: src/modules/pmo/ui/{ClassificationForm,ControlPointsForm,MilestonesForm,RaidForm,TestsForm,BenefitsForm}.tsx, section-kit.tsx, row-editor.tsx, row-forms.ts, list-parts.tsx, capture.css, sections.tsx (despachador), fields.tsx; `scoreByRanges` exportada de domain/classify.ts (solo `export`).
+- implementada por un agente `developer` por delegación; revisada y registrada aquí.
+- risk: tier 1 → 1 revisor (correctness). Ronda 1: 2 must-fix (abrir otra fila pisaba el borrador pendiente; beneficios redondeados a 2 decimales al abrir y guardar) + 4 should-fix (borrador falso al abrir y cerrar, veto fantasma de un borrador viejo, foco tras guardado fallido, orden de «Nivel» en RAID) + nits (RAID en vivo con «Cerrado», vista previa de hitos y pruebas sin nombre). Todos corregidos con prueba.
+- abiertos: S2, unicidad y obligatoriedad de los ID H-nn / R-nn / PR-nn (la spec no lo dice; el prefijo `PR` lo inventó la implementación); no hay «eliminar fila» (ni boceto ni spec); el cálculo en vivo usa `paramsSnapshot ?? ANNEX_A_PARAMS` porque `ProjectView` no trae los parámetros vigentes; el resultado de clasificación usa presupuesto y fechas guardados, no el borrador de Datos generales; no se pudo comprobar en un navegador real que el foco se pierda tras un guardado fallido (jsdom conserva el foco en un botón deshabilitado).
+
+### T025 — pantalla de parámetros del equipo
+
+- red/green: la primera corrida falló por falta del módulo; 16 pruebas en verde; mutación de control (forzar `weightsOk = true`) hizo fallar la prueba de pesos ≠ 100. Tras la revisión, 4 pruebas rojas (4 fallos / 16 pasadas) y luego 20 verdes.
+- files: src/modules/pmo/ui/{ParamsScreen.tsx,params-form.ts,ParamsScreen.test.tsx}; rama `params` en src/renderer/App.tsx.
+- decisión honrada: no se muestra «Versión 3 · guardada por…» (`TeamParamsRead` no trae versión ni autor); una prueba lo fija.
+- risk: tier 1 → 1 revisor. Ronda 1: 4 should-fix (se perdía lo escrito durante el guardado; `numText` redondeaba a 2 decimales y inventaba cambios; tolerancia de pesos 1e-6 frente a 1e-9 del servicio; sin cambios no se podía fijar el juego por defecto) + nits. Corregidos con prueba.
+- abiertos: la vista previa usa un SCADA fijo (`SCADA_SAMPLE`), no el primer proyecto de la lista; en la app real, `#/parametros` sin carpeta configurada abre la primera vez (el modo solo lectura aparece con carpeta configurada pero no disponible); el «antes» de la confirmación es lo leído al abrir la pantalla (último gana si dos personas guardan).
+
+### T026 — recuperar, exportar y base con migración fallida (TIER 2)
+
+- red/green: `recovery.rebuild` falló con `UnknownOperation` (7 pruebas rojas) y pasó al implementarlo; ExportButton 6/6 rojo antes de montarlo; RecoverScreen: prueba escrita antes que el componente, sin corrida roja previa (se declara). Corrección de la revisión en Opus: pruebas rojas por punto y 8 mutantes de `api.ts` muertos (el 9.º, orden inverso del deshacer, es equivalente).
+- files: src/main/{api,api.test}.ts (`recovery.rebuild`, `archive()` todo-o-nada con deshacer, código `ArchiveFailed`), src/shared/db/connection.ts (cierra el manejador si el archivo no es una base; en Windows impedía apartarlo), src/shared/ipc/channels.ts (20 operaciones), src/preload/api.ts, src/renderer/{api,App,test-utils}, src/modules/pmo/ui/{RecoverScreen,ExportButton}(.test).tsx, ProjectScreen.tsx (botón Exportar).
+- decisión de orden: se pide la carpeta antes de mover nada (la nota T019→T026 decía mover, crear y luego pedir); así cancelar no deja la base apartada.
+- risk: tier 2 (clase `migrations`, por la cadena `CREATE TABLE` de connection.ts) → 3 revisores (correctness, seguridad, pruebas) con Opus. Ronda 1: 0 must-fix; should-fix: apartar `pulse.db` y `-wal`/`-shm` no era atómico (un WAL huérfano se perdía con la base nueva; comprobado con node:sqlite), ninguna prueba ejercitaba el traslado de `-wal`/`-shm`, una prueba de ExportButton no mataba su mutante; nits: colisión de nombre sin mirar `-wal`/`-shm`, carrera de dos `rebuild`, fecha en UTC, estado no recargado tras fallar, rama `catch` sin prueba, `RebuildFailed` dejaba bases vacías acumuladas. Corregidos con prueba. 
+- ABIERTO PARA EL RESPONSABLE (no se decidió): (Q1) `MigrationFailed` incluye «base de una versión más nueva» y fallos pasajeros; ahí «Recuperar mis proyectos» apartaría una base sana y lo no publicado dejaría de verse en la app (quedaría solo en el archivo `.rota-…`); (S2) `rebuild` guarda solo `teamFolder`, no la subcarpeta de T021, y las publicaciones siguientes pueden duplicar IDs.
+- **Requiere aprobación humana antes de commit** (tier 2).
+
+### T027 — pruebas e2e con la app Electron real (CA-16, CA-30, CA-31 automática, const. 16 y 21)
+
+- red/green: recorrido de seguridad en rojo al poner `sandbox: false`, verde al restaurarlo; en la corrección de la revisión se mataron con mutantes: `fetch` externo desde main al arrancar, un global extra en el preload, `launch` que falla (sin procesos huérfanos).
+- `npm run e2e`: 5 archivos, 6 pruebas verdes (borrador tras cierre forzado, tema persistente, seguridad, sin red con detector en el proceso principal y prueba de control positiva, arranque). Arranque medido: 1,9 s con perfil nuevo y 1,9 s con un proyecto (límite 5 s), **sobre la app sin empaquetar**.
+- files: e2e/{build,global-setup,harness}.ts, net-hook.cjs, 5 `*.e2e.ts`, capturas.shots.ts, shots.mjs; vitest.e2e.config.mts; src/main/{paths,paths.test}.ts; cambio en src/main/main.ts (`--user-data-dir` solo si es ruta absoluta y no cuelga de OneDrive/SharePoint); package.json (`e2e`, `e2e:shots`, `playwright-core` 1.65.2).
+- risk: tier 1 → 1 revisor (pruebas como evidencia). Ronda 1: 6 should-fix + 1 nit (procesos y perfiles huérfanos al fallar, sin-red no veía el proceso principal ni los interruptores, no se probaba que `window.pulse` fuera lo único expuesto, arranque y fusibles sin empaquetar, `--user-data-dir` sin validar, un solo `h1` por ruta). Corregidos; el del paquete se documenta y se confirma a mano.
+- no cubierto por e2e: fusibles del `.exe`, arranque del `.exe` empaquetado con el antivirus corporativo.
+- restos que la persona debe limpiar en `%TEMP%` (el hook bloqueó borrarlos): `pulse-e2e-perfil-q42Sp9`, `pulse-e2e-equipo-oAkxK9`, `pulse-e2e-perfil-2U8S77`.
+
+### T028 — verificaciones con evidencia fechada (2026-12-05)
+
+- **Hecho por máquina:** 72 capturas de la app real (12 pantallas × 375/768/1440 px × claro/oscuro) en `02-DOCS/wiki/sdd/progress/img/pmo-proyecto-t028/`, con la comprobación de que no hay desborde horizontal de página. Pasada visual contra los bocetos: defectos de 375 px corregidos (reglas de `screens.css` de una pantalla que contaminaban todas las listas apiladas: píldoras sobre texto, ID partido, texto roto palabra por palabra; título de panel partido; fondo de PC3; hueco bajo la barra). Los bocetos comparten dos defectos menores (título de Hitos, fondo parcial de PC3) y siguen igual.
+- **CA-31 (sin conexión):** parte automática en verde (e2e sin-red: 0 intentos de conexión externos de la página y del proceso principal, 12 rutas con su título; fuentes IBM Plex dentro del instalador, T003). **Falta la comprobación manual con el equipo sin internet** sobre el instalador.
+- **CA-20 (texto o ícono además del color; solo teclado):** texto + glifo de estado cubierto por pruebas de componente y axe (0 violaciones por pantalla). **Falta el recorrido manual solo con teclado**, con fecha, de todas las acciones.
+- **CA-24 (Excel sin avisos de reparación, 8 hojas + `_meta`):** la estructura se cubre con pruebas automáticas (T017). **Falta abrir un libro exportado en Excel**, que es lo que el criterio pide.
+- **Revisión visual con las 6 preguntas:** hecha por un agente sin contexto sobre las capturas; Pruebas y Beneficios solo se vieron vacíos (con datos, no); no se midió contraste numérico. La aprobación visual final es de la persona responsable.
+
+### T029 — comprobaciones finales (2026-12-05)
+
+- `npm run lint` (eslint `--max-warnings 0` + prettier) 0; `npm run typecheck` 0; `npm test -- --coverage`: 33 archivos, 549 pruebas verdes, cobertura global de líneas 97,0 % (umbral 80 %): por módulo, todos ≥ 90 % en líneas salvo `preload/preload.ts` (0 %, pegamento de Electron cubierto por los e2e). Ramas de `shared/db`: 77,4 % (el umbral del proyecto es de líneas). `npm run e2e` 6 pruebas verdes. `npm run package` OK (`out/PULSE PMO-win32-x64`). `npm audit --omit=dev`: 0 altas/críticas, 7 moderadas de `exceljs` ya aceptadas.
+- No se corrió: `npm run make` (instalador), el arranque del `.exe` empaquetado, el `verify` de cierre del skill (no hay `scripts/verify.sh` en este proyecto).
+- Nada de los bloques T021–T029 está commiteado. T026 es tier 2: requiere aprobación humana antes de su commit.

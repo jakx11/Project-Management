@@ -207,3 +207,97 @@ la máquina de desarrollo al compilar módulos nativos de fuentes conocidas y no
   Parámetros, marca de datos de ejemplo en todas las pantallas).
 - **Entrega del bloque 6:** el responsable pide correr T021–T029 en una **sesión nueva con el modelo Sonnet**, para
   ahorrar uso semanal; Opus queda para las tareas tier 2.
+
+## T026 — Recuperar, exportar y base rota (2026-12-04)
+
+- **Operación nueva `recovery.rebuild` (20 operaciones):** con la base dañada pide la carpeta del equipo **antes** de
+  mover nada (si la persona cancela, todo queda igual), aparta `pulse.db` como `pulse.db.rota-AAAA-MM-DD-HHMMSS`
+  (con `-wal`/`-shm` y sufijo `-2`, `-3` si el nombre existe; nunca se borra), crea una base nueva y guarda la
+  carpeta. Los proyectos se traen con `recovery.scan`/`apply` desde la pantalla, con casillas: la persona decide.
+- **`openDatabase` suelta el archivo si no es una base:** antes dejaba el manejador abierto y en Windows no se
+  podía apartar el archivo (EPERM). Corregido con prueba (archivo con basura).
+- **«Exportar a Excel» vive en la pantalla del proyecto** (`ExportButton`, junto al sello de publicación, como en el
+  boceto `pmo-proyecto.html`); cancelar el diálogo de guardar no muestra error.
+- **Sin carpeta + ruta `#/recuperar`:** ya no cae en la primera vez; muestra el estado «Sin carpeta» del boceto.
+
+### T026 — correcciones de la revisión (nivel 2)
+
+- **Apartar es todo o nada:** `pulse.db`, `-wal` y `-shm` se renombran juntos; si uno falla, lo ya movido vuelve a su
+  nombre en orden inverso y se responde con el código nuevo **`ArchiveFailed`** («No se movió ni se borró nada…»).
+  Si además deshacer falla, el mismo código lleva un mensaje que nombra lo que quedó con la fecha. Motivo: un `-wal`
+  separado de su base se descarta al abrir una base nueva y se pierden transacciones.
+- **Nombre libre para los tres:** el sufijo `-2`, `-3` se elige si existe el nombre o su `-wal`/`-shm` (en Windows
+  renombrar sobrescribe).
+- **Fecha local** en el nombre apartado (como `when()` de la interfaz), no UTC.
+- **Dos «Recuperar» a la vez:** tras el diálogo de carpeta se vuelve a mirar si la base ya funciona (`DatabaseOk`).
+- **Reintento tras `RebuildFailed`:** si el intento anterior creó una `pulse.db` nueva que no pudo actualizarse, el
+  reintento la reutiliza (está vacía: nunca se abrió para la persona) y responde con el nombre de la base rota ya
+  apartada. Solo en memoria: si la app se reinicia entre medias, esa base vacía se aparta como `-2`. No se borra nada.
+- **`AppOptions.rename`** (solo pruebas) para forzar un renombrado que falla.
+- **Abiertas para la persona (spec, no decididas):** (Q1) `MigrationFailed` incluye «base de una versión más nueva» y
+  fallos pasajeros: ahí «Recuperar mis proyectos» apartaría una base sana. (S2) `rebuild` guarda solo `teamFolder`,
+  no la subcarpeta de T021: las publicaciones siguientes pueden duplicar IDs.
+
+## T027 — pruebas e2e con la app Electron real (2026-12-05)
+
+- **Ruta elegida: app sin empaquetar, compilada con Vite y manejada con `playwright-core`.** `e2e/build.ts` compila
+  main, preload y renderer con las mismas fuentes y la config del renderer (CSP de producción incluida) a
+  `.vite/e2e/`, y `_electron.launch` abre el Electron ya instalado. El paquete de Forge no sirve: sus fusibles
+  (RunAsNode y EnableNodeCliInspectArguments apagados, constitución 16) impiden a Playwright conectarse; no se
+  tocan. Se descartó `electron-forge start` (servidor de desarrollo sin CSP estricta: no probaría el requisito).
+  Limitación: las e2e prueban el código y las opciones de ventana, no los fusibles del `.exe` (eso sigue en T028/T029).
+- **Dependencia nueva (principio 18): `playwright-core` 1.65.2, exacta, solo devDependency.** Motivo: controlar
+  Electron por CDP sin descargar navegadores. No se instaló `@playwright/test`: vitest ya es el ejecutor
+  (`vitest.e2e.config.mts`, `include: e2e/**/*.e2e.ts`, un solo proceso, tiempos largos). `npm test` no corre las e2e.
+- **Cambio en `src/main/main.ts`:** `userData` respeta el interruptor estándar de Chromium `--user-data-dir` si viene
+  en la línea de comandos (`src/main/paths.ts`, con prueba) y, si no, usa `%LOCALAPPDATA%/PULSE PMO` como antes.
+  Es seguro: solo cambia dónde guarda sus propios datos la app quien la lanza (ya podía hacerlo con variables de
+  entorno), no abre ninguna puerta nueva a la página ni a la red; sin el interruptor el comportamiento no cambia.
+- **Diálogo de carpeta:** las e2e sustituyen `dialog.showOpenDialog` desde el proceso principal
+  (`electronApp.evaluate`) para elegir una carpeta temporal. No hay código de prueba dentro de la app.
+- **Datos temporales:** cada recorrido usa perfil y carpeta de equipo en `os.tmpdir()`, borrados al terminar.
+  El cierre forzado usa `taskkill /T /F` (si no, los procesos hijos de Chromium retienen la carpeta).
+- **Capturas (T028):** `npm run e2e:shots [-- <carpeta>]` (por defecto `02-DOCS/wiki/sdd/progress/img/pmo-proyecto-t028/`)
+  genera 72 PNG (12 pantallas x 375/768/1440 x claro/oscuro) con el proyecto SCADA de muestra. El ancho se fija con
+  `page.setViewportSize` (la ventana real varía 1 px por la escala de pantalla).
+- **HALLAZGO (CA-16, no corregido):** el borrador se guarda a los 400 ms. Si la ventana se cierra antes (ordenado, no
+  solo forzado), lo escrito se pierde: no hay flush en `pagehide`/`beforeunload` y el `useEffect` de limpieza de
+  `useDraft` no corre al descargar la página. Comprobado en Electron: teclear y cerrar de inmediato, al relanzar el
+  campo vuelve al valor guardado. El recorrido e2e espera el sello «Borrador guardado» antes de matar, como pide la
+  spec (pérdida de como máximo el último campo editado).
+
+### T027 — correcciones de la revisión
+
+- **`--user-data-dir` más estricto (`src/main/paths.ts`):** el interruptor solo se acepta si es una ruta **absoluta** y
+  ninguno de sus segmentos es `OneDrive`, `SharePoint` o empieza por `OneDrive -` (sin distinguir mayúsculas). Si no, se
+  ignora y se usa `%LOCALAPPDATA%/PULSE PMO`. Motivo: la base no puede vivir en una carpeta sincronizada
+  (constitución 3a/4a), tampoco por un interruptor puesto por error. Pruebas: vacía, relativa, sincronizada (6 casos),
+  absoluta válida y un nombre que solo contiene «OneDrive» dentro de otro (vale).
+- **Sin red, ahora también el proceso principal:** `e2e/net-hook.cjs` se carga con `-r` antes que la app (Playwright
+  borra `NODE_OPTIONS`, por eso no se usa) y anota en un archivo temporal cada intento no local de fetch, http/https,
+  `net.Socket.connect`, `dns.lookup`, `net.request`/`net.fetch` de Electron y `webRequest.onBeforeRequest`. El recorrido
+  exige 0. Prueba de control positiva: el detector ve un `fetch` y un `net.request` provocados desde main. Mutante
+  comprobado: un `fetch('https://example.com/…')` al arrancar `startApp` hace fallar las dos pruebas. Los interruptores
+  de red de Chromium se quedan solo como cinturón: obligan a que la app funcione sin camino a la red; la prueba no
+  depende de ellos.
+- **`window.pulse` es lo único que el preload añade:** se comparan las propiedades propias de `window` contra un marco
+  en blanco (sin preload); la única de más debe ser `pulse`. Mutante comprobado: `exposeInMainWorld('api2', …)` en el
+  preload falla con `['api2','pulse']`.
+- **Limpieza fiable:** `launch` mata el proceso si falla después de lanzarlo; un registro de pids vivos se mata en
+  `afterEach` y `killStragglers` (solo Electron con `--user-data-dir=…pulse-e2e-…`) en el inicio y el `teardown` del
+  global-setup; `cleanup` nunca lanza (un fallo de borrado tapaba el error original). Mutante comprobado: selector
+  inexistente en `waitForFirstScreen` falla con su error y deja 0 `electron.exe` y ninguna carpeta nueva en `%TEMP%`.
+- **No cubierto por e2e (a mano sobre `out/`, en T028/T029):** el arranque ≤ 5 s de la constitución 21 medido en el
+  `.exe` empaquetado (las e2e miden la app sin empaquetar: ~1,7 s) y los fusibles del `.exe` (RunAsNode,
+  EnableNodeCliInspectArguments, etc., constitución 16), que Playwright no puede ejercitar porque impiden su conexión.
+  La prueba de arranque de las e2e es una cota de regresión del código, no la medición de la constitución 21.
+
+## 2026-12-05 — Bloque 6: dependencias de prueba de la interfaz y notas de la cola (feature: pmo-proyecto, tasks: T021–T029)
+
+- **Dependencias nuevas (principio 18), solo devDependencies, versiones exactas, todas MIT:** `@testing-library/dom` 10.4.2, `@testing-library/react` 16.3.3, `@testing-library/user-event` 14.6.14 (pruebas de componente por lo que ve y hace la persona), `jsdom` 31.0.1 (entorno de esas pruebas, por archivo con `// @vitest-environment jsdom`), `axe-core` 4.14.1 (cero violaciones de accesibilidad por pantalla; la regla de contraste está desactivada en jsdom porque no calcula estilos, y los tokens de DESIGN.md la cubren). `playwright-core` 1.65.2 se decidió en T027 (más arriba).
+- **Nota T021:** `setup.setSubfolder` valida el nombre con `subfolderProblem` (src/shared/ipc/subfolder.ts) en ambos lados de la frontera IPC.
+- **Nota T022 / T026:** `teamFolder.problems` lleva `duplicateId` estructurado; la pantalla ya no lee el texto en español para reconocer un choque de ID.
+- **Nota T025:** no se muestra «Versión N · guardada por…» en Parámetros; `TeamParamsRead` no trae versión ni autor. Si se quiere esa línea, hay que añadir esos datos al archivo de parámetros (cambio de formato, no de pantalla).
+- **Nota de estructura:** las pantallas del Núcleo PMO viven en `src/modules/pmo/ui/`; el caparazón y las piezas genéricas, en `src/renderer/`.
+- **Preguntas abiertas para el responsable (T026), no decididas:** (Q1) ofrecer «Recuperar mis proyectos» cuando la base es de una versión más nueva aparta una base sana; (S2) la reconstrucción no restaura la subcarpeta de T021. Abierta también (T024, S2): unicidad y obligatoriedad de los ID H-nn / R-nn / PR-nn, y el prefijo `PR`, inventado.
+- **Laguna conocida de CA-16 (T023/T027):** el borrador se guarda a los 400 ms y no hay vaciado al cerrar la ventana; cerrar de inmediato tras teclear pierde lo de ese instante. Está dentro de «como máximo el último campo», pero conviene decidir si se añade `pagehide`.
