@@ -15,7 +15,8 @@ slug: pmo-proyecto
 
 ## Decision queue
 
-_(vacía)_
+- **review-after** (T006, 2026-12-04) — Un «Veto» registrado sigue bloqueando un PC aunque ese PC ya no lleve conformidad Ciber/OT (por ejemplo, si después se baja el ancla). El spec dice «tiene conformidad Ciber/OT Veto», sin más. *Recomendación:* dejarlo así; la persona cambia la conformidad a mano si el veto ya no vale. No bloquea.
+- **review-after** (T005 → T014, 2026-12-04) — `levelChangeNotice` dice siempre «por cambio de parámetros». T014 debe llamarla **solo** cuando los parámetros del equipo difieren de `paramsUsed`; su prueba CA-27 tiene que cubrir que una edición normal no produce aviso. No bloquea.
 
 ## T001 — 2026-12-04
 
@@ -52,3 +53,52 @@ _(vacía)_
 - risk: tier 1 (default) — 1 revisor
 - review: 2 reportados → 2 únicos (2 nit, 0 blocker, 0 should-fix). Corregido: `injectCspMeta` acepta `<head>` con atributos y falla el build si no hay `<head>` (+2 pruebas). Aceptado: el cableado de `will-navigate` y `setWindowOpenHandler` en `main.ts` no tiene prueba de unidad (necesita Electron real); lo cubrirá la prueba de punta a punta. Nota para T019: el preload con `sandbox: true` no puede importar módulos `node:`.
 - controls: tests ✅ build (`npm run package`) ✅ security (`npm audit --omit=dev` 0) ✅ traceability ✅ (CA-31; const. 16-18)
+
+## Bloque 2 (T004-T009) — 2026-12-04
+
+Dominio PULSE puro en `src/modules/pmo/domain/` (`types.ts` y `format.ts` comunes). T009 se hizo antes que T006 porque T006 usa `isMonetaryBenefit`.
+Riesgo de todo el bloque: tier 1 (default) con `rsc risk --base 5c58d57`. Revisión: 1 revisor con contexto limpio para las 6 tareas (funciones puras de la misma carpeta, sin contratos cruzados con otras capas), con hallazgos registrados por tarea en el ledger.
+Controles del bloque: tests ✅ (76/76; dominio 100 % líneas) · build (typecheck + lint) ✅ · security: sin dependencias nuevas ✅ · traceability ✅ (cada prueba lleva su `CA-xx` o `regla:`).
+
+### T004 — classify
+- status: complete
+- red: `npx vitest run src/modules/pmo/domain -t "CA-0[2-5]|CA-22"` → 16 failed (`Error: no implementado`)
+- green: 16/16; los 4 casos del Anexo B dan 1,00 · 2,71 · 3,37 · 4,50 con sus niveles
+- files: classify(.test).ts, types.ts, format.ts
+- review: 1 question (duración puntuada con meses redondeados o sin redondear, sin prueba que lo fije) → resuelta con la prueba de 61 días (2,03 → 2,0 → puntaje 1), según el spec «a un decimal»
+
+### T005 — levelChangeNotice
+- status: complete
+- red: `-t "CA-27"` → 4 failed (`expected 'no implementado'`)
+- green: 4/4; 3,70 Estándar → 3,80 Estratégico con el aviso exacto
+- files: level-change(.test).ts
+- review: 1 question (el aviso siempre dice «por cambio de parámetros») → aceptada; queda en la Decision queue para T014
+
+### T006 — controlPoints y nextControlPoint
+- status: complete
+- red: `-t "CA-0[678]|CA-14|CA-21|CA-29|regla:"` → 15 failed (stub vacío)
+- green: 16/16; `regla:` presentes: Anexo C por nivel; ancla 5 → Comité en PC3/PC5; veto bloquea el próximo PC
+- files: control-points(.test).ts
+- review: 1 nit (la guarda que evita duplicar el Comité en Estratégico no tenía prueba) → corregido con prueba; 1 question (veto viejo) → Decision queue
+
+### T007 — riskLevel
+- status: complete
+- red: `-t "CA-09|CA-10"` → 6 failed; se quitó una prueba mal planteada (el 7 no sale de ningún par 1-5)
+- green: 5/5
+- files: risk(.test).ts
+- review: 0 hallazgos
+
+### T008 — health
+- status: complete
+- red: `-t "CA-09|CA-1[123]|CA-23|regla:"` → 13 failed
+- green: 13/13; `regla:` presentes: riesgo Medio → Atención; «Pendiente» en Despliegue/Cierre/Realización de Beneficios → Atención
+- nota: la brecha de presupuesto se redondea a 6 decimales (0,42 × 100 = 42,00000000000001 rompía el corte de 12)
+- files: health(.test).ts
+- review: 0 hallazgos
+
+### T009 — benefitProgress e isMonetaryBenefit
+- status: complete
+- red: `-t "CA-15|regla:"` → 5 failed
+- green: 5/5; `regla:` meta = línea base → vacío
+- files: benefits(.test).ts
+- review: 0 hallazgos
