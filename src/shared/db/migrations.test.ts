@@ -1,10 +1,10 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { pmoMigrations } from '../../modules/pmo/main/schema';
 import { openDatabase } from './connection';
-import { currentVersion, migrate, type Migration } from './migrations';
+import { causeOfError, currentVersion, migrate, type Migration } from './migrations';
 
 let dir: string;
 let file: string;
@@ -176,6 +176,7 @@ describe('migraciones — fallo (spec *Errores*)', () => {
       version: 2,
       message: 'No se pudo actualizar la base de datos a la versión 2 (agrega columna).',
       detail: 'disco lleno',
+      cause: 'transient',
     });
     expect(tables(db)).toEqual([]);
     expect(currentVersion(db)).toBe(0);
@@ -195,6 +196,7 @@ describe('migraciones — fallo (spec *Errores*)', () => {
       version: 1,
       message: 'No se pudo actualizar la base de datos a la versión 1 (esquema inicial del proyecto PMO).',
       detail: expect.stringMatching(/locked/i),
+      cause: 'transient',
     });
     holder.exec('ROLLBACK');
     expect(tables(db)).toEqual([]);
@@ -210,6 +212,7 @@ describe('migraciones — fallo (spec *Errores*)', () => {
         code: 'MigrationFailed',
         version: 0,
         message: `La versión guardada en la base de datos no es válida (${String(bad)}). No se tocó la base.`,
+        cause: 'corrupt',
       });
       expect(tables(db)).toEqual(['schema_version']);
       db.close();
@@ -247,6 +250,7 @@ describe('migraciones — fallo (spec *Errores*)', () => {
       version: 2,
       message:
         'La base de datos es de una versión más nueva (2) que la que entiende esta app (1). Actualiza la app.',
+      cause: 'newerVersion',
     });
     expect(currentVersion(db)).toBe(2);
   });
@@ -254,7 +258,49 @@ describe('migraciones — fallo (spec *Errores*)', () => {
   it('migración falla: una lista de migraciones mal numerada no se aplica', () => {
     const db = openDb();
     const result = migrate(db, [createT, { version: 3, description: 'salta la 2', up: () => undefined }]);
-    expect(result).toMatchObject({ ok: false, code: 'MigrationFailed' });
+    expect(result).toMatchObject({ ok: false, code: 'MigrationFailed', cause: 'transient' });
     expect(tables(db)).toEqual([]);
+  });
+
+  it('T031: un error SQLITE_CORRUPT al migrar es una base rota (cause «corrupt»)', () => {
+    const db = openDb();
+    const corrupt: Migration = {
+      version: 2,
+      description: 'lee páginas dañadas',
+      up: () => {
+        throw sqliteError(11, 'database disk image is malformed');
+      },
+    };
+    expect(migrate(db, [createT, corrupt])).toMatchObject({ ok: false, version: 2, cause: 'corrupt' });
+  });
+});
+
+/** Un error como los que lanza `node:sqlite`: `code` del módulo y `errcode` (extendido) del motor. */
+const sqliteError = (errcode: number, errstr: string): Error =>
+  Object.assign(new Error(errstr), { code: 'ERR_SQLITE_ERROR', errcode, errstr });
+
+describe('T031: causa de un fallo de la base (causeOfError)', () => {
+  it.each([
+    ['SQLITE_CORRUPT', sqliteError(11, 'database disk image is malformed'), 'corrupt'],
+    ['SQLITE_CORRUPT_INDEX (extendido)', sqliteError(779, 'database disk image is malformed'), 'corrupt'],
+    ['SQLITE_NOTADB', sqliteError(26, 'file is not a database'), 'corrupt'],
+    ['SQLITE_BUSY', sqliteError(5, 'database is locked'), 'transient'],
+    ['SQLITE_CANTOPEN extendido (526)', sqliteError(526, 'unable to open database file'), 'transient'],
+    ['SQLITE_IOERR', sqliteError(10, 'disk I/O error'), 'transient'],
+    ['un Error sin código del motor', new Error('SQLITE_CORRUPT en el texto no basta'), 'transient'],
+    ['algo que no es un Error', 'texto', 'transient'],
+  ])('%s → %s', (_label, error, cause) => {
+    expect(causeOfError(error)).toBe(cause);
+  });
+
+  it('un archivo que no es una base, al abrirlo de verdad, es «corrupt»', () => {
+    writeFileSync(file, 'esto no es una base de datos');
+    let thrown: unknown;
+    try {
+      openDatabase(file);
+    } catch (error) {
+      thrown = error;
+    }
+    expect(causeOfError(thrown)).toBe('corrupt');
   });
 });

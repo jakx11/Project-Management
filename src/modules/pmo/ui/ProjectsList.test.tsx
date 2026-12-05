@@ -191,6 +191,7 @@ describe('T022: Mis proyectos (CA-01)', () => {
           ok(
             setupState({
               dbState: 'MigrationFailed',
+              dbCause: 'corrupt',
               dbError: 'No se pudo actualizar la base a la versión 2.',
             }),
           ),
@@ -208,6 +209,52 @@ describe('T022: Mis proyectos (CA-01)', () => {
     expect((screen.getByRole('button', { name: 'Nuevo proyecto' }) as HTMLButtonElement).disabled).toBe(true);
     expect(list).not.toHaveBeenCalled();
     await expectNoViolations();
+  });
+
+  it('T031: base de una versión más nueva: pide actualizar la app y no enlaza a reconstruir', async () => {
+    const client = fakeClient({
+      setup: {
+        getState: () =>
+          ok(
+            setupState({
+              dbState: 'MigrationFailed',
+              dbCause: 'newerVersion',
+              dbError: 'La base de datos es de una versión más nueva (3) que la que entiende esta app (1).',
+            }),
+          ),
+      },
+    });
+    renderApp(client, '#/');
+    expect(await screen.findByText('Actualiza la app')).toBeTruthy();
+    const main = within(screen.getByRole('main'));
+    expect(main.queryByRole('link', { name: 'Recuperar mis proyectos' })).toBeNull();
+    expect(main.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+    expect(screen.getByText(/No se movió ni se borró nada/)).toBeTruthy();
+    await expectNoViolations();
+  });
+
+  it('T031: fallo pasajero: «Reintentar» vuelve a leer el estado y, si la base abre, muestra la lista', async () => {
+    const getState = vi
+      .fn()
+      .mockReturnValueOnce(
+        ok(
+          setupState({ dbState: 'MigrationFailed', dbCause: 'transient', dbError: 'La base está ocupada.' }),
+        ),
+      )
+      .mockReturnValue(ok(READY));
+    const client = fakeClient({
+      setup: { getState },
+      projects: { list: () => ok(PROJECTS) },
+      teamFolder: { problems: () => ok([]) },
+    });
+    renderApp(client, '#/');
+    expect(await screen.findByText('Problema pasajero')).toBeTruthy();
+    const main = within(screen.getByRole('main'));
+    expect(main.queryByRole('link', { name: 'Recuperar mis proyectos' })).toBeNull();
+    await expectNoViolations();
+    await userEvent.click(main.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByRole('table')).toBeTruthy();
+    expect(getState).toHaveBeenCalledTimes(2);
   });
 
   it('con la carpeta no disponible: avisa, no deja crear y enlaza a elegirla', async () => {

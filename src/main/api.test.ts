@@ -10,6 +10,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { PublishedCopyV1 } from '../modules/pmo/main/published-copy';
 import { pmoMigrations } from '../modules/pmo/main/schema';
@@ -29,6 +30,14 @@ let saveChoice: string | null;
 let app: App;
 
 let clock: string;
+
+/** Un error como los que lanza `node:sqlite` con una base dañada (SQLITE_CORRUPT = 11). */
+const corruptError = (): Error =>
+  Object.assign(new Error('database disk image is malformed'), {
+    code: 'ERR_SQLITE_ERROR',
+    errcode: 11,
+    errstr: 'database disk image is malformed',
+  });
 
 const start = (migrations?: AppOptions['migrations'], extra: Partial<AppOptions> = {}) =>
   createApp({
@@ -137,15 +146,16 @@ describe('base local (T010 → T019)', () => {
         version: 2,
         description: 'rota',
         up: () => {
-          throw new Error('SQLITE_CORRUPT: database disk image is malformed');
+          throw corruptError();
         },
       },
     ]);
 
-    const state = await ok<{ dbState: string; dbError: string }>('setup.getState');
+    const state = await ok<{ dbState: string; dbError: string; dbCause: string }>('setup.getState');
 
     expect(state.dbState).toBe('MigrationFailed');
     expect(state.dbError).toBe('No se pudo actualizar la base de datos a la versión 2 (rota).');
+    expect(state.dbCause).toBe('corrupt');
     expect(await app.handle('projects.list', [])).toEqual({
       ok: false,
       code: 'DatabaseUnavailable',
@@ -166,7 +176,7 @@ describe('T026: recuperar con la base rota', () => {
       version: 2,
       description: 'rota',
       up: () => {
-        if (breakIt) throw new Error('SQLITE_CORRUPT: database disk image is malformed');
+        if (breakIt) throw corruptError();
       },
     },
   ];
@@ -394,6 +404,187 @@ describe('T026: recuperar con la base rota', () => {
   it('con la base sana no hay nada que reconstruir', async () => {
     restart(false);
     expect(await app.handle('recovery.rebuild', [])).toMatchObject({ ok: false, code: 'DatabaseOk' });
+    expect(archived()).toEqual([]);
+  });
+});
+
+describe('T032: reconstruir restaura la subcarpeta de T021', () => {
+  const publish = (sub: string[], id: string, author = 'ana.perez') => {
+    const folder = path.join(team, ...sub, 'pmo-proyecto');
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(
+      path.join(folder, `${id}.json`),
+      JSON.stringify({ ...COPY, meta: { ...COPY.meta, projectId: id, author } }),
+    );
+  };
+  const rebuildBroken = async () => {
+    app.close();
+    writeFileSync(path.join(userData, 'pulse.db'), 'esto no es una base de datos');
+    app = start();
+    await ok('recovery.rebuild');
+  };
+  const jsonFiles = (...sub: string[]) => {
+    const folder = path.join(team, ...sub, 'pmo-proyecto');
+    return existsSync(folder) ? readdirSync(folder).sort() : [];
+  };
+
+  it('toma la subcarpeta de las copias propias y las publicaciones siguientes van ahí (sin ID duplicado)', async () => {
+    publish(['ana'], 'P-001');
+    publish(['luis'], 'P-002', 'luis.mora');
+
+    await rebuildBroken();
+
+    const state = await ok('setup.getState');
+    expect(state).toMatchObject({ dbState: 'ok', teamFolder: team, subfolder: 'ana' });
+    expect(state).not.toHaveProperty('subfolderMissing');
+    expect(await ok('recovery.apply', ['P-001'], [])).toBe(1);
+    await ok('projects.update', 'P-001', 'general', {
+      ...COPY.data.general,
+      statusComment: 'tras recuperar',
+    });
+    expect(jsonFiles('ana')).toEqual(['P-001.json']);
+    expect(jsonFiles()).toEqual([]);
+    expect(await ok('teamFolder.problems')).toEqual([]);
+  });
+
+  it('la subcarpeta restaurada persiste al reabrir la app', async () => {
+    publish(['ana'], 'P-001');
+    await rebuildBroken();
+    app.close();
+    app = start();
+    expect(await ok('setup.getState')).toMatchObject({ subfolder: 'ana' });
+  });
+
+  it('copias propias en la raíz: se guarda la raíz y no falta nada', async () => {
+    publish([], 'P-001');
+    await rebuildBroken();
+
+    const state = await ok('setup.getState');
+    expect(state).not.toHaveProperty('subfolder');
+    expect(state).not.toHaveProperty('subfolderMissing');
+    await ok('recovery.apply', ['P-001'], []);
+    await ok('projects.update', 'P-001', 'general', COPY.data.general);
+    expect(jsonFiles()).toEqual(['P-001.json']);
+  });
+
+  it.each([
+    ['sin copias propias', () => publish(['luis'], 'P-002', 'luis.mora')],
+    [
+      'copias propias en dos subcarpetas distintas',
+      () => {
+        publish(['ana'], 'P-001');
+        publish(['ana-vieja'], 'P-003');
+      },
+    ],
+    [
+      'copias propias en la raíz y en una subcarpeta',
+      () => {
+        publish([], 'P-001');
+        publish(['ana'], 'P-003');
+      },
+    ],
+    [
+      'copias propias en una carpeta anidada (no es una subcarpeta de T021)',
+      () => publish(['a', 'b'], 'P-001'),
+    ],
+  ])('%s: el estado dice que falta la subcarpeta y no se publica hasta elegirla', async (_label, arrange) => {
+    arrange();
+    await rebuildBroken();
+
+    const state = await ok('setup.getState');
+    expect(state).toMatchObject({ dbState: 'ok', teamFolder: team, subfolderMissing: true });
+    expect(state).not.toHaveProperty('subfolder');
+
+    await ok('projects.create', 'P-010', COPY.data.general);
+    expect(await ok('projects.get', 'P-010')).toMatchObject({ publicationStatus: 'Pendiente de publicar' });
+    expect(existsSync(path.join(team, 'pmo-proyecto', 'P-010.json'))).toBe(false);
+    expect(app.retryPending()).toEqual({ published: [], pending: ['P-010'] });
+
+    await ok('setup.setSubfolder', 'ana');
+    const after = await ok('setup.getState');
+    expect(after).toMatchObject({ subfolder: 'ana' });
+    expect(after).not.toHaveProperty('subfolderMissing');
+    expect(await ok('projects.get', 'P-010')).toMatchObject({ publicationStatus: 'Publicado' });
+    expect(jsonFiles('ana')).toContain('P-010.json');
+  });
+
+  it('elegir la raíz también resuelve la subcarpeta que falta', async () => {
+    await rebuildBroken();
+    expect(await ok('setup.getState')).toMatchObject({ subfolderMissing: true });
+    await ok('setup.setSubfolder', '');
+    expect(await ok('setup.getState')).not.toHaveProperty('subfolderMissing');
+  });
+});
+
+describe('T031: «Recuperar» solo con una base realmente rota', () => {
+  const dbPath = () => path.join(userData, 'pulse.db');
+  const archived = () => readdirSync(userData).filter((f) => f.includes('.rota-'));
+  let asked: number;
+  const counting = (extra: Partial<AppOptions> = {}): Partial<AppOptions> => ({
+    dialogs: {
+      chooseFolder: () => {
+        asked += 1;
+        return Promise.resolve(folderChoice);
+      },
+      chooseSavePath: () => Promise.resolve(null),
+    },
+    ...extra,
+  });
+  beforeEach(() => {
+    asked = 0;
+  });
+
+  it('una base que no es una base de datos es «corrupt» y se puede reconstruir', async () => {
+    app.close();
+    writeFileSync(dbPath(), 'esto no es una base de datos');
+    app = start(undefined, counting());
+
+    expect(await ok('setup.getState')).toMatchObject({ dbState: 'MigrationFailed', dbCause: 'corrupt' });
+    expect(await app.handle('recovery.rebuild', [])).toMatchObject({ ok: true });
+  });
+
+  it('base de una versión más nueva: dice «Actualiza la app», no pide carpeta y no aparta nada', async () => {
+    app.close();
+    const holder = new DatabaseSync(dbPath());
+    holder.exec('UPDATE schema_version SET version = 99 WHERE id = 1');
+    holder.close();
+    const before = readFileSync(dbPath());
+    app = start(undefined, counting());
+
+    const state = await ok<{ dbState: string; dbCause: string; dbError: string }>('setup.getState');
+    expect(state).toMatchObject({ dbState: 'MigrationFailed', dbCause: 'newerVersion' });
+    expect(state.dbError).toMatch(/Actualiza la app/);
+
+    const result = await app.handle('recovery.rebuild', []);
+    expect(result).toMatchObject({ ok: false, code: 'NewerDatabase' });
+    expect((result as { message: string }).message).toMatch(/Actualiza/);
+    expect((result as { message: string }).message).toMatch(/No se movió ni se borró nada/);
+    expect(asked).toBe(0);
+    expect(archived()).toEqual([]);
+    expect(readFileSync(dbPath()).equals(before)).toBe(true);
+  });
+
+  it('fallo pasajero (base bloqueada): no se reconstruye, y reintentar la abre sin apartar nada', async () => {
+    app.close();
+    const holder = new DatabaseSync(dbPath());
+    holder.exec('BEGIN IMMEDIATE');
+    // Una migración pendiente obliga a escribir: con otra conexión escribiendo, SQLite responde «locked».
+    const pending = [...pmoMigrations, { version: 2, description: 'pendiente', up: () => undefined }];
+    app = start(pending, counting());
+
+    expect(await ok('setup.getState')).toMatchObject({ dbState: 'MigrationFailed', dbCause: 'transient' });
+    const result = await app.handle('recovery.rebuild', []);
+    expect(result).toMatchObject({ ok: false, code: 'TransientDatabase' });
+    expect((result as { message: string }).message).toMatch(/No se movió ni se borró nada/);
+    expect(asked).toBe(0);
+    expect(archived()).toEqual([]);
+    // Sigue bloqueada: reintentar (volver a leer el estado) aún no la abre, y tampoco aparta nada.
+    expect(await ok('setup.getState')).toMatchObject({ dbCause: 'transient' });
+
+    holder.exec('ROLLBACK');
+    holder.close();
+    expect(await ok('setup.getState')).toMatchObject({ dbState: 'ok' });
+    expect(await ok('projects.list')).toEqual([]);
     expect(archived()).toEqual([]);
   });
 });

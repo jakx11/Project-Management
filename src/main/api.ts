@@ -8,13 +8,13 @@ import { createIdService, PROJECT_ID_PATTERN, readPublishedIds } from '../module
 import { readTeamParams, saveTeamParams } from '../modules/pmo/main/params';
 import { COPY_MODULE, publishedCopyV1Schema } from '../modules/pmo/main/published-copy';
 import { createPublisher, type Publisher } from '../modules/pmo/main/publisher';
-import { createRecovery } from '../modules/pmo/main/recovery';
+import { createRecovery, findOwnSubfolder } from '../modules/pmo/main/recovery';
 import { createProjectRepository, type ProjectRepository } from '../modules/pmo/main/repository';
 import { pmoMigrations } from '../modules/pmo/main/schema';
 import { createProjectService, makeBuildCopy, type ProjectService } from '../modules/pmo/main/service';
 import { SECTIONS } from '../modules/pmo/model';
 import { openDatabase } from '../shared/db/connection';
-import { migrate, type Migration } from '../shared/db/migrations';
+import { causeOfError, migrate, type DbFailureCause, type Migration } from '../shared/db/migrations';
 import { subfolderProblem } from '../shared/ipc/subfolder';
 import { OPERATIONS, type IpcResult, type Operation } from '../shared/ipc/channels';
 import { readTeamFolder, type TeamFolderProblem } from '../shared/team-folder/read';
@@ -70,6 +70,10 @@ const MESSAGES: Record<string, string> = {
     'Se apartó la base dañada, pero no se pudo crear una nueva. Tus datos no se borraron: la base dañada quedó guardada con la fecha en su nombre.',
   ArchiveFailed:
     'No se pudo apartar la base dañada: puede que otro programa la tenga abierta. No se movió ni se borró nada. Cierra ese programa y vuelve a intentarlo.',
+  NewerDatabase:
+    'Tu base de datos es de una versión más nueva de PULSE PMO. Actualiza la app para abrirla. No se movió ni se borró nada.',
+  TransientDatabase:
+    'La base de datos no se pudo abrir por un problema pasajero (puede que otro programa la esté usando). No se movió ni se borró nada. Vuelve a intentarlo.',
   Cancelled: 'Cancelado.',
   DraftTooLarge: 'El borrador es demasiado grande para guardarse (más de 256 KB).',
   Unexpected: 'Ocurrió un error inesperado. Lo ya guardado no se perdió.',
@@ -147,6 +151,12 @@ const stampOf = (iso: string): string => {
   return `${day}-${two(at.getHours())}${two(at.getMinutes())}${two(at.getSeconds())}`;
 };
 
+/**
+ * Preferencia que marca que, al reconstruir la base, no se pudo saber la subcarpeta propia (T032). Mientras exista
+ * no se publica: publicar en otro sitio que antes dejaría IDs repetidos en la carpeta del equipo.
+ */
+const SUBFOLDER_MISSING = 'subfolderMissing';
+
 /** La base y sus acompañantes de SQLite: se apartan siempre juntos y con el mismo nombre. */
 const DB_FILES = ['', '-wal', '-shm'] as const;
 
@@ -173,19 +183,30 @@ export function createApp(options: AppOptions): App {
 
   let ready: Ready | null = null;
   let dbError: string | null = null;
-  try {
-    const db = openDatabase(path.join(options.userDataDir, 'pulse.db'));
-    const migrated = migrate(db, options.migrations ?? pmoMigrations);
-    if (migrated.ok) {
-      ready = wire(db);
-    } else {
-      db.close();
-      // Solo `message` (español); `detail` es texto técnico del motor (nota T010 → T019).
-      dbError = migrated.message;
+  /** Por qué no se abrió la base (T031): solo `corrupt` deja apartarla y crear otra. */
+  let dbCause: DbFailureCause | null = null;
+
+  /** Abre y actualiza `pulse.db`. Sin éxito, deja el motivo y la causa; nunca aparta ni borra nada. */
+  function open(): void {
+    try {
+      const db = openDatabase(path.join(options.userDataDir, 'pulse.db'));
+      const migrated = migrate(db, options.migrations ?? pmoMigrations);
+      if (migrated.ok) {
+        ready = wire(db);
+        dbError = null;
+        dbCause = null;
+      } else {
+        db.close();
+        // Solo `message` (español); `detail` es texto técnico del motor (nota T010 → T019).
+        dbError = migrated.message;
+        dbCause = migrated.cause;
+      }
+    } catch (error) {
+      dbError = 'No se pudo abrir el archivo de la base de datos.';
+      dbCause = causeOfError(error);
     }
-  } catch {
-    dbError = 'No se pudo abrir el archivo de la base de datos.';
   }
+  open();
 
   function wire(db: DatabaseSync): Ready {
     const repo = createProjectRepository(db, now);
@@ -198,7 +219,8 @@ export function createApp(options: AppOptions): App {
       repo,
       destination: () => {
         const folder = teamFolder();
-        return folder === null ? null : { teamFolder: folder, subfolder: repo.getPreference('subfolder') };
+        if (folder === null || repo.getPreference(SUBFOLDER_MISSING) === '1') return null;
+        return { teamFolder: folder, subfolder: repo.getPreference('subfolder') };
       },
       buildCopy: makeBuildCopy({ currentParams, author, appVersion: options.appVersion, now, today }),
       now,
@@ -277,6 +299,7 @@ export function createApp(options: AppOptions): App {
     'setup.setSubfolder': (r, [name]: [string]) => {
       if (r.repo.getPreference('teamFolder') === null) return failure('NoTeamFolder');
       r.repo.setPreference('subfolder', name);
+      r.repo.setPreference(SUBFOLDER_MISSING, '');
       r.publisher.retryPending();
       return success(null);
     },
@@ -390,8 +413,13 @@ export function createApp(options: AppOptions): App {
    * Base dañada (T026): aparta `pulse.db` con la fecha en el nombre (nunca se borra), crea una nueva y guarda la
    * carpeta del equipo. La carpeta se pide antes de mover nada: si la persona cancela, todo queda como estaba.
    * Después, `recovery.scan`/`recovery.apply` traen los proyectos desde las copias publicadas.
+   * Solo con la base rota de verdad (`dbCause: 'corrupt'`, T031). Restaura también la subcarpeta propia desde las
+   * copias publicadas; si no se puede saber, la marca como pendiente y no se publica hasta elegirla (T032).
    */
   const rebuild = async (): Promise<Result> => {
+    // T031: una base más nueva o un fallo pasajero no se apartan; ni siquiera se pide la carpeta.
+    if (dbCause === 'newerVersion') return failure('NewerDatabase');
+    if (dbCause !== 'corrupt') return failure('TransientDatabase');
     const chosen = await dialogs.chooseFolder();
     // Mientras el diálogo estaba abierto, otro «Recuperar» pudo terminar: no se aparta la base nueva.
     if (ready !== null) return failure('DatabaseOk');
@@ -425,6 +453,10 @@ export function createApp(options: AppOptions): App {
       return failure('RebuildFailed');
     }
     archivedBefore = null;
+    // T032: la subcarpeta se guarda antes que la carpeta del equipo; sin carpeta no se publica nada.
+    const own = findOwnSubfolder(chosen, author);
+    if (own === null) ready.repo.setPreference(SUBFOLDER_MISSING, '1');
+    else ready.repo.setPreference('subfolder', own);
     ready.repo.setPreference('teamFolder', chosen);
     dbError = null;
     return success({ archivedAs });
@@ -434,6 +466,8 @@ export function createApp(options: AppOptions): App {
     createRecovery({ repo: r.repo, author, teamFolder: () => teamFolderOf(r) });
 
   const getState = (): Result => {
+    // «Reintentar» (T031): un fallo pasajero se vuelve a intentar al leer el estado, sin apartar nada.
+    if (ready === null && dbCause === 'transient') open();
     if (ready === null)
       return success({
         teamFolderAvailable: false,
@@ -441,12 +475,14 @@ export function createApp(options: AppOptions): App {
         author,
         dbState: 'MigrationFailed',
         dbError: dbError ?? MESSAGES.Unexpected,
+        dbCause: dbCause ?? 'transient',
       });
     const folder = ready.repo.getPreference('teamFolder');
     const subfolder = ready.repo.getPreference('subfolder');
     return success({
       ...(folder === null ? {} : { teamFolder: folder }),
       ...(subfolder === null || subfolder === '' ? {} : { subfolder }),
+      ...(ready.repo.getPreference(SUBFOLDER_MISSING) === '1' ? { subfolderMissing: true } : {}),
       teamFolderAvailable: folder !== null && isDirectory(folder),
       theme: ready.repo.getPreference('theme') === 'light' ? 'light' : 'dark',
       author,

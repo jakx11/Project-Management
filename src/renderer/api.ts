@@ -19,6 +19,13 @@ export interface SetupState {
   author: string;
   dbState: 'ok' | 'MigrationFailed';
   dbError?: string;
+  /**
+   * Con `MigrationFailed`, por qué (T031): solo `corrupt` ofrece «Recuperar mis proyectos» (apartar la base);
+   * `newerVersion` pide actualizar la app y `transient` ofrece reintentar. Sin causa, no se ofrece reconstruir.
+   */
+  dbCause?: 'corrupt' | 'newerVersion' | 'transient';
+  /** Al reconstruir la base no se pudo saber la subcarpeta propia (T032): hay que elegirla antes de publicar. */
+  subfolderMissing?: boolean;
 }
 
 export interface FolderProblem {
@@ -59,7 +66,7 @@ export interface Client {
   recovery: {
     scan(): Promise<Result<ScanResult>>;
     apply(ids: string[], replace: string[]): Promise<Result<number>>;
-    /** Base dañada: aparta `pulse.db` con la fecha, crea una nueva y pide la carpeta del equipo. */
+    /** Base rota (`dbCause: 'corrupt'`): aparta `pulse.db` con la fecha, crea una nueva y pide la carpeta del equipo. */
     rebuild(): Promise<Result<{ archivedAs: string }>>;
   };
   teamFolder: { problems(): Promise<Result<FolderProblem[]>> };

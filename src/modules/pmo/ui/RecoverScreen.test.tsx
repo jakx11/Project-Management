@@ -322,6 +322,7 @@ describe('T026: Recuperar mis proyectos (CA-18)', () => {
 describe('T026: migración fallida → «Recuperar mis proyectos»', () => {
   const BROKEN: SetupState = setupState({
     dbState: 'MigrationFailed',
+    dbCause: 'corrupt',
     dbError: 'No se pudo actualizar la base de datos a la versión 2 (rota).',
   });
 
@@ -404,5 +405,75 @@ describe('T026: migración fallida → «Recuperar mis proyectos»', () => {
     renderApp(fakeClient({ setup: { getState: () => ok(BROKEN) } }), '#/');
     const links = await screen.findAllByRole('link', { name: 'Recuperar mis proyectos' });
     expect(links.map((l) => l.getAttribute('href'))).toEqual(['#/recuperar', '#/recuperar']);
+  });
+});
+
+describe('T031: solo una base rota ofrece «Recuperar mis proyectos»', () => {
+  const NEWER: SetupState = setupState({
+    dbState: 'MigrationFailed',
+    dbCause: 'newerVersion',
+    dbError:
+      'La base de datos es de una versión más nueva (3) que la que entiende esta app (1). Actualiza la app.',
+  });
+  const TRANSIENT: SetupState = setupState({
+    dbState: 'MigrationFailed',
+    dbCause: 'transient',
+    dbError: 'No se pudo actualizar la base de datos a la versión 1 (esquema inicial del proyecto PMO).',
+  });
+  const main = () => within(screen.getByRole('main'));
+
+  it('base de una versión más nueva: pide actualizar la app, sin botón para reconstruir ni reintentar', async () => {
+    const rebuild = vi.fn();
+    renderApp(fakeClient({ setup: { getState: () => ok(NEWER) }, recovery: { rebuild } }), '#/recuperar');
+
+    expect(await screen.findByText('Actualiza la app')).toBeTruthy();
+    expect(screen.getByText(/versión más nueva \(3\)/)).toBeTruthy();
+    expect(screen.getByText(/No se movió ni se borró nada/)).toBeTruthy();
+    expect(main().queryByRole('button', { name: 'Recuperar mis proyectos' })).toBeNull();
+    expect(main().queryByRole('button', { name: 'Reintentar' })).toBeNull();
+    expect(screen.queryByText(/se guarda aparte con la fecha/)).toBeNull();
+    expect(rebuild).not.toHaveBeenCalled();
+    await expectNoViolations();
+  });
+
+  it('fallo pasajero: ofrece «Reintentar» (no reconstruir) y, si la base ya abre, muestra la pantalla normal', async () => {
+    const getState = vi.fn().mockReturnValueOnce(ok(TRANSIENT)).mockReturnValue(ok(READY));
+    const rebuild = vi.fn();
+    renderApp(
+      fakeClient({
+        setup: { getState },
+        projects: { list: () => ok([]) },
+        teamFolder: { problems: () => ok([]) },
+        recovery: { scan: () => ok({ ...SCAN, conflicts: [] }), rebuild },
+      }),
+      '#/recuperar',
+    );
+
+    expect(await screen.findByText('Problema pasajero')).toBeTruthy();
+    expect(screen.getByText(/No se movió ni se borró nada/)).toBeTruthy();
+    expect(main().queryByRole('button', { name: 'Recuperar mis proyectos' })).toBeNull();
+    await expectNoViolations();
+    await userEvent.setup().click(main().getByRole('button', { name: 'Reintentar' }));
+
+    expect(await screen.findByRole('table')).toBeTruthy();
+    expect(getState).toHaveBeenCalledTimes(2);
+    expect(rebuild).not.toHaveBeenCalled();
+  });
+
+  it('fallo pasajero que sigue: lo dice después de reintentar', async () => {
+    const getState = vi.fn(() => ok(TRANSIENT));
+    renderApp(fakeClient({ setup: { getState } }), '#/recuperar');
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Reintentar' }));
+
+    expect((await screen.findByRole('status')).textContent).toContain('sigue sin poder abrirse');
+    expect(getState).toHaveBeenCalledTimes(2);
+  });
+
+  it('sin causa conocida no se ofrece reconstruir (ante la duda, no se aparta nada)', async () => {
+    const unknown = setupState({ dbState: 'MigrationFailed', dbError: 'No se pudo abrir la base de datos.' });
+    renderApp(fakeClient({ setup: { getState: () => ok(unknown) } }), '#/recuperar');
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy();
+    expect(main().queryByRole('button', { name: 'Recuperar mis proyectos' })).toBeNull();
   });
 });

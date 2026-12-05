@@ -70,13 +70,13 @@ export function App({ client }: { client: Client }) {
   const needsFolder =
     state.dbState === 'ok' &&
     route.name !== 'recover' &&
-    (state.teamFolder === undefined || route.name === 'folder');
+    (state.teamFolder === undefined || route.name === 'folder' || state.subfolderMissing === true);
   return (
     <Shell state={state} route={route} onToggleTheme={toggleTheme}>
       {needsFolder ? (
         <FirstRun client={client} state={state} onChanged={reload} />
       ) : route.name === 'projects' ? (
-        <ProjectsList client={client} state={state} />
+        <ProjectsList client={client} state={state} onChanged={reload} />
       ) : route.name === 'project' ? (
         <ProjectScreen key={route.id} client={client} id={route.id} tab={route.tab} />
       ) : route.name === 'params' ? (

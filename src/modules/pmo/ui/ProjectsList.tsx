@@ -47,7 +47,16 @@ type Load =
   | { status: 'error'; message: string }
   | { status: 'ready'; projects: ProjectSummary[]; conflicts: string[] };
 
-export function ProjectsList({ client, state }: { client: Client; state: SetupState }) {
+export function ProjectsList({
+  client,
+  state,
+  onChanged,
+}: {
+  client: Client;
+  state: SetupState;
+  /** Vuelve a leer el estado de la app («Reintentar» con un fallo pasajero de la base, T031). */
+  onChanged?: () => Promise<void>;
+}) {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [sort, setSort] = useState<Sort>({ key: 'health', dir: 'asc' });
   const [creating, setCreating] = useState(false);
@@ -93,18 +102,43 @@ export function ProjectsList({ client, state }: { client: Client; state: SetupSt
           <div className="panel-h">
             <h2 id="h-lista">Proyectos en tu app</h2>
           </div>
-          <div className="notice">
-            <Pill tone="crit">Base no disponible</Pill>
-            <p>
-              {state.dbError ?? 'No se pudo abrir la base de datos.'} Tus datos no se tocaron. Puedes
-              reconstruir la base desde tus copias publicadas.
-            </p>
-            <div className="act">
-              <a className="btn" href={hrefOf.recover}>
-                Recuperar mis proyectos
-              </a>
+          {state.dbCause === 'corrupt' ? (
+            <div className="notice">
+              <Pill tone="crit">Base no disponible</Pill>
+              <p>
+                {state.dbError ?? 'No se pudo abrir la base de datos.'} Tus datos no se tocaron. Puedes
+                reconstruir la base desde tus copias publicadas.
+              </p>
+              <div className="act">
+                <a className="btn" href={hrefOf.recover}>
+                  Recuperar mis proyectos
+                </a>
+              </div>
             </div>
-          </div>
+          ) : state.dbCause === 'newerVersion' ? (
+            <div className="notice">
+              <Pill tone="warn">Actualiza la app</Pill>
+              <p>
+                {state.dbError ?? 'La base de datos es de una versión más nueva.'} Instala la versión más
+                reciente de PULSE PMO y vuelve a abrirla. No se movió ni se borró nada.
+              </p>
+            </div>
+          ) : (
+            <div className="notice">
+              <Pill tone="warn">Problema pasajero</Pill>
+              <p>
+                {state.dbError ?? 'No se pudo abrir la base de datos.'} Puede que otro programa la esté
+                usando. No se movió ni se borró nada.
+              </p>
+              {onChanged === undefined ? null : (
+                <div className="act">
+                  <button className="btn" type="button" onClick={() => void onChanged()}>
+                    Reintentar
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </section>
       </Frame>
     );

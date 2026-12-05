@@ -8,6 +8,8 @@ import { when } from './format';
 
 // «Recuperar mis proyectos» (boceto recuperar.html, CA-18). Pregunta: «¿Qué copias mías hay en la carpeta del equipo,
 // y cuáles traigo a esta app?». Con la base dañada (`MigrationFailed`) el mismo botón la aparta y crea una nueva (T026).
+// Solo si está rota de verdad (`dbCause: 'corrupt'`, T031): una base más nueva pide actualizar la app y un fallo
+// pasajero ofrece reintentar; en esos dos casos no se aparta nada.
 
 type Load =
   | { status: 'loading' }
@@ -55,6 +57,7 @@ export function RecoverScreen({
   const [failure, setFailure] = useState<string | null>(null);
   const [done, setDone] = useState<{ count: number; ids: string[]; kept: string[] } | null>(null);
   const [archivedAs, setArchivedAs] = useState<string | null>(null);
+  const [retried, setRetried] = useState(false);
 
   const fetchAll = useCallback(async (): Promise<Load> => {
     try {
@@ -127,6 +130,18 @@ export function RecoverScreen({
     }
   };
 
+  /** Fallo pasajero (T031): volver a leer el estado hace que la app intente abrir la base otra vez. */
+  const retry = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await onChanged();
+      setRetried(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const toggle = (id: string, checked: boolean, isConflict: boolean) => {
     if (checked && isConflict) {
       setAsking(id);
@@ -146,6 +161,48 @@ export function RecoverScreen({
       <h1>Recuperar mis proyectos</h1>
     </>
   );
+
+  if (broken && state.dbCause === 'newerVersion') {
+    return (
+      <>
+        {header}
+        <p className="sub">Tu base de datos local no se pudo abrir, así que no hay proyectos que mostrar.</p>
+        <div className="notice section-gap">
+          <Pill tone="warn">Actualiza la app</Pill>
+          <p>
+            {state.dbError ?? 'La base de datos es de una versión más nueva.'} Instala la versión más reciente
+            de PULSE PMO y vuelve a abrirla: tus proyectos siguen en tu base. No se movió ni se borró nada.
+          </p>
+        </div>
+      </>
+    );
+  }
+
+  if (broken && state.dbCause !== 'corrupt') {
+    return (
+      <>
+        {header}
+        <p className="sub">Tu base de datos local no se pudo abrir, así que no hay proyectos que mostrar.</p>
+        <div className="notice section-gap">
+          <Pill tone="warn">Problema pasajero</Pill>
+          <p>
+            {state.dbError ?? 'No se pudo abrir la base de datos.'} Puede que otro programa la esté usando o
+            que el disco no respondiera. No se movió ni se borró nada.
+          </p>
+          {retried ? (
+            <p role="status">
+              La base sigue sin poder abrirse. Cierra los programas que puedan usarla y vuelve a intentarlo.
+            </p>
+          ) : null}
+          <div className="act">
+            <button className="btn primary" type="button" onClick={() => void retry()} disabled={busy}>
+              Reintentar
+            </button>
+          </div>
+        </div>
+      </>
+    );
+  }
 
   if (broken) {
     return (

@@ -281,3 +281,54 @@ describe('T021: primera ejecución (CA-30, comportamiento «Carpeta del equipo e
     );
   });
 });
+
+describe('T032: tras reconstruir la base sin saber la subcarpeta', () => {
+  it('Mis proyectos pide elegir la subcarpeta antes de publicar, y la elección vuelve a la lista', async () => {
+    const getState = vi
+      .fn()
+      .mockReturnValueOnce(ok(withFolder({ subfolderMissing: true })))
+      .mockReturnValue(ok(withFolder({ subfolder: 'ana' })));
+    const setSubfolder = vi.fn(() => ok(null));
+    const client = fakeClient({
+      setup: { getState, setSubfolder },
+      projects: { proposeId: () => ok('P-002'), list: () => ok([]) },
+      teamFolder: { problems: () => ok([]) },
+    });
+    renderApp(client, '#/');
+
+    const notice = await screen.findByText(/no se pudo saber en qué subcarpeta publicabas/);
+    expect(notice).toBeTruthy();
+    expect(screen.queryByText(/^Opcional\./)).toBeNull();
+    await expectNoViolations();
+    await userEvent.click(screen.getByRole('button', { name: 'Elegir subcarpeta' }));
+    await userEvent.type(screen.getByLabelText('Nombre de la subcarpeta'), 'ana');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar subcarpeta' }));
+
+    expect(setSubfolder).toHaveBeenCalledWith('ana');
+    await waitFor(() => expect(window.location.hash).toBe('#/'));
+    expect(await screen.findByText('Aún no tienes proyectos en esta app.')).toBeTruthy();
+  });
+
+  it('la pantalla de recuperar sigue disponible mientras falta la subcarpeta', async () => {
+    const client = fakeClient({
+      setup: { getState: () => ok(withFolder({ subfolderMissing: true })) },
+      projects: { list: () => ok([]) },
+      teamFolder: { problems: () => ok([]) },
+      recovery: { scan: () => ok({ found: [], conflicts: [], invalid: [] }) },
+    });
+    renderApp(client, '#/recuperar');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Recuperar mis proyectos' })).toBeTruthy();
+    expect(screen.queryByText(/no se pudo saber en qué subcarpeta publicabas/)).toBeNull();
+  });
+
+  it('sin la marca, la subcarpeta sigue siendo opcional y Mis proyectos no la pide', async () => {
+    const client = fakeClient({
+      setup: { getState: () => ok(withFolder()) },
+      projects: { list: () => ok([]) },
+      teamFolder: { problems: () => ok([]) },
+    });
+    renderApp(client, '#/');
+    expect(await screen.findByText('Aún no tienes proyectos en esta app.')).toBeTruthy();
+    expect(screen.queryByText(/no se pudo saber en qué subcarpeta publicabas/)).toBeNull();
+  });
+});

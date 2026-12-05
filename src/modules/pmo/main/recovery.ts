@@ -1,3 +1,5 @@
+import path from 'node:path';
+import { subfolderProblem } from '../../../shared/ipc/subfolder';
 import { readTeamFolder, type TeamFolderProblem } from '../../../shared/team-folder/read';
 import { COPY_MODULE, publishedCopyV1Schema, type PublishedCopyV1 } from './published-copy';
 import type { ProjectRepository } from './repository';
@@ -98,4 +100,23 @@ export function createRecovery({ repo, author, teamFolder }: RecoveryDeps): Reco
       return { ok: true, value: restored };
     },
   };
+}
+
+/**
+ * Subcarpeta propia (T021) en la que `author` publicó sus copias, leída de la carpeta del equipo (T032): `''` si
+ * publicaba en la raíz. `null` si no se puede saber: no hay copias suyas, están en más de un sitio, o en un sitio que
+ * no es una subcarpeta de T021 (p. ej. anidada). Ante la duda no se adivina: quien llama pide elegirla.
+ */
+export function findOwnSubfolder(folder: string, author: string): string | null {
+  const root = path.resolve(folder);
+  const content = readTeamFolder(root, { module: COPY_MODULE, schemas: { 1: publishedCopyV1Schema } });
+  const places = new Set(
+    content.copies
+      .filter(({ copy }) => copy.meta.author === author)
+      // `<equipo>/<subcarpeta>/pmo-proyecto/P-###.json` → `<subcarpeta>`.
+      .map(({ file }) => path.relative(root, path.dirname(path.dirname(path.resolve(file))))),
+  );
+  const [only] = places;
+  if (places.size !== 1 || only === undefined) return null;
+  return only === '' || subfolderProblem(only) === null ? only : null;
 }

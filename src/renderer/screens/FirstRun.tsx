@@ -199,10 +199,18 @@ export function FirstRun({
             </span>
             <div>
               <h3>Tu subcarpeta</h3>
-              <p>
-                Opcional. Si el equipo ordena las copias por persona, elige una subcarpeta tuya dentro de la
-                del equipo. Si no, se publican en la raíz.
-              </p>
+              {state.subfolderMissing === true ? (
+                <p className="err">
+                  <StateIcon glyph="warn" />
+                  Al reconstruir la base no se pudo saber en qué subcarpeta publicabas. Elígela, o publica en
+                  la raíz, antes de seguir: hasta entonces tus proyectos no se publican.
+                </p>
+              ) : (
+                <p>
+                  Opcional. Si el equipo ordena las copias por persona, elige una subcarpeta tuya dentro de la
+                  del equipo. Si no, se publican en la raíz.
+                </p>
+              )}
               {available ? (
                 <div className="row-actions">
                   <button className="btn primary" type="button" onClick={() => setAskSubfolder(true)}>

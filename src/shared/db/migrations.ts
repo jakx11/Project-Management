@@ -13,7 +13,34 @@ export interface Migration {
  */
 export type MigrationResult =
   | { ok: true; from: number; to: number }
-  | { ok: false; code: 'MigrationFailed'; version: number; message: string; detail?: string };
+  | {
+      ok: false;
+      code: 'MigrationFailed';
+      version: number;
+      message: string;
+      detail?: string;
+      cause: DbFailureCause;
+    };
+
+/**
+ * Por qué no se pudo usar la base (T031). Solo `corrupt` permite apartarla y crear otra («Recuperar mis
+ * proyectos»): con `newerVersion` se pide actualizar la app y con `transient` se ofrece reintentar, sin mover nada.
+ */
+export type DbFailureCause = 'corrupt' | 'newerVersion' | 'transient';
+
+/** SQLITE_CORRUPT (11) y SQLITE_NOTADB (26): el archivo está dañado o no es una base. */
+const CORRUPT_CODES = new Set([11, 26]);
+
+/**
+ * Causa de un error del motor. Solo los códigos de SQLite que dicen «archivo dañado» cuentan como `corrupt`;
+ * todo lo demás (bloqueo, disco, permisos, errores sin código) es `transient`: ante la duda no se aparta nada.
+ */
+export function causeOfError(error: unknown): DbFailureCause {
+  const errcode =
+    typeof error === 'object' && error !== null && 'errcode' in error ? error.errcode : undefined;
+  // `node:sqlite` da el código extendido: el primario son los 8 bits bajos.
+  return typeof errcode === 'number' && CORRUPT_CODES.has(errcode & 0xff) ? 'corrupt' : 'transient';
+}
 
 const hasVersionTable = (db: DatabaseSync): boolean =>
   db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_version'").get() !==
@@ -30,10 +57,10 @@ export function currentVersion(db: DatabaseSync): number {
   return row?.version ?? 0;
 }
 
-const failed = (version: number, message: string, detail?: string): MigrationResult =>
+const failed = (cause: DbFailureCause, version: number, message: string, detail?: string): MigrationResult =>
   detail === undefined
-    ? { ok: false, code: 'MigrationFailed', version, message }
-    : { ok: false, code: 'MigrationFailed', version, message, detail };
+    ? { ok: false, code: 'MigrationFailed', version, message, cause }
+    : { ok: false, code: 'MigrationFailed', version, message, detail, cause };
 
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
@@ -45,7 +72,9 @@ export function migrate(db: DatabaseSync, migrations: readonly Migration[]): Mig
   const latest = migrations.length;
   const misnumbered = migrations.findIndex((m, i) => m.version !== i + 1);
   if (misnumbered !== -1) {
+    // Error de la app, no de la base: no hay nada que apartar.
     return failed(
+      'transient',
       migrations[misnumbered]?.version ?? 0,
       `Las migraciones de la app están mal numeradas (se esperaba la versión ${misnumbered + 1}). No se tocó la base.`,
     );
@@ -55,16 +84,23 @@ export function migrate(db: DatabaseSync, migrations: readonly Migration[]): Mig
   try {
     from = currentVersion(db);
   } catch (error) {
-    return failed(0, 'No se pudo leer la versión de la base de datos.', errorText(error));
+    return failed(
+      causeOfError(error),
+      0,
+      'No se pudo leer la versión de la base de datos.',
+      errorText(error),
+    );
   }
   if (typeof from !== 'number' || !Number.isInteger(from) || from < 0) {
     return failed(
+      'corrupt',
       0,
       `La versión guardada en la base de datos no es válida (${String(from)}). No se tocó la base.`,
     );
   }
   if (from > latest) {
     return failed(
+      'newerVersion',
       from,
       `La base de datos es de una versión más nueva (${from}) que la que entiende esta app (${latest}). Actualiza la app.`,
     );
@@ -87,6 +123,7 @@ export function migrate(db: DatabaseSync, migrations: readonly Migration[]): Mig
     db.exec('COMMIT');
     return { ok: true, from, to: latest };
   } catch (error) {
+    const cause = causeOfError(error);
     let detail = errorText(error);
     try {
       if (db.isTransaction) db.exec('ROLLBACK');
@@ -96,6 +133,7 @@ export function migrate(db: DatabaseSync, migrations: readonly Migration[]): Mig
     }
     const description = migrations[running - 1]?.description ?? '';
     return failed(
+      cause,
       running,
       `No se pudo actualizar la base de datos a la versión ${running} (${description}).`,
       detail,
