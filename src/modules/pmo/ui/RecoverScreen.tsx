@@ -3,6 +3,7 @@ import type { Client, FolderProblem, ProjectSummary, ScanResult, SetupState } fr
 import { hrefOf } from '../../../renderer/route';
 import { Dialog } from '../../../renderer/ui/Dialog';
 import { StateIcon } from '../../../renderer/ui/icons';
+import { PageHeader } from '../../../renderer/ui/PageHeader';
 import { Pill } from '../../../renderer/ui/Pill';
 import { when } from './format';
 
@@ -156,11 +157,7 @@ export function RecoverScreen({
     if (!checked) setReplace((r) => new Set([...r].filter((x) => x !== id)));
   };
 
-  const header = (
-    <>
-      <h1>Recuperar mis proyectos</h1>
-    </>
-  );
+  const header = <PageHeader eyebrow="Ajustes · Recuperación" lead="Recuperar mis " accent="proyectos" />;
 
   if (broken && state.dbCause === 'newerVersion') {
     return (
@@ -267,14 +264,12 @@ export function RecoverScreen({
 
   return (
     <>
-      <div className="h1row">
-        <div>
-          {header}
-          <p className="sub">
-            La app busca en la carpeta del equipo las copias que publicó <strong>{state.author}</strong> y las
-            vuelve a guardar en esta app. La carpeta no cambia.
-          </p>
-        </div>
+      {header}
+      <div className="titlerow">
+        <p className="sub">
+          La app busca en la carpeta del equipo las copias que publicó <strong>{state.author}</strong> y las
+          vuelve a guardar en esta app. La carpeta no cambia.
+        </p>
         {ready === null || folderMissing ? null : (
           <span className="stamp">
             Buscado {when(ready.at)}{' '}

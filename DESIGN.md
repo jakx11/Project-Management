@@ -140,9 +140,10 @@ abrir la pantalla. Con «reducir movimiento» se apaga todo.
 - **Cabecera de pantalla (`PageHeader`):** eyebrow en pastilla `accent-soft` con texto `accent-text` (11 px, mayúsculas),
   título en Archivo 30/700 con una parte en `accent-text` (el ID, si lo hay, en mono y gris antes del título), fila de
   datos bajo el título (píldoras, gerente, fecha de corte), **línea naranja de 3 px** debajo. A la derecha: botón de
-  tema y logo SomosCMI sobre placa blanca. Es el único h1. Las pantallas que aún no la usan reciben del Shell una
-  barra mínima con botón de panel, tema y logo.
-- **Barra lateral (variante A, tonal):** fondo `sidebar-bg`, ítem activo con relleno `sb-act-bg`, texto en negrita y
+  tema y logo SomosCMI sobre placa blanca. Es el único h1 y la usa toda pantalla del Shell (también primera vez, Parámetros, Recuperar y sus estados de carga y
+  error); ya no existe la barra mínima del Shell.
+- **Barra lateral (variante A, tonal):** la columna ocupa todo el alto de la página y su contenido se queda fijo (sticky,
+  100vh) aunque la página haga scroll; fondo `sidebar-bg`, ítem activo con relleno `sb-act-bg`, texto en negrita y
   una marca naranja de 4 px en el borde izquierdo; títulos de grupo (Trabajo, Ajustes) en 11 px mayúsculas; abajo,
   estado de la carpeta del equipo y quién es la persona (avatar naranja).
 - **Botón de panel:** ícono estándar de panel lateral (rectángulo con franja izquierda que se rellena cuando la barra
@@ -153,21 +154,25 @@ abrir la pantalla. Con «reducir movimiento» se apaga todo.
   operación `setup.setSidebar`, igual que el tema). Respeta `prefers-reduced-motion`.
 - **Pestañas:** texto gris en 600; la activa en `accent-text`, 700, con línea naranja de 3 px.
 - **Chips de filtro:** pastilla completa de 36 px; el activo se rellena de naranja con borde `accent-text`.
-- **KPI:** tarjeta con borde superior naranja de 3 px, etiqueta 11 px mayúsculas, cifra en Archivo 34 px en color de estado.
+- **KPI:** tarjeta con borde superior naranja de 3 px, etiqueta 11 px mayúsculas, cifra en Archivo 34 px en color de estado
+  con glifo (✓ ▲ ✕) y nota en texto; 5 por fila, 2 por fila en teléfono. En la pantalla del proyecto: salud, PC aprobados,
+  hitos vencidos, riesgos altos y avance de beneficios (promedio de los medidos; sin umbral de color: aún no definido).
 - **Panel:** superficie + borde de 1 px, radio 14, sin sombra. Encabezado: título 18 en Archivo a la izquierda,
   metadato gris a la derecha. Acción de pie («Ver RAID») fijada abajo.
 - **Matriz de PC:** columna de etiquetas de 168 px + 7 columnas iguales; filas separadas por reglas de 1 px;
   la columna del próximo PC con fondo `raised`.
-- **Tablas de captura (RAID, hitos, pruebas, beneficios):** encabezado fijo, reglas finas, fila «encima»,
+- **Tablas de captura (RAID, hitos, pruebas, beneficios):** marco de radio 12 con alto máximo y desplazamiento propio
+  (en teléfono, filas apiladas sin tope), encabezado fijo de 11 px en mayúsculas sobre `raised` con línea naranja de
+  2 px, filas con cebra tenue y fila «encima» en `accent-soft`,
   orden por columna, recorte con descripción emergente, números a la derecha.
 - **Estados de bloque:** cargando (esqueleto con la forma final), vacío (qué hacer), error (qué pasó y cómo
   arreglarlo, con «Reintentar»), éxito.
 - **Selección y barras de desplazamiento:** selección en `accent-soft`; barra en `control` sobre `ground`.
 - **Estado de publicación:** píldora «Publicado» + hora, o «Pendiente de publicar · se publica al volver».
-- **Campos (T020):** etiqueta arriba (14/500), control de 34 px; en claro el campo es blanco, en oscuro `ground`.
+- **Campos (T020):** etiqueta arriba (11 px, mayúsculas, gris), control de 40 px (34 px dentro de celdas de tabla); en claro el campo es blanco, en oscuro `ground`.
   Error bajo el campo en rojo con ✕ y la regla en palabras; nada se guarda si hay un error.
-- **Calificación 1-5:** cinco botones juntos (`radiogroup`); el elegido lleva el fondo `active`, texto en ink y
-  borde fino, nunca el relleno del botón principal. Sin calificar: borde punteado.
+- **Calificación 1-5:** cinco botones sueltos de 44 × 40 en UNA fila (`radiogroup`, también a 375 px); el elegido lleva
+  relleno naranja con texto `on-accent`, como el chip activo. Sin calificar: borde punteado.
 - **Resultado en vivo:** junto a cada captura, lo que produce (nivel y puntaje, P × I y escalamiento, avance).
 - **Guardado:** cada campo se guarda solo como borrador («Borrador guardado 14:41 · 2 cambios sin guardar»); un
   botón «Guardar …» por vista, al pie, valida, recalcula y publica.

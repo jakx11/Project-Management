@@ -6,6 +6,7 @@ import { ProjectScreen } from '../modules/pmo/ui/ProjectScreen';
 import { ProjectsList } from '../modules/pmo/ui/ProjectsList';
 import { RecoverScreen } from '../modules/pmo/ui/RecoverScreen';
 import { FirstRun } from './screens/FirstRun';
+import { PageHeader } from './ui/PageHeader';
 import { Shell } from './ui/Shell';
 
 // Raíz de la interfaz: lee el estado de la app, aplica el tema y elige la pantalla por ruta.
@@ -60,7 +61,7 @@ export function App({ client }: { client: Client }) {
   if (failure !== null) {
     return (
       <main className="canvas">
-        <h1>No se pudo abrir PULSE PMO</h1>
+        <PageHeader eyebrow="PULSE · PMO TI Energía" lead="No se pudo abrir " accent="PULSE PMO" />
         <p className="sub" role="alert">
           {failure}
         </p>
@@ -70,7 +71,7 @@ export function App({ client }: { client: Client }) {
   if (state === null) {
     return (
       <main className="canvas" aria-busy="true">
-        <h1>PULSE PMO</h1>
+        <PageHeader eyebrow="PULSE · PMO TI Energía" lead="PULSE " accent="PMO" />
         <p className="sub">Abriendo la app…</p>
       </main>
     );
@@ -93,7 +94,7 @@ export function App({ client }: { client: Client }) {
       ) : route.name === 'recover' ? (
         <RecoverScreen client={client} state={state} onChanged={reload} />
       ) : (
-        <h1>Mis proyectos</h1>
+        <PageHeader eyebrow="PULSE · PMO TI Energía" lead="Mis " accent="proyectos" />
       )}
     </Shell>
   );

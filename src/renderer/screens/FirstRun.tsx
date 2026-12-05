@@ -3,6 +3,7 @@ import type { Client, FolderProblem, SetupState } from '../api';
 import { go, hrefOf } from '../route';
 import { Dialog } from '../ui/Dialog';
 import { FolderIcon, StateIcon } from '../ui/icons';
+import { PageHeader } from '../ui/PageHeader';
 import { Pill } from '../ui/Pill';
 import { subfolderProblem } from '../../shared/ipc/subfolder';
 
@@ -77,7 +78,7 @@ export function FirstRun({
 
   return (
     <>
-      <h1>Mis proyectos</h1>
+      <PageHeader eyebrow="Primera vez · Configuración" lead="Mis " accent="proyectos" />
       <p className="sub">Antes del primer proyecto, indica la carpeta del equipo. Se hace una sola vez.</p>
       <section className="panel section-gap" aria-labelledby="h-setup">
         <div className="panel-h">

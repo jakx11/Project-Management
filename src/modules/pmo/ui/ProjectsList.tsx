@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import type { Client, ProjectSummary, SetupState } from '../../../renderer/api';
 import { go, hrefOf } from '../../../renderer/route';
 import { Dialog } from '../../../renderer/ui/Dialog';
+import { PageHeader } from '../../../renderer/ui/PageHeader';
 import { SortIcon, StateIcon } from '../../../renderer/ui/icons';
 import { HealthPill, Pill } from '../../../renderer/ui/Pill';
 import type { HealthStatus } from '../domain/types';
-import { when } from './format';
+import { longDate, todayIso, when } from './format';
 
 // «Mis proyectos» (boceto mis-proyectos.html, CA-01). Pregunta: «¿Cuál de mis proyectos necesita atención primero?».
 // La responden el orden por salud y la frase bajo el título.
@@ -97,7 +98,12 @@ export function ProjectsList({
 
   if (broken) {
     return (
-      <Frame sub="Tus proyectos no se pueden mostrar ahora." canCreate={false} onCreate={() => undefined}>
+      <Frame
+        sub="Tus proyectos no se pueden mostrar ahora."
+        count={null}
+        canCreate={false}
+        onCreate={() => undefined}
+      >
         <section className="panel section-gap" aria-labelledby="h-lista">
           <div className="panel-h">
             <h2 id="h-lista">Proyectos en tu app</h2>
@@ -169,7 +175,12 @@ export function ProjectsList({
   else sub = 'Todos tus proyectos están Saludables.';
 
   return (
-    <Frame sub={sub} canCreate={load.status === 'ready' && !folderMissing} onCreate={() => setCreating(true)}>
+    <Frame
+      sub={sub}
+      count={load.status === 'ready' ? projects.length : null}
+      canCreate={load.status === 'ready' && !folderMissing}
+      onCreate={() => setCreating(true)}
+    >
       {load.status === 'ready' && load.conflicts.length > 0
         ? load.conflicts.map((id) => (
             <div className="notice section-gap" key={id}>
@@ -304,22 +315,39 @@ export function ProjectsList({
 
 function Frame({
   sub,
+  count,
   canCreate,
   onCreate,
   children,
 }: {
   sub: React.ReactNode;
+  /** Cuántos proyectos hay; `null` mientras no se sabe. */
+  count: number | null;
   canCreate: boolean;
   onCreate: () => void;
   children: React.ReactNode;
 }) {
   return (
     <>
-      <div className="h1row">
-        <div>
-          <h1>Mis proyectos</h1>
-          <p className="sub">{sub}</p>
-        </div>
+      <PageHeader
+        eyebrow="PULSE · PMO TI Energía"
+        lead="Mis "
+        accent="proyectos"
+        meta={
+          <>
+            {count === null ? null : (
+              <span>
+                <b>{count}</b> {count === 1 ? 'proyecto' : 'proyectos'}
+              </span>
+            )}
+            <span>
+              Fecha de corte: <b>{longDate(todayIso())}</b>
+            </span>
+          </>
+        }
+      />
+      <div className="titlerow">
+        <p className="sub">{sub}</p>
         <div className="actions">
           <button className="btn primary" type="button" disabled={!canCreate} onClick={onCreate}>
             Nuevo proyecto
@@ -344,7 +372,11 @@ function Row({ project: p }: { project: ProjectSummary }) {
         {p.projectType === null ? null : <small>{p.projectType}</small>}
       </td>
       <td className="l2" data-label="Nivel">
-        {p.level === 'Sin clasificar' ? <Pill tone="neutral">Sin clasificar</Pill> : p.level}
+        {p.level === 'Sin clasificar' ? (
+          <Pill tone="neutral">Sin clasificar</Pill>
+        ) : (
+          <span className="tag">{p.level}</span>
+        )}
       </td>
       <td className="c3">
         <HealthPill status={p.health} />

@@ -11,7 +11,7 @@ import {
 import type { Route } from '../route';
 import { hrefOf } from '../route';
 import type { SetupState } from '../api';
-import { LogoPlate, SidebarToggle, ThemeButton } from './header-parts';
+import { SidebarToggle } from './header-parts';
 import { NavIcon } from './icons';
 import { Pill } from './Pill';
 import { ShellToolsContext, type ShellTools } from './shell-context';
@@ -91,7 +91,6 @@ export function Shell({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const [headers, setHeaders] = useState(0);
   const narrow = useSyncExternalStore(subscribeNarrow, isNarrow, () => false);
   const appRef = useRef<HTMLDivElement>(null);
   const moveFocus = useRef(false);
@@ -113,13 +112,9 @@ export function Shell({
     moveFocus.current = true;
     onToggleSidebar();
   }, [onToggleSidebar]);
-  const registerHeader = useCallback(() => {
-    setHeaders((n) => n + 1);
-    return () => setHeaders((n) => n - 1);
-  }, []);
   const tools = useMemo<ShellTools>(
-    () => ({ sidebarId: 'side', collapsed, toggleSidebar, dark, toggleTheme: onToggleTheme, registerHeader }),
-    [collapsed, toggleSidebar, dark, onToggleTheme, registerHeader],
+    () => ({ sidebarId: 'side', collapsed, toggleSidebar, dark, toggleTheme: onToggleTheme }),
+    [collapsed, toggleSidebar, dark, onToggleTheme],
   );
 
   return (
@@ -131,65 +126,58 @@ export function Shell({
           aria-label="Navegación"
           inert={collapsed && !narrow}
         >
-          <div className="brand">
-            <div className="wm">
-              <i aria-hidden="true" />
+          <div className="sb-in">
+            <div className="brand">
+              <div className="wm">
+                <i aria-hidden="true" />
+                <span>
+                  PULSE
+                  <small>PMO · TI Energía</small>
+                </span>
+              </div>
+              <SidebarToggle variant="side" />
+              <button
+                className="menu-btn"
+                type="button"
+                aria-expanded={open}
+                aria-controls="side-nav"
+                onClick={() => setOpen((o) => !o)}
+              >
+                Menú
+              </button>
+            </div>
+            <nav id="side-nav" aria-label="Pantallas">
+              {NAV.map((n, i) => (
+                <Fragment key={n.key}>
+                  {i === 0 || NAV[i - 1]?.group !== n.group ? <div className="nav-h">{n.group}</div> : null}
+                  <a
+                    className="item"
+                    href={n.href}
+                    aria-current={n.key === current ? 'page' : undefined}
+                    onClick={() => setOpen(false)}
+                  >
+                    <NavIcon kind={n.key} />
+                    <span>{n.label}</span>
+                  </a>
+                </Fragment>
+              ))}
+            </nav>
+            <div className="spacer" />
+            <div className="folder">
+              <FolderStatus state={state} />
+            </div>
+            <div className="who">
+              <span className="av" aria-hidden="true">
+                {initials}
+              </span>
               <span>
-                PULSE
-                <small>PMO · TI Energía</small>
+                {state.author}
+                <small>Sesión de Windows</small>
               </span>
             </div>
-            <SidebarToggle variant="side" />
-            <button
-              className="menu-btn"
-              type="button"
-              aria-expanded={open}
-              aria-controls="side-nav"
-              onClick={() => setOpen((o) => !o)}
-            >
-              Menú
-            </button>
-          </div>
-          <nav id="side-nav" aria-label="Pantallas">
-            {NAV.map((n, i) => (
-              <Fragment key={n.key}>
-                {i === 0 || NAV[i - 1]?.group !== n.group ? <div className="nav-h">{n.group}</div> : null}
-                <a
-                  className="item"
-                  href={n.href}
-                  aria-current={n.key === current ? 'page' : undefined}
-                  onClick={() => setOpen(false)}
-                >
-                  <NavIcon kind={n.key} />
-                  <span>{n.label}</span>
-                </a>
-              </Fragment>
-            ))}
-          </nav>
-          <div className="spacer" />
-          <div className="folder">
-            <FolderStatus state={state} />
-          </div>
-          <div className="who">
-            <span className="av" aria-hidden="true">
-              {initials}
-            </span>
-            <span>
-              {state.author}
-              <small>Sesión de Windows</small>
-            </span>
           </div>
         </aside>
-        <main className="canvas">
-          {headers === 0 ? (
-            <div className="top-lite">
-              <SidebarToggle variant="header" />
-              <ThemeButton />
-              <LogoPlate />
-            </div>
-          ) : null}
-          {children}
-        </main>
+        <main className="canvas">{children}</main>
       </div>
     </ShellToolsContext.Provider>
   );

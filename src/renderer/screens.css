@@ -104,18 +104,20 @@
 }
 /* ── captura ── */
 .anchors li {
-  grid-template-columns: minmax(0, 1fr) 172px 112px;
+  grid-template-columns: minmax(160px, 1fr) auto minmax(120px, 190px);
 }
 .pcsel {
   font-size: var(--fs-data);
 }
 table.data td .input {
-  height: 30px;
+  height: 34px;
+  padding: 0 10px;
 }
 table.data td select.input {
   padding-right: 4px;
 }
-.pcrow-next td {
+.pcrow-next td,
+table.data tbody tr.pcrow-next:nth-child(even) td {
   background: var(--raised);
 }
 table.data tbody tr.pcrow-next:hover td {
@@ -161,7 +163,7 @@ table.data tbody tr.pcrow-next:hover td {
 }
 @media (max-width: 760px) {
   .anchors li {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 /* ── parametros ── */
@@ -351,7 +353,8 @@ table.data tbody tr.pcrow-next:hover td {
     row-gap: 2px;
   }
   .panel-h h2 {
-    flex: none;
+    flex: 1 1 auto;
+    min-width: 0;
   }
 }
 /* ── mis-proyectos ── */

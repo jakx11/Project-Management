@@ -257,7 +257,8 @@ describe('e2e: calificación 1-5 en una sola fila (bloque 8)', () => {
           expect(g.tops, `${g.name} a ${String(width)} px: botones en una sola fila`).toEqual(
             Array(5).fill(g.tops[0]),
           );
-          expect(g.height, `${g.name}: alto de una sola fila`).toBeLessThanOrEqual(36);
+          // Los botones miden 40 px (boceto de CMI): una fila son 40, dos serían más de 80.
+          expect(g.height, `${g.name}: alto de una sola fila`).toBeLessThanOrEqual(44);
         }
       } finally {
         await closeGracefully(session);

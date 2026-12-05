@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Client, SetupState, TeamParams, TeamParamsRead } from '../../../renderer/api';
 import { Dialog } from '../../../renderer/ui/Dialog';
 import { StateIcon } from '../../../renderer/ui/icons';
+import { PageHeader } from '../../../renderer/ui/PageHeader';
 import { Pill } from '../../../renderer/ui/Pill';
 import { FACTOR_LABELS, WEIGHTED_FACTORS, ANNEX_A_PARAMS, type WeightedFactor } from '../domain/types';
 import { SavedPill } from './fields';
@@ -59,14 +60,14 @@ export function ParamsScreen({ client, state }: { client: Client; state: SetupSt
   if (load.kind === 'loading')
     return (
       <div aria-busy="true">
-        <h1>Parámetros del equipo</h1>
+        <PageHeader eyebrow="Ajustes · Equipo" lead="Parámetros del " accent="equipo" />
         <p className="sub">Leyendo los parámetros…</p>
       </div>
     );
   if (load.kind === 'error')
     return (
       <div>
-        <h1>Parámetros del equipo</h1>
+        <PageHeader eyebrow="Ajustes · Equipo" lead="Parámetros del " accent="equipo" />
         <div className="notice section-gap" role="alert">
           <Pill tone="crit">No se pudieron leer</Pill>
           <p>{load.message}</p>
@@ -225,15 +226,11 @@ function ParamsEditor({
 
   return (
     <div>
-      <div className="h1row">
-        <div>
-          <h1>Parámetros del equipo</h1>
-          <p className="sub">
-            Un solo juego para todo el equipo, guardado en la carpeta del equipo. Todos los proyectos calculan
-            su nivel con él.
-          </p>
-        </div>
-      </div>
+      <PageHeader eyebrow="Ajustes · Equipo" lead="Parámetros del " accent="equipo" />
+      <p className="sub">
+        Un solo juego para todo el equipo, guardado en la carpeta del equipo. Todos los proyectos calculan su
+        nivel con él.
+      </p>
 
       {readOnly ? (
         <div className="notice section-gap">

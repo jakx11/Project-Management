@@ -2,8 +2,11 @@ import { ExportButton, ExportNotice, type ExportOutcome } from './ExportButton';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { Client, ProjectView } from '../../../renderer/api';
 import { hrefOf } from '../../../renderer/route';
-import { Pill } from '../../../renderer/ui/Pill';
+import { PageHeader } from '../../../renderer/ui/PageHeader';
+import { HealthPill, Pill } from '../../../renderer/ui/Pill';
+import { splitTitle } from '../../../renderer/ui/title';
 import { GeneralForm } from './GeneralForm';
+import { Kpis } from './Kpis';
 import { daysBetween, longDate, todayIso, when } from './format';
 import { SectionView } from './sections';
 import { Summary } from './Summary';
@@ -89,15 +92,7 @@ export function ProjectScreen({
   if (load.status === 'loading') {
     return (
       <div aria-busy="true">
-        <div className="crumb">
-          <a href={hrefOf.projects}>Mis proyectos</a>
-          <span aria-hidden="true">/</span>
-          <span className="mono">{id}</span>
-        </div>
-        <h1>
-          <span className="id mono">{id}</span>
-          <span className="sk" style={{ width: 280 }} />
-        </h1>
+        <PageHeader eyebrow="Proyecto" id={id} accent="Abriendo el proyecto…" />
         <p className="finding">
           <span className="sk" style={{ width: 420 }} />
         </p>
@@ -107,14 +102,7 @@ export function ProjectScreen({
   if (load.status === 'error') {
     return (
       <>
-        <div className="crumb">
-          <a href={hrefOf.projects}>Mis proyectos</a>
-          <span aria-hidden="true">/</span>
-          <span className="mono">{id}</span>
-        </div>
-        <h1>
-          <span className="id mono">{id}</span>No se pudo abrir el proyecto
-        </h1>
+        <PageHeader eyebrow="Proyecto" id={id} lead="No se pudo " accent="abrir el proyecto" />
         <div className="notice section-gap" role="alert">
           <Pill tone="crit">No se pudo leer</Pill>
           <p>{load.message}</p>
@@ -148,21 +136,36 @@ export function ProjectScreen({
         : null;
   const published = view.publicationStatus === 'Publicado';
 
+  const classification = view.computed.classification;
+  const title = splitTitle(view.general.name);
+
   return (
     <>
-      <div className="crumb">
-        <a href={hrefOf.projects}>Mis proyectos</a>
-        <span aria-hidden="true">/</span>
-        <span className="mono">{view.id}</span>
-      </div>
+      <PageHeader
+        eyebrow={`Proyecto · ${classification.kind === 'classified' ? `Nivel ${classification.level}` : 'Sin clasificar'}`}
+        id={view.id}
+        {...title}
+        meta={
+          <>
+            <HealthPill status={view.computed.health.status} />
+            {view.general.projectManager === null || view.general.projectManager === '' ? null : (
+              <span>
+                Gerente: <b>{view.general.projectManager}</b>
+              </span>
+            )}
+            {view.general.sponsor === null || view.general.sponsor === '' ? null : (
+              <span>
+                Patrocinador: <b>{view.general.sponsor}</b>
+              </span>
+            )}
+            <span>
+              Fecha de corte: <b>{longDate(today)}</b>
+            </span>
+          </>
+        }
+      />
       <div className="titlerow">
-        <div>
-          <h1>
-            <span className="id mono">{view.id}</span>
-            {view.general.name}
-          </h1>
-          <p className="finding">{finding(view, today)}</p>
-        </div>
+        <p className="finding">{finding(view, today)}</p>
         <div className="actions">
           <span className="stamp">
             {published ? (
@@ -191,6 +194,7 @@ export function ProjectScreen({
           <p>{notice}</p>
         </div>
       ))}
+      <Kpis view={view} today={today} />
       <nav className="tabs" aria-label="Secciones del proyecto">
         {TABS.map(([key, label]) => (
           <a key={key} href={hrefOf.project(view.id, key)} aria-current={key === tab ? 'page' : undefined}>
