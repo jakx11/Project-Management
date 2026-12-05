@@ -308,3 +308,15 @@ Desviación declarada: las capturas de pantalla y la revisión de las 6 pregunta
 - `npm run lint` (eslint `--max-warnings 0` + prettier) 0; `npm run typecheck` 0; `npm test -- --coverage`: 33 archivos, 549 pruebas verdes, cobertura global de líneas 97,0 % (umbral 80 %): por módulo, todos ≥ 90 % en líneas salvo `preload/preload.ts` (0 %, pegamento de Electron cubierto por los e2e). Ramas de `shared/db`: 77,4 % (el umbral del proyecto es de líneas). `npm run e2e` 6 pruebas verdes. `npm run package` OK (`out/PULSE PMO-win32-x64`). `npm audit --omit=dev`: 0 altas/críticas, 7 moderadas de `exceljs` ya aceptadas.
 - No se corrió: `npm run make` (instalador), el arranque del `.exe` empaquetado, el `verify` de cierre del skill (no hay `scripts/verify.sh` en este proyecto).
 - Nada de los bloques T021–T029 está commiteado. T026 es tier 2: requiere aprobación humana antes de su commit.
+
+## Bloque 7 (T031–T034) — 2026-12-05
+
+Cierra las decisiones de spec del bloque 6 (ver `decisions.md`). Cada tarea con prueba en rojo primero.
+
+- **T031 (Q1) y T032 (subcarpeta)**, `api.ts` compartido, un solo commit. `migrate` devuelve la causa (`corrupt | newerVersion | transient`); `recovery.rebuild` solo corre con `corrupt` y rechaza antes de pedir carpeta; `findOwnSubfolder` restaura la subcarpeta o deja `subfolderMissing` y la app pide elegirla. Pruebas rojas 15+4+7+7; mutantes: 12 en main y 3 en UI detectados (1 sobrevive, inocuo).
+- **T033 (CA-16)**: vaciado en `pagehide`/`visibilitychange`; 4 de 5 pruebas rojas antes; e2e de descarga (`reload`) rojo sin los listeners. **Límite honesto:** con `window.close()` el IPC no llega al proceso principal (probado en Electron real). Pide un canal síncrono: decisión del responsable (T033b).
+- **T034 (S2 de T024)**: ID obligatorios y únicos por sección; prefijo `PR` confirmado.
+- risk: `rsc risk` da tier 1; por tocar la ruta que aparta la base, T031/T032 llevaron además un revisor adversarial en Opus (no los 3 de tier 2): desviación declarada.
+- review: 1 must-fix: la regla de T034 sobre toda la sección congelaba secciones viejas con 2+ filas sin ID; corregido (las filas con ID sin cambios respecto a lo guardado quedan exentas), con prueba roja. El mensaje de duplicado nombra ya el ID de la otra fila.
+- ABIERTO para el responsable: (a) cierre de ventana, canal síncrono (T033b); (b) errores de SQLite sin código quedan como `transient`: «Reintentar» sin salida; (c) subcarpeta sin elegir bloquea toda la navegación salvo Recuperar; (d) `findOwnSubfolder` puede elegir la raíz si las copias vigentes de la subcarpeta no se leen; (e) textos nuevos sin boceto y capturas de T028 desactualizadas; (f) `recovery.apply` guarda filas sin validar.
+- no corrido: `npm run e2e` completo sobre el árbol final; solo el caso nuevo de T033.
