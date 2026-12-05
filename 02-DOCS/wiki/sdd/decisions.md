@@ -149,3 +149,18 @@ la máquina de desarrollo al compilar módulos nativos de fuentes conocidas y no
   Repetida en la app instalada: `ok: true`, salida 0.
 - **Empaquetado:** `packagerConfig.tmpdir: false`. Con la carpeta temporal, el antivirus corporativo bloqueaba
   el renombrado de la plantilla copiada (`EPERM`, 3 intentos seguidos). Sin ella, `npm run make` sale con 0.
+
+## 2026-12-04 — Fuentes IBM Plex empaquetadas (T003)
+
+- **Contexto:** DESIGN.md usa IBM Plex Sans y Plex Mono; CA-31 y la constitución 17 prohíben recursos de
+  internet en la app.
+- **Opciones:** (a) `@fontsource/ibm-plex-sans` y `@fontsource/ibm-plex-mono` 5.3.0 por npm. (b) Copiar los
+  `.woff2` a mano al repositorio. (c) Fuentes del sistema (Segoe UI): no cumple DESIGN.md.
+- **Decisión:** (a), versiones fijadas exactas, solo el subconjunto latino (incluye acentos y ñ): Sans 400/500/600
+  y Mono 400. Licencia OFL-1.1.
+- **Por qué:** npm deja la versión y la licencia trazables, y Vite copia los archivos al paquete. La CSP
+  (`font-src 'self'`) impide cargarlas de fuera. Comprobado en la app empaquetada: carga «IBM Plex Sans» sin
+  errores de CSP, sin red.
+- **`npm audit --omit=dev`:** 0 vulnerabilidades.
+- **CSP:** se inserta como `<meta>` solo en el paquete (plugin de Vite con `apply: 'build'`). El servidor de
+  desarrollo no la lleva, porque el HMR de Vite usa scripts en línea.

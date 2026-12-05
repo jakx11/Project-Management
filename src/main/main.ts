@@ -4,6 +4,7 @@ import started from 'electron-squirrel-startup';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { APP_NAME } from '../shared/app-info';
 import { selfCheckFile } from '../shared/db/connection';
+import { secureWebPreferences, shouldBlockNavigation } from './security';
 
 // El instalador de Windows (Squirrel) lanza la app al instalar/desinstalar para crear accesos directos.
 if (started) {
@@ -19,10 +20,16 @@ const createWindow = (): void => {
     width: 1280,
     height: 800,
     title: APP_NAME,
-    webPreferences: {
-      preload: path.join(__dirname, 'preload.cjs'),
-    },
+    webPreferences: secureWebPreferences(path.join(__dirname, 'preload.cjs')),
   });
+
+  // Ni navegación fuera de la página de la app ni ventanas nuevas (constitución 16-17).
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (shouldBlockNavigation(url, mainWindow.webContents.getURL())) {
+      event.preventDefault();
+    }
+  });
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 
   if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
     void mainWindow.loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL);

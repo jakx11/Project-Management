@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { APP_NAME } from '../shared/app-info';
+import './fonts';
+import './base.css';
 
 const container = document.getElementById('root');
 if (!container) {

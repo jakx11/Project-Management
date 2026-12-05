@@ -41,3 +41,14 @@ _(vacía)_
 - review: 5 reportados → 5 únicos (2 nit, 3 question; 0 blocker, 0 should-fix) → los 5 corregidos en la ronda 1: base fuera de Roaming; self-check en su propio archivo; cierre-reapertura dentro de Electron; salida garantizada si falla el reporte; prueba que mata el mutante `ORDER BY ASC`
 - controls: tests ✅ build (`npm run make`) ✅ security (`npm audit --omit=dev` 0) ✅ traceability ✅ (CA-01, CA-19 persistencia; const. 3a, 4a, 18)
 - nota: la primera instalación de prueba dejó `%APPDATA%\PULSE PMO\pulse.db` (con la tabla `app_health`), que ya no se usa; se puede borrar a mano
+
+## T003 — 2026-12-04
+
+- status: complete (tier 1, sin aprobación humana requerida; commit pedido por el responsable: «Sí, haz el commit»)
+- red: `npx vitest run src/main` → 5 failed, 1 passed (stubs vacíos; falla la aserción, no el import)
+- green: 14/14 pruebas; `security.ts` 100 % líneas
+- empaquetado: `npm run package` → el `index.html` lleva la CSP como primer hijo del `<head>`; fuentes `.woff2` copiadas como archivos (no `data:`). App empaquetada inspeccionada por DevTools: carga «IBM Plex Sans», CSP presente, sin errores de consola, `typeof require`/`process` = `undefined`
+- files: src/main/security(.test).ts, src/main/main.ts, src/renderer/fonts.ts, src/renderer/base.css, src/renderer/main.tsx, vite.renderer.config.mts, package.json, package-lock.json, decisions.md
+- risk: tier 1 (default) — 1 revisor
+- review: 2 reportados → 2 únicos (2 nit, 0 blocker, 0 should-fix). Corregido: `injectCspMeta` acepta `<head>` con atributos y falla el build si no hay `<head>` (+2 pruebas). Aceptado: el cableado de `will-navigate` y `setWindowOpenHandler` en `main.ts` no tiene prueba de unidad (necesita Electron real); lo cubrirá la prueba de punta a punta. Nota para T019: el preload con `sandbox: true` no puede importar módulos `node:`.
+- controls: tests ✅ build (`npm run package`) ✅ security (`npm audit --omit=dev` 0) ✅ traceability ✅ (CA-31; const. 16-18)
