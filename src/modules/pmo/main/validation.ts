@@ -1,0 +1,193 @@
+import type { z } from 'zod';
+import { ANCHOR_LABELS, FACTOR_LABELS } from '../domain/types';
+import { SECTIONS, type Section, type SectionRows } from '../model';
+import { SECTION_SCHEMAS } from './published-copy';
+
+// Validación de lo que llega de la interfaz (T018, spec *Casos borde*): la forma, con los esquemas de la copia
+// v1, y las reglas de negocio. Cada problema dice qué campo y por qué, en español. Nada se escribe si hay uno.
+
+export interface ValidationIssue {
+  /** Ruta del campo: `general.startDate`, `raid[0].probability`. */
+  field: string;
+  message: string;
+}
+
+export type Validated<S extends Section> =
+  { ok: true; value: SectionRows[S] } | { ok: false; issues: ValidationIssue[] };
+
+const SECTION_LABELS: Record<Section, string> = {
+  general: 'Datos generales',
+  classification: 'Clasificación',
+  controlPoints: 'Puntos de Control',
+  milestones: 'Hitos',
+  raid: 'RAID',
+  tests: 'Pruebas',
+  benefits: 'Beneficios',
+};
+
+const FIELD_LABELS: Record<string, string> = {
+  name: 'Nombre',
+  businessOwner: 'Dueño del Negocio',
+  itBusinessPartner: 'Socio de Negocio de TI',
+  projectManager: 'Gerente de proyecto',
+  sponsor: 'Patrocinador',
+  location: 'Ubicación',
+  phase: 'Fase actual',
+  status: 'Estado',
+  startDate: 'Fecha de inicio',
+  plannedEndDate: 'Fecha fin planificada',
+  approvedBudgetUsd: 'Presupuesto aprobado (USD)',
+  executedBudgetUsd: 'Presupuesto ejecutado (USD)',
+  scheduleProgressPct: '% avance del cronograma',
+  pendingDecision: 'Decisión pendiente',
+  statusComment: 'Comentario de estatus',
+  projectType: 'Tipo de proyecto',
+  n: 'Punto de Control',
+  plannedDate: 'Fecha planificada',
+  actualDate: 'Fecha real',
+  decision: 'Decisión',
+  approver: 'Quién aprueba',
+  cyberOtConformity: 'Conformidad Ciber/OT',
+  notes: 'Condiciones u observaciones',
+  milestoneId: 'ID hito',
+  owner: 'Responsable',
+  date: 'Fecha',
+  acceptanceCriteria: 'Criterio de aceptación',
+  itemId: 'ID',
+  type: 'Tipo',
+  description: 'Descripción',
+  probability: 'Probabilidad',
+  impact: 'Impacto',
+  affectedAnchor: 'Ancla afectada',
+  mitigation: 'Mitigación',
+  triggerEvent: 'Disparador',
+  contingency: 'Contingencia',
+  reviewDate: 'Fecha de revisión',
+  testId: 'ID',
+  result: 'Resultado',
+  severity: 'Severidad si falla',
+  comment: 'Comentario',
+  kpi: 'KPI',
+  baseline: 'Línea base',
+  target: 'Meta',
+  measurementDate: 'Fecha de medición',
+  actual: 'Valor real medido',
+  ...FACTOR_LABELS,
+  ...ANCHOR_LABELS,
+};
+
+const RATING_FIELDS = new Set<string>([
+  ...Object.keys(FACTOR_LABELS),
+  ...Object.keys(ANCHOR_LABELS),
+  'probability',
+  'impact',
+]);
+const DATE_FIELDS = new Set([
+  'startDate',
+  'plannedEndDate',
+  'plannedDate',
+  'actualDate',
+  'date',
+  'reviewDate',
+  'measurementDate',
+]);
+
+type PathKey = PropertyKey;
+
+const fieldPath = (section: Section, path: readonly PathKey[]): string =>
+  path.reduce<string>(
+    (acc, key) => (typeof key === 'number' ? `${acc}[${String(key)}]` : `${acc}.${String(key)}`),
+    section,
+  );
+
+/** «RAID, fila 2 — Impacto» o «Impacto al negocio», según dónde esté el campo. */
+function where(section: Section, path: readonly PathKey[]): string {
+  const key = path.at(-1);
+  const label = typeof key === 'string' ? (FIELD_LABELS[key] ?? key) : SECTION_LABELS[section];
+  const row = path.find((k) => typeof k === 'number');
+  return typeof row === 'number' ? `${SECTION_LABELS[section]}, fila ${String(row + 1)} — ${label}` : label;
+}
+
+function shapeMessage(section: Section, issue: z.core.$ZodIssue): string {
+  const key = issue.path.at(-1);
+  const place = where(section, issue.path);
+  if (issue.code === 'unrecognized_keys')
+    return `${SECTION_LABELS[section]}: campos desconocidos (${issue.keys.join(', ')}).`;
+  if (issue.code === 'custom' && issue.message === 'Punto de Control repetido')
+    return `${SECTION_LABELS[section]}: hay un Punto de Control repetido.`;
+  if (issue.code === 'too_big' && issue.path.length === 0)
+    return `${SECTION_LABELS[section]}: hay más filas de las permitidas.`;
+  if (typeof key === 'string' && RATING_FIELDS.has(key)) return `${place}: la calificación va de 1 a 5.`;
+  if (typeof key === 'string' && DATE_FIELDS.has(key))
+    return `${place}: no es una fecha válida (AAAA-MM-DD).`;
+  if (key === 'name' && section === 'general') return 'El nombre del proyecto es obligatorio.';
+  return `${place}: el valor no es válido.`;
+}
+
+/** Una fecha `AAAA-MM-DD` que existe en el calendario (no `2027-02-30`). */
+const realDate = (iso: string): boolean => {
+  const parsed = new Date(`${iso}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === iso;
+};
+
+/** Reglas que la forma no ve: fechas reales, fin ≥ inicio, montos ≥ 0, % de 0 a 100, nombre del proyecto no vacío. */
+function businessIssues(section: Section, value: unknown, path: PathKey[] = []): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  const add = (p: PathKey[], message: string) => issues.push({ field: fieldPath(section, p), message });
+
+  if (Array.isArray(value)) {
+    value.forEach((item, i) => issues.push(...businessIssues(section, item, [...path, i])));
+    return issues;
+  }
+  if (typeof value !== 'object' || value === null) return issues;
+  const record = value as Record<string, unknown>;
+
+  for (const [key, field] of Object.entries(record)) {
+    const p = [...path, key];
+    if (DATE_FIELDS.has(key) && typeof field === 'string' && !realDate(field))
+      add(p, `${where(section, p)}: no es una fecha válida (AAAA-MM-DD).`);
+  }
+
+  if (section === 'general') {
+    if (typeof record.name === 'string' && record.name.trim() === '')
+      add(['name'], 'El nombre del proyecto es obligatorio.');
+    const { startDate, plannedEndDate } = record;
+    if (
+      typeof startDate === 'string' &&
+      typeof plannedEndDate === 'string' &&
+      realDate(startDate) &&
+      realDate(plannedEndDate) &&
+      plannedEndDate < startDate
+    )
+      add(['plannedEndDate'], 'La fecha fin planificada no puede ser anterior a la fecha de inicio.');
+    for (const key of ['approvedBudgetUsd', 'executedBudgetUsd'] as const)
+      if (typeof record[key] === 'number' && record[key] < 0)
+        add([key], `${FIELD_LABELS[key] ?? key}: no puede ser negativo.`);
+    const pct = record.scheduleProgressPct;
+    if (typeof pct === 'number' && (pct < 0 || pct > 100))
+      add(['scheduleProgressPct'], `${FIELD_LABELS.scheduleProgressPct ?? ''}: va de 0 a 100.`);
+  }
+
+  return issues;
+}
+
+export function isSection(value: unknown): value is Section {
+  return typeof value === 'string' && (SECTIONS as readonly string[]).includes(value);
+}
+
+export function validateSection<S extends Section>(section: S, rows: unknown): Validated<S> {
+  const schema = SECTION_SCHEMAS[section] as unknown as z.ZodType<SectionRows[S]>;
+  const parsed = schema.safeParse(rows);
+  const shape: ValidationIssue[] = parsed.success
+    ? []
+    : parsed.error.issues.map((issue) => ({
+        field: fieldPath(section, issue.path),
+        message: shapeMessage(section, issue),
+      }));
+  // Las reglas de negocio se miran también con errores de forma, para decir todo de una vez.
+  const business = businessIssues(section, rows);
+  const seen = new Set(shape.map((i) => i.field));
+  const issues = [...shape, ...business.filter((i) => !seen.has(i.field))];
+  if (issues.length > 0 || !parsed.success) return { ok: false, issues };
+  return { ok: true, value: parsed.data };
+}

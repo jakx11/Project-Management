@@ -1,0 +1,185 @@
+import type { HealthStatus, Level, TeamParams } from '../domain/types';
+import type { GeneralData, Project, ProjectStatus, PublicationStatus, Section, SectionRows } from '../model';
+import { computeProject, toCopyComputed, type ProjectComputed } from './compute';
+import { PROJECT_ID_PATTERN, type IdService } from './ids';
+import { levelNoticeFor, type TeamParamsRead } from './params';
+import { buildPublishedCopy, type PublishedCopyV1 } from './published-copy';
+import type { Publisher } from './publisher';
+import type { ProjectRepository } from './repository';
+import { isSection, validateSection, type ValidationIssue } from './validation';
+
+// Servicio de proyectos (T018): las operaciones `projects.*` de plan §3.2. Orden en `update`: validar →
+// transacción (sección + borrar su borrador) → recalcular → instantánea → publicar. Una validación fallida no
+// escribe nada.
+
+export type ServiceErrorCode =
+  | 'InvalidId'
+  | 'DuplicateId'
+  | 'NotFound'
+  | 'NoTeamFolder'
+  | 'NoConflict'
+  | 'NotOwnConflict'
+  | 'NoIdsLeft'
+  | 'CannotWrite';
+
+export type ServiceResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; code: ServiceErrorCode }
+  | { ok: false; code: 'Validation'; issues: ValidationIssue[] };
+
+export interface ProjectView extends Project {
+  computed: ProjectComputed;
+  /** Avisos al abrir: parámetros por defecto (CA-28), cambio de nivel por parámetros (CA-27). */
+  notices: string[];
+}
+
+export interface ProjectSummary {
+  id: string;
+  name: string;
+  level: Level | 'Sin clasificar';
+  health: HealthStatus;
+  status: ProjectStatus | null;
+  publicationStatus: PublicationStatus;
+}
+
+export interface ProjectService {
+  create(id: string, general: unknown): ServiceResult<ProjectView>;
+  get(id: string): ProjectView | null;
+  list(): ProjectSummary[];
+  update(id: string, section: Section, rows: unknown): ServiceResult<ProjectView>;
+  reassignId(oldId: string, newId: string): ServiceResult<null>;
+}
+
+export interface ProjectServiceDeps {
+  repo: ProjectRepository;
+  ids: IdService;
+  publisher: Publisher;
+  teamParams(): TeamParamsRead;
+  /** Usuario de Windows de la sesión. */
+  author: string;
+  /** Hoy en ISO `AAAA-MM-DD` (el dominio no lee el reloj). */
+  today(): string;
+}
+
+export interface CopyBuilderDeps {
+  currentParams(): TeamParams;
+  author: string;
+  appVersion: string;
+  now(): string;
+  today(): string;
+}
+
+/** `buildCopy` del publicador: la copia lleva lo calculado con los parámetros de la instantánea. */
+export function makeBuildCopy(deps: CopyBuilderDeps): (project: Project) => PublishedCopyV1 {
+  return (project) => {
+    const params = project.paramsSnapshot ?? deps.currentParams();
+    return buildPublishedCopy(project, {
+      computed: toCopyComputed(computeProject(project, params, deps.today())),
+      paramsUsed: params,
+      author: deps.author,
+      publishedAt: deps.now(),
+      appVersion: deps.appVersion,
+    });
+  };
+}
+
+const levelOf = (computed: ProjectComputed): Level | null =>
+  computed.classification.kind === 'classified' ? computed.classification.level : null;
+
+export function createProjectService(deps: ProjectServiceDeps): ProjectService {
+  const { repo, ids, publisher, teamParams, today } = deps;
+
+  const view = (project: Project): ProjectView => {
+    const read = teamParams();
+    const notices = [read.notice, levelNoticeFor(project, read.params)].filter(
+      (n): n is string => n !== null,
+    );
+    return { ...project, computed: computeProject(project, read.params, today()), notices };
+  };
+
+  /** Recalcula con los parámetros actuales, guarda la instantánea y publica. */
+  const refresh = (id: string): ServiceResult<ProjectView> => {
+    const project = repo.get(id);
+    if (project === null) return { ok: false, code: 'NotFound' };
+    const params = teamParams().params;
+    repo.saveSnapshot(id, params, levelOf(computeProject(project, params, today())));
+    // Pendiente hasta que la copia nueva quede escrita: si algo falla o el proceso cae antes, `retryPending`
+    // la vuelve a intentar en lugar de dejar «Publicado» con una copia vieja (CA-17).
+    repo.setPublication(id, 'Pendiente de publicar', project.lastPublishedAt);
+    publisher.publish(id);
+    const saved = repo.get(id);
+    return saved === null ? { ok: false, code: 'NotFound' } : { ok: true, value: view(saved) };
+  };
+
+  return {
+    create(id, general) {
+      const validated = validateSection('general', general);
+      if (!validated.ok) return { ok: false, code: 'Validation', issues: validated.issues };
+      if (!PROJECT_ID_PATTERN.test(id)) return { ok: false, code: 'InvalidId' };
+      const available = ids.isAvailable(id);
+      if (!available.ok) return { ok: false, code: available.code };
+      if (!available.value) return { ok: false, code: 'DuplicateId' };
+      const created = repo.create(id, validated.value satisfies GeneralData);
+      if (!created.ok) return { ok: false, code: created.code };
+      return refresh(id);
+    },
+
+    get(id) {
+      const project = repo.get(id);
+      return project === null ? null : view(project);
+    },
+
+    list() {
+      const params = teamParams().params;
+      return repo.list().map((project) => {
+        const computed = computeProject(project, params, today());
+        return {
+          id: project.id,
+          name: project.general.name,
+          level: levelOf(computed) ?? 'Sin clasificar',
+          health: computed.health.status,
+          status: project.general.status,
+          publicationStatus: project.publicationStatus,
+        };
+      });
+    },
+
+    update(id, section, rows) {
+      if (!isSection(section))
+        return {
+          ok: false,
+          code: 'Validation',
+          issues: [{ field: String(section), message: `La sección «${String(section)}» no existe.` }],
+        };
+      const validated = validateSection(section, rows);
+      if (!validated.ok) return { ok: false, code: 'Validation', issues: validated.issues };
+      const updated = repo.updateSection(id, section, validated.value as SectionRows[typeof section]);
+      if (!updated.ok) return { ok: false, code: updated.code };
+      return refresh(id);
+    },
+
+    reassignId(oldId, newId) {
+      const conflicts = ids.findIdConflicts();
+      if (!conflicts.ok) return { ok: false, code: conflicts.code };
+      const conflict = conflicts.value.find((c) => c.id === oldId);
+      if (conflict === undefined) return { ok: false, code: 'NoConflict' };
+      const project = repo.get(oldId);
+      if (project === null) return { ok: false, code: 'NotFound' };
+      // Nota T013→T018: solo se reasigna si una copia del choque es de esta persona, o si su proyecto aún no se
+      // publicó. Un choque entre copias de otras personas no se resuelve cambiando el ID de este proyecto.
+      if (!conflict.authors.includes(deps.author) && project.lastPublishedAt !== null)
+        return { ok: false, code: 'NotOwnConflict' };
+      const reassigned = ids.reassignId(oldId, newId);
+      if (!reassigned.ok) return { ok: false, code: reassigned.code };
+      // Sin borrar la copia vieja propia el choque sigue, y el ID viejo ya no existiría para resolverlo desde la
+      // app (archivo bloqueado por OneDrive, p. ej.): se deshace el cambio de ID y se vuelve a publicar.
+      if (!publisher.unpublish(oldId)) {
+        repo.renameId(newId, oldId);
+        publisher.publish(oldId);
+        return { ok: false, code: 'CannotWrite' };
+      }
+      publisher.publish(newId);
+      return { ok: true, value: null };
+    },
+  };
+}
