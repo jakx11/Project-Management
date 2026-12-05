@@ -1,0 +1,69 @@
+import type { ProjectView, ProjectSummary } from '../modules/pmo/main/service';
+import type { ScanResult } from '../modules/pmo/main/recovery';
+import type { TeamParamsRead } from '../modules/pmo/main/params';
+import type { Section, SectionRows } from '../modules/pmo/model';
+import type { TeamParams } from '../modules/pmo/domain/types';
+import type { PulseApi } from '../preload/api';
+import type { IpcResult } from '../shared/ipc/channels';
+
+// Cliente tipado de `window.pulse` para la interfaz. El preload devuelve `IpcResult<unknown>`; aquí cada
+// operación recibe el tipo de su respuesta (plan §3.2). Solo tipos: la validación real vive en el proceso principal.
+
+export type Result<T> = IpcResult<T>;
+
+export interface SetupState {
+  teamFolder?: string;
+  subfolder?: string;
+  teamFolderAvailable: boolean;
+  theme: 'dark' | 'light';
+  author: string;
+  dbState: 'ok' | 'MigrationFailed';
+  dbError?: string;
+}
+
+export interface FolderProblem {
+  file: string;
+  reason: string;
+  /** Si el archivo repite el ID de otra copia, cuál es. */
+  duplicateId?: string;
+}
+
+/** Lo que la interfaz ve de un proyecto abierto: datos, cálculo, avisos y estado de publicación. */
+export type { ProjectView, ProjectSummary, ScanResult, TeamParamsRead, Section, SectionRows, TeamParams };
+
+export interface Client {
+  setup: {
+    getState(): Promise<Result<SetupState>>;
+    chooseTeamFolder(): Promise<Result<string>>;
+    setTheme(theme: 'dark' | 'light'): Promise<Result<null>>;
+    setSubfolder(name: string): Promise<Result<null>>;
+  };
+  projects: {
+    list(): Promise<Result<ProjectSummary[]>>;
+    proposeId(): Promise<Result<string>>;
+    create(id: string, general: unknown): Promise<Result<ProjectView>>;
+    get(id: string): Promise<Result<ProjectView>>;
+    update(id: string, section: Section, rows: unknown): Promise<Result<ProjectView>>;
+    reassignId(oldId: string, newId: string): Promise<Result<null>>;
+  };
+  drafts: {
+    save(key: string, values: Record<string, unknown>): Promise<Result<null>>;
+    get(key: string): Promise<Result<Record<string, unknown> | null>>;
+    discard(key: string): Promise<Result<null>>;
+  };
+  params: {
+    get(): Promise<Result<TeamParamsRead>>;
+    save(params: TeamParams): Promise<Result<null>>;
+  };
+  export: { toExcel(id: string): Promise<Result<string>> };
+  recovery: {
+    scan(): Promise<Result<ScanResult>>;
+    apply(ids: string[], replace: string[]): Promise<Result<number>>;
+    /** Base dañada: aparta `pulse.db` con la fecha, crea una nueva y pide la carpeta del equipo. */
+    rebuild(): Promise<Result<{ archivedAs: string }>>;
+  };
+  teamFolder: { problems(): Promise<Result<FolderProblem[]>> };
+}
+
+/** `window.pulse` ya tiene la forma de `Client`; esto solo le pone los tipos de cada respuesta. */
+export const clientOf = (api: PulseApi): Client => api as unknown as Client;

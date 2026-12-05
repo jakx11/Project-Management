@@ -1,0 +1,361 @@
+// @vitest-environment jsdom
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ProjectSummary } from '../../../renderer/api';
+import { err, expectNoViolations, fakeClient, ok, renderApp, setupState } from '../../../renderer/test-utils';
+
+afterEach(() => {
+  window.location.hash = '';
+});
+
+const READY = setupState({ teamFolder: 'C:\\Equipo', teamFolderAvailable: true });
+
+const summary = (patch: Partial<ProjectSummary> & Pick<ProjectSummary, 'id' | 'name'>): ProjectSummary => ({
+  level: 'Estándar',
+  health: 'Saludable',
+  healthCause: null,
+  projectType: null,
+  status: 'Activo',
+  publicationStatus: 'Publicado',
+  lastPublishedAt: null,
+  ...patch,
+});
+
+const PROJECTS: ProjectSummary[] = [
+  summary({ id: 'P-016', name: 'Segmentación de red OT/IT', level: 'Estratégico' }),
+  summary({
+    id: 'P-014',
+    name: 'Modernización SCADA Planta Umaña',
+    level: 'Estratégico',
+    health: 'Atención',
+    healthCause: { signal: 'Riesgos', reason: '1 riesgo Medio sin cerrar' },
+  }),
+  summary({
+    id: 'P-011',
+    name: 'Historiador de datos de generación',
+    health: 'Crítico',
+    healthCause: { signal: 'Presupuesto', reason: '40,0 % ejecutado − 10,0 % de avance = 30,0 puntos' },
+    publicationStatus: 'Pendiente de publicar',
+  }),
+  summary({ id: 'P-017', name: 'Telemetría de pozos', level: 'Sin clasificar', status: null }),
+];
+
+const ids = () =>
+  screen
+    .getAllByRole('row')
+    .slice(1)
+    .map((r) => within(r).getAllByRole('cell')[0]?.textContent);
+
+describe('T022: Mis proyectos (CA-01)', () => {
+  it('CA-01: lista los proyectos con lo más urgente primero y el motivo de la salud bajo la píldora', async () => {
+    const client = fakeClient({
+      setup: { getState: () => ok(READY) },
+      projects: { list: () => ok(PROJECTS) },
+      teamFolder: { problems: () => ok([]) },
+    });
+    renderApp(client, '#/');
+    await screen.findByRole('table');
+    expect(ids()).toEqual(['P-011', 'P-014', 'P-016', 'P-017']);
+    expect(screen.getByText(/Presupuesto: 40,0 % ejecutado/)).toBeTruthy();
+    expect(screen.getByText(/Riesgos: 1 riesgo Medio sin cerrar/)).toBeTruthy();
+    expect(screen.getByText('Pendiente de publicar')).toBeTruthy();
+    expect(screen.getByText('Sin clasificar')).toBeTruthy();
+    expect(screen.getByText('4 proyectos · 1 pendiente de publicar')).toBeTruthy();
+    // La frase bajo el título responde la pregunta de la pantalla.
+    expect(document.querySelector('.sub')?.textContent).toBe(
+      'Primero P-011: está en Crítico por la señal de presupuesto (40,0 % ejecutado − 10,0 % de avance = 30,0 puntos). 1 más en Atención.',
+    );
+    expect(screen.getByRole('link', { name: 'Modernización SCADA Planta Umaña' }).getAttribute('href')).toBe(
+      '#/p/P-014/resumen',
+    );
+    await expectNoViolations();
+  });
+
+  it('muestra el tipo bajo el nombre y la hora de publicación', async () => {
+    const at = new Date(2026, 11, 2, 14, 32).toISOString();
+    const client = fakeClient({
+      setup: { getState: () => ok(READY) },
+      projects: {
+        list: () =>
+          ok([summary({ id: 'P-001', name: 'Red', projectType: 'Infraestructura OT', lastPublishedAt: at })]),
+      },
+      teamFolder: { problems: () => ok([]) },
+    });
+    renderApp(client, '#/');
+    await screen.findByRole('table');
+    expect(screen.getByText('Infraestructura OT')).toBeTruthy();
+    expect(screen.getByText('Publicado 2026-12-02 14:32')).toBeTruthy();
+  });
+
+  it('si el IPC lanza una excepción, sale el estado de error con «Reintentar» (no se queda cargando)', async () => {
+    const client = fakeClient({
+      setup: { getState: () => ok(READY) },
+      projects: { list: () => Promise.reject(new Error('canal caído')) },
+      teamFolder: { problems: () => ok([]) },
+    });
+    renderApp(client, '#/');
+    expect((await screen.findByRole('alert')).textContent).toContain('No se pudo leer la lista');
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+  });
+
+  it('el estado de salud va en texto, no solo en color', async () => {
+    const client = fakeClient({
+      setup: { getState: () => ok(READY) },
+      projects: { list: () => ok(PROJECTS) },
+      teamFolder: { problems: () => ok([]) },
+    });
+    renderApp(client, '#/');
+    await screen.findByRole('table');
+    const row = within(screen.getByRole('table')).getByText('P-011').closest('tr') as HTMLElement;
+    expect(within(row).getByText('Crítico')).toBeTruthy();
+  });
+
+  it('ordena por la columna que se pulsa y marca aria-sort', async () => {
+    const client = fakeClient({
+      setup: { getState: () => ok(READY) },
+      projects: { list: () => ok(PROJECTS) },
+      teamFolder: { problems: () => ok([]) },
+    });
+    renderApp(client, '#/');
+    await screen.findByRole('table');
+    await userEvent.click(screen.getByRole('button', { name: 'ID' }));
+    expect(ids()).toEqual(['P-011', 'P-014', 'P-016', 'P-017']);
+    expect(screen.getByRole('columnheader', { name: 'ID' }).getAttribute('aria-sort')).toBe('ascending');
+    await userEvent.click(screen.getByRole('button', { name: 'ID' }));
+    expect(ids()).toEqual(['P-017', 'P-016', 'P-014', 'P-011']);
+    expect(screen.getByRole('columnheader', { name: 'ID' }).getAttribute('aria-sort')).toBe('descending');
+  });
+
+  it('todos Saludables: la frase lo dice', async () => {
+    const client = fakeClient({
+      setup: { getState: () => ok(READY) },
+      projects: { list: () => ok([PROJECTS[0] as ProjectSummary]) },
+      teamFolder: { problems: () => ok([]) },
+    });
+    renderApp(client, '#/');
+    await screen.findByRole('table');
+    expect(document.querySelector('.sub')?.textContent).toBe('Todos tus proyectos están Saludables.');
+  });
+
+  it('vacío: dice qué hacer y enlaza a recuperar', async () => {
+    const client = fakeClient({
+      setup: { getState: () => ok(READY) },
+      projects: { list: () => ok([]) },
+      teamFolder: { problems: () => ok([]) },
+    });
+    renderApp(client, '#/');
+    expect(await screen.findByText('Aún no tienes proyectos en esta app.')).toBeTruthy();
+    expect(
+      within(screen.getByRole('main')).getByRole('link', { name: 'Recuperar mis proyectos' }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('table')).toBeNull();
+    await expectNoViolations();
+  });
+
+  it('cargando: esqueleto con la forma final, marcado como ocupado', async () => {
+    const client = fakeClient({
+      setup: { getState: () => ok(READY) },
+      projects: { list: () => new Promise(() => undefined) },
+      teamFolder: { problems: () => ok([]) },
+    });
+    renderApp(client, '#/');
+    await screen.findByRole('heading', { name: 'Proyectos en tu app' });
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect((screen.getByRole('button', { name: 'Nuevo proyecto' }) as HTMLButtonElement).disabled).toBe(true);
+    await expectNoViolations();
+  });
+
+  it('error al leer: dice qué pasó y «Reintentar» vuelve a pedir la lista', async () => {
+    const list = vi
+      .fn()
+      .mockImplementationOnce(() => err('Unexpected', 'No se pudo leer la lista.'))
+      .mockImplementation(() => ok(PROJECTS));
+    const client = fakeClient({
+      setup: { getState: () => ok(READY) },
+      projects: { list },
+      teamFolder: { problems: () => ok([]) },
+    });
+    renderApp(client, '#/');
+    expect((await screen.findByRole('alert')).textContent).toContain('No se pudo leer la lista.');
+    await expectNoViolations();
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByRole('table')).toBeTruthy();
+  });
+
+  it('base dañada: mensaje en español, sin tocar la lista, y enlace a «Recuperar mis proyectos»', async () => {
+    const list = vi.fn();
+    const client = fakeClient({
+      setup: {
+        getState: () =>
+          ok(
+            setupState({
+              dbState: 'MigrationFailed',
+              dbError: 'No se pudo actualizar la base a la versión 2.',
+            }),
+          ),
+      },
+      projects: { list },
+    });
+    renderApp(client, '#/');
+    expect(await screen.findByText('Base no disponible')).toBeTruthy();
+    expect(screen.getByText(/No se pudo actualizar la base a la versión 2\./)).toBeTruthy();
+    expect(
+      within(screen.getByRole('main'))
+        .getByRole('link', { name: 'Recuperar mis proyectos' })
+        .getAttribute('href'),
+    ).toBe('#/recuperar');
+    expect((screen.getByRole('button', { name: 'Nuevo proyecto' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(list).not.toHaveBeenCalled();
+    await expectNoViolations();
+  });
+
+  it('con la carpeta no disponible: avisa, no deja crear y enlaza a elegirla', async () => {
+    const client = fakeClient({
+      setup: { getState: () => ok({ ...READY, teamFolderAvailable: false }) },
+      projects: { list: () => ok(PROJECTS) },
+      teamFolder: { problems: () => err('NoTeamFolder', 'La carpeta del equipo no está disponible.') },
+    });
+    renderApp(client, '#/');
+    await screen.findByRole('table');
+    expect(screen.getByText('Sin carpeta')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Elegir carpeta' }).getAttribute('href')).toBe('#/carpeta');
+    expect((screen.getByRole('button', { name: 'Nuevo proyecto' }) as HTMLButtonElement).disabled).toBe(true);
+    await expectNoViolations();
+  });
+});
+
+describe('T022: nuevo proyecto (CA-01, CA-25)', () => {
+  const open = async (create = vi.fn(() => ok({ id: 'P-018' } as never)), proposeId = () => ok('P-018')) => {
+    const client = fakeClient({
+      setup: { getState: () => ok(READY) },
+      projects: { list: () => ok(PROJECTS), proposeId, create },
+      teamFolder: { problems: () => ok([]) },
+    });
+    renderApp(client, '#/');
+    await screen.findByRole('table');
+    await userEvent.click(screen.getByRole('button', { name: 'Nuevo proyecto' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nuevo proyecto' });
+    await waitFor(() =>
+      expect((within(dialog).getByLabelText('ID del proyecto') as HTMLInputElement).value).toBe('P-018'),
+    );
+    return { dialog, create };
+  };
+
+  it('CA-25: propone el siguiente ID libre, el foco va al primer campo y crea con el nombre', async () => {
+    const { dialog, create } = await open();
+    expect(document.activeElement).toBe(within(dialog).getByLabelText('ID del proyecto'));
+    await userEvent.type(within(dialog).getByLabelText('Nombre del proyecto'), '  Red nueva ');
+    await userEvent.type(within(dialog).getByLabelText('Tipo de proyecto'), 'Infraestructura OT');
+    await expectNoViolations();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Crear proyecto' }));
+    expect(create).toHaveBeenCalledWith(
+      'P-018',
+      expect.objectContaining({
+        name: 'Red nueva',
+        projectType: 'Infraestructura OT',
+        businessOwner: null,
+        status: 'Activo',
+      }),
+    );
+    await waitFor(() => expect(window.location.hash).toBe('#/p/P-018/resumen'));
+  });
+
+  it('sin nombre no llama al servicio y lo dice bajo el campo', async () => {
+    const { dialog, create } = await open();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Crear proyecto' }));
+    expect(create).not.toHaveBeenCalled();
+    const field = within(dialog).getByLabelText('Nombre del proyecto');
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    expect(within(dialog).getByText('El nombre del proyecto es obligatorio.')).toBeTruthy();
+    await expectNoViolations();
+  });
+
+  it('un ID repetido dice cuál es el siguiente libre y no cierra el diálogo', async () => {
+    const create = vi.fn(() => err('DuplicateId', 'Ese ID ya lo usa otro proyecto.'));
+    const { dialog } = await open(create as never);
+    await userEvent.type(within(dialog).getByLabelText('Nombre del proyecto'), 'Red');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Crear proyecto' }));
+    expect(await within(dialog).findByText('P-018 ya existe. El siguiente libre es P-018.')).toBeTruthy();
+    expect(within(dialog).getByLabelText('ID del proyecto').getAttribute('aria-invalid')).toBe('true');
+    expect(window.location.hash).toBe('#/');
+  });
+
+  it('errores de validación del servicio salen bajo el nombre', async () => {
+    const create = vi.fn(() =>
+      Promise.resolve({
+        ok: false as const,
+        code: 'Validation',
+        message: 'Hay datos que corregir antes de guardar.',
+        issues: [{ field: 'general.name', message: 'El nombre del proyecto es obligatorio.' }],
+      }),
+    );
+    const { dialog } = await open(create as never);
+    await userEvent.type(within(dialog).getByLabelText('Nombre del proyecto'), 'x');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Crear proyecto' }));
+    expect(await within(dialog).findByText('El nombre del proyecto es obligatorio.')).toBeTruthy();
+  });
+
+  it('Escape cierra el diálogo', async () => {
+    await open();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('T022: ID repetido en la carpeta del equipo (CA-26)', () => {
+  const clash = {
+    file: 'C:\\Equipo\\jmejia\\pmo-proyecto\\P-005.json',
+    reason: 'El ID P-005 está repetido en la carpeta del equipo (jmejia, landino).',
+    duplicateId: 'P-005',
+  };
+  const start = (reassignId = vi.fn(() => ok(null))) => {
+    const list = vi.fn(() =>
+      ok([summary({ id: 'P-005', name: 'Reemplazo de relés' }), PROJECTS[0] as ProjectSummary]),
+    );
+    const client = fakeClient({
+      setup: { getState: () => ok(READY) },
+      projects: { list, proposeId: () => ok('P-019'), reassignId },
+      teamFolder: { problems: () => ok([clash]) },
+    });
+    renderApp(client, '#/');
+    return { reassignId, list };
+  };
+
+  it('CA-26: avisa del choque y deja reasignar con el siguiente ID libre; después recarga la lista', async () => {
+    const { reassignId, list } = start();
+    expect(await screen.findByText('ID repetido')).toBeTruthy();
+    await expectNoViolations();
+    await userEvent.click(screen.getByRole('button', { name: 'Reasignar ID' }));
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() =>
+      expect((within(dialog).getByLabelText('ID nuevo') as HTMLInputElement).value).toBe('P-019'),
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cambiar a P-019' }));
+    expect(reassignId).toHaveBeenCalledWith('P-005', 'P-019');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  it('si el choque no es de la persona, el motivo del servicio se ve en el diálogo', async () => {
+    start(vi.fn(() => err('NotOwnConflict', 'El choque es entre copias de otras personas.')));
+    await userEvent.click(await screen.findByRole('button', { name: 'Reasignar ID' }));
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() =>
+      expect((within(dialog).getByLabelText('ID nuevo') as HTMLInputElement).value).toBe('P-019'),
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cambiar a P-019' }));
+    expect((await within(dialog).findByRole('alert')).textContent).toContain('otras personas');
+  });
+
+  it('un choque de un ID que no es de la app no se ofrece reasignar', async () => {
+    const client = fakeClient({
+      setup: { getState: () => ok(READY) },
+      projects: { list: () => ok([PROJECTS[0] as ProjectSummary]) },
+      teamFolder: { problems: () => ok([clash]) },
+    });
+    renderApp(client, '#/');
+    await screen.findByRole('table');
+    expect(screen.queryByText('ID repetido')).toBeNull();
+  });
+});

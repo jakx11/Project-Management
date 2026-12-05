@@ -1,0 +1,377 @@
+/* Estilos propios de cada pantalla, copiados de los bocetos aprobados. */
+/* ── primera-vez ── */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: paso;
+}
+.steps > li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: var(--s3);
+  padding: var(--s4) 0;
+  border-top: 1px solid var(--rule);
+}
+.steps > li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.steps .n {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--control);
+  display: grid;
+  place-items: center;
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.steps li.done .n {
+  background: var(--muted);
+  border-color: var(--muted);
+  color: var(--surface);
+}
+.steps li.now .n {
+  border: 2px solid var(--accent);
+  color: var(--text);
+}
+.steps h3 {
+  margin: 2px 0 0;
+  font-size: var(--fs-body);
+  line-height: 22px;
+  font-weight: 600;
+}
+.steps p {
+  margin: var(--s1) 0 0;
+  color: var(--muted);
+  font-size: var(--fs-data);
+  line-height: 20px;
+  text-wrap: pretty;
+  max-width: 640px;
+}
+.path {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s3);
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--ground);
+  font-size: var(--fs-data);
+  min-width: 0;
+}
+.path span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.row-actions {
+  display: flex;
+  gap: var(--s2);
+  margin-top: var(--s3);
+  flex-wrap: wrap;
+}
+.steps .problems {
+  margin: var(--s3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-data);
+}
+.steps .problems li {
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  gap: var(--s3);
+}
+.steps .problems li span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.steps .problems li span:last-child {
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  .steps .problems li {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+/* ── captura ── */
+.anchors li {
+  grid-template-columns: minmax(0, 1fr) 172px 112px;
+}
+.pcsel {
+  font-size: var(--fs-data);
+}
+table.data td .input {
+  height: 30px;
+}
+table.data td select.input {
+  padding-right: 4px;
+}
+.pcrow-next td {
+  background: var(--raised);
+}
+table.data tbody tr.pcrow-next:hover td {
+  background: var(--raised);
+}
+.rule-note {
+  font-size: var(--fs-small);
+  line-height: 16px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.live {
+  margin-top: var(--s4);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--ground);
+  font-size: var(--fs-data);
+  line-height: 20px;
+}
+.live strong {
+  font-weight: 600;
+}
+.bar2 {
+  height: 2px;
+  background: var(--rule);
+  margin-top: 6px;
+  position: relative;
+}
+.bar2 i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--muted);
+}
+.grp-h {
+  font-size: var(--fs-data);
+  font-weight: 600;
+  margin: 0 0 var(--s2);
+}
+.form + .grp-h,
+.grp-h.mt {
+  margin-top: var(--s6);
+}
+@media (max-width: 760px) {
+  .anchors li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+/* ── parametros ── */
+.wt {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.wt li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  gap: var(--s4);
+  align-items: center;
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+}
+.wt li:first-child {
+  border-top: 0;
+}
+.wt label {
+  font-size: var(--fs-data);
+}
+.wt label small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  line-height: 16px;
+}
+.wt .total {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-weight: 600;
+}
+
+.ranges {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-data);
+}
+.ranges th {
+  text-align: right;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  padding: 0 0 8px 12px;
+  white-space: nowrap;
+}
+.ranges th:first-child {
+  text-align: left;
+  padding-left: 0;
+}
+.ranges td {
+  padding: 4px 0 4px 12px;
+  border-top: 1px solid var(--rule);
+}
+.ranges td:first-child {
+  padding-left: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  width: 64px;
+}
+.ranges td.fixed {
+  color: var(--muted);
+  text-align: right;
+  padding-right: 11px;
+}
+.fixedlist {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  font-size: var(--fs-data);
+}
+.fixedlist dt,
+.fixedlist dd {
+  margin: 0;
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+}
+.fixedlist dt:first-of-type,
+.fixedlist dd:first-of-type {
+  border-top: 0;
+}
+.fixedlist dt {
+  color: var(--muted);
+}
+.fixedlist dd {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.preview {
+  margin-top: var(--s4);
+}
+.preview .lead {
+  font-size: var(--fs-title);
+  line-height: 28px;
+}
+@media (max-width: 760px) {
+  .wt li {
+    grid-template-columns: minmax(0, 1fr) 96px;
+  }
+  .ranges th,
+  .ranges td {
+    padding-left: 6px;
+  }
+}
+/* ── recuperar ── */
+.chk {
+  width: 28px;
+}
+.rep {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: var(--fs-small);
+  color: var(--text);
+  margin-top: 6px;
+}
+.problems {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-data);
+}
+.problems li {
+  padding: 8px 0;
+  border-top: 1px solid var(--rule);
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  gap: var(--s4);
+}
+.problems li:first-child {
+  border-top: 0;
+}
+.problems li span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.problems li span:last-child {
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  .problems li {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  table.data.stackable.tbl-copias tr {
+    grid-template-columns: 28px auto minmax(0, 1fr);
+  }
+  table.data.stackable.tbl-copias td.l2 {
+    grid-column: 2 / -1;
+  }
+}
+/* Listas apiladas del proyecto (Hitos, RAID, Pruebas, Beneficios, PC): el ID va en la
+   primera columna y el nombre a su lado; cualquier otra celda sin `l2` (píldora de estado,
+   nivel, avance) ocupa su propia fila. Sin esto caían en columnas automáticas que
+   ensanchaban la columna del ID o se superponían a las líneas «Responsable»/«Tipo». */
+@media (max-width: 760px) {
+  table.data.stackable:not(.tbl-copias):not(.tbl-proyectos) td:not(:first-child) {
+    grid-column: 1 / -1;
+    text-align: left;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  table.data.stackable:not(.tbl-copias):not(.tbl-proyectos) td.cut:not(.l2) {
+    grid-column: 2 / -1;
+    grid-row: 1;
+  }
+  table.data.stackable:not(.tbl-copias):not(.tbl-proyectos) td.r {
+    text-align: left;
+  }
+  table.data.stackable td:first-child .mono {
+    white-space: nowrap;
+  }
+  /* Fila destacada: el fondo va en la fila, no en cada celda (dejaba huecos entre columnas). */
+  table.data.stackable tr.pcrow-next {
+    background: var(--raised);
+    padding-inline: var(--s2);
+    border-radius: var(--r2, 6px);
+  }
+  table.data.stackable tr.pcrow-next td,
+  table.data tbody tr.pcrow-next:hover td {
+    background: none;
+  }
+  .panel-h {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .panel-h h2 {
+    flex: none;
+  }
+}
+/* ── mis-proyectos ── */
+@media (max-width: 760px) {
+  table.data.stackable.tbl-proyectos td.cut {
+    grid-column: 2 / -1;
+  }
+  table.data.stackable.tbl-proyectos td.c3 {
+    grid-column: 1 / -1;
+    order: 1;
+    margin: 6px 0 2px;
+  }
+  table.data.stackable.tbl-proyectos td.l2 {
+    order: 2;
+  }
+}
+/* Con la barra lateral oculta la cuadrícula tiene dos filas: sin esto, en páginas cortas
+   (Mis proyectos, Recuperar) el alto sobrante se repartía y dejaba un hueco bajo la barra. */
+@media (max-width: 1100px) {
+  .app {
+    grid-template-rows: auto 1fr;
+  }
+}

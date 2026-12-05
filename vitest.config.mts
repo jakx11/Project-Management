@@ -9,7 +9,14 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts', 'src/main/main.ts', 'src/renderer/main.tsx'],
+      exclude: [
+        'src/**/*.test.{ts,tsx}',
+        'src/renderer/test-utils.tsx',
+        'src/modules/pmo/ui/test-fixtures.ts',
+        'src/**/*.d.ts',
+        'src/main/main.ts',
+        'src/renderer/main.tsx',
+      ],
       reporter: ['text', 'html'],
       // Constitución 7: ≥ 80 % de líneas. Se afina por área (dominio, base, publicación, exportación) al crearlas.
       thresholds: { lines: 80 },

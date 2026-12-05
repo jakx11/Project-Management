@@ -450,18 +450,38 @@ describe('projects.list', () => {
         name: GENERAL.name,
         level: 'Sin clasificar',
         health: 'Saludable',
+        healthCause: null,
+        projectType: GENERAL.projectType,
         status: 'Activo',
         publicationStatus: 'Publicado',
+        lastPublishedAt: NOW,
       },
       {
         id: 'P-002',
         name: 'Otro',
         level: 'Sin clasificar',
         health: 'Saludable',
+        healthCause: null,
+        projectType: GENERAL.projectType,
         status: 'En pausa',
         publicationStatus: 'Publicado',
+        lastPublishedAt: NOW,
       },
     ]);
+  });
+
+  it('T022: un proyecto que no está Saludable trae la señal que lo causa, con su texto corto', () => {
+    created('P-001', {
+      ...GENERAL,
+      approvedBudgetUsd: 100_000,
+      executedBudgetUsd: 60_000,
+      scheduleProgressPct: 10,
+    });
+
+    expect(service.list()[0]).toMatchObject({
+      health: 'Crítico',
+      healthCause: { signal: 'Presupuesto', reason: expect.stringContaining('50,0') as unknown },
+    });
   });
 });
 

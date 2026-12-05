@@ -1,0 +1,63 @@
+import { render } from '@testing-library/react';
+import axe from 'axe-core';
+import { expect } from 'vitest';
+import { App } from './App';
+import type { Client, Result, SetupState } from './api';
+
+// Ayudas de las pruebas de componente: un cliente falso de `window.pulse`, el arranque de la app y la auditoría axe.
+
+export const ok = <T,>(value: T): Promise<Result<T>> => Promise.resolve({ ok: true, value });
+export const err = (code: string, message: string): Promise<Result<never>> =>
+  Promise.resolve({ ok: false, code, message });
+
+type Overrides = { [G in keyof Client]?: Partial<Client[G]> };
+
+/** Cliente falso: lo que una prueba no define responde «Unexpected», para que un olvido falle a la vista. */
+export function fakeClient(overrides: Overrides = {}): Client {
+  const unexpected = () => err('Unexpected', 'Operación no simulada en la prueba.');
+  const group = <G extends keyof Client>(name: G, keys: (keyof Client[G])[]): Client[G] =>
+    Object.fromEntries(
+      keys.map((k) => [
+        k,
+        (overrides[name] as Record<string, unknown> | undefined)?.[k as string] ?? unexpected,
+      ]),
+    ) as Client[G];
+  return {
+    setup: group('setup', ['getState', 'chooseTeamFolder', 'setTheme', 'setSubfolder']),
+    projects: group('projects', ['list', 'proposeId', 'create', 'get', 'update', 'reassignId']),
+    drafts: group('drafts', ['save', 'get', 'discard']),
+    params: group('params', ['get', 'save']),
+    export: group('export', ['toExcel']),
+    recovery: group('recovery', ['scan', 'apply', 'rebuild']),
+    teamFolder: group('teamFolder', ['problems']),
+  };
+}
+
+export const setupState = (patch: Partial<SetupState> = {}): SetupState => ({
+  teamFolderAvailable: false,
+  theme: 'dark',
+  author: 'landino',
+  dbState: 'ok',
+  ...patch,
+});
+
+export function renderApp(client: Client, hash = '') {
+  // El documento de jsdom nace sin lo que ya trae index.html: idioma y título.
+  document.documentElement.lang = 'es';
+  document.title = 'PULSE PMO';
+  window.location.hash = hash;
+  return render(<App client={client} />);
+}
+
+/** WCAG 2.2 AA con axe-core. El contraste no se mide aquí (jsdom no calcula estilos): lo cubren los tokens de DESIGN.md. */
+export async function expectNoViolations(root: Element = document.documentElement) {
+  const results = await axe.run(root, {
+    runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+    rules: { 'color-contrast': { enabled: false } },
+  });
+  expect(
+    results.violations.map(
+      (v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(' | ')})`,
+    ),
+  ).toEqual([]);
+}

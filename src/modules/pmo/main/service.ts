@@ -1,3 +1,4 @@
+import type { SignalName } from '../domain/health';
 import type { HealthStatus, Level, TeamParams } from '../domain/types';
 import type { GeneralData, Project, ProjectStatus, PublicationStatus, Section, SectionRows } from '../model';
 import { computeProject, toCopyComputed, type ProjectComputed } from './compute';
@@ -38,8 +39,12 @@ export interface ProjectSummary {
   name: string;
   level: Level | 'Sin clasificar';
   health: HealthStatus;
+  /** La señal que causa la salud y su texto corto; `null` si el proyecto está Saludable (nota T020 → T022). */
+  healthCause: { signal: SignalName; reason: string } | null;
+  projectType: string | null;
   status: ProjectStatus | null;
   publicationStatus: PublicationStatus;
+  lastPublishedAt: string | null;
 }
 
 export interface ProjectService {
@@ -85,6 +90,12 @@ export function makeBuildCopy(deps: CopyBuilderDeps): (project: Project) => Publ
 
 const levelOf = (computed: ProjectComputed): Level | null =>
   computed.classification.kind === 'classified' ? computed.classification.level : null;
+
+function healthCauseOf(computed: ProjectComputed): ProjectSummary['healthCause'] {
+  const { cause, signals } = computed.health;
+  const signal = cause === undefined ? undefined : signals.find((s) => s.name === cause);
+  return cause === undefined || signal === undefined ? null : { signal: cause, reason: signal.reason };
+}
 
 export function createProjectService(deps: ProjectServiceDeps): ProjectService {
   const { repo, ids, publisher, teamParams, today } = deps;
@@ -138,8 +149,11 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
           name: project.general.name,
           level: levelOf(computed) ?? 'Sin clasificar',
           health: computed.health.status,
+          healthCause: healthCauseOf(computed),
+          projectType: project.general.projectType,
           status: project.general.status,
           publicationStatus: project.publicationStatus,
+          lastPublishedAt: project.lastPublishedAt,
         };
       });
     },

@@ -1,0 +1,69 @@
+import { useEffect, useId, useRef, type ReactNode } from 'react';
+
+/** Diálogo modal (DESIGN.md): lo único con sombra; foco en el primer campo, Escape cierra y el foco vuelve al botón. */
+export function Dialog({
+  title,
+  onClose,
+  children,
+  foot,
+  wide = false,
+}: {
+  title: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+  foot: ReactNode;
+  wide?: boolean;
+}) {
+  const titleId = useId();
+  const box = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    const first = box.current?.querySelector<HTMLElement>('[autofocus], input, select, textarea, button');
+    first?.focus();
+    return () => opener?.focus();
+  }, []);
+
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      close.current();
+      return;
+    }
+    if (event.key !== 'Tab' || box.current === null) return;
+    const items = [
+      ...box.current.querySelectorAll<HTMLElement>('input, select, textarea, button, a[href]'),
+    ].filter((el) => !el.hasAttribute('disabled'));
+    const firstEl = items[0];
+    const lastEl = items[items.length - 1];
+    if (firstEl === undefined || lastEl === undefined) return;
+    if (event.shiftKey && document.activeElement === firstEl) {
+      event.preventDefault();
+      lastEl.focus();
+    } else if (!event.shiftKey && document.activeElement === lastEl) {
+      event.preventDefault();
+      firstEl.focus();
+    }
+  };
+
+  return (
+    <div className="scrim open" onKeyDown={onKeyDown}>
+      <div
+        className="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        ref={box}
+        style={wide ? { width: 'min(720px, 100%)' } : undefined}
+      >
+        <h2 id={titleId}>{title}</h2>
+        {children}
+        <div className="dialog-foot">{foot}</div>
+      </div>
+    </div>
+  );
+}

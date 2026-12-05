@@ -1,18 +1,26 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { APP_NAME } from '../shared/app-info';
+import { App } from './App';
+import { clientOf } from './api';
 import './fonts';
-import './base.css';
+import './pulse.css';
+import './matrix.css';
+import './screens.css';
 
 const container = document.getElementById('root');
 if (!container) {
   throw new Error('No se encontró el contenedor #root de la interfaz.');
 }
 
+declare global {
+  interface Window {
+    /** Única puerta de la interfaz al proceso principal (preload). */
+    pulse: import('../preload/api').PulseApi;
+  }
+}
+
 createRoot(container).render(
   <StrictMode>
-    <main>
-      <h1>{APP_NAME}</h1>
-    </main>
+    <App client={clientOf(window.pulse)} />
   </StrictMode>,
 );
