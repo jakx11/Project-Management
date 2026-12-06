@@ -1,0 +1,309 @@
+/* Estilos propios de la pestaña Proyecto (boceto T114 aprobado). Lo compartido vive en portfolio-common.css. */
+.portfolio .prj-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+  align-items: center;
+  margin-bottom: var(--s4);
+}
+.portfolio .prj-head h2 {
+  margin: 0;
+  font-size: var(--fs-title);
+  line-height: 28px;
+  font-weight: 600;
+  font-family: var(--display);
+}
+.portfolio .prj-head h2 .id {
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 0.72em;
+  margin-right: 2px;
+}
+.portfolio .prj-head .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--s4);
+  color: var(--muted);
+  font-size: 13.5px;
+  width: 100%;
+}
+.portfolio .prj-head .meta b {
+  color: var(--text);
+  font-weight: 600;
+}
+.portfolio .prj-first {
+  margin-top: 0;
+}
+.portfolio .prj-warnings {
+  margin-bottom: var(--s4);
+}
+.portfolio .prj-warnings ul {
+  margin: 0;
+  padding-left: var(--s4);
+}
+
+.portfolio .healthbig {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  flex-wrap: wrap;
+}
+.portfolio .healthbig .pill {
+  min-height: 32px;
+  font-size: 14px;
+  padding: 0 14px;
+}
+.portfolio .prj-signals .name {
+  color: var(--text);
+  font-weight: 600;
+}
+.portfolio .prj-signals li {
+  grid-template-columns: 110px minmax(0, 1fr);
+}
+.portfolio .prj-signals li.decider {
+  background: var(--raised);
+  margin: 0 -10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border-top-color: transparent;
+}
+
+.portfolio .prj-level {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.portfolio .tag.big {
+  min-height: 30px;
+  font-size: 14px;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+.portfolio .prj-scale {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--track);
+  margin: 40px 4px 30px;
+}
+.portfolio .prj-scale .fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--pos);
+  border-radius: 999px;
+  background: var(--control);
+}
+.portfolio .prj-scale .dot {
+  position: absolute;
+  top: -6px;
+  left: var(--pos);
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid var(--surface);
+}
+.portfolio .prj-scale .sv {
+  position: absolute;
+  top: -28px;
+  left: var(--pos);
+  transform: translateX(-50%);
+  font-weight: 700;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.portfolio .prj-scale .tk {
+  position: absolute;
+  top: 16px;
+  font-size: 11px;
+  color: var(--muted);
+  transform: translateX(-50%);
+}
+.portfolio .prj-scale .tk.lo {
+  left: 0;
+}
+.portfolio .prj-scale .tk.hi {
+  left: 100%;
+}
+.portfolio .lv-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s3);
+  margin: var(--s3) 0 0;
+}
+.portfolio .lv-grid div {
+  background: var(--raised);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: var(--fs-data);
+}
+.portfolio .lv-grid dt {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 700;
+}
+.portfolio .lv-grid dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+
+.portfolio .route {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  position: relative;
+}
+.portfolio .route li {
+  position: relative;
+  padding: 0 8px 0 0;
+  min-width: 0;
+}
+.portfolio .route li::before {
+  content: '';
+  position: absolute;
+  top: 11px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--control);
+}
+.portfolio .route li.s-A::before,
+.portfolio .route li.s-C::before {
+  background: var(--muted);
+}
+.portfolio .route li:first-child::before {
+  left: 11px;
+}
+.portfolio .route li:last-child::before {
+  right: calc(100% - 11px);
+}
+.portfolio .route .st {
+  position: relative;
+  z-index: 1;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--control);
+  background: var(--surface);
+  color: var(--muted);
+}
+.portfolio .route li.s-A .st,
+.portfolio .route li.s-C .st {
+  background: var(--muted);
+  border-color: var(--muted);
+  color: var(--surface);
+}
+.portfolio .route li.s-V .st {
+  border-color: var(--crit);
+  color: var(--crit);
+  background: var(--crit-bg);
+}
+.portfolio .route li.s-X .st {
+  border-style: dashed;
+}
+.portfolio .route li.next .st {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.portfolio .route h3 {
+  margin: 10px 0 2px;
+  font-size: 13px;
+  line-height: 17px;
+  font-weight: 700;
+}
+.portfolio .route h3 .k {
+  display: block;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.portfolio .route p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  line-height: 17px;
+  color: var(--muted);
+}
+.portfolio .route .stx {
+  font-weight: 700;
+  color: var(--text);
+}
+.portfolio .route li.s-V .stx {
+  color: var(--crit);
+}
+.portfolio .route .nx {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+
+.portfolio .prj-sev {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-data);
+}
+.portfolio .prj-sev th,
+.portfolio .prj-sev td {
+  padding: 8px 10px;
+  border-top: 1px solid var(--rule);
+  text-align: left;
+  font-weight: 400;
+}
+.portfolio .prj-sev thead th {
+  border-top: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 2px solid var(--accent);
+}
+.portfolio .prj-sev .r {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  width: 84px;
+}
+.portfolio .prj-sev .zero {
+  color: var(--faint);
+}
+.portfolio .prj-sev .bad {
+  color: var(--crit);
+  font-weight: 700;
+}
+.portfolio td.r small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+@media (max-width: 1100px) {
+  .portfolio .route {
+    grid-template-columns: 1fr;
+    gap: var(--s3);
+  }
+  .portfolio .route li::before {
+    display: none;
+  }
+  .portfolio .route li {
+    display: grid;
+    grid-template-columns: 24px 1fr;
+    gap: 10px;
+  }
+  .portfolio .route h3 {
+    margin-top: 0;
+  }
+}

@@ -1,4 +1,5 @@
 import { existsSync, renameSync, statSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
@@ -13,6 +14,8 @@ import { createProjectRepository, type ProjectRepository } from '../modules/pmo/
 import { pmoMigrations } from '../modules/pmo/main/schema';
 import { createProjectService, makeBuildCopy, type ProjectService } from '../modules/pmo/main/service';
 import { createLoaderState, loadPortfolio } from '../modules/pmo/portfolio/loader';
+import type { HealthStatus } from '../modules/pmo/domain/types';
+import type { LevelFilter } from '../modules/pmo/portfolio/aggregate-types';
 import type { LoadResult } from '../modules/pmo/portfolio/model';
 import { SECTIONS } from '../modules/pmo/model';
 import { openDatabase } from '../shared/db/connection';
@@ -33,6 +36,8 @@ export interface Dialogs {
    * (la del equipo con su subcarpeta); sin ella, el diálogo abre donde siempre.
    */
   chooseSavePath(defaultName: string, startFolder?: string | undefined): Promise<string | null>;
+  /** Ruta donde guardar el PDF del Tablero (T119), o `null` si la persona canceló. */
+  choosePdfPath(defaultName: string): Promise<string | null>;
 }
 
 export interface AppOptions {
@@ -42,6 +47,11 @@ export interface AppOptions {
   appVersion: string;
   now(): string;
   dialogs: Dialogs;
+  /**
+   * PDF de lo que la ventana muestra ahora (T119): en la app real, `webContents.printToPDF` en horizontal sobre la
+   * maquetación `@media print` del Tablero. El renderer nunca toca el disco: el principal pide el PDF y lo escribe.
+   */
+  printPdf(): Promise<Uint8Array>;
   /** Solo para pruebas: forzar una migración que falla. */
   migrations?: readonly Migration[];
   /** Solo para pruebas: forzar que apartar un archivo falle (por defecto, `fs.renameSync`). */
@@ -84,6 +94,8 @@ const MESSAGES: Record<string, string> = {
   Unavailable:
     'La carpeta del equipo no está disponible ahora. Revisa que OneDrive esté conectado y vuelve a intentarlo.',
   Cancelled: 'Cancelado.',
+  PdfFailed:
+    'No se pudo guardar el PDF. Comprueba que la carpeta existe y que el archivo no está abierto en otro programa, y vuelve a intentarlo.',
   DraftTooLarge: 'El borrador es demasiado grande para guardarse (más de 256 KB).',
   Unexpected: 'Ocurrió un error inesperado. Lo ya guardado no se perdió.',
 };
@@ -100,6 +112,43 @@ const failure = (code: string, message = MESSAGES[code] ?? MESSAGES.Unexpected ?
 
 /** Nombre de una sola carpeta dentro de la del equipo (`subfolderProblem`); vacío = la raíz. */
 const subfolderName = z.string().refine((name) => subfolderProblem(name) === null);
+
+/** Pestañas del Tablero y cómo se llaman en el nombre del PDF. */
+const PDF_TABS = {
+  portafolio: 'Portafolio',
+  proyecto: 'Proyecto',
+  riesgos: 'Riesgos',
+  hitos: 'Hitos-y-beneficios',
+  datos: 'Datos',
+} as const;
+const LEVELS = [
+  'Simple',
+  'Estándar',
+  'Estratégico',
+  'Sin clasificar',
+] as const satisfies readonly LevelFilter[];
+const HEALTHS = ['Crítico', 'Atención', 'Saludable'] as const satisfies readonly HealthStatus[];
+const filterText = z.string().max(500).nullable();
+/** Lo que el Tablero imprime (T119): pestaña visible, filtros activos y fecha de corte `AAAA-MM-DD` real. */
+const pdfRequest = z.strictObject({
+  tab: z.enum(Object.keys(PDF_TABS) as [keyof typeof PDF_TABS, ...(keyof typeof PDF_TABS)[]]),
+  filters: z.strictObject({
+    file: filterText,
+    manager: filterText,
+    projectType: filterText,
+    level: z.enum(LEVELS).nullable(),
+    health: z.enum(HEALTHS).nullable(),
+    includeClosed: z.boolean(),
+  }),
+  cutoff: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .refine((day) => {
+      const at = new Date(`${day}T00:00:00Z`);
+      return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(day);
+    }),
+});
+type PdfRequest = z.infer<typeof pdfRequest>;
 
 const projectId = z.string().regex(PROJECT_ID_PATTERN);
 const section = z.enum(SECTIONS as readonly [string, ...string[]]);
@@ -143,6 +192,7 @@ const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
   'recovery.rebuild': z.tuple([]),
   'teamFolder.problems': z.tuple([]),
   'portfolio.load': z.tuple([]),
+  'portfolio.exportPdf': z.tuple([pdfRequest]),
 } as Record<Operation, z.ZodType<unknown[]>>;
 
 /** Tope de un borrador: un formulario de una sección cabe de sobra; evita llenar memoria o disco. */
@@ -374,6 +424,21 @@ export function createApp(options: AppOptions): App {
       if (configured === null || configured === '') return failure('NoTeamFolder');
       if (!isDirectory(configured)) return failure('Unavailable');
       return success(await loadTeamPortfolio(configured));
+    },
+    'portfolio.exportPdf': async (_r, [request]: [PdfRequest]) => {
+      const destination = await dialogs.choosePdfPath(
+        `Tablero-${PDF_TABS[request.tab]}-${request.cutoff}.pdf`,
+      );
+      if (destination === null) return success({ saved: false });
+      try {
+        const pdf = await options.printPdf();
+        if (pdf.byteLength === 0) return failure('PdfFailed');
+        await writeFile(destination, pdf);
+        return success({ saved: true });
+      } catch {
+        // Nunca el error crudo: trae rutas y pila de llamadas.
+        return failure('PdfFailed');
+      }
     },
     'teamFolder.problems': (r) => {
       const folder = teamFolderOf(r);

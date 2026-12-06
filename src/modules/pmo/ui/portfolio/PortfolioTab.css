@@ -1,0 +1,244 @@
+/* Estilos propios de la pestaña Portafolio (T116; boceto aprobado). Lo compartido (.grid2, .pj, table.data…) está en
+   portfolio-common.css; aquí solo lo que usa esta pestaña, con prefijo `ptab-`. */
+
+.portfolio .ptab-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Indicadores */
+.portfolio .kpis.ptab-k6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 0;
+}
+.portfolio .kpis.ptab-k6 .kpi {
+  padding: 14px 16px 16px;
+}
+.portfolio .kpis.ptab-k6 .kv {
+  font-size: 32px;
+}
+.portfolio .kpis.ptab-k6 .kv small {
+  font-size: 12.5px;
+}
+.portfolio .kpis.ptab-k6 .ks {
+  font-size: 12.5px;
+  line-height: 17px;
+}
+.portfolio .kv .sl {
+  color: var(--faint);
+  font-weight: 400;
+}
+.portfolio .ptab-stack3 {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: var(--s3);
+  gap: 2px;
+  background: var(--track);
+}
+.portfolio .ptab-stack3 i {
+  display: block;
+  height: 100%;
+}
+.portfolio .ptab-stack3 .c {
+  background: var(--crit);
+}
+.portfolio .ptab-stack3 .a {
+  background: var(--warn);
+}
+.portfolio .ptab-stack3 .s {
+  background: var(--good);
+}
+
+/* Tabla: nombre de proyecto como botón con aspecto de enlace de fila; marca del proyecto como botón */
+.portfolio table.data button.ptab-rowlink {
+  all: unset;
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 500;
+}
+.portfolio table.data button.ptab-rowlink:hover {
+  color: var(--accent-text);
+}
+.portfolio table.data button.ptab-rowlink:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.portfolio button.ptab-pj {
+  cursor: pointer;
+}
+.portfolio button.ptab-pj:hover {
+  border-color: var(--accent);
+}
+.portfolio button.ptab-pj:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.portfolio .ptab-si {
+  display: inline-flex;
+  opacity: 0.55;
+}
+.portfolio th[aria-sort] .ptab-si {
+  opacity: 1;
+  color: var(--accent-text);
+}
+.portfolio .ptab-si.up svg {
+  transform: rotate(180deg);
+}
+.portfolio .panel-h .meta .link-btn {
+  vertical-align: baseline;
+}
+
+/* Dispersión */
+.portfolio .ptab-scatter {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.portfolio .ptab-scatter text {
+  font-family: var(--font);
+  fill: var(--muted);
+  font-size: 11px;
+}
+.portfolio .ptab-scatter .pt {
+  font-family: var(--mono);
+  font-weight: 600;
+  fill: var(--text);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.portfolio .ptab-scatter .axis {
+  stroke: var(--control);
+  stroke-width: 1;
+}
+.portfolio .ptab-scatter .grid {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+.portfolio .ptab-scatter .ref {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+.portfolio .ptab-scatter .zc {
+  fill: url(#ptab-hatch);
+}
+.portfolio .ptab-scatter .za {
+  fill: color-mix(in srgb, var(--warn) 10%, transparent);
+}
+.portfolio .ptab-scatter .zlab {
+  fill: var(--muted);
+  font-size: 10.5px;
+}
+.portfolio .ptab-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px var(--s4);
+  margin: var(--s3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+.portfolio .ptab-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.portfolio .ptab-nodata {
+  margin-top: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--rule);
+  font-size: var(--fs-data);
+}
+.portfolio .ptab-nodata h3 {
+  margin: 0 0 6px;
+  font-size: var(--fs-data);
+  font-weight: 600;
+}
+.portfolio .ptab-nodata ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+}
+.portfolio .ptab-nodata li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* Ciclo de vida */
+.portfolio .ptab-life {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.portfolio .ptab-life li {
+  display: grid;
+  grid-template-columns: 150px 26px minmax(0, 1fr);
+  gap: var(--s3);
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid var(--rule);
+  min-height: 46px;
+}
+.portfolio .ptab-life li:first-child {
+  border-top: 0;
+}
+.portfolio .ptab-life .ph {
+  color: var(--text);
+  font-weight: 600;
+  font-size: var(--fs-data);
+  line-height: 18px;
+}
+.portfolio .ptab-life .n {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 20px;
+  text-align: center;
+}
+.portfolio .ptab-life li.zero .n {
+  color: var(--faint);
+}
+.portfolio .ptab-life .ps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.portfolio .ptab-life .none {
+  color: var(--faint);
+  font-size: var(--fs-small);
+}
+.portfolio .panel > .note .pj {
+  margin: 0 4px 0 0;
+}
+
+@media (max-width: 1100px) {
+  .portfolio .kpis.ptab-k6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .portfolio .kpis.ptab-k6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .portfolio .ptab-life li {
+    grid-template-columns: 1fr 26px;
+  }
+  .portfolio .ptab-life .ps {
+    grid-column: 1 / -1;
+  }
+}

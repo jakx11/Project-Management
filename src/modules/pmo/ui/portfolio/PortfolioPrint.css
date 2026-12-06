@@ -1,0 +1,268 @@
+/* «Imprimir o guardar como PDF» del Tablero (T119; boceto T114, capturas 10 y 13 a 16). En pantalla solo el aviso del
+   botón; en papel: A4 horizontal, tema claro siempre y, sin barra lateral, pestañas, filtros, botones ni recuadros, el
+   encabezado propio de la hoja. El proceso principal imprime la ventana tal cual (`webContents.printToPDF`). */
+
+/* ── En pantalla ───────────────────────────────────────────────────────────────────────────────────────────── */
+.print-head {
+  display: none;
+}
+.portfolio .print-note {
+  margin: 0;
+}
+.portfolio .print-note p {
+  margin: var(--s2) 0 0;
+  font-size: var(--fs-data);
+  text-wrap: pretty;
+}
+.portfolio .print-note p.ok {
+  color: var(--good);
+  font-weight: 600;
+}
+.portfolio .print-note p.err {
+  color: var(--crit);
+  font-weight: 600;
+  border-left: 3px solid var(--crit);
+  padding-left: var(--s3);
+}
+/* El botón ocupado sigue en el orden de foco (aria-disabled), pero se ve y se comporta como inactivo. */
+.portfolio .btn[aria-disabled='true'] {
+  opacity: 0.7;
+  cursor: progress;
+  filter: none;
+}
+
+/* ── En papel ──────────────────────────────────────────────────────────────────────────────────────────────── */
+@page {
+  size: A4 landscape;
+  margin: 9mm 10mm;
+}
+@media print {
+  /* `html:root` sube un punto la especificidad: gana a `:root[data-theme]` de pulse.css sin importar el orden del CSS. */
+  html:root,
+  html:root[data-theme='dark'],
+  html:root[data-theme='light'] {
+    color-scheme: light;
+    --ground: #ffffff;
+    --surface: #ffffff;
+    --raised: #faf8f4;
+    --active: #efe9df;
+    --border: #cfc6b6;
+    --rule: #e6e0d6;
+    --control: #a89f8e;
+    --text: #211d17;
+    --muted: #4a4235;
+    --faint: #6b6253;
+    --accent: #ff8800;
+    --accent-text: #a84600;
+    --accent-soft: #ffebd1;
+    --good: #1b6b46;
+    --warn: #8a5207;
+    --crit: #a8281f;
+    --good-bg: color-mix(in srgb, var(--good) 14%, transparent);
+    --warn-bg: color-mix(in srgb, var(--warn) 14%, transparent);
+    --crit-bg: color-mix(in srgb, var(--crit) 14%, transparent);
+    --neutral-bg: color-mix(in srgb, var(--muted) 14%, transparent);
+    --wash: rgb(33 29 23 / 0.06);
+    --track: #d9d1c2;
+    --plate: #ffffff;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  body {
+    font-size: 10pt;
+    line-height: 1.35;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* Nada interactivo ni de navegación en papel. */
+  .sb,
+  .tabs,
+  .fbar,
+  .top,
+  .titlerow .actions,
+  .btn,
+  .menu-btn,
+  .ptoggle,
+  .theme,
+  .link-btn,
+  .noprint,
+  .tail {
+    display: none !important;
+  }
+  .app,
+  .app.collapsed {
+    display: block;
+    min-height: 0;
+  }
+  .canvas {
+    padding: 0;
+    max-width: none;
+    zoom: 0.85;
+  }
+
+  .print-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10mm;
+    padding-bottom: 3mm;
+    border-bottom: 2.5px solid var(--accent);
+    margin-bottom: 4mm;
+  }
+  .print-head .ttl {
+    font-size: 17pt;
+    line-height: 1.15;
+    font-weight: 700;
+    margin: 0;
+    font-family: var(--display);
+  }
+  .print-head .ttl .acc {
+    color: var(--accent-text);
+  }
+  .print-head .org {
+    font-size: 8.5pt;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 1mm;
+  }
+  .print-head dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1mm 4mm;
+    margin: 2mm 0 0;
+    font-size: 9pt;
+  }
+  .print-head dt {
+    color: var(--muted);
+  }
+  .print-head dd {
+    margin: 0;
+    font-weight: 600;
+  }
+  .print-head img {
+    height: 9mm;
+    width: auto;
+    display: block;
+  }
+
+  .portfolio .titlerow {
+    margin-top: 0;
+  }
+  .hl {
+    font-size: 14pt;
+    line-height: 1.25;
+  }
+  .hl-sub {
+    font-size: 9.5pt;
+  }
+  .portfolio [role='tabpanel'] {
+    padding: 0;
+  }
+  .portfolio .panel {
+    padding: 3.5mm 4mm;
+    border-radius: 2mm;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .portfolio .panel-h {
+    margin-bottom: 2.5mm;
+  }
+  .portfolio .panel-h h2 {
+    font-size: 11.5pt;
+    line-height: 1.2;
+  }
+  /* `html` delante: en papel mandan estas columnas aunque la hoja sea más angosta que los cortes de pantalla. */
+  html .portfolio .grid2,
+  html .portfolio .grid2.wl,
+  html .portfolio .grid2.wr {
+    grid-template-columns: 1fr 1fr;
+    gap: 4mm;
+    margin-top: 4mm;
+  }
+  html .portfolio .grid2.one {
+    grid-template-columns: 1fr;
+  }
+  /* La hoja es más angosta que los cortes de pantalla (1100, 900, 760, 640 px): se restauran los diseños anchos. */
+  html .portfolio .route {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0;
+  }
+  html .portfolio .route li {
+    display: block;
+    padding: 0 8px 0 0;
+  }
+  html .portfolio .route li::before {
+    display: block;
+  }
+  html .portfolio .route h3 {
+    margin: 10px 0 2px;
+  }
+  html .dtab-counts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  html .dtab-warnlist li {
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 3mm;
+  }
+  html .portfolio .ptab-life li {
+    grid-template-columns: 150px 26px minmax(0, 1fr);
+  }
+  html .portfolio .kpis.ptab-k6 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 3mm;
+  }
+  .portfolio .sec {
+    margin-top: 4mm;
+  }
+  .portfolio .tablewrap,
+  .portfolio .tablewrap.free {
+    overflow: visible;
+    max-height: none;
+    border-radius: 2mm;
+  }
+  .portfolio table.data {
+    font-size: 8.5pt;
+    line-height: 1.3;
+  }
+  .portfolio table.data th {
+    position: static;
+    padding: 1.6mm 2mm;
+    font-size: 7pt;
+  }
+  .portfolio table.data td {
+    padding: 1.6mm 2mm;
+  }
+  .portfolio table.data tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .portfolio table.data tbody tr:nth-child(even) td {
+    background: none;
+  }
+  .portfolio table.data thead {
+    display: table-header-group;
+  }
+  .portfolio table.data th button {
+    color: inherit;
+  }
+  .portfolio table.data th .si {
+    display: none;
+  }
+  .portfolio a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .portfolio .notice {
+    break-inside: avoid;
+  }
+  .portfolio .notices {
+    margin-bottom: 3mm;
+  }
+  .portfolio .kpi {
+    break-inside: avoid;
+  }
+}

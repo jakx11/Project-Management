@@ -455,6 +455,8 @@ describe('coherencia — el Tablero da las cifras de «Mis proyectos» para el m
       });
     else expect(view2).toMatchObject({ kind: 'allApproved', n: null, name: ALL_APPROVED_MESSAGE });
     expect(view2.approvedCount).toBe(kpi.controlPoints?.approved ?? 0);
+    // «3 de 7 que aplican» de la pestaña Proyecto: mismo criterio que «Mis proyectos».
+    expect(view2.applicableCount).toBe(kpi.controlPoints?.total ?? 0);
 
     // Riesgos Altos vigentes, hitos vencidos y beneficios.
     expect(row.highRisks).toBe(kpi.highRisks);

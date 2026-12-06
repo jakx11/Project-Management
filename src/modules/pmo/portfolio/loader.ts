@@ -135,17 +135,18 @@ async function doLoad(
 
   const files: FileInfo[] = readable.map((o) => o.normalized.info);
   const prefix = (label: string): string => (readable.length > 1 ? `[${label}] ` : '');
-  const fileWarnings = readable.flatMap((o) => [
-    ...o.fileWarnings.map((w) => `${prefix(o.normalized.info.label)}${w}`),
-    ...o.normalized.projects.flatMap((p) => p.warnings.map((w) => `${prefix(o.normalized.info.label)}${w}`)),
-  ]);
+  // Cada hecho se cuenta una vez: `warnings` lleva solo los avisos de la lectura de cada archivo (con su etiqueta si hay
+  // varios). Los avisos de calidad de un proyecto y los de la fusión (ID repetido) viven solo en `project.warnings`.
+  const fileWarnings = readable.flatMap((o) =>
+    o.fileWarnings.map((w) => `${prefix(o.normalized.info.label)}${w}`),
+  );
 
   const merged = mergeProjects(readable.flatMap((o) => o.normalized.projects));
   const result: LoadResult = {
     projects: merged.projects,
     files,
     problems: uniqueProblems,
-    warnings: [...fileWarnings, ...merged.warnings],
+    warnings: fileWarnings,
   };
   state.lastGood = result;
   return result;

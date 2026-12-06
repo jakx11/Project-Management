@@ -528,6 +528,7 @@ describe('EDGE-1: sin fechas o sin clasificar', () => {
       plannedDate: null,
       blockedByVeto: false,
       approvedCount: 0,
+      applicableCount: 0,
     });
     // No cuenta en «Puntos de Control de los próximos 14 días» del titular.
     expect(summarize([p], opts()).headline.controlPointsNext14Days).toBe(0);

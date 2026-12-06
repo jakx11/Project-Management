@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 export type Route =
   | { name: 'projects' }
   | { name: 'folder' }
+  | { name: 'portfolio' }
   | { name: 'params' }
   | { name: 'recover' }
   | { name: 'project'; id: string; tab: string };
@@ -25,6 +26,7 @@ export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   const [head, id, tab] = parts;
   if (head === 'carpeta') return { name: 'folder' };
+  if (head === 'portafolio') return { name: 'portfolio' };
   if (head === 'parametros') return { name: 'params' };
   if (head === 'recuperar') return { name: 'recover' };
   if (head === 'p' && id !== undefined && /^P-\d{3}$/.test(id)) {
@@ -36,6 +38,7 @@ export function parseRoute(hash: string): Route {
 export const hrefOf = {
   projects: '#/',
   folder: '#/carpeta',
+  portfolio: '#/portafolio',
   params: '#/parametros',
   recover: '#/recuperar',
   project: (id: string, tab: string = 'resumen') => `#/p/${id}/${tab}`,

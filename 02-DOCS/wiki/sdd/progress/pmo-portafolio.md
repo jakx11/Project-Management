@@ -1,4 +1,4 @@
-﻿---
+---
 type: progress
 title: Progreso de implementación — pmo-portafolio
 description: Registro append-only del bloque 9 (lectura y modelo, sin interfaz): tareas, evidencia y decisiones. Fuente de verdad para retomar.
@@ -85,3 +85,60 @@ Quedan en [decisions](../decisions.md), entrada «Bloque 9 tramo C (T106 a T113)
   No bloquea.
 - **review-after** (T113) — `perf.perf.ts` (se corre con `npm run perf`) mide `loadPortfolio` (lo que hace `portfolio.load` en el proceso principal), no el
   viaje IPC. El IPC solo serializa el resultado; no se midió su coste con 200 proyectos. No bloquea.
+
+## T114 — boceto del Tablero (2026-12-06)
+
+Boceto visual para aprobar **antes** de construir (plan T114; spec _What result they get_). Es un HTML autónomo, sin internet ni
+librerías, con los tokens reales de `src/renderer/pulse.css` (copiados tal cual, tema oscuro y claro con interruptor), las
+fuentes de la app y el logo de CMI incrustados. Los datos son de ejemplo (12 proyectos ficticios de TI de energía: 3 críticos,
+4 en atención, 4 saludables, 1 cerrado, 1 sin clasificar, 1 sin fechas y el ID P-031 repetido como ·A y ·B).
+
+- **Boceto:** [pmo-portafolio-boceto.html](pmo-portafolio-boceto.html). Ábrelo en el navegador; arriba lleva un recuadro
+  «Solo boceto» con los estados (con datos, se conserva la última lectura, cargando, carpeta sin proyectos, sin carpeta, carpeta
+  no disponible). Los filtros, el orden de la tabla, los chips de la matriz de riesgos y el tema funcionan; la fecha de corte
+  solo cambia los rótulos. «Imprimir o guardar como PDF» llama a la impresión del navegador con la maquetación A4 horizontal.
+- **Capturas** (1360 px de ancho, en `img/pmo-portafolio-boceto/`): [01 Portafolio oscuro](img/pmo-portafolio-boceto/01-portafolio-oscuro.png) ·
+  [02 Portafolio claro](img/pmo-portafolio-boceto/02-portafolio-claro.png) · [03 Proyecto](img/pmo-portafolio-boceto/03-proyecto.png) ·
+  [04 Riesgos](img/pmo-portafolio-boceto/04-riesgos.png) · [05 Hitos y beneficios](img/pmo-portafolio-boceto/05-hitos-beneficios.png) ·
+  [06 Datos](img/pmo-portafolio-boceto/06-datos.png) · [07 Carpeta sin proyectos](img/pmo-portafolio-boceto/07-estado-vacio.png) ·
+  [08 Sin carpeta](img/pmo-portafolio-boceto/08-estado-sin-carpeta.png) · [09 No disponible](img/pmo-portafolio-boceto/09-estado-error.png) ·
+  [10 Impresión horizontal (Portafolio)](img/pmo-portafolio-boceto/10-impresion-horizontal.png). Extras: 11 cargando (claro), 12 se conserva la
+  última lectura, 13 a 16 impresión de Proyecto, Riesgos, Hitos y Datos.
+- **Impresión:** `@page { size: A4 landscape }`; en papel desaparecen barra lateral, pestañas, filtros, botones y el recuadro de
+  boceto, el tema es siempre claro y un encabezado propio lleva logo, pestaña, fecha de corte, filtros activos y lectura.
+  Páginas A4 medidas con el PDF de Chromium: Portafolio 4, Proyecto 2, Riesgos 2, Hitos y beneficios 4, Datos 2.
+
+### Decisiones de diseño que el responsable debe confirmar
+
+1. **Orden en Portafolio.** Avisos, seis indicadores, tabla, luego «lo que hay que atender» (próximos PC y riesgos Altos) y al
+   final los análisis (dispersión y ciclo de vida). _Recomiendo_ este orden, no el del original (que pone dispersión y ciclo antes).
+2. **Titular y acciones visibles en las cinco pestañas.** El titular («3 críticos, 4 en atención y 4 saludables») y «Actualizar» e
+   «Imprimir o guardar como PDF» quedan sobre las pestañas. _Recomiendo_ mantenerlos: el titular da contexto y la impresión vale para cualquiera.
+3. **Barra de filtros: debajo de las pestañas, no fija.** Archivo, gerente, tipo, nivel, salud, fecha de corte e «Incluir cerrados»
+   en Portafolio, Riesgos e Hitos; en Proyecto cambia por el selector de proyecto y el corte; en Datos no aparece. La fecha de corte
+   y la última lectura también van en la cabecera, así que se ven aunque la barra no sea fija. _Recomiendo_ no fija (ahorra ~120 px de alto).
+4. **Contadores en las pestañas.** Riesgos (riesgos Altos), Hitos y beneficios (vencidos) y Datos (avisos), con número y no solo
+   color. _Recomiendo_ dejarlos; si se prefiere sobrio, quitarlos.
+5. **Qué se imprime.** Las cinco pestañas, una por vez (la visible), con encabezado propio que repite filtros y corte; los avisos y
+   las tablas se imprimen completos y sin scroll. _Recomiendo_ imprimir las cinco; Portafolio ocupa 4 hojas A4, así que si se quiere
+   una sola hoja habría que recortar (por ejemplo, sin ciclo de vida ni dispersión).
+6. **Densidad.** Tabla de proyectos con ocho columnas y salud como píldora con glifo; causa de la salud reducida a «Señal: Riesgos»
+   (el motivo completo está en la pestaña Proyecto y en el título de la celda). Al ancho de 1280 px no hay scroll horizontal; a 1024 la
+   barra lateral pasa a barra superior como en el resto de la app.
+7. **Matriz de riesgos.** Se rotula cada celda con la zona (ALTO, MEDIO, BAJO) y el puntaje, no solo con color; los riesgos sin
+   probabilidad o impacto (Alto por ancla) se listan aparte. La celda elegida filtra la lista y el detalle (mitigación, disparador,
+   contingencia) está al lado de la matriz. _Recomiendo_ este reparto.
+8. **Calendario.** Una barra por proyecto con avance, rombos de hito (pendiente, completado, vencido) y línea de corte; los
+   proyectos sin fechas se listan debajo en vez de dibujarse. Los hitos vencidos y a 30 días van en tablas completas (lo que da
+   el texto de cada estado).
+9. **Dispersión.** Marcas distintas por salud (círculo, triángulo y rombo), zona rayada para el presupuesto crítico y lista «sin datos»
+   debajo. Es SVG propio, sin librería.
+10. **Datos.** El libro exportado y la copia publicada del mismo autor se muestran los dos en la tabla, con la nota «se cuenta una vez,
+    sin aviso»; el aviso de ID repetido aparece en Portafolio y en Datos. _Pregunta:_ ¿basta con mostrar el aviso arriba de Portafolio
+    o prefieres que solo esté en Datos?
+11. **Estados.** Sin carpeta, carpeta sin proyectos (con los tres pasos para cargarlos), carpeta no disponible (OneDrive, sin ruta
+    técnica), cargando (esqueleto con la forma final) y «se conserva la última lectura» (aviso encima de los datos).
+12. **Dato que falta en el modelo.** El boceto muestra «PC aprobados de N que aplican» en Proyecto; hoy `NextControlPointView` solo
+    trae `approvedCount` (ya está en la cola de decisiones `review-after` de T112): hay que añadir `applicableCount` si se aprueba así.
+
+Aprobación del responsable: **aprobado por escrito el 2026-12-06** («Apruebo todo»): el boceto y las 12 decisiones de diseño con la recomendación que lleva cada una.

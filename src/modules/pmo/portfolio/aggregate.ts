@@ -71,6 +71,7 @@ function nextControlPointView(project: PortfolioProject, level: Level | null): N
       plannedDate: null,
       blockedByVeto: false,
       approvedCount: 0,
+      applicableCount: 0,
     };
   }
   const points = controlPoints(
@@ -79,10 +80,12 @@ function nextControlPointView(project: PortfolioProject, level: Level | null): N
     project.benefits.flatMap((b) => (b.type === null ? [] : [{ type: b.type }])),
   );
   // Como «Mis proyectos» (`kpiFigures`): solo cuentan los aprobados entre los PC que aplican a este nivel.
-  const approvedCount = points.filter((point) => {
+  const applicable = points.filter((point) => point.applies);
+  const approvedCount = applicable.filter((point) => {
     const record = project.controlPoints.find((c) => c.n === point.n);
-    return point.applies && record !== undefined && APPROVED_DECISIONS.has(record.decision);
+    return record !== undefined && APPROVED_DECISIONS.has(record.decision);
   }).length;
+  const applicableCount = applicable.length;
   const next = nextControlPoint(points, project.controlPoints);
   return next.kind === 'next'
     ? {
@@ -92,6 +95,7 @@ function nextControlPointView(project: PortfolioProject, level: Level | null): N
         plannedDate: next.plannedDate,
         blockedByVeto: next.blockedByVeto,
         approvedCount,
+        applicableCount,
       }
     : {
         kind: 'allApproved',
@@ -100,6 +104,7 @@ function nextControlPointView(project: PortfolioProject, level: Level | null): N
         plannedDate: null,
         blockedByVeto: false,
         approvedCount,
+        applicableCount,
       };
 }
 

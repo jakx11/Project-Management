@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Client, Result, SetupState } from './api';
 import { useRoute } from './route';
 import { ParamsScreen } from '../modules/pmo/ui/ParamsScreen';
+import { PortfolioScreen } from '../modules/pmo/ui/portfolio/PortfolioScreen';
 import { ProjectScreen } from '../modules/pmo/ui/ProjectScreen';
 import { ProjectsList } from '../modules/pmo/ui/ProjectsList';
 import { RecoverScreen } from '../modules/pmo/ui/RecoverScreen';
@@ -89,6 +90,8 @@ export function App({ client }: { client: Client }) {
         <ProjectsList client={client} state={state} onChanged={reload} />
       ) : route.name === 'project' ? (
         <ProjectScreen key={route.id} client={client} id={route.id} tab={route.tab} />
+      ) : route.name === 'portfolio' ? (
+        <PortfolioScreen client={client} onChanged={reload} />
       ) : route.name === 'params' ? (
         <ParamsScreen client={client} state={state} />
       ) : route.name === 'recover' ? (

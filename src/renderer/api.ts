@@ -2,7 +2,8 @@ import type { ProjectView, ProjectSummary } from '../modules/pmo/main/service';
 import type { ScanResult } from '../modules/pmo/main/recovery';
 import type { TeamParamsRead } from '../modules/pmo/main/params';
 import type { Section, SectionRows } from '../modules/pmo/model';
-import type { TeamParams } from '../modules/pmo/domain/types';
+import type { HealthStatus, TeamParams } from '../modules/pmo/domain/types';
+import type { LevelFilter } from '../modules/pmo/portfolio/aggregate-types';
 import type { LoadResult } from '../modules/pmo/portfolio/model';
 import type { PulseApi } from '../preload/api';
 import type { IpcResult } from '../shared/ipc/channels';
@@ -50,6 +51,20 @@ export type {
   LoadResult,
 };
 
+/** Lo que el Tablero pide imprimir (T119): pestaña visible, filtros activos y fecha de corte `AAAA-MM-DD`. */
+export interface PdfRequest {
+  tab: 'portafolio' | 'proyecto' | 'riesgos' | 'hitos' | 'datos';
+  filters: {
+    file: string | null;
+    manager: string | null;
+    projectType: string | null;
+    level: LevelFilter | null;
+    health: HealthStatus | null;
+    includeClosed: boolean;
+  };
+  cutoff: string;
+}
+
 export interface Client {
   setup: {
     getState(): Promise<Result<SetupState>>;
@@ -86,6 +101,11 @@ export interface Client {
   portfolio: {
     /** Lee la carpeta del equipo (solo lectura). Errores: `NoTeamFolder` y `Unavailable`. Sin proyectos = resultado vacío. */
     load(): Promise<Result<LoadResult>>;
+    /**
+     * Imprime la pestaña visible a PDF en horizontal y abre «Guardar como». `saved: false` si se cancela el cuadro;
+     * un fallo es un error con mensaje en español sin ruta técnica.
+     */
+    exportPdf(request: PdfRequest): Promise<Result<{ saved: boolean }>>;
   };
 }
 

@@ -72,5 +72,9 @@ export interface LoadResult {
   projects: PortfolioProject[];
   files: FileInfo[];
   problems: { file: string; reason: string }[];
+  /**
+   * Avisos de la lectura que no pertenecen a un proyecto (hoja que falta, «última lectura correcta»). Los avisos de
+   * calidad y de fusión de un proyecto están solo en `PortfolioProject.warnings`; nunca se repiten aquí.
+   */
   warnings: string[];
 }

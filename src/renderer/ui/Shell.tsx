@@ -16,16 +16,23 @@ import { NavIcon } from './icons';
 import { Pill } from './Pill';
 import { ShellToolsContext, type ShellTools } from './shell-context';
 
-type NavKey = 'proyectos' | 'parametros' | 'recuperar';
+type NavKey = 'proyectos' | 'portafolio' | 'parametros' | 'recuperar';
 
 const NAV: { key: NavKey; label: string; href: string; group: 'Trabajo' | 'Ajustes' }[] = [
   { key: 'proyectos', label: 'Mis proyectos', href: hrefOf.projects, group: 'Trabajo' },
+  { key: 'portafolio', label: 'Tablero del portafolio', href: hrefOf.portfolio, group: 'Trabajo' },
   { key: 'parametros', label: 'Parámetros del equipo', href: hrefOf.params, group: 'Ajustes' },
   { key: 'recuperar', label: 'Recuperar mis proyectos', href: hrefOf.recover, group: 'Ajustes' },
 ];
 
 const activeNav = (route: Route): NavKey | null =>
-  route.name === 'params' ? 'parametros' : route.name === 'recover' ? 'recuperar' : 'proyectos';
+  route.name === 'portfolio'
+    ? 'portafolio'
+    : route.name === 'params'
+      ? 'parametros'
+      : route.name === 'recover'
+        ? 'recuperar'
+        : 'proyectos';
 
 function FolderStatus({ state }: { state: SetupState }) {
   if (state.teamFolder === undefined) {

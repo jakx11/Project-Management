@@ -94,6 +94,28 @@ const startApp = (): void => {
             : await dialog.showSaveDialog(mainWindow, options);
         return result.canceled || result.filePath === undefined ? null : result.filePath;
       },
+      choosePdfPath: async (defaultName) => {
+        const options = {
+          title: 'Imprimir o guardar como PDF',
+          defaultPath: path.join(app.getPath('documents'), defaultName),
+          filters: [{ name: 'Documento PDF', extensions: ['pdf'] }],
+        };
+        const result =
+          mainWindow === null
+            ? await dialog.showSaveDialog(options)
+            : await dialog.showSaveDialog(mainWindow, options);
+        return result.canceled || result.filePath === undefined ? null : result.filePath;
+      },
+    },
+    // PDF de lo que la ventana muestra (T119): A4 horizontal con la maquetación `@media print` del Tablero.
+    printPdf: async () => {
+      if (mainWindow === null) throw new Error('Sin ventana');
+      return mainWindow.webContents.printToPDF({
+        landscape: true,
+        pageSize: 'A4',
+        printBackground: true,
+        preferCSSPageSize: true,
+      });
     },
   });
   // Ancla fija: la URL de la página que la ventana cargó primero, no la de cada momento (revisión T019).

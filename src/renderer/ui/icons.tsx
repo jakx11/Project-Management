@@ -25,9 +25,9 @@ const GLYPHS: Record<Glyph, ReactNode> = {
   wait: <circle cx="6" cy="6" r="3.8" fill="none" stroke="currentColor" strokeWidth="1.4" />,
 };
 
-export function StateIcon({ glyph }: { glyph: Glyph }) {
+export function StateIcon({ glyph, size = 11 }: { glyph: Glyph; size?: number }) {
   return (
-    <svg className="ico" width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
+    <svg className="ico" width={size} height={size} viewBox="0 0 12 12" aria-hidden="true">
       {GLYPHS[glyph]}
     </svg>
   );
@@ -64,9 +64,10 @@ export function FolderIcon() {
   );
 }
 
-export function NavIcon({ kind }: { kind: 'proyectos' | 'parametros' | 'recuperar' }) {
+export function NavIcon({ kind }: { kind: 'proyectos' | 'portafolio' | 'parametros' | 'recuperar' }) {
   const paths: Record<typeof kind, ReactNode> = {
     proyectos: <path d="M2 4.5h4l1.5 1.5H14v6.5H2z" />,
+    portafolio: <path d="M2.5 13.5h11M4.5 13V8M8 13V3.5M11.5 13V6" />,
     parametros: (
       <>
         <path d="M3 4h10M3 8h10M3 12h10" />

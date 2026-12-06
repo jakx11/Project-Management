@@ -376,7 +376,26 @@ describe('loadPortfolio — resultado', () => {
     const f = fake({ [`${ROOT}/ana.xlsx`]: original, [`${ROOT}/luis.xlsx`]: dup });
     const r = await loadPortfolio(ROOT, deps(f));
     expect(ids(r)).toEqual(['P-201·A', 'P-202', 'P-201·B']);
-    expect(r.warnings.some((w) => w.includes('P-201'))).toBe(true);
+    // El aviso de fusión vive en los proyectos afectados, una sola vez cada uno, y NO se repite en `warnings`.
+    const mergeNote = r.projects[0]?.warnings.find((w) => w.includes('P-201'));
+    expect(mergeNote).toBeTruthy();
+    expect(
+      r.projects.filter((p) => p.sourceId === 'P-201').every((p) => p.warnings.includes(mergeNote ?? '')),
+    ).toBe(true);
+    expect(r.warnings.filter((w) => w.includes('P-201'))).toEqual([]);
+  });
+
+  it('cada hecho se cuenta una vez: lo que ya está en un proyecto no se copia a `warnings` (defecto T118)', async () => {
+    const dup = await buildWorkbook({
+      layout: 'original',
+      author: 'Luis Mora',
+      projects: [sampleProject('P-201')],
+    });
+    const f = fake({ [`${ROOT}/ana.xlsx`]: original, [`${ROOT}/luis.xlsx`]: dup });
+    const r = await loadPortfolio(ROOT, deps(f));
+    const inProjects = new Set(r.projects.flatMap((p) => p.warnings));
+    const stripped = r.warnings.map((w) => w.replace(/^\[[^\]]*\] /, ''));
+    expect(stripped.filter((w) => inProjects.has(w))).toEqual([]);
   });
 
   it('no muta lo guardado en la caché: dos cargas dan objetos independientes en la superficie', async () => {

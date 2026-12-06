@@ -61,6 +61,8 @@ export interface NextControlPointView {
   blockedByVeto: boolean;
   /** Cuántos PC tienen decisión Aprobar o Aprobar con condiciones. */
   approvedCount: number;
+  /** Cuántos PC aplican a este proyecto (mismo criterio que `approvedCount`): «3 de 7 que aplican». 0 sin clasificar. */
+  applicableCount: number;
 }
 
 export interface SignalView {

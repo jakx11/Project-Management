@@ -29,6 +29,11 @@ let userData: string;
 let team: string;
 let folderChoice: string | null;
 let saveChoice: string | null;
+/** Ruta que devuelve el cuadro «Guardar PDF» (o `null` = cancelar) y lo que pidió. */
+let pdfChoice: string | null;
+let pdfNames: string[];
+let pdfRender: () => Promise<Uint8Array>;
+let pdfRenders: number;
 let app: App;
 
 let clock: string;
@@ -50,6 +55,14 @@ const start = (migrations?: AppOptions['migrations'], extra: Partial<AppOptions>
     dialogs: {
       chooseFolder: () => Promise.resolve(folderChoice),
       chooseSavePath: () => Promise.resolve(saveChoice),
+      choosePdfPath: (defaultName) => {
+        pdfNames.push(defaultName);
+        return Promise.resolve(pdfChoice);
+      },
+    },
+    printPdf: () => {
+      pdfRenders += 1;
+      return pdfRender();
     },
     ...(migrations === undefined ? {} : { migrations }),
     ...extra,
@@ -70,12 +83,29 @@ beforeEach(() => {
   mkdirSync(team);
   folderChoice = team;
   saveChoice = path.join(dir, 'P-001.xlsx');
+  pdfChoice = path.join(dir, 'tablero.pdf');
+  pdfNames = [];
+  pdfRenders = 0;
+  pdfRender = () => Promise.resolve(new TextEncoder().encode('%PDF-1.4 prueba'));
   app = start();
 });
 afterEach(() => {
   app.close();
   rmSync(dir, { recursive: true, force: true });
 });
+
+const PDF_REQUEST = {
+  tab: 'portafolio',
+  filters: {
+    file: null,
+    manager: 'Ana',
+    projectType: null,
+    level: 'Estándar',
+    health: 'Crítico',
+    includeClosed: false,
+  },
+  cutoff: '2026-12-06',
+};
 
 describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
   const BAD: Record<Operation, unknown[][]> = {
@@ -114,9 +144,31 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     'recovery.rebuild': [['x']],
     'teamFolder.problems': [['x']],
     'portfolio.load': [['x'], [{}], [null]],
+    'portfolio.exportPdf': [
+      [],
+      ['portafolio'],
+      [{ ...PDF_REQUEST, tab: 'otra' }],
+      [{ ...PDF_REQUEST, tab: 'Portafolio' }],
+      [{ ...PDF_REQUEST, filters: null }],
+      [{ ...PDF_REQUEST, filters: { ...PDF_REQUEST.filters, level: 'Enorme' } }],
+      [{ ...PDF_REQUEST, filters: { ...PDF_REQUEST.filters, health: 'Rojo' } }],
+      [{ ...PDF_REQUEST, filters: { ...PDF_REQUEST.filters, includeClosed: 'si' } }],
+      [{ ...PDF_REQUEST, filters: { ...PDF_REQUEST.filters, manager: 7 } }],
+      [{ ...PDF_REQUEST, filters: { ...PDF_REQUEST.filters, file: 'x'.repeat(501) } }],
+      [{ ...PDF_REQUEST, filters: { ...PDF_REQUEST.filters, extra: 1 } }],
+      [{ ...PDF_REQUEST, filters: { file: null } }],
+      [{ ...PDF_REQUEST, cutoff: '06/12/2026' }],
+      [{ ...PDF_REQUEST, cutoff: '2026-13-40' }],
+      [{ ...PDF_REQUEST, cutoff: '2026-02-30' }],
+      [{ ...PDF_REQUEST, cutoff: '' }],
+      [{ ...PDF_REQUEST, cutoff: 20261206 }],
+      [{ tab: 'portafolio', filters: PDF_REQUEST.filters }],
+      [{ ...PDF_REQUEST, sobra: true }],
+      [PDF_REQUEST, 'sobra'],
+    ],
   };
 
-  it('la tabla cubre las 22 operaciones del contrato', () => {
+  it('la tabla cubre las 23 operaciones del contrato', () => {
     expect(Object.keys(BAD).sort()).toEqual([...OPERATIONS].sort());
   });
 
@@ -294,6 +346,7 @@ describe('T026: recuperar con la base rota', () => {
       dialogs: {
         chooseFolder: () => new Promise((resolve) => answers.push(resolve)),
         chooseSavePath: () => Promise.resolve(null),
+        choosePdfPath: () => Promise.resolve(null),
       },
     });
     breakIt = false;
@@ -533,6 +586,7 @@ describe('T031: «Recuperar» solo con una base realmente rota', () => {
         return Promise.resolve(folderChoice);
       },
       chooseSavePath: () => Promise.resolve(null),
+      choosePdfPath: () => Promise.resolve(null),
     },
     ...extra,
   });
@@ -674,6 +728,7 @@ describe('recorrido completo por window.pulse', () => {
             calls.push([name, folder]);
             return Promise.resolve(saveChoice);
           },
+          choosePdfPath: () => Promise.resolve(null),
         },
       });
       return calls;
@@ -945,5 +1000,65 @@ describe('portfolio.load (T109; AC1, AC3, AC11)', () => {
       code: 'Unexpected',
       message: 'Ocurrió un error inesperado. Lo ya guardado no se perdió.',
     });
+  });
+});
+
+describe('portfolio.exportPdf (T119; AC14)', () => {
+  const exportPdf = (request: unknown = PDF_REQUEST) => app.handle('portfolio.exportPdf', [request]);
+
+  it('con la ruta elegida escribe el PDF que genera la ventana y responde saved: true', async () => {
+    expect(await exportPdf()).toEqual({ ok: true, value: { saved: true } });
+    expect(pdfRenders).toBe(1);
+    expect(readFileSync(pdfChoice ?? '', 'utf8')).toBe('%PDF-1.4 prueba');
+  });
+
+  it('propone «Tablero-<pestaña>-<corte>.pdf» como nombre', async () => {
+    await exportPdf();
+    await exportPdf({ ...PDF_REQUEST, tab: 'hitos', cutoff: '2027-01-31' });
+    expect(pdfNames).toEqual([
+      'Tablero-Portafolio-2026-12-06.pdf',
+      'Tablero-Hitos-y-beneficios-2027-01-31.pdf',
+    ]);
+  });
+
+  it('acepta cada pestaña del Tablero', async () => {
+    for (const tab of ['portafolio', 'proyecto', 'riesgos', 'hitos', 'datos']) {
+      expect(await exportPdf({ ...PDF_REQUEST, tab })).toEqual({ ok: true, value: { saved: true } });
+    }
+  });
+
+  it('cancelar el cuadro responde ok con saved: false, sin generar ni escribir nada', async () => {
+    pdfChoice = null;
+    expect(await exportPdf()).toEqual({ ok: true, value: { saved: false } });
+    expect(pdfRenders).toBe(0);
+    expect(readdirSync(dir).sort()).toEqual(['datos', 'equipo']);
+  });
+
+  it('un fallo al generar responde un error en español sin ruta técnica ni pila', async () => {
+    pdfRender = () => Promise.reject(new Error(`boom en ${dir}/secreto.pdf\n    at render (C:/x/y.ts:1:1)`));
+    const result = await exportPdf();
+    expect(result).toMatchObject({ ok: false, code: 'PdfFailed' });
+    const text = JSON.stringify(result);
+    expect(text).not.toContain(path.basename(dir));
+    expect(text).not.toMatch(/secreto|boom|at render|\.ts:/);
+    expect((result as { message: string }).message).toMatch(/PDF/);
+    expect(existsSync(pdfChoice ?? '')).toBe(false);
+  });
+
+  it('si no se puede escribir el archivo, error en español sin la ruta', async () => {
+    pdfChoice = path.join(dir, 'no-existe', 'tablero.pdf');
+    const result = await exportPdf();
+    expect(result).toMatchObject({ ok: false, code: 'PdfFailed' });
+    expect(JSON.stringify(result)).not.toContain('no-existe');
+  });
+
+  it('un PDF vacío cuenta como fallo y no deja un archivo de 0 bytes', async () => {
+    pdfRender = () => Promise.resolve(new Uint8Array(0));
+    expect(await exportPdf()).toMatchObject({ ok: false, code: 'PdfFailed' });
+    expect(existsSync(pdfChoice ?? '')).toBe(false);
+  });
+
+  it('no necesita carpeta del equipo (solo imprime lo que la ventana ya muestra)', async () => {
+    expect(await exportPdf()).toMatchObject({ ok: true });
   });
 });

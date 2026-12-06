@@ -1,0 +1,172 @@
+/* Lo que comparten las cinco pestañas del Tablero (boceto T114): rejillas, tablas, marcas de proyecto y barras.
+   Lo carga PortfolioScreen. Ninguna pestaña lo edita: lo propio de cada una va en su CSS. */
+.portfolio .grid2 {
+  align-items: start;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s4);
+  margin-top: var(--s4);
+}
+.portfolio .grid2.wl {
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+}
+.portfolio .grid2.wr {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr);
+}
+.portfolio .grid2.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.portfolio .sec {
+  margin-top: var(--s4);
+}
+.portfolio .panel > .note {
+  margin: var(--s3) 0 0;
+}
+.portfolio .panel-h .tools {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  flex-wrap: wrap;
+}
+.portfolio .mini-empty {
+  color: var(--muted);
+  font-size: var(--fs-data);
+  padding: var(--s3) 0 0;
+  margin: 0;
+}
+
+.portfolio .tablewrap.free {
+  max-height: none;
+}
+.portfolio table.data th .si {
+  opacity: 0.55;
+}
+.portfolio table.data th[aria-sort] .si {
+  opacity: 1;
+  color: var(--accent-text);
+}
+.portfolio table.data td.id,
+.portfolio .mono.id {
+  font-family: var(--mono);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.portfolio table.data td .nm {
+  font-weight: 600;
+}
+.portfolio table.data td .sub1 {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  line-height: 16px;
+  margin-top: 2px;
+}
+.portfolio table.data td .warnline {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--warn);
+  font-size: var(--fs-small);
+  line-height: 16px;
+  margin-top: 3px;
+  font-weight: 600;
+}
+.portfolio table.data td .pctbar {
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--track);
+  margin-top: 6px;
+  overflow: hidden;
+  width: 100%;
+  min-width: 48px;
+}
+.portfolio table.data td .pctbar i {
+  display: block;
+  height: 100%;
+  background: var(--accent-text);
+}
+.portfolio table.data td.nowrap,
+.portfolio table.data th.nowrap {
+  white-space: nowrap;
+}
+.portfolio table.data tr.dim td {
+  color: var(--muted);
+}
+.portfolio .veto {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--crit);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  margin-top: 2px;
+}
+.portfolio .late {
+  color: var(--crit);
+  font-weight: 600;
+}
+.portfolio .soon {
+  color: var(--muted);
+}
+
+.portfolio .pj {
+  --c: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 600 12px/1 var(--mono);
+  padding: 5px 9px;
+  border-radius: 999px;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c) 38%, transparent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.portfolio .pj.good {
+  --c: var(--good);
+}
+.portfolio .pj.warn {
+  --c: var(--warn);
+}
+.portfolio .pj.crit {
+  --c: var(--crit);
+}
+.portfolio a.pj:hover {
+  border-color: var(--accent);
+}
+
+.portfolio .mt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 120px;
+}
+.portfolio .mt .meter {
+  flex: 1;
+  margin: 0;
+  height: 8px;
+}
+.portfolio .mt b {
+  font-variant-numeric: tabular-nums;
+  min-width: 44px;
+  text-align: right;
+  font-weight: 600;
+}
+.portfolio .mt.na {
+  color: var(--muted);
+}
+
+@media (max-width: 1100px) {
+  .portfolio .grid2,
+  .portfolio .grid2.wl,
+  .portfolio .grid2.wr {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .portfolio .tablewrap {
+    overflow-x: auto;
+  }
+}
