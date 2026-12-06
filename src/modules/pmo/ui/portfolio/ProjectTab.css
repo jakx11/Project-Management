@@ -303,6 +303,14 @@
     grid-template-columns: 24px 1fr;
     gap: 10px;
   }
+  .portfolio .route li > .st {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  /* Todo el texto del paso va en la segunda columna; sin esto el estado cae en la columna de 24 px y se pisa. */
+  .portfolio .route li > :not(.st) {
+    grid-column: 2;
+  }
   .portfolio .route h3 {
     margin-top: 0;
   }

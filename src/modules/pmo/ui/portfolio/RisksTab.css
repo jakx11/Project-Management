@@ -1,1 +1,249 @@
-/* Estilos propios de la pestaña Riesgos. Los reemplaza T121; nada compartido va aquí. */
+/* Estilos propios de la pestaña Riesgos (T121; boceto aprobado). Lo compartido (.grid2, .pj, table.data…) está en
+   portfolio-common.css y los chips en pulse.css; aquí solo lo de esta pestaña, con prefijo `rtab-`. */
+
+.portfolio .rtab-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Chips de estado y de nivel */
+.portfolio .rtab-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3) 0;
+  align-items: center;
+  margin-bottom: var(--s4);
+}
+.portfolio .rtab-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  align-items: center;
+}
+.portfolio .rtab-seg + .rtab-seg {
+  margin-left: var(--s4);
+}
+.portfolio .rtab-seg .lab {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-right: 2px;
+}
+.portfolio .rtab-top {
+  margin-top: 0;
+}
+
+/* Matriz 5×5 */
+.portfolio .rtab-wrap {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 8px;
+}
+.portfolio .rtab-y {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.portfolio .rtab-grid {
+  display: grid;
+  grid-template-columns: 24px repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(5, 68px) 22px;
+  gap: 5px;
+}
+.portfolio .rtab-ax {
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.portfolio .rtab-x {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.portfolio .rtab-z-Alto {
+  --c: var(--crit);
+}
+.portfolio .rtab-z-Medio {
+  --c: var(--warn);
+}
+.portfolio .rtab-z-Bajo {
+  --c: var(--good);
+}
+.portfolio b.rtab-z-Alto,
+.portfolio b.rtab-z-Medio,
+.portfolio b.rtab-z-Bajo {
+  color: var(--c);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.portfolio .rtab-cell {
+  --bg: color-mix(in srgb, var(--c) 15%, transparent);
+  --bd: color-mix(in srgb, var(--c) 40%, transparent);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: 9px;
+  border: 1px solid var(--bd);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+.portfolio .rtab-cell:hover {
+  border-color: var(--c);
+}
+.portfolio .rtab-cell:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.portfolio .rtab-cell[aria-pressed='true'] {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 1px;
+}
+.portfolio .rtab-cell .cnt {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 24px;
+}
+.portfolio .rtab-cell.none .cnt {
+  color: var(--faint);
+  font-weight: 400;
+}
+.portfolio .rtab-cell .zl {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c);
+}
+.portfolio .rtab-cell .sc {
+  position: absolute;
+  top: 4px;
+  right: 7px;
+  font-size: 10.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.portfolio .rtab-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+
+/* Detalle del riesgo */
+.portfolio .rtab-dh {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s3);
+  align-items: center;
+}
+.portfolio .rtab-dh .t {
+  font-weight: 600;
+  font-size: var(--fs-body);
+}
+.portfolio .rtab-detail {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s4);
+  margin-top: var(--s4);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--rule);
+}
+.portfolio .rtab-detail h3 {
+  margin: 0 0 4px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 700;
+}
+.portfolio .rtab-detail p {
+  margin: 0;
+  font-size: var(--fs-data);
+  line-height: 20px;
+}
+.portfolio .rtab-escal {
+  margin: var(--s3) 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--raised);
+  font-size: var(--fs-data);
+  color: var(--muted);
+  border-radius: 0 8px 8px 0;
+}
+.portfolio .rtab-escal b {
+  color: var(--text);
+}
+.portfolio .rtab-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+  margin: var(--s3) 0 0;
+  font-size: var(--fs-data);
+  color: var(--muted);
+}
+
+/* Tabla del RAID */
+.portfolio .rtab-rows tbody tr {
+  cursor: pointer;
+}
+.portfolio .rtab-rows tbody tr.sel td {
+  background: var(--accent-soft);
+}
+.portfolio .rtab-rows td.r small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+.portfolio .rtab-rowbtn {
+  all: unset;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+.portfolio .rtab-rowbtn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+@media (max-width: 760px) {
+  .portfolio .rtab-detail {
+    grid-template-columns: 1fr;
+  }
+  .portfolio .rtab-grid {
+    grid-template-rows: repeat(5, 56px) 22px;
+  }
+}

@@ -303,9 +303,8 @@ describe('T115: pestañas, filtros y avisos', () => {
       const panel = screen.getByRole('tabpanel');
       expect(panel.id).toBe(`panel-${key}`);
       expect(panel.getAttribute('aria-labelledby')).toBe(`tab-${key}`);
-      // Riesgos y Hitos y beneficios (T121, T122) siguen con su marcador provisional; las demás ya tienen contenido.
-      const provisional = key === 'riesgos' || key === 'hitos';
-      expect(panel.querySelector(`[data-tab-placeholder="${key}"]`) !== null).toBe(provisional);
+      // Las cinco pestañas ya tienen su contenido real: ninguna conserva el marcador provisional.
+      expect(panel.querySelector('[data-tab-placeholder]')).toBeNull();
       expect(panel.querySelector('h2')).not.toBeNull();
     }
   });
@@ -484,7 +483,7 @@ describe('T115: pestañas, filtros y avisos', () => {
       await userEvent.click(tab(new RegExp(`^${label}`)));
       await expectNoViolations();
     }
-  });
+  }, 30_000); // cinco pestañas con contenido real y axe en cada una: con la suite en paralelo supera los 5 s por defecto
 });
 
 describe('T115: lo que se recuerda al reabrir', () => {

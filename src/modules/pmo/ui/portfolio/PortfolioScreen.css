@@ -139,9 +139,13 @@
 .fbar .fld-cut input {
   min-width: 150px;
 }
+/* En ventanas angostas el selector de proyecto cede ancho: nunca más ancho que la barra (T123, AC9). */
+.fbar .fld-proj {
+  max-width: 100%;
+}
 .fbar .fld-proj select {
-  min-width: 380px;
-  max-width: 520px;
+  min-width: min(380px, 100%);
+  max-width: min(520px, 100%);
 }
 .fbar .tail {
   margin-left: auto;
