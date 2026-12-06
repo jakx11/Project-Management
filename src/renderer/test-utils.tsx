@@ -30,6 +30,7 @@ export function fakeClient(overrides: Overrides = {}): Client {
     export: group('export', ['toExcel']),
     recovery: group('recovery', ['scan', 'apply', 'rebuild']),
     teamFolder: group('teamFolder', ['problems']),
+    portfolio: group('portfolio', ['load']),
   };
 }
 

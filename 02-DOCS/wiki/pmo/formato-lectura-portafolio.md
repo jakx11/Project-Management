@@ -58,9 +58,13 @@ El libro original disponible es **la plantilla en blanco** (sin filas de datos):
 | Tope | Valor propuesto | Por qué |
 |---|---|---|
 | Tamaño del archivo `.xlsx` | **10 MB** (10 485 760 bytes) | La plantilla original pesa 164 KB con todas sus filas con formato; 10 MB son unas 60 veces eso. Un libro con la capacidad máxima (40 proyectos, 300 filas por hoja) cabe de sobra. Más que eso no es un libro PULSE. |
-| Tamaño sin comprimir (suma de las partes del zip) | **50 MB** | Un `.xlsx` es un zip: el tope comprimido no frena una bomba de compresión. Se comprueba **antes** de descomprimir (exceljs carga con `JSZip.loadAsync`; confirmar en T103 que se puede leer el tamaño declarado de cada parte sin descomprimirla). |
+| Tamaño sin comprimir (suma de los bytes **reales** de las partes del zip) | **50 MB** | Un `.xlsx` es un zip: el tope comprimido no frena una bomba de compresión. **No se confía en el tamaño que declara el zip** (lo controla quien lo fabrica): antes de `exceljs` se descomprime cada parte en flujo, con conteo propio de bytes, y se aborta al pasar el tope sin guardar la parte (revisión adversarial H1, 2026-12-05). |
+| Una hoja (`xl/worksheets/*.xml`) o `xl/sharedStrings.xml`, bytes reales | **16 MiB** cada una | 2 000 filas × 60 columnas son 120 000 celdas, a unos 50 bytes cada una son unos 6 MB; 16 MiB deja casi tres veces de margen. Sin tope por parte, 50 MB de una sola hoja agotan la memoria al cargarla. |
+| Cualquier otra parte XML (`workbook`, `styles`, `_rels`, `[Content_Types]`, `docProps`, `theme`, comentarios, tablas…), bytes reales | **2 MiB** cada una | Las de un libro PULSE pesan decenas de KB; el estilo del original, unos 100 KB. |
+| Partes (archivos) dentro del zip | **500** | Un libro de 50 hojas lleva unas 70. |
+| Partes que se aceptan | solo OOXML conocidas (lista en `KNOWN_PARTS`) | Se **rechaza** el libro entero si trae `xl/media/*` (imágenes), `xl/embeddings/*`, `xl/vbaProject.bin`, `xl/activeX/*`, `xl/printerSettings/*` o cualquier otra parte que no sea OOXML conocida: un libro PULSE no las lleva y son el vehículo de la bomba de memoria. |
 | Copia `.json` | **5 MB** (ya existe: `MAX_COPY_BYTES`) | Lo fija `src/shared/team-folder/read.ts`; una copia v1 real pesa decenas de KB. |
-| Filas por hoja (`rowCount` físico, incluidas las vacías con formato) | **2 000** | La capacidad del original es 44 (Proyectos), 304 (PC, Hitos, RAID, Pruebas) y 154 (Beneficios) filas: 2 000 es unas 6,5 veces la mayor. Más filas se rechaza el archivo entero (§10). |
+| Filas por hoja (`rowCount` físico, incluidas las vacías con formato) | **2 000** | La capacidad del original es 44 (Proyectos), 304 (PC, Hitos, RAID, Pruebas) y 154 (Beneficios) filas: 2 000 es unas 6,5 veces la mayor. Más filas se rechaza el archivo entero (§10). **Se aplica a todas las hojas del libro, también a las que el Tablero no lee**, contando las etiquetas `<row` mientras se descomprime, antes de cargar el libro: una hoja ajena enorme mata el proceso aunque nadie la lea. |
 | Proyectos por libro | **200** | 5 veces la capacidad del original (40) e igual al techo de 200 proyectos en 5 s (principio 22, AC13). |
 | Columnas leídas por hoja | **60** | La hoja más ancha tiene 22 (Clasificación de la app); el resto no se lee. |
 | Hojas por libro | **50** | El original trae 13 y el exportado 10. |
@@ -221,6 +225,13 @@ guardarlos (Q10).
   - sin lista (originales) y con puntaje → `techChecklist` = `null`, `techForced` = `true`,
     `factors.techComplexity` = puntaje (es la regla con que migró la base);
   - sin lista y sin puntaje → `techChecklist` = `null`, `techForced` = `false` (sin evaluar).
+- **Limitaciones conocidas de esta regla** *(Q19, resuelto el 2026-12-05; las fija `normalize.test.ts`)*: el libro no
+  guarda si el valor estaba forzado, solo el puntaje efectivo. (a) Un valor forzado **igual** al que daría la lista
+  se lee como no forzado: el nivel es el mismo y solo se pierde la marca. (b) Un valor forzado **vacío** con la
+  lista marcada se lee con el puntaje de la lista, mientras que la copia JSON da «sin clasificar»: el libro y la
+  copia pueden diferir en ese caso. Con lista que no son seis 0/1 la lista queda sin evaluar **y avisa**. El valor
+  manual (`factors.techComplexity`) solo se guarda si `techForced`; si no, es `null` también en la copia JSON, para
+  que los dos orígenes den el mismo modelo.
 - **Pesos.** Están en la **fila inmediatamente superior al encabezado** (fila 3), **en la misma columna de cada
   uno de los 10 factores** (incluidos Presupuesto y Duración), como números entre 0 y 1 (15 % = 0,15). Se leen
   por la columna de cada factor, no por posición. Condiciones: 10 pesos presentes, finitos, y suma 1. Si falta
@@ -252,6 +263,10 @@ Cada proyecto tiene hasta 7 filas (PC1 a PC7).
   aviso.
 - **PC repetido** del mismo proyecto: gana la **primera** fila y se avisa (la copia JSON lo rechaza; *propuesta*
   para libros).
+- **Una fila de PC sin captura no es un registro** *(resuelto el 2026-12-05)*: la fila con número de PC pero sin
+  fecha planificada, fecha real, decisión, conformidad ni notas se ignora **sin aviso** (el exportador escribe
+  siempre las siete filas de PC; sin esta regla un libro exportado daría siete registros y su copia JSON, los que
+  existan). Para el dominio da lo mismo: un PC sin registro está pendiente.
 - La **matriz de PC** (a cuáles aplican, modo, aprobadores, veto) y el «próximo PC» salen del dominio
   (`controlPoints`, `nextControlPoint`), no de lo guardado.
 
@@ -559,8 +574,13 @@ cumplen el formato, nombre distinto del ID, enlace simbólico, carpeta ilegible)
 | Sin hoja Proyectos | libro válido sin hoja «Proyectos» | «No es un libro PULSE: no tiene la hoja «Proyectos».» |
 | Hoja Proyectos sin encabezado | «Proyectos» sin «ID proyecto» en la celda A de las 20 primeras filas | «No es un libro PULSE: en la hoja «Proyectos» falta la fila de encabezados (la primera columna debe llamarse «ID proyecto»).» |
 | Cifrado o protegido | firma OLE `D0 CF 11 E0 A1 B1 1A E1` en un archivo `.xlsx` (un `.xlsx` cifrado con contraseña es un contenedor OLE, no un zip; **no verificado con un libro real**, plan §7 riesgo 2) | «El archivo está protegido con contraseña y no se puede leer. Guárdalo sin contraseña.» |
-| Demasiado grande | tamaño > 10 MB, o descomprimido > 50 MB | «El archivo es demasiado grande para ser un libro PULSE (más de 10 MB).» |
-| Demasiadas filas | una hoja con más de 2 000 filas, o más de 200 proyectos | «Una hoja tiene demasiadas filas para ser un libro PULSE (más de 2 000).» |
+| Demasiado grande | tamaño del archivo > 10 MB | «El archivo es demasiado grande para ser un libro PULSE (más de 10 MB).» |
+| Demasiado grande al abrirlo | bytes reales descomprimidos > 50 MB en total, > 16 MiB en una hoja o `sharedStrings`, o > 2 MiB en otra parte XML (se mide al descomprimir, no se confía en el tamaño declarado) | «El libro es demasiado grande una vez abierto para ser un libro PULSE.» |
+| Partes que un libro PULSE no lleva | imágenes (`xl/media`), objetos incrustados, macros, ActiveX, configuración de impresora o cualquier parte que no sea OOXML conocida | «El libro contiene elementos que un libro PULSE no lleva (imágenes, macros u otros archivos incrustados). Guárdalo sin ellos.» |
+| Demasiadas partes | más de 500 archivos dentro del zip | «El libro tiene demasiadas partes internas para ser un libro PULSE (más de 500).» |
+| Demasiadas filas | cualquier hoja (leída o no) con más de 2 000 filas | «Una hoja tiene demasiadas filas para ser un libro PULSE (más de 2 000).» |
+| Demasiados proyectos | más de 200 filas con ID en la hoja Proyectos | «El libro trae demasiados proyectos para ser un libro PULSE (más de 200).» |
+| Demasiadas hojas | más de 50 partes de hoja en el zip (se cuenta antes de abrir el libro) | «El libro tiene demasiadas hojas para ser un libro PULSE (más de 50).» |
 | Extensión `.xlsm` | nombre | «Este formato (.xlsm, con macros) no se admite. Guarda el libro como .xlsx.» |
 | Extensión `.xls` | nombre | «Este formato (.xls, Excel antiguo) no se admite. Guarda el libro como .xlsx.» |
 | Otra extensión (solo si está en la carpeta de proyectos) | nombre | «Solo se leen libros .xlsx; la extensión «.ext» no se admite.» |
@@ -764,6 +784,20 @@ Para el responsable (R) o para quien implementa (I); la **propuesta** de cada fi
 | Q18 | R | **Más de 2 000 filas:** rechazo de todo el archivo (propuesta) frente a leer las primeras 2 000 con aviso. |
 | Q19 | I | La lectura de `techForced` desde un libro (§4.2) es una **deducción** de `effectiveTechScore` y de la migración de la base; confirmar con la prueba de equivalencia (caso 3). |
 
+**Resuelto el 2026-12-05 al implementar T102 a T105** (instrucciones del responsable):
+
+- Rechazos distintos por causa: más de 2 000 filas, más de 200 proyectos y más de 50 hojas tienen cada uno su texto
+  (§10.1); el de 50 hojas es nuevo.
+- `rangesSource` es `'libro'` solo si las dos tablas de Parámetros (Presupuesto y Duración) son válidas; si alguna no
+  lo es, se usan **las dos** estándar, `'estándar'`, con aviso.
+- RAID sin tipo o con tipo desconocido (Q9): tipo por defecto «Riesgo», con aviso («…desconocido o vacío; se leen como
+  «Riesgo»»).
+- Q19: se aplica la regla de §4.2; sus pérdidas conocidas están ahí.
+- Fila de PC sin captura: se ignora (§4.3).
+- Se añade a `readWorkbook` el dato `generatedAt` (fecha de `_meta`, ISO) para `source.updatedAt` de los exportados.
+  El rango de IDs de «Archivo» se devuelve como texto con el prefijo «P-» (`['P-700', 'P-799']`), que es como lo
+  muestra el aviso de §10.2.
+
 **No se pudo verificar**
 
 - **Un libro original con datos.** El único original disponible es la **plantilla en blanco**: ninguna fila de datos
@@ -772,8 +806,11 @@ Para el responsable (R) o para quien implementa (I); la **propuesta** de cada fi
   anonimizado (plan §7, abierta).
 - **Un libro cifrado real.** La detección por firma OLE es conocimiento general del formato; el plan pide un spike
   (§7, riesgo 2).
-- **El tope de bomba de compresión.** No se comprobó que `exceljs` 4.4.0 permita leer el tamaño declarado de las
-  partes antes de descomprimir (usa `JSZip.loadAsync`); T103 lo confirma o añade una comprobación propia.
+- **El tope de bomba de compresión (corregido el 2026-12-05).** La primera versión confiaba en el tamaño que declara
+  el zip; una revisión adversarial lo rompió (un zip de 1,5 MB con una imagen real de 1,5 GB y tamaño declarado 1000
+  hizo que `exceljs` usara 1,7 GB). Ahora se cuentan los bytes reales al descomprimir en flujo (§1). Pendiente de
+  decidir (duda del responsable): un libro **legítimo** con logos o imágenes en `xl/media` se **rechaza**; los
+  exportados por la app no las llevan, los originales de los colaboradores podrían.
 - **Rendimiento.** Los topes y los 200 proyectos en 5 s no se midieron; T113.
 - **Libros de otras herramientas.** El libro del Cronograma tiene otras hojas (Instrucciones, Proyecto, Cronograma,
   Fechas clave, Resumen, Listas) y no comparte con este formato ninguna hoja de datos; no forma parte de esta

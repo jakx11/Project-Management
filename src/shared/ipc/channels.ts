@@ -24,6 +24,7 @@ export const OPERATIONS = [
   'recovery.apply',
   'recovery.rebuild',
   'teamFolder.problems',
+  'portfolio.load',
 ] as const;
 
 export type Operation = (typeof OPERATIONS)[number];

@@ -3,6 +3,7 @@ import type { ScanResult } from '../modules/pmo/main/recovery';
 import type { TeamParamsRead } from '../modules/pmo/main/params';
 import type { Section, SectionRows } from '../modules/pmo/model';
 import type { TeamParams } from '../modules/pmo/domain/types';
+import type { LoadResult } from '../modules/pmo/portfolio/model';
 import type { PulseApi } from '../preload/api';
 import type { IpcResult } from '../shared/ipc/channels';
 
@@ -38,7 +39,16 @@ export interface FolderProblem {
 }
 
 /** Lo que la interfaz ve de un proyecto abierto: datos, cálculo, avisos y estado de publicación. */
-export type { ProjectView, ProjectSummary, ScanResult, TeamParamsRead, Section, SectionRows, TeamParams };
+export type {
+  ProjectView,
+  ProjectSummary,
+  ScanResult,
+  TeamParamsRead,
+  Section,
+  SectionRows,
+  TeamParams,
+  LoadResult,
+};
 
 export interface Client {
   setup: {
@@ -73,6 +83,10 @@ export interface Client {
     rebuild(): Promise<Result<{ archivedAs: string }>>;
   };
   teamFolder: { problems(): Promise<Result<FolderProblem[]>> };
+  portfolio: {
+    /** Lee la carpeta del equipo (solo lectura). Errores: `NoTeamFolder` y `Unavailable`. Sin proyectos = resultado vacío. */
+    load(): Promise<Result<LoadResult>>;
+  };
 }
 
 /** `window.pulse` ya tiene la forma de `Client`; esto solo le pone los tipos de cada respuesta. */

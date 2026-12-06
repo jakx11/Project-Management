@@ -260,6 +260,12 @@ clasificar · **EDGE-2** se recuerdan tema y última pestaña, los filtros se re
 | T112 |  | Golden de reglas: los casos del Anexo B de `pmo-proyecto` pasan por el Tablero con el mismo resultado; ningún cálculo de reglas fuera de `domain/` | `npx vitest run src/modules/pmo/portfolio/golden.test.ts` verde: además de los casos del Anexo B, para un mismo proyecto el Tablero da la misma salud, nivel y PC que la vista calculada de «Mis proyectos» (`service.get` / `projects.get`), no solo el dominio contra sí mismo; `grep` de umbrales (2,5; 3,8; 7; 15) fuera de `domain/` sin resultados | T104, T111 | AC2 | 1 |
 | T113 |  | Cierre del bloque 9: gates completos | `npx prettier --check src e2e`; `npx eslint src e2e --max-warnings 0`; `npx tsc --noEmit -p .`; `npx vitest run` verdes; cobertura de `portfolio/` ≥ 80 %; **200 proyectos** (libros `.xlsx` sintéticos y copias JSON mezclados) cargan con `portfolio.load` en ≤ 5 s | T109, T112 | AC1–AC8, AC13 | — |
 
+**Estado del bloque 9** (la tabla no tiene columna de casillas; se marca aquí, con la evidencia en [progress/pmo-portafolio](../progress/pmo-portafolio.md); 2026-12-05):
+
+- [x] T126 · [x] T101 · [x] T102 · [x] T103 · [x] T104 · [x] T105
+- [x] T106 · [x] T107 · [x] T108 · [x] T109 · [x] T110 · [x] T111
+- [x] T112 (golden, coherencia con «Mis proyectos» y vigilante de umbrales) · [x] T113 (gates, cobertura, 200 proyectos)
+
 **T101 — Interfaces**
 - Produces: `buildWorkbook(spec: { layout: 'original' | 'app' | 'broken' | 'empty' | 'other'; projects: …; author?: string }) -> Promise<Buffer>` en `portfolio/test-fixtures.ts`.
 

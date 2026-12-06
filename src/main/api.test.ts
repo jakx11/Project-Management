@@ -14,6 +14,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { publishedCopyV1Schema, type PublishedCopyV1 } from '../modules/pmo/main/published-copy';
 import { pmoMigrations } from '../modules/pmo/main/schema';
+import type { LoadResult } from '../modules/pmo/portfolio/model';
+import { buildWorkbook, sampleProject } from '../modules/pmo/portfolio/test-fixtures';
 import { OPERATIONS, type IpcResult, type Operation } from '../shared/ipc/channels';
 import { createApp, type App, type AppOptions } from './api';
 
@@ -111,9 +113,10 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     'recovery.apply': [[], [['P-001']], ['P-001', []], [['../x'], []]],
     'recovery.rebuild': [['x']],
     'teamFolder.problems': [['x']],
+    'portfolio.load': [['x'], [{}], [null]],
   };
 
-  it('la tabla cubre las 21 operaciones del contrato', () => {
+  it('la tabla cubre las 22 operaciones del contrato', () => {
     expect(Object.keys(BAD).sort()).toEqual([...OPERATIONS].sort());
   });
 
@@ -857,5 +860,90 @@ describe('endurecimiento (revisión de seguridad de T019)', () => {
     const state = await app.handle('setup.getState', []);
     expect(state).toMatchObject({ ok: false, code: 'Unexpected' });
     expect(app.retryPending()).toEqual({ published: [], pending: [] });
+  });
+});
+
+describe('portfolio.load (T109; AC1, AC3, AC11)', () => {
+  const load = () => app.handle('portfolio.load', []);
+
+  it('sin carpeta del equipo configurada → NoTeamFolder', async () => {
+    expect(await load()).toEqual({
+      ok: false,
+      code: 'NoTeamFolder',
+      message: 'La carpeta del equipo no está disponible. Elígela o vuelve a conectar OneDrive.',
+    });
+  });
+
+  it('con la carpeta configurada que ya no existe → Unavailable, sin la ruta en el mensaje', async () => {
+    await ok('setup.chooseTeamFolder');
+    rmSync(team, { recursive: true, force: true });
+    const result = await load();
+    expect(result).toMatchObject({ ok: false, code: 'Unavailable' });
+    expect(JSON.stringify(result)).not.toContain(team);
+    expect((result as { message: string }).message).toMatch(/OneDrive/);
+  });
+
+  it('carpeta sin proyectos → resultado vacío, no error (AC11)', async () => {
+    await ok('setup.chooseTeamFolder');
+    expect(await ok<LoadResult>('portfolio.load')).toEqual({
+      projects: [],
+      files: [],
+      problems: [],
+      warnings: [],
+    });
+  });
+
+  it('libro original + libro exportado + copia JSON + libro dañado: lista todo y el dañado con motivo (AC1, AC3)', async () => {
+    await ok('setup.chooseTeamFolder');
+    const put = (rel: string, content: Uint8Array | string) => {
+      const full = path.join(team, ...rel.split('/'));
+      mkdirSync(path.dirname(full), { recursive: true });
+      writeFileSync(full, content);
+    };
+    put(
+      'luis/Herramienta de Proyectos/PULSE_Datos_Luis.xlsx',
+      await buildWorkbook({
+        layout: 'original',
+        author: 'Luis Mora',
+        projects: [sampleProject('P-201'), sampleProject('P-202')],
+      }),
+    );
+    put(
+      'marta/P-301.xlsx',
+      await buildWorkbook({ layout: 'app', author: 'Marta Ruiz', projects: [sampleProject('P-301')] }),
+    );
+    put('ana/pmo-proyecto/P-001.json', JSON.stringify(COPY));
+    put('pedro/roto.xlsx', await buildWorkbook({ layout: 'broken', projects: [sampleProject('P-900')] }));
+
+    const result = await ok<LoadResult>('portfolio.load');
+
+    expect(result.projects.map((p) => p.key).sort()).toEqual(['P-001', 'P-201', 'P-202', 'P-301']);
+    expect(result.files.map((f) => f.file).sort()).toEqual([
+      'ana/pmo-proyecto/P-001.json',
+      'luis/Herramienta de Proyectos/PULSE_Datos_Luis.xlsx',
+      'marta/P-301.xlsx',
+    ]);
+    expect(result.problems).toEqual([{ file: 'pedro/roto.xlsx', reason: expect.any(String) as string }]);
+    expect(JSON.stringify(result)).not.toContain(team);
+    // No escribió nada en la carpeta del equipo (solo lectura).
+    expect(readdirSync(team).sort()).toEqual(['ana', 'luis', 'marta', 'pedro']);
+  });
+
+  it('un error inesperado del cargador no expone rutas ni la traza', async () => {
+    app.close();
+    app = start(undefined, {
+      loadPortfolio: () =>
+        Promise.reject(
+          new Error(`ENOENT: no such file ${team}/secreto.xlsx
+    at stack`),
+        ),
+    });
+    await ok('setup.chooseTeamFolder');
+    const result = await load();
+    expect(result).toEqual({
+      ok: false,
+      code: 'Unexpected',
+      message: 'Ocurrió un error inesperado. Lo ya guardado no se perdió.',
+    });
   });
 });

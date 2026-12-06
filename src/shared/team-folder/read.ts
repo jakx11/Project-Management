@@ -131,7 +131,18 @@ function readCopy<T>(
   } catch (error) {
     return { reason: readErrorReason(error) };
   }
+  return parseCopyText(text, file, options);
+}
 
+/**
+ * Valida el texto de una copia ya leída (JSON, `meta`, versión, esquema y nombre = ID). Lo usa también el Portafolio
+ * (T108), que lee los archivos por su cuenta para poder guardarlos en caché.
+ */
+export function parseCopyText<T>(
+  text: string,
+  file: string,
+  options: ReadTeamFolderOptions<T>,
+): { copy: T } | { reason: string } {
   let json: unknown;
   try {
     // Un archivo guardado con BOM (Bloc de notas, Out-File) sigue siendo un JSON válido.
@@ -181,7 +192,8 @@ function readCopy<T>(
   return { copy: parsed.data };
 }
 
-function readErrorReason(error: unknown): string {
+/** Motivo en español de un fallo al leer el archivo (`code` del error de Node o `ETOOBIG`). */
+export function readErrorReason(error: unknown): string {
   const code = isRecord(error) ? error.code : undefined;
   if (code === 'ETOOBIG') return REASONS.tooBig;
   if (code === 'EACCES' || code === 'EPERM') return REASONS.noPermission;

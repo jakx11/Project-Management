@@ -12,6 +12,8 @@ import { createRecovery, findOwnSubfolder } from '../modules/pmo/main/recovery';
 import { createProjectRepository, type ProjectRepository } from '../modules/pmo/main/repository';
 import { pmoMigrations } from '../modules/pmo/main/schema';
 import { createProjectService, makeBuildCopy, type ProjectService } from '../modules/pmo/main/service';
+import { createLoaderState, loadPortfolio } from '../modules/pmo/portfolio/loader';
+import type { LoadResult } from '../modules/pmo/portfolio/model';
 import { SECTIONS } from '../modules/pmo/model';
 import { openDatabase } from '../shared/db/connection';
 import { causeOfError, migrate, type DbFailureCause, type Migration } from '../shared/db/migrations';
@@ -44,6 +46,8 @@ export interface AppOptions {
   migrations?: readonly Migration[];
   /** Solo para pruebas: forzar que apartar un archivo falle (por defecto, `fs.renameSync`). */
   rename?: (from: string, to: string) => void;
+  /** Solo para pruebas: sustituir la carga del Portafolio (por defecto, `loadPortfolio` con caché propia). */
+  loadPortfolio?: (root: string) => Promise<LoadResult>;
 }
 
 export interface App {
@@ -77,6 +81,8 @@ const MESSAGES: Record<string, string> = {
     'Tu base de datos es de una versión más nueva de PULSE PMO. Actualiza la app para abrirla. No se movió ni se borró nada.',
   TransientDatabase:
     'La base de datos no se pudo abrir por un problema pasajero (puede que otro programa la esté usando). No se movió ni se borró nada. Vuelve a intentarlo.',
+  Unavailable:
+    'La carpeta del equipo no está disponible ahora. Revisa que OneDrive esté conectado y vuelve a intentarlo.',
   Cancelled: 'Cancelado.',
   DraftTooLarge: 'El borrador es demasiado grande para guardarse (más de 256 KB).',
   Unexpected: 'Ocurrió un error inesperado. Lo ya guardado no se perdió.',
@@ -136,6 +142,7 @@ const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
   'recovery.apply': z.tuple([z.array(projectId), z.array(projectId)]),
   'recovery.rebuild': z.tuple([]),
   'teamFolder.problems': z.tuple([]),
+  'portfolio.load': z.tuple([]),
 } as Record<Operation, z.ZodType<unknown[]>>;
 
 /** Tope de un borrador: un formulario de una sección cabe de sobra; evita llenar memoria o disco. */
@@ -247,6 +254,11 @@ export function createApp(options: AppOptions): App {
     return { db, repo, service, publisher };
   }
 
+  /** Caché, carga en vuelo y última lectura buena del Tablero: viven mientras viva la app (plan §4). */
+  const loaderState = createLoaderState();
+  const loadTeamPortfolio =
+    options.loadPortfolio ?? ((root: string) => loadPortfolio(root, { state: loaderState }));
+
   const teamFolderOf = (r: Ready): string | null => {
     const folder = r.repo.getPreference('teamFolder');
     return folder !== null && isDirectory(folder) ? folder : null;
@@ -357,6 +369,12 @@ export function createApp(options: AppOptions): App {
     'recovery.scan': (r) => fromService(recoveryOf(r).scan()),
     'recovery.apply': (r, [ids, replace]: [string[], string[]]) =>
       fromService(recoveryOf(r).apply(ids, replace)),
+    'portfolio.load': async (r) => {
+      const configured = r.repo.getPreference('teamFolder');
+      if (configured === null || configured === '') return failure('NoTeamFolder');
+      if (!isDirectory(configured)) return failure('Unavailable');
+      return success(await loadTeamPortfolio(configured));
+    },
     'teamFolder.problems': (r) => {
       const folder = teamFolderOf(r);
       return folder === null ? failure('NoTeamFolder') : success(problemsOf(folder));
