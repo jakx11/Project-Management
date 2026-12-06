@@ -14,6 +14,9 @@ import {
 import { DEFAULT_SOURCE, sameParams, type ParamsSource } from '../main/params';
 import type { Project } from '../model';
 import {
+  LISTS_SHEET,
+  LISTS_TITLE,
+  LIST_COLUMNS,
   META_HEADERS,
   META_SCHEMA_VERSION,
   META_SHEET,
@@ -21,6 +24,8 @@ import {
   PARAMS_HEADERS,
   PARAMS_SHEET,
   SHEET_HEADERS,
+  SHEET_ORDER,
+  SHEET_TEXTS,
   type DataSheet,
 } from './format';
 
@@ -31,8 +36,16 @@ import {
 export type Cell =
   null | string | number | { date: string } | { usd: number } | { fraction: number } | { decimal2: number };
 
+/**
+ * `data`: título (fila 1), subtítulo (2), fila 3, encabezado (4) y datos desde la 5. `params`, `lists` y `meta`
+ * tienen su propia disposición (ver la página del formato).
+ */
+export type SheetKind = 'data' | 'params' | 'lists' | 'meta';
+
 export interface SheetContent {
   name: string;
+  kind: SheetKind;
+  /** La hoja completa desde la fila 1; las filas vacías son `[]`. */
   rows: Cell[][];
   hidden: boolean;
 }
@@ -201,17 +214,41 @@ export function buildSheets(project: Project, context: ExportContext): SheetCont
     ]),
   };
 
-  const dataSheets = (Object.keys(SHEET_HEADERS) as DataSheet[]).map((name) => ({
+  const dataSheets = (Object.keys(SHEET_HEADERS) as DataSheet[]).map((name): SheetContent => ({
     name,
-    rows: [[...SHEET_HEADERS[name]], ...data[name]],
+    kind: 'data',
+    rows: [
+      [SHEET_TEXTS[name].title],
+      [SHEET_TEXTS[name].subtitle],
+      name === 'Clasificación' ? weightsRow(params) : [],
+      [...SHEET_HEADERS[name]],
+      ...data[name],
+    ],
     hidden: false,
   }));
+  const byName = new Map<string, SheetContent>([
+    [
+      PARAMS_SHEET,
+      {
+        name: PARAMS_SHEET,
+        kind: 'params',
+        rows: paramsRows(params, sourceOf(project, context)),
+        hidden: false,
+      },
+    ],
+    ...dataSheets.map((sheet): [string, SheetContent] => [sheet.name, sheet]),
+    [LISTS_SHEET, { name: LISTS_SHEET, kind: 'lists', rows: listsRows(), hidden: false }],
+  ]);
 
   return [
-    ...dataSheets,
-    { name: PARAMS_SHEET, rows: paramsRows(params, sourceOf(project, context)), hidden: false },
+    ...SHEET_ORDER.map((name) => {
+      const sheet = byName.get(name);
+      if (sheet === undefined) throw new Error(`falta la hoja ${name}`);
+      return sheet;
+    }),
     {
       name: META_SHEET,
+      kind: 'meta',
       rows: [
         [...META_HEADERS],
         ['schemaVersion', META_SCHEMA_VERSION],
@@ -242,17 +279,80 @@ const sourceOf = (project: Project, context: ExportContext): ParamsSource =>
 /** Número para un texto: sin decimales si es entero, con dos si no. */
 const plain = (n: number): string => formatDecimal(n, Number.isInteger(n) ? 0 : 2);
 
-/** Hoja Parámetros (CA-33): rangos en las filas 1-6, fila 7 vacía, pesos en 8-18, origen en la fila 20. */
+/** Fila 3 de Clasificación: pesos de los 10 factores (columnas C a L), su suma y el aviso del libro original. */
+function weightsRow(params: TeamParams): Cell[] {
+  const total = WEIGHTED_FACTORS.reduce((sum, factor) => sum + params.weights[factor], 0);
+  return [
+    null,
+    'Peso del factor →',
+    ...WEIGHTED_FACTORS.map((factor) => percent(params.weights[factor])),
+    percent(total),
+    '← la suma debe ser 100%',
+  ];
+}
+
+/** Hoja Listas: título en A1, una columna por lista con su encabezado en la fila 3 y los valores desde la 4. */
+function listsRows(): Cell[][] {
+  const height = Math.max(...LIST_COLUMNS.map((c) => c.values.length));
+  return [
+    [LISTS_TITLE],
+    [],
+    LIST_COLUMNS.map((c) => c.header),
+    ...Array.from({ length: height }, (_, i): Cell[] => LIST_COLUMNS.map((c) => c.values[i] ?? null)),
+  ];
+}
+
+/** Texto de un rango de la tabla de Parámetros: «Hasta 50.000 USD», «Más de 50.000 hasta 150.000 USD»… */
+function rangeText(limits: readonly number[], i: number, unit: string): string {
+  const upTo = limits[i];
+  const above = limits[i - 1];
+  if (i === 0 && upTo !== undefined) return `Hasta ${plain(upTo)} ${unit}`;
+  if (above !== undefined && upTo !== undefined) return `Más de ${plain(above)} hasta ${plain(upTo)} ${unit}`;
+  return `Más de ${plain(limits[limits.length - 1] ?? 0)} ${unit}`;
+}
+
+/** Posiciones de la hoja Parámetros (filas 1-based, columnas B a H como en el libro original). */
+export const PARAMS_LAYOUT = {
+  bandRow: 4,
+  headerRow: 5,
+  firstRow: 6,
+  weightsBandRow: 12,
+  weightsHeaderRow: 13,
+  firstWeightRow: 14,
+  sourceRow: 25,
+} as const;
+
+/** Hoja Parámetros (CA-33): tablas de rangos (B-D y F-H), pesos (B-D) y origen, desde la fila 4. */
 function paramsRows(params: TeamParams, paramsSource: ParamsSource): Cell[][] {
   const { budgetRanges: budget, durationRanges: duration } = params;
+  const bands = PARAMS_HEADERS.bands;
+  const score = (i: number): Cell[] => [
+    null,
+    i + 1,
+    i < 4 ? usd(budget[i] ?? null) : 'sin tope',
+    rangeText(budget, i, 'USD'),
+    null,
+    i + 1,
+    i < 4 ? (duration[i] ?? null) : 'sin tope',
+    rangeText(duration, i, 'meses'),
+  ];
   return [
-    [...PARAMS_HEADERS.ranges],
-    ...budget.map((limit, i): Cell[] => [i + 1, usd(limit), duration[i] ?? null]),
-    [5, `más de ${plain(budget[3])}`, `más de ${plain(duration[3])}`],
+    [PARAMS_HEADERS.title],
+    [PARAMS_HEADERS.subtitle],
     [],
-    [...PARAMS_HEADERS.weights],
-    ...WEIGHTED_FACTORS.map((factor): Cell[] => [FACTOR_LABELS[factor], percent(params.weights[factor])]),
+    [null, bands[0], null, null, null, bands[1]],
+    [null, ...PARAMS_HEADERS.budget, null, ...PARAMS_HEADERS.duration],
+    ...[0, 1, 2, 3, 4].map(score),
     [],
-    [PARAMS_HEADERS.source, paramsSource],
+    [null, bands[2]],
+    [null, PARAMS_HEADERS.weights[0], null, PARAMS_HEADERS.weights[1]],
+    ...WEIGHTED_FACTORS.map((factor): Cell[] => [
+      null,
+      FACTOR_LABELS[factor],
+      null,
+      percent(params.weights[factor]),
+    ]),
+    [],
+    [null, PARAMS_HEADERS.source, null, paramsSource],
   ];
 }

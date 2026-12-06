@@ -2,6 +2,7 @@ import ExcelJS from 'exceljs';
 import { renameSync, rmSync, writeFileSync } from 'node:fs';
 import type { Project } from '../model';
 import { buildSheets, type Cell, type ExportContext } from './sheets';
+import { styleDataSheet, styleListsSheet, styleParamsSheet } from './style-apply';
 
 // «Exportar a Excel» (T017, CA-24, CA-32, CA-33): un libro por proyecto con el formato de
 // `02-DOCS/wiki/pmo/formato-excel-pulse.md`. Solo valores; la base no se toca.
@@ -62,20 +63,35 @@ function buildWorkbook(project: Project, context: ExportContext): ExcelJS.Workbo
   workbook.creator = 'PULSE PMO';
   workbook.created = new Date(context.generatedAt);
   workbook.modified = workbook.created;
+  // Al abrir el libro se ve Proyectos (como el original, que no abre en la primera hoja).
+  workbook.views = [
+    { x: 0, y: 0, width: 19420, height: 10300, firstSheet: 0, activeTab: 1, visibility: 'visible' },
+  ];
 
   for (const sheet of buildSheets(project, context)) {
-    const ws = workbook.addWorksheet(sheet.name, {
-      state: sheet.hidden ? 'hidden' : 'visible',
-      views: sheet.hidden ? [] : [{ state: 'frozen', ySplit: 1 }],
-    });
+    const ws = workbook.addWorksheet(sheet.name, { state: sheet.hidden ? 'hidden' : 'visible' });
     sheet.rows.forEach((row, r) => {
       row.forEach((value, c) => {
         writeCell(ws.getCell(r + 1, c + 1), value);
       });
     });
-    const header = sheet.rows[0] ?? [];
-    ws.getRow(1).font = { bold: true };
-    ws.columns = header.map((title) => ({ width: Math.max(12, String(title ?? '').length + 2) }));
+    switch (sheet.kind) {
+      case 'data':
+        styleDataSheet(ws, sheet);
+        break;
+      case 'params':
+        styleParamsSheet(ws);
+        break;
+      case 'lists':
+        styleListsSheet(ws);
+        break;
+      case 'meta':
+        ws.getRow(1).font = { bold: true };
+        ws.columns = (sheet.rows[0] ?? []).map((title) => ({
+          width: Math.max(12, String(title ?? '').length + 2),
+        }));
+        break;
+    }
   }
 
   return workbook;
