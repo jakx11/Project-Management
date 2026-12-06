@@ -62,7 +62,7 @@ como están aquí, y su prueba compara celda a celda contra esta página (princi
 | 2 | Proyecto | `general.name` |
 | 3 | Impacto al negocio | `classification.factors.businessImpact` |
 | 4 | Presupuesto | calculado: `classify` → puntaje de presupuesto (1-5) |
-| 5 | Complejidad tecnológica | `classification.factors.techComplexity` |
+| 5 | Complejidad tecnológica | puntaje efectivo: si `techForced`, `classification.factors.techComplexity`; si no, el derivado de la lista (`techScoreFor(n)`, vacío si la lista no se evaluó) |
 | 6 | Duración | calculado: `classify` → puntaje de duración (1-5) |
 | 7 | Complejidad de implementación | `classification.factors.implementationComplexity` |
 | 8 | Dependencias | `classification.factors.dependencies` |
@@ -79,6 +79,7 @@ como están aquí, y su prueba compara celda a celda contra esta página (princi
 | 19 | Nivel por anclas | calculado: `classify` |
 | 20 | Nivel de gobierno final | calculado: `classify` → nivel, o «Sin clasificar» |
 | 21 | Tipo de proyecto | `general.projectType` |
+| 22 | Lista de complejidad tecnológica | `classification.techChecklist` como cadena de seis 0/1 (p. ej. `010110`; vacía si no se evaluó) *(nueva)* |
 
 ### 3. Puntos de Control (7 filas, PC1 a PC7)
 
