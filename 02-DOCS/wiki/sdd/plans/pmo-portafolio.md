@@ -264,11 +264,11 @@ clasificar · **EDGE-2** se recuerdan tema y última pestaña, los filtros se re
 - Produces: `buildWorkbook(spec: { layout: 'original' | 'app' | 'broken' | 'empty' | 'other'; projects: …; author?: string }) -> Promise<Buffer>` en `portfolio/test-fixtures.ts`.
 
 **T102 — Interfaces**
-- Consumes: encabezados y orden de columnas de `02-DOCS/wiki/pmo/formato-excel-pulse.md`; `readHeaderRow` del lector de la fase C en `src/modules/pmo/export/read.ts` (reutilizar, no duplicar).
+- Consumes: la página `02-DOCS/wiki/pmo/formato-lectura-portafolio.md` (T126, fuente del lector: hojas, columnas por nombre, vocabularios, topes, errores y avisos) y los encabezados de `02-DOCS/wiki/pmo/formato-excel-pulse.md`; `readHeaderRow` del lector de la fase C en `src/modules/pmo/export/read.ts` (reutilizar, no duplicar).
 - Produces: `readWorkbook(bytes: Uint8Array, fileName: string) -> Promise<{ projects: RawProject[]; author: string | null; idRange: [string, string] | null; warnings: string[] } | { unreadable: string }>`; nunca lanza.
 
 **T105 — Interfaces**
-- Produces: `PortfolioProject = { key; sourceId; source: { file; label; author: string | null; updatedAt: string; format: 'xlsx' | 'json' }; general; classification; weights: number[10]; controlPoints; milestones; raid; tests; benefits; warnings: string[] }` y `LoadResult = { projects: PortfolioProject[]; files: FileInfo[]; problems: { file: string; reason: string }[]; warnings: string[] }`, tal como en §3.1. Nivel, salud y riesgo **no** van en el modelo.
+- Produces: `PortfolioProject = { key; sourceId; source: { file; label; author: string | null; updatedAt: string; format: 'xlsx' | 'json' }; general; classification; weights: number[10]; controlPoints; milestones; raid; tests; benefits; warnings: string[] }` y `LoadResult = { projects: PortfolioProject[]; files: FileInfo[]; problems: { file: string; reason: string }[]; warnings: string[] }`, tal como en §3.1, **con tres precisiones de T126**: (1) `PortfolioProject` lleva `ranges: { budget: [n, n, n, n]; duration: [n, n, n, n] }` y `rangesSource: 'libro' | 'copia' | 'estándar'`, que `classify` necesita (Q2); (2) `FileInfo = { file, label, author: string | null, updatedAt, format, projectCount, idRange: [string, string] | null }` (Q3); (3) «las 10 calificaciones» del §3.1 son las **8 manuales** de `ClassificationData` más las 4 anclas; Presupuesto y Duración las deriva `classify` (Q4). Nivel, salud y riesgo **no** van en el modelo.
 
 **T109 — Interfaces**
 - Produces: `window.pulse.portfolio.load(): Promise<IpcResult<LoadResult>>`, sin argumentos; errores `NoTeamFolder` | `Unavailable`.

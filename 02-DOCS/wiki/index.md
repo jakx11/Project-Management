@@ -20,3 +20,4 @@
 | Análisis de coherencia: `pmo-portafolio` | `02-DOCS/wiki/sdd/analysis/pmo-portafolio.md` |
 | Configuración de la cadena SDD | `02-DOCS/wiki/sdd/config.yaml` |
 | Formato del Excel exportado (PULSE v1) | `02-DOCS/wiki/pmo/formato-excel-pulse.md` |
+| Formato de lectura del Tablero del portafolio (libros PULSE y copias publicadas) | `02-DOCS/wiki/pmo/formato-lectura-portafolio.md` |
