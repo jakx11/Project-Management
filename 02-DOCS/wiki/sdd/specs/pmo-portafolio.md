@@ -93,6 +93,8 @@ Referencia de comportamiento: el Tablero original (21), cuyas vistas, cálculos 
 - Estado siempre con texto y glifo, no solo color (CA-20).
 - Un archivo inválido o ilegible no tumba el resto del portafolio.
 - No modifica ningún archivo de la carpeta del equipo.
+- Principio 4c (constitución v2.1.0): lee `.xlsx` PULSE heredados y exportados solo en lectura; solo `.xlsx` (nunca
+  `.xlsm` ni `.xls`), con tope de tamaño y de filas. Principio 22: 200 proyectos en 5 s o menos.
 - Depende de dos fases previas aprobadas: el look and feel de CMI y la exportación con el formato de los
   originales.
 
@@ -120,7 +122,10 @@ carpeta real del equipo, sin internet, con fecha en el registro de avance.
 - Edge cases:
   - Sin proyectos: mensaje claro que dice cómo cargarlos.
   - Sin carpeta configurada o no disponible: se explica y se ofrece elegirla.
-  - ID repetido entre archivos: se conservan ambos con sufijo (`·A`, `·B`) y se avisa de forma visible.
+  - ID repetido entre archivos de **autor distinto**: se conservan ambos con sufijo (`·A`, `·B`) y se avisa de forma
+    visible. Si el autor no se puede determinar (libro sin hoja «Archivo» ni `_meta`), se trata como autor distinto.
+  - Mismo ID y **mismo autor** en dos formatos (la copia publicada y su libro exportado): se cuenta una vez, con la
+    lectura más reciente y sin aviso.
   - Proyecto sin fechas o sin clasificar: se lista con aviso y no entra en el calendario ni en el nivel.
   - Proyectos cerrados: ocultos salvo que se pida incluirlos.
   - Los filtros se reinician al abrir; se recuerdan el tema y la última pestaña.
@@ -147,6 +152,13 @@ carpeta real del equipo, sin internet, con fecha en el registro de avance.
 - Given cualquier pantalla del Tablero, When se recorre solo con teclado, Then todas las acciones son alcanzables y
   el foco se ve; los estados se entienden por texto o glifo.
 - Given la carpeta sin proyectos, When se abre el Tablero, Then se ve el mensaje de vacío y no un error.
+- Given un proyecto que está como copia publicada y como libro exportado del mismo autor, When se abre el Tablero,
+  Then aparece una sola vez, con la lectura más reciente y sin aviso de repetido.
+- Given 200 proyectos entre libros `.xlsx` y copias publicadas, When se abre el Tablero, Then carga en 5 s o menos
+  (principio 22).
+- Given cualquier pestaña del Tablero con filtros y fecha de corte activos, When se elige «Imprimir o guardar como
+  PDF», Then se genera un PDF en horizontal de esa pestaña con esos filtros y esa fecha, y un fallo se explica sin
+  ruta técnica.
 
 ## Points to clarify
 
@@ -155,8 +167,10 @@ carpeta real del equipo, sin internet, con fecha en el registro de avance.
   original. *Riesgo:* si la carpeta es muy grande, 3 minutos puede ser mucho refresco.
 - **suposición tomada** — Un archivo es válido si tiene las hojas del original y el encabezado «ID proyecto». *Base:*
   regla del original. *Riesgo:* libros con hojas renombradas se rechazan.
-- **suposición tomada** — Los ID repetidos entre archivos se conservan con sufijo y aviso. *Base:* igual que el
-  original. *Riesgo:* el sufijo rompe la relación con el ID original.
+- **suposición tomada** — Los ID repetidos entre archivos de autor distinto (o de autor desconocido) se conservan
+  con sufijo y aviso; el mismo autor en dos formatos se cuenta una vez. *Base:* el original para el sufijo; el
+  responsable decidió la excepción y el caso «autor desconocido» el 2026-12-05. *Riesgo:* el sufijo rompe la
+  relación con el ID original.
 - **suposición tomada** — Los umbrales no son configurables. *Base:* igual que el original y que `pmo-proyecto`.
   *Riesgo:* si la PMO quiere ajustarlos, requiere una spec nueva.
 - **suposición tomada** — La fecha de corte vale hoy por defecto y no se guarda entre sesiones. *Base:* igual que el
@@ -171,4 +185,8 @@ carpeta real del equipo, sin internet, con fecha en el registro de avance.
 ## Revisions
 
 - 2026-12-05 — Aprobada por el responsable sin cambios.
+- 2026-12-05 — Tras el análisis de coherencia (F7, F2, F12) y la enmienda v2.1.0 de la constitución: el mismo autor en
+  dos formatos se cuenta una vez; el autor desconocido se trata como distinto; se añaden tres criterios de aceptación
+  (mismo autor en dos formatos, 200 proyectos en ≤ 5 s, PDF) y se citan 4c y 22 en *What it must respect*.
+  **Confirmado por el responsable el 2026-12-05** («Confirmo y commitea»).
 - 2026-12-05 — El responsable decide que el Tablero **sí** lleva PDF de la pestaña visible. Se añade a *Behaviour* y se cierra la pregunta abierta; la maquetación se fija en el boceto.
