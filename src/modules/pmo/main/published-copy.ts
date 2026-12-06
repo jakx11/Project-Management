@@ -52,7 +52,15 @@ const controlPointSchema = z.strictObject({
 /** Esquema de forma de cada sección: lo usan la copia v1 y la validación del servicio (T018). */
 export const SECTION_SCHEMAS = {
   general: generalSchema,
-  classification: z.strictObject({ factors: ratings(MANUAL_FACTORS), anchors: ratings(ANCHORS) }),
+  classification: z.strictObject({
+    factors: ratings(MANUAL_FACTORS),
+    // Seis casillas (sí/no) o `null` = sin evaluar. Cualquier otra longitud o valor se rechaza.
+    techChecklist: z
+      .tuple([z.boolean(), z.boolean(), z.boolean(), z.boolean(), z.boolean(), z.boolean()])
+      .nullable(),
+    techForced: z.boolean(),
+    anchors: ratings(ANCHORS),
+  }),
   controlPoints: z
     .array(controlPointSchema)
     .max(7)
@@ -110,6 +118,27 @@ const dataSchema: z.ZodType<SectionRows> = z.strictObject(
   SECTION_SCHEMAS,
 ) as unknown as z.ZodType<SectionRows>;
 
+/**
+ * Copias publicadas antes de la lista de verificación no traen `techChecklist` ni `techForced`. Se leen como
+ * migró la base: con valor manual → «forzado» (el mismo nivel de siempre); sin valor → automático, sin evaluar.
+ */
+const withLegacyTechFields = (raw: unknown): unknown => {
+  if (typeof raw !== 'object' || raw === null || !('classification' in raw)) return raw;
+  const { classification } = raw as { classification: unknown };
+  if (typeof classification !== 'object' || classification === null) return raw;
+  const c = classification as {
+    factors?: { techComplexity?: unknown };
+    techChecklist?: unknown;
+    techForced?: unknown;
+  };
+  if ('techChecklist' in c || 'techForced' in c) return raw;
+  const manual = c.factors?.techComplexity;
+  return {
+    ...raw,
+    classification: { ...c, techChecklist: null, techForced: manual !== null && manual !== undefined },
+  };
+};
+
 const limits = z.tuple([z.number(), z.number(), z.number(), z.number()]);
 const paramsUsedSchema = z.strictObject({
   weights: z.strictObject(
@@ -140,7 +169,7 @@ export const publishedCopyV1Schema = z.strictObject({
   }),
   paramsUsed: paramsUsedSchema,
   computed: computedSchema,
-  data: dataSchema,
+  data: z.preprocess(withLegacyTechFields, dataSchema) as unknown as typeof dataSchema,
 });
 
 export type PublishedCopyV1 = z.infer<typeof publishedCopyV1Schema>;

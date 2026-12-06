@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDatabase } from '../../../shared/db/connection';
 import { migrate } from '../../../shared/db/migrations';
 import { ANNEX_A_PARAMS, type TeamParams } from '../domain/types';
-import type { PublishedCopyV1 } from '../main/published-copy';
+import { publishedCopyV1Schema, type PublishedCopyV1 } from '../main/published-copy';
 import { createProjectRepository } from '../main/repository';
 import { pmoMigrations } from '../main/schema';
 import type { Project } from '../model';
@@ -14,9 +14,12 @@ import { META_SHEET, PARAMS_SHEET, SHEET_HEADERS, SHEET_ORDER } from './format';
 import { exportProjectToXlsx, type ExportContext } from './xlsx';
 
 const ROOT = path.resolve(__dirname, '../../../..');
-const COPY = JSON.parse(
-  readFileSync(path.join(ROOT, 'fixtures/copia-publicada-v1/ana/pmo-proyecto/P-001.json'), 'utf8'),
-) as PublishedCopyV1;
+// Copia publicada vieja (sin la lista de verificación): al leerla con el esquema, el valor manual queda «forzado».
+const COPY: PublishedCopyV1 = publishedCopyV1Schema.parse(
+  JSON.parse(
+    readFileSync(path.join(ROOT, 'fixtures/copia-publicada-v1/ana/pmo-proyecto/P-001.json'), 'utf8'),
+  ),
+);
 const EXCEL_FIXTURE = path.join(ROOT, 'fixtures/excel-exportado-v1/P-001.xlsx');
 
 const project: Project = {
@@ -140,7 +143,7 @@ describe('exportProjectToXlsx — valores (CA-32)', () => {
     const ws = sheet(await exportAndRead(), 'Clasificación');
     const { factors: f, anchors: a } = project.classification;
 
-    expect(rowValues(ws, 2, 21)).toEqual([
+    expect(rowValues(ws, 2, 22)).toEqual([
       'P-001',
       project.general.name,
       f.businessImpact,
@@ -162,8 +165,52 @@ describe('exportProjectToXlsx — valores (CA-32)', () => {
       'Estratégico',
       'Estratégico',
       project.general.projectType,
+      // Columna 22: la lista de verificación; esta copia es vieja (forzada, sin lista), queda vacía.
+      null,
     ]);
     expect(ws.getCell('Q2').numFmt).toBe('0.00');
+  });
+
+  describe('Complejidad tecnológica con lista de verificación', () => {
+    const withTech = (patch: Partial<Project['classification']>): Project => ({
+      ...project,
+      classification: { ...project.classification, ...patch },
+    });
+    const tech = async (p: Project) => {
+      const ws = sheet(await exportAndRead(p), 'Clasificación');
+      return { score: ws.getCell('E2').value, list: ws.getCell('V2').value, header: ws.getCell('V1').value };
+    };
+
+    it('automático: la columna actual muestra el puntaje de la lista y la columna 22 la cadena 0/1', async () => {
+      const result = await tech(
+        withTech({ techForced: false, techChecklist: [false, true, false, true, true, false] }),
+      );
+      expect(result).toEqual({ score: 4, list: '010110', header: 'Lista de complejidad tecnológica' });
+    });
+
+    it('lista vacía (ninguno aplica): puntaje 1 y «000000»', async () => {
+      const result = await tech(
+        withTech({ techForced: false, techChecklist: [false, false, false, false, false, false] }),
+      );
+      expect(result.score).toBe(1);
+      expect(result.list).toBe('000000');
+    });
+
+    it('forzado: el valor manual manda en la columna actual y la lista se exporta tal cual', async () => {
+      const result = await tech(
+        withTech({ techForced: true, techChecklist: [true, true, true, true, true, true] }),
+      );
+      expect(result.score).toBe(project.classification.factors.techComplexity);
+      expect(result.list).toBe('111111');
+    });
+
+    it('automático sin evaluar: ambas celdas vacías, nunca 0, y sin clasificar', async () => {
+      const wb = await exportAndRead(withTech({ techForced: false, techChecklist: null }));
+      const ws = sheet(wb, 'Clasificación');
+      expect(ws.getCell('E2').value).toBeNull();
+      expect(ws.getCell('V2').value).toBeNull();
+      expect(ws.getCell('T2').value).toBe('Sin clasificar');
+    });
   });
 
   it('CA-32: Puntos de Control tiene las 7 filas con lo capturado, el modo y quién aprueba', async () => {

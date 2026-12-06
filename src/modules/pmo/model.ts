@@ -4,6 +4,7 @@
 import type { BenefitType } from './domain/benefits';
 import type { ControlPointNumber, CyberOtConformity, Decision } from './domain/control-points';
 import type { MilestoneStatus, Severity, TestResult } from './domain/health';
+import type { TechChecklist } from './domain/tech-checklist';
 import type { RaidStatus, RaidType } from './domain/risk';
 import type { AnchorName, Level, ManualFactor, Phase, Rating, TeamParams } from './domain/types';
 
@@ -30,7 +31,11 @@ export interface GeneralData {
 }
 
 export interface ClassificationData {
+  /** `techComplexity` es el valor manual: solo cuenta si `techForced` (si no, el puntaje sale de la lista). */
   factors: Record<ManualFactor, Rating>;
+  /** Lista de verificación de Complejidad tecnológica; `null` = sin evaluar. */
+  techChecklist: TechChecklist | null;
+  techForced: boolean;
   anchors: Record<AnchorName, Rating>;
 }
 

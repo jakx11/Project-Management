@@ -72,6 +72,8 @@ const FIELD_LABELS: Record<string, string> = {
   target: 'Meta',
   measurementDate: 'Fecha de medición',
   actual: 'Valor real medido',
+  techChecklist: 'Lista de verificación de Complejidad tecnológica',
+  techForced: 'Puntaje forzado a mano',
   ...FACTOR_LABELS,
   ...ANCHOR_LABELS,
 };
@@ -117,6 +119,8 @@ function shapeMessage(section: Section, issue: z.core.$ZodIssue): string {
     return `${SECTION_LABELS[section]}: hay un Punto de Control repetido.`;
   if (issue.code === 'too_big' && issue.path.length === 0)
     return `${SECTION_LABELS[section]}: hay más filas de las permitidas.`;
+  if (issue.path.includes('techChecklist'))
+    return `${SECTION_LABELS[section]}: la lista de verificación de Complejidad tecnológica debe tener las seis casillas, cada una en sí o no.`;
   if (typeof key === 'string' && RATING_FIELDS.has(key)) return `${place}: la calificación va de 1 a 5.`;
   if (typeof key === 'string' && DATE_FIELDS.has(key))
     return `${place}: no es una fecha válida (AAAA-MM-DD).`;
@@ -236,10 +240,13 @@ export function validateSection<S extends Section>(
   const parsed = schema.safeParse(rows);
   const shape: ValidationIssue[] = parsed.success
     ? []
-    : parsed.error.issues.map((issue) => ({
-        field: fieldPath(section, issue.path),
-        message: shapeMessage(section, issue),
-      }));
+    : parsed.error.issues
+        .map((issue) => ({
+          // Un solo aviso para toda la lista de verificación, no uno por casilla.
+          field: fieldPath(section, issue.path.includes('techChecklist') ? ['techChecklist'] : issue.path),
+          message: shapeMessage(section, issue),
+        }))
+        .filter((issue, i, all) => all.findIndex((other) => other.field === issue.field) === i);
   // Las reglas de negocio se miran también con errores de forma, para decir todo de una vez.
   const business = [...businessIssues(section, rows), ...rowIdIssues(section, rows, stored)];
   const seen = new Set(shape.map((i) => i.field));

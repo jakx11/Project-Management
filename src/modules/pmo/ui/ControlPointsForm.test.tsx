@@ -29,7 +29,12 @@ const simpleView = () => {
       startDate: '2027-01-04',
       plannedEndDate: '2027-02-15',
     },
-    classification: { factors: { ...ones }, anchors: { cyber: 1, ot: 1, regulatory: 1, continuity: 1 } },
+    classification: {
+      factors: { ...ones },
+      techChecklist: [false, false, false, false, false, false],
+      techForced: false,
+      anchors: { cyber: 1, ot: 1, regulatory: 1, continuity: 1 },
+    },
   });
 };
 

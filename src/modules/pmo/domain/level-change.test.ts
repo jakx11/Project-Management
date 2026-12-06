@@ -14,6 +14,8 @@ const project: ClassificationInput = {
     vendorCount: 3,
     residualRisk: 3,
   },
+  techChecklist: null,
+  techForced: true,
   anchors: { cyber: 1, ot: 1, regulatory: 1, continuity: 1 },
   approvedBudgetUsd: 300_000,
   startDate: '2027-01-04',

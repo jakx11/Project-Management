@@ -118,6 +118,8 @@ export function toClassificationInput(
 ): ClassificationInput {
   return {
     factors: project.classification.factors,
+    techChecklist: project.classification.techChecklist,
+    techForced: project.classification.techForced,
     anchors: project.classification.anchors,
     approvedBudgetUsd: project.general.approvedBudgetUsd,
     startDate: project.general.startDate,

@@ -128,7 +128,22 @@ CREATE TABLE preference (
 ) STRICT;
 `;
 
+// v2: lista de verificación de Complejidad tecnológica. `tech_checklist` = seis 0/1 (NULL = sin evaluar);
+// `tech_forced` = el puntaje es el valor manual de `tech_complexity`. Sin pérdida: todo proyecto que ya tenía
+// valor manual pasa a «forzado» con ese mismo valor, así que ningún nivel calculado cambia.
+const V2 = `
+ALTER TABLE classification ADD COLUMN tech_checklist TEXT
+  CHECK (tech_checklist IS NULL OR tech_checklist GLOB '[01][01][01][01][01][01]');
+ALTER TABLE classification ADD COLUMN tech_forced INTEGER NOT NULL DEFAULT 0 CHECK (tech_forced IN (0, 1));
+UPDATE classification SET tech_forced = 1 WHERE tech_complexity IS NOT NULL;
+`;
+
 /** Migraciones del módulo PMO, en orden. v0 = base vacía (no hay versión anterior con datos). */
 export const pmoMigrations: readonly Migration[] = [
   { version: 1, description: 'esquema inicial del proyecto PMO', up: (db) => db.exec(V1) },
+  {
+    version: 2,
+    description: 'lista de verificación de Complejidad tecnológica (los valores manuales pasan a «forzado»)',
+    up: (db) => db.exec(V2),
+  },
 ];

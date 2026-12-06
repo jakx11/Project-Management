@@ -5,7 +5,8 @@ import type { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDatabase } from '../../../shared/db/connection';
 import { migrate } from '../../../shared/db/migrations';
-import type { PublishedCopyV1 } from './published-copy';
+import type { Project } from '../model';
+import { buildPublishedCopy, type PublishedCopyV1 } from './published-copy';
 import { createRecovery, type Recovery } from './recovery';
 import { createProjectRepository, draftKey, type ProjectRepository } from './repository';
 import { pmoMigrations } from './schema';
@@ -109,6 +110,49 @@ describe('recovery.scan (CA-18)', () => {
 });
 
 describe('recovery.apply (CA-18)', () => {
+  it('la lista de verificación sobrevive el viaje de ida y vuelta (copia JSON → recuperar → copia JSON)', () => {
+    const { file, copy } = publishAs('ana', 'P-001', 'ana.perez', 'Con lista');
+    const withList: PublishedCopyV1 = {
+      ...copy,
+      data: {
+        ...copy.data,
+        classification: {
+          ...copy.data.classification,
+          techChecklist: [false, true, false, true, true, false],
+          techForced: false,
+        },
+      },
+    };
+    writeFileSync(file, JSON.stringify(withList));
+
+    expect(recovery.apply(['P-001'], [])).toEqual({ ok: true, value: 1 });
+
+    const project = repo.get('P-001');
+    expect(project?.classification.techChecklist).toEqual([false, true, false, true, true, false]);
+    expect(project?.classification.techForced).toBe(false);
+    // Y al publicarla de nuevo, la copia lleva lo mismo.
+    expect(
+      buildPublishedCopy(project as Project, {
+        computed: copy.computed,
+        paramsUsed: copy.paramsUsed,
+        author: 'ana.perez',
+        publishedAt: copy.meta.publishedAt,
+        appVersion: '1.0.0',
+      }).data.classification,
+    ).toEqual(withList.data.classification);
+  });
+
+  it('una copia vieja (sin los campos nuevos) se recupera en modo forzado, con el mismo valor manual', () => {
+    publishAs('ana', 'P-001', 'ana.perez', 'Vieja');
+
+    expect(recovery.apply(['P-001'], [])).toEqual({ ok: true, value: 1 });
+
+    const c = repo.get('P-001')?.classification;
+    expect(c?.techForced).toBe(true);
+    expect(c?.techChecklist).toBeNull();
+    expect(c?.factors.techComplexity).toBe(4);
+  });
+
   it('CA-18: base vacía y tres copias propias → los tres proyectos con los mismos datos, publicados', () => {
     const copies = [
       publishAs('ana', 'P-001', 'ana.perez', 'Uno'),
@@ -121,7 +165,12 @@ describe('recovery.apply (CA-18)', () => {
     for (const { copy } of copies) {
       const project = repo.get(copy.meta.projectId);
       expect(project && { ...project.general }).toEqual(copy.data.general);
-      expect(project?.classification).toEqual(copy.data.classification);
+      // La copia de ejemplo es vieja: al leerla, el valor manual queda «forzado» y sin lista.
+      expect(project?.classification).toEqual({
+        ...copy.data.classification,
+        techChecklist: null,
+        techForced: true,
+      });
       expect(project?.controlPoints).toEqual(copy.data.controlPoints);
       expect(project?.milestones).toEqual(copy.data.milestones);
       expect(project?.raid).toEqual(copy.data.raid);

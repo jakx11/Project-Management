@@ -46,6 +46,7 @@ export const SHEET_HEADERS = {
     'Nivel por anclas',
     'Nivel de gobierno final',
     'Tipo de proyecto',
+    'Lista de complejidad tecnológica',
   ],
   'Puntos de Control': [
     'ID proyecto',

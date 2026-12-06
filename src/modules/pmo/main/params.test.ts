@@ -212,6 +212,8 @@ describe('levelNoticeFor — instantánea y aviso (CA-27)', () => {
         vendorCount: 3,
         residualRisk: 3,
       },
+      techChecklist: null,
+      techForced: true,
       anchors: { cyber: 1, ot: 1, regulatory: 1, continuity: 1 },
     });
   });

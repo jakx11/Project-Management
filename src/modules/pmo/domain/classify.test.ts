@@ -29,6 +29,9 @@ function input(factors: Ten, anchors: [Rating, Rating, Rating, Rating]): Classif
       residualRisk: residual,
     },
     anchors: { cyber: anchors[0], ot: anchors[1], regulatory: anchors[2], continuity: anchors[3] },
+    // Los casos del Anexo B dan el puntaje ya hecho: van en modo forzado (el valor manual manda).
+    techChecklist: null,
+    techForced: true,
     approvedBudgetUsd: budget === null ? null : (BUDGET_FOR[budget] ?? null),
     startDate: '2027-01-04',
     plannedEndDate: duration === null ? null : (END_FOR[duration] ?? null),
@@ -235,5 +238,52 @@ describe('formatDecimal', () => {
     expect(formatDecimal(1, 2)).toBe('1,00');
     expect(formatDecimal(420000, 0)).toBe('420.000');
     expect(formatDecimal(-1234.5, 1)).toBe('-1.234,5');
+  });
+});
+
+describe('classify — Complejidad tecnológica con lista de verificación', () => {
+  const base = (): ClassificationInput => input([3, 3, 3, 3, 3, 3, 3, 3, 3, 3], [1, 1, 1, 1]);
+
+  it('automático: el puntaje sale de la lista, aunque haya un valor manual guardado', () => {
+    const withList = (marked: number): ClassificationInput => ({
+      ...base(),
+      techForced: false,
+      techChecklist: [0, 1, 2, 3, 4, 5].map(
+        (i) => i < marked,
+      ) as unknown as ClassificationInput['techChecklist'],
+    });
+    const none = expectClassified(classify(withList(0), ANNEX_A_PARAMS));
+    const four = expectClassified(classify(withList(4), ANNEX_A_PARAMS));
+    // Los otros nueve factores valen 3: solo cambia Complejidad tecnológica (peso 12 %): 1 → 3,00 - 0,24.
+    expect(none.weightedScore).toBe(2.76);
+    expect(four.weightedScore).toBe(3.24);
+  });
+
+  it('automático sin lista: falta evaluar y el proyecto queda sin clasificar', () => {
+    const c = classify({ ...base(), techForced: false, techChecklist: null }, ANNEX_A_PARAMS);
+    expect(c.kind).toBe('unclassified');
+    if (c.kind === 'unclassified') {
+      expect(c.missing).toEqual(['techComplexity']);
+      expect(c.reason).toBe('Sin clasificar: falta Complejidad tecnológica');
+    }
+  });
+
+  it('forzado: manda el valor manual, aunque la lista diga otra cosa', () => {
+    const forced = expectClassified(
+      classify(
+        { ...base(), techForced: true, techChecklist: [true, true, true, true, true, true] },
+        ANNEX_A_PARAMS,
+      ),
+    );
+    expect(forced.weightedScore).toBe(3);
+  });
+
+  it('forzado sin valor manual: falta Complejidad tecnológica', () => {
+    const b = base();
+    const c = classify(
+      { ...b, techForced: true, factors: { ...b.factors, techComplexity: null } },
+      ANNEX_A_PARAMS,
+    );
+    expect(c.kind).toBe('unclassified');
   });
 });

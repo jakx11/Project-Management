@@ -1,4 +1,5 @@
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import { checklistFromText, checklistToText } from '../domain/tech-checklist';
 import { ANCHORS, MANUAL_FACTORS, type Level, type Rating, type TeamParams } from '../domain/types';
 import type {
   BenefitRecord,
@@ -212,13 +213,25 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
       factors: Object.fromEntries(
         MANUAL_FACTORS.map((f) => [f, rating(FACTOR_COLUMNS[f])]),
       ) as ClassificationData['factors'],
+      techChecklist: checklistFromText(typeof row.tech_checklist === 'string' ? row.tech_checklist : null),
+      techForced: row.tech_forced === 1,
       anchors: Object.fromEntries(ANCHORS.map((a) => [a, rating(a)])) as ClassificationData['anchors'],
     };
   };
 
   const writeClassification = (id: string, data: ClassificationData): void => {
-    const columns = [...MANUAL_FACTORS.map((f) => FACTOR_COLUMNS[f]), ...ANCHORS];
-    const params = [...MANUAL_FACTORS.map((f) => data.factors[f]), ...ANCHORS.map((a) => data.anchors[a])];
+    const columns = [
+      ...MANUAL_FACTORS.map((f) => FACTOR_COLUMNS[f]),
+      ...ANCHORS,
+      'tech_checklist',
+      'tech_forced',
+    ];
+    const params = [
+      ...MANUAL_FACTORS.map((f) => data.factors[f]),
+      ...ANCHORS.map((a) => data.anchors[a]),
+      data.techChecklist === null ? null : checklistToText(data.techChecklist),
+      data.techForced ? 1 : 0,
+    ];
     db.prepare(
       `INSERT OR REPLACE INTO classification (project_id, ${columns.join(', ')})
        VALUES (?, ${columns.map(() => '?').join(', ')})`,

@@ -22,20 +22,36 @@ import {
   type WeightedFactor,
 } from '../domain/types';
 import type { ClassificationData } from '../model';
+import { countMarked, effectiveTechScore, type TechChecklist } from '../domain/tech-checklist';
 import { FieldError, Rate, SaveBar } from './fields';
 import { fmt1, fmt2, fmtInt } from './format';
 import { SectionNotices, useSectionSave } from './section-kit';
+import { TechChecklistBox } from './TechChecklistBox';
 import { useDraft } from './useDraft';
 
 // Clasificación (boceto captura.html #clasificacion, #clasificacion-falta; CA-02, CA-03, CA-05, CA-16). Pregunta:
 // «¿Qué dato falta o está mal, y qué cambia el resultado?». La responde el panel «Nivel de gobierno», que se
 // recalcula mientras se califica con las mismas funciones puras del dominio que usa el servicio.
 
-type ClassificationValues = Record<ManualFactor | AnchorName, Rating>;
+/**
+ * Valores del formulario. `techComplexity` es el valor manual (solo cuenta si `techForced`); el puntaje de la
+ * lista de verificación se deriva, no se guarda aparte.
+ */
+type ClassificationValues = Record<ManualFactor | AnchorName, Rating> & {
+  techChecklist: TechChecklist | null;
+  techForced: boolean;
+};
 
-const toValues = (c: ClassificationData): ClassificationValues => ({ ...c.factors, ...c.anchors });
+const toValues = (c: ClassificationData): ClassificationValues => ({
+  ...c.factors,
+  ...c.anchors,
+  techChecklist: c.techChecklist,
+  techForced: c.techForced,
+});
 const toData = (v: ClassificationValues): ClassificationData => ({
   factors: Object.fromEntries(MANUAL_FACTORS.map((f) => [f, v[f]])) as Record<ManualFactor, Rating>,
+  techChecklist: v.techChecklist,
+  techForced: v.techForced,
   anchors: Object.fromEntries(ANCHORS.map((a) => [a, v[a]])) as Record<AnchorName, Rating>,
 });
 
@@ -184,8 +200,19 @@ export function ClassificationForm({
     general.startDate !== null && general.plannedEndDate !== null
       ? durationMonths(general.startDate, general.plannedEndDate)
       : null;
+  const techScore = effectiveTechScore({
+    techChecklist: v.techChecklist,
+    techForced: v.techForced,
+    techComplexity: v.techComplexity,
+  });
   const ratedCount = WEIGHTED_FACTORS.filter((f) =>
-    isManual(f) ? v[f] !== null : f === 'budget' ? general.approvedBudgetUsd !== null : months !== null,
+    f === 'techComplexity'
+      ? techScore !== null
+      : isManual(f)
+        ? v[f] !== null
+        : f === 'budget'
+          ? general.approvedBudgetUsd !== null
+          : months !== null,
   ).length;
 
   const change = (key: ManualFactor | AnchorName, value: Rating, errorKey: string) => {
@@ -194,12 +221,36 @@ export function ClassificationForm({
     draft.set(key, value);
   };
 
+  const changeTech = (patch: Partial<Pick<ClassificationValues, 'techChecklist' | 'techForced'>>) => {
+    setSaved(false);
+    clear('techChecklist');
+    draft.replace({ ...v, ...patch });
+  };
+  /** Forzar precarga el puntaje efectivo de ahora como valor manual; volver a automático conserva la lista. */
+  const setForced = (forced: boolean) => {
+    setSaved(false);
+    clear('techChecklist');
+    clear('factors.techComplexity');
+    draft.replace({ ...v, techForced: forced, techComplexity: forced ? techScore : v.techComplexity });
+  };
+
   const factorRow = (f: WeightedFactor): ReactNode => {
     const weight = params.weights[f];
     let control: ReactNode;
     let rating: number | null;
     let note: string | null = null;
-    if (isManual(f)) {
+    if (f === 'techComplexity' && !v.techForced) {
+      // Calculada: sale de la lista de verificación de abajo.
+      rating = techScore;
+      control = (
+        <span className="derived">
+          {v.techChecklist === null || rating === null
+            ? 'Falta evaluar'
+            : `${String(countMarked(v.techChecklist))} de 6 → ${String(rating)}`}
+        </span>
+      );
+      if (rating === null) note = 'Falta evaluar';
+    } else if (isManual(f)) {
       rating = v[f];
       control = (
         <Rate
@@ -256,6 +307,16 @@ export function ClassificationForm({
             </>
           )}
         </span>
+        {f === 'techComplexity' ? (
+          <TechChecklistBox
+            checklist={v.techChecklist}
+            forced={v.techForced}
+            error={errors.techChecklist}
+            onChecklist={(next) => changeTech({ techChecklist: next })}
+            onForced={setForced}
+            onBlur={() => void draft.flush()}
+          />
+        ) : null}
       </li>
     );
   };
@@ -266,7 +327,7 @@ export function ClassificationForm({
         <SectionNotices
           restored={draft.restored}
           errors={errors}
-          placed={(key) => /^(factors|anchors)\.\w+$/.test(key)}
+          placed={(key) => /^(factors|anchors)\.\w+$/.test(key) || key === 'techChecklist'}
         />
         <section className="panel" aria-labelledby="h-fac">
           <div className="panel-h">

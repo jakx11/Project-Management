@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { PublishedCopyV1 } from '../modules/pmo/main/published-copy';
+import { publishedCopyV1Schema, type PublishedCopyV1 } from '../modules/pmo/main/published-copy';
 import { pmoMigrations } from '../modules/pmo/main/schema';
 import { OPERATIONS, type IpcResult, type Operation } from '../shared/ipc/channels';
 import { createApp, type App, type AppOptions } from './api';
@@ -144,7 +144,7 @@ describe('base local (T010 → T019)', () => {
     app = start([
       ...pmoMigrations,
       {
-        version: 2,
+        version: pmoMigrations.length + 1,
         description: 'rota',
         up: () => {
           throw corruptError();
@@ -155,7 +155,9 @@ describe('base local (T010 → T019)', () => {
     const state = await ok<{ dbState: string; dbError: string; dbCause: string }>('setup.getState');
 
     expect(state.dbState).toBe('MigrationFailed');
-    expect(state.dbError).toBe('No se pudo actualizar la base de datos a la versión 2 (rota).');
+    expect(state.dbError).toBe(
+      `No se pudo actualizar la base de datos a la versión ${String(pmoMigrations.length + 1)} (rota).`,
+    );
     expect(state.dbCause).toBe('corrupt');
     expect(await app.handle('projects.list', [])).toEqual({
       ok: false,
@@ -174,7 +176,7 @@ describe('T026: recuperar con la base rota', () => {
   const flaky = () => [
     ...pmoMigrations,
     {
-      version: 2,
+      version: pmoMigrations.length + 1,
       description: 'rota',
       up: () => {
         if (breakIt) throw corruptError();
@@ -570,7 +572,10 @@ describe('T031: «Recuperar» solo con una base realmente rota', () => {
     const holder = new DatabaseSync(dbPath());
     holder.exec('BEGIN IMMEDIATE');
     // Una migración pendiente obliga a escribir: con otra conexión escribiendo, SQLite responde «locked».
-    const pending = [...pmoMigrations, { version: 2, description: 'pendiente', up: () => undefined }];
+    const pending = [
+      ...pmoMigrations,
+      { version: pmoMigrations.length + 1, description: 'pendiente', up: () => undefined },
+    ];
     app = start(pending, counting());
 
     expect(await ok('setup.getState')).toMatchObject({ dbState: 'MigrationFailed', dbCause: 'transient' });
@@ -607,7 +612,13 @@ describe('recorrido completo por window.pulse', () => {
     expect(await ok('projects.proposeId')).toBe('P-001');
 
     await ok('projects.create', 'P-001', COPY.data.general);
-    await ok('projects.update', 'P-001', 'classification', COPY.data.classification);
+    // La copia de ejemplo es vieja (sin lista): se lee con el esquema, que le pone sus valores de siempre.
+    await ok(
+      'projects.update',
+      'P-001',
+      'classification',
+      publishedCopyV1Schema.parse(COPY).data.classification,
+    );
     const project = await ok<{ general: { name: string }; publicationStatus: string; notices: string[] }>(
       'projects.get',
       'P-001',

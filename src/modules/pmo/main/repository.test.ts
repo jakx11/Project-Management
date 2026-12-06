@@ -64,6 +64,8 @@ const sections: Omit<SectionRows, 'general'> = {
       vendorCount: 3,
       residualRisk: 3,
     },
+    techChecklist: [true, false, true, false, false, true],
+    techForced: false,
     anchors: { cyber: 4, ot: 4, regulatory: 2, continuity: null },
   },
   controlPoints: [
@@ -201,6 +203,8 @@ describe('repositorio — guardar y recuperar el proyecto (CA-01)', () => {
           vendorCount: null,
           residualRisk: null,
         },
+        techChecklist: null,
+        techForced: false,
         anchors: { cyber: null, ot: null, regulatory: null, continuity: null },
       },
       milestones: [],
@@ -256,6 +260,48 @@ describe('repositorio — guardar y recuperar el proyecto (CA-01)', () => {
       '2027-01-04T10:00:00Z',
       '2027-01-04T10:00:01Z',
     ]);
+  });
+});
+
+describe('repositorio — lista de verificación de Complejidad tecnológica', () => {
+  const classificationWith = (
+    patch: Partial<SectionRows['classification']>,
+  ): SectionRows['classification'] => ({ ...sections.classification, ...patch });
+
+  it('guarda y devuelve la lista, el modo y el valor manual, y la lista vacía no es «sin evaluar»', () => {
+    const { repo } = openRepo();
+    repo.create('P-001', general);
+    const forced = classificationWith({ techForced: true });
+    repo.updateSection('P-001', 'classification', forced);
+    expect(repo.get('P-001')?.classification).toEqual(forced);
+    const none = classificationWith({ techChecklist: [false, false, false, false, false, false] });
+    repo.updateSection('P-001', 'classification', none);
+    expect(repo.get('P-001')?.classification.techChecklist).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    repo.updateSection('P-001', 'classification', classificationWith({ techChecklist: null }));
+    expect(repo.get('P-001')?.classification.techChecklist).toBeNull();
+  });
+
+  it('una lista sin guardar (NULL) se lee como «sin evaluar»', () => {
+    const { db, repo } = openRepo();
+    repo.create('P-001', general);
+    repo.updateSection('P-001', 'classification', sections.classification);
+    db.exec("UPDATE classification SET tech_checklist = NULL WHERE project_id = 'P-001'");
+    expect(repo.get('P-001')?.classification.techChecklist).toBeNull();
+  });
+
+  it('la base rechaza una lista que no son seis 0/1', () => {
+    const { db, repo } = openRepo();
+    repo.create('P-001', general);
+    repo.updateSection('P-001', 'classification', sections.classification);
+    expect(() => db.exec("UPDATE classification SET tech_checklist = '01x101'")).toThrow();
+    expect(() => db.exec("UPDATE classification SET tech_checklist = '0101'")).toThrow();
   });
 });
 

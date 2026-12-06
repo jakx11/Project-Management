@@ -250,8 +250,8 @@ describe('e2e: calificación 1-5 en una sola fila (bloque 8)', () => {
         await go(page, '#/p/P-015/clasificacion');
         await page.getByRole('heading', { name: 'Factores' }).waitFor();
         const groups = await rowsOfRateGroups(page);
-        // 8 factores manuales + 4 anclas.
-        expect(groups).toHaveLength(12);
+        // 7 factores calificados a mano (Complejidad tecnológica ahora sale de la lista) + 4 anclas.
+        expect(groups).toHaveLength(11);
         for (const g of groups) {
           expect(g.unrated, g.name).toBe(true);
           expect(g.tops, `${g.name} a ${String(width)} px: botones en una sola fila`).toEqual(

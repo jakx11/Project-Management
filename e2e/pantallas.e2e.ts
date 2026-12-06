@@ -112,7 +112,8 @@ describe('e2e: pantallas del look and feel de CMI', () => {
           const inner = document.querySelector('.sb-in') as HTMLElement;
           const r = inner.getBoundingClientRect();
           return {
-            aside: { top: Math.round(r.top), bottom: Math.round(r.bottom) },
+            // `+ 0` normaliza -0 (un top de -0,3 px redondea a -0 y `toEqual` distingue -0 de 0).
+            aside: { top: Math.round(r.top) + 0, bottom: Math.round(r.bottom) },
             // La columna de la barra cubre toda la altura del documento (la barra clara no termina a media página).
             fillsPage: aside.offsetHeight >= document.documentElement.scrollHeight - 1,
             scrolled: Math.round(window.scrollY),

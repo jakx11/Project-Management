@@ -1,4 +1,5 @@
 import { formatDecimal } from './format';
+import { effectiveTechScore, type TechChecklist } from './tech-checklist';
 import {
   ANCHOR_LABELS,
   ANCHORS,
@@ -15,7 +16,11 @@ import {
 } from './types';
 
 export interface ClassificationInput {
+  /** En `techComplexity` va el valor manual: solo cuenta si `techForced`. */
   factors: Record<ManualFactor, Rating>;
+  /** Lista de verificación de Complejidad tecnológica (`null` = sin evaluar) y si el puntaje se fuerza a mano. */
+  techChecklist: TechChecklist | null;
+  techForced: boolean;
   anchors: Record<AnchorName, Rating>;
   approvedBudgetUsd: number | null;
   /** Fechas ISO `AAAA-MM-DD`. */
@@ -126,7 +131,14 @@ export function classify(data: ClassificationInput, params: TeamParams): Classif
         ratings.set('duration', scoreByRanges(months, params.durationRanges));
       }
     } else {
-      const rating = data.factors[factor];
+      const rating =
+        factor === 'techComplexity'
+          ? effectiveTechScore({
+              techChecklist: data.techChecklist,
+              techForced: data.techForced,
+              techComplexity: data.factors.techComplexity,
+            })
+          : data.factors[factor];
       if (rating === null) missing.push(factor);
       else ratings.set(factor, rating);
     }

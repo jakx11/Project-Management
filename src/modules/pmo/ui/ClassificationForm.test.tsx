@@ -147,6 +147,9 @@ describe('T024 clasificación: borrador y guardado (CA-16)', () => {
         vendorCount: 3,
         residualRisk: 3,
       },
+      // Complejidad tecnológica sale de la lista (3 casillas → 4): el valor manual 4 queda guardado, sin forzar.
+      techChecklist: [true, false, true, false, false, true],
+      techForced: false,
       anchors: { cyber: 4, ot: 4, regulatory: 2, continuity: 3 },
     });
     expect(await screen.findByText('Guardado exitosamente')).toBeTruthy();

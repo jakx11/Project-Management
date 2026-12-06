@@ -24,9 +24,12 @@ import { pmoMigrations } from './schema';
 import { createProjectService, makeBuildCopy, type ProjectService } from './service';
 
 const ROOT = path.resolve(__dirname, '../../../..');
-const COPY = JSON.parse(
-  readFileSync(path.join(ROOT, 'fixtures/copia-publicada-v1/ana/pmo-proyecto/P-001.json'), 'utf8'),
-) as PublishedCopyV1;
+// La copia de ejemplo es vieja (sin lista de verificación): al leerla con el esquema, el valor manual queda «forzado».
+const COPY: PublishedCopyV1 = publishedCopyV1Schema.parse(
+  JSON.parse(
+    readFileSync(path.join(ROOT, 'fixtures/copia-publicada-v1/ana/pmo-proyecto/P-001.json'), 'utf8'),
+  ),
+);
 const GENERAL: GeneralData = COPY.data.general;
 const NOW = '2027-03-01T10:00:00.000Z';
 const TODAY = '2027-03-01';
@@ -298,6 +301,45 @@ describe('projects.update — rechazos (spec, Casos borde)', () => {
     ]);
   });
 
+  it('una lista de verificación que no tiene seis casillas no se acepta y no se guarda nada', () => {
+    const before = repo.get('P-001')?.classification;
+    const result = service.update('P-001', 'classification', {
+      ...COPY.data.classification,
+      techChecklist: [true, true, true],
+      techForced: false,
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      code: 'Validation',
+      issues: [
+        {
+          field: 'classification.techChecklist',
+          message:
+            'Clasificación: la lista de verificación de Complejidad tecnológica debe tener las seis casillas, cada una en sí o no.',
+        },
+      ],
+    });
+    expect(repo.get('P-001')?.classification).toEqual(before);
+  });
+
+  it('guardar la lista en automático recalcula el nivel con el puntaje de la lista', () => {
+    const base = COPY.data.classification;
+    const level = (marked: number) => {
+      const checklist = [0, 1, 2, 3, 4, 5].map((i) => i < marked) as unknown as NonNullable<
+        typeof base.techChecklist
+      >;
+      service.update('P-001', 'classification', { ...base, techChecklist: checklist, techForced: false });
+      return service.get('P-001')?.computed.classification;
+    };
+    const none = level(0);
+    const many = level(5);
+    expect(none?.kind).toBe('classified');
+    expect(many?.kind).toBe('classified');
+    if (none?.kind === 'classified' && many?.kind === 'classified')
+      expect(many.weightedScore - none.weightedScore).toBeCloseTo(0.48, 5); // 12 % × (5 − 1)
+  });
+
   it('un PC repetido no se acepta', () => {
     const [pc1] = COPY.data.controlPoints;
     if (pc1 === undefined) throw new Error('fixture sin PC');
@@ -504,6 +546,8 @@ describe('projects.get — avisos (CA-27, CA-28)', () => {
         vendorCount: 3,
         residualRisk: 3,
       },
+      techChecklist: null,
+      techForced: true,
       anchors: { cyber: 1, ot: 1, regulatory: 1, continuity: 1 },
     });
     expect(repo.get('P-001')?.lastLevel).toBe('Estándar');

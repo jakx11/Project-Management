@@ -2,6 +2,7 @@ import { benefitProgress } from '../domain/benefits';
 import { classify } from '../domain/classify';
 import { ALL_APPROVED_MESSAGE, MODE_LABELS, controlPoints, nextControlPoint } from '../domain/control-points';
 import { formatDecimal } from '../domain/format';
+import { checklistToText, effectiveTechScore } from '../domain/tech-checklist';
 import { riskLevel } from '../domain/risk';
 import {
   ANCHOR_LABELS,
@@ -63,6 +64,8 @@ export function buildSheets(project: Project, context: ExportContext): SheetCont
   const result = classify(
     {
       factors: c.factors,
+      techChecklist: c.techChecklist,
+      techForced: c.techForced,
       anchors: c.anchors,
       approvedBudgetUsd: g.approvedBudgetUsd,
       startDate: g.startDate,
@@ -108,7 +111,11 @@ export function buildSheets(project: Project, context: ExportContext): SheetCont
         ...ident,
         c.factors.businessImpact,
         classified?.budgetScore ?? null,
-        c.factors.techComplexity,
+        effectiveTechScore({
+          techChecklist: c.techChecklist,
+          techForced: c.techForced,
+          techComplexity: c.factors.techComplexity,
+        }),
         classified?.durationScore ?? null,
         c.factors.implementationComplexity,
         c.factors.dependencies,
@@ -125,6 +132,8 @@ export function buildSheets(project: Project, context: ExportContext): SheetCont
         classified?.levelByAnchors ?? null,
         level ?? UNCLASSIFIED,
         g.projectType,
+        // Columna 22 (al final, como las demás columnas nuevas de la app): la lista como seis 0/1.
+        c.techChecklist === null ? null : checklistToText(c.techChecklist),
       ],
     ],
 

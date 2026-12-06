@@ -161,6 +161,9 @@ export const SCADA_SAMPLE: ClassificationInput = {
     vendorCount: 3,
     residualRisk: 3,
   },
+  // Integraciones, Entorno OT y Exigencia técnica: 3 casillas → puntaje 4.
+  techChecklist: [true, false, true, false, false, true],
+  techForced: false,
   anchors: { cyber: 4, ot: 4, regulatory: 2, continuity: 3 },
   approvedBudgetUsd: 420_000,
   startDate: '2026-07-06',
