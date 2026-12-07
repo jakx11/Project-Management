@@ -454,3 +454,72 @@ La spec lista las enmiendas a `pmo-proyecto`, `pmo-portafolio`, `pmo-importacion
 11. **Tablero**: reconoce los libros de cronograma (heredados y exportados) y los lista en Datos como «Libro de cronograma», sin error. *Descartado:* dejarlos como «no se pudo leer».
 
 La enmienda v2.1.1 de la constitución quedó ratificada el mismo día (condición previa de la spec cumplida).
+
+## 2026-12-07 — Plan `pmo-cronograma` (borrador §0–§7, pendiente de aprobación)
+
+Plan en `plans/pmo-cronograma.md`, sin lista de tareas hasta que el responsable apruebe el diseño. Decisiones propuestas
+(las marcadas «D-n» las confirma el responsable; ver §7 del plan):
+
+- **El cronograma es la octava sección del proyecto (`schedule`), con dominio puro aparte (`src/modules/pmo/schedule/`)
+  (D-1).** *Opciones:* (a) sección de `SectionRows`, leída y guardada con `projects.get`/`projects.update`; (b)
+  operaciones propias `schedule.get/save/setBaseline` y `Project.schedule` fuera de las secciones. *Elegida:* (a).
+  *Por qué:* reutiliza validar → transacción con borrador → `refresh` → publicar → `dataRevision`, el deshacer
+  compartido restaura la sección con el mismo `UndoRecord` (`completed` + `before`) y la recuperación la cubre. *Costo:*
+  `BOOK_SECTIONS` (las siete del libro de portafolio) frente a `SECTIONS` (las ocho), para que la importación del libro
+  de portafolio nunca toque `schedule`.
+- **IPC de 27 a 31 (D-2):** `scheduleImport.inspect`, `scheduleImport.apply`, `schedule.exportExcel`,
+  `schedule.exportPdf`. Deshacer y su estado siguen en `import.undo`/`import.status` (un solo registro para la app;
+  `import.status` gana el campo aditivo `source`). `scheduleImport.apply` entra en `DATA_CHANGING_OPERATIONS` y sube la
+  revisión solo si aplicó algo. *Descartado:* 33 operaciones con lectura y guardado propios.
+- **Una sola regla de hitos y % vigentes con la fecha de corte como argumento, y un «digest» del cronograma para el
+  Tablero (responde Q-7 de la página de cambios).** El normalizador reduce cada copia v2 a % global y tareas hito con
+  lo que el estado necesita; la interfaz del Tablero resuelve el estado con su corte. *Descartado:* mandar 250 tareas
+  por proyecto por IPC; calcular vigentes con un corte fijo en el normalizador.
+- **Migración v3 aditiva** (tres tablas nuevas, nada existente cambia: los hitos y el % capturados ya son la referencia),
+  con **respaldo automático previo** de `pulse.db` y vuelta atrás manual probada, no distribuida; hacia adelante solo,
+  declarado (D-7).
+- **`COPY_SCHEMAS` único** para los cinco lectores de copias (publicador, recuperación ×2, cargador del Tablero,
+  `problemsOf`, IDs): la v1 se lee a la forma v2 con cronograma vacío.
+- **Ranura genérica y `UndoStore` compartido** extraídos de `import/` (la sesión queda tier 2 por `rsc`).
+- **«Hoy» local único** en principal e interfaz (D-12): hoy el principal corta el instante UTC y la interfaz usa la
+  fecha local; de 18:00 a 24:00 en UTC−6 difieren y CR-14/CR-16 fallarían.
+- **Despliegue simultáneo de los 7** (Q-1 aprobada; D-8) con lista de comprobación; publicación v2 gradual (solo al
+  guardar cada proyecto). *Descartado:* publicar v1 sin tareas y una versión puente.
+- **Interfaz:** tabla de solo lectura + editor de fila (D-4), Gantt HTML + SVG con un punto de tabulación (D-11),
+  «Fijar línea base» como función pura + Guardar (D-3), borradores antiguos de hitos o % asentados como referencia por
+  decisión de la persona (D-6), topes de texto nuevos (D-5) y dos textos de error nuevos (D-10).
+- **Sin dependencias nuevas** (principio 18): Gantt propio, PDF con `printToPDF`, Excel con `exceljs`.
+- **Tier (`rsc risk`, 2026-12-07):** tier 2 en la migración (`schema.ts`, `migrations.ts`) y en la sesión
+  (`import/session.ts`); el lector del libro da tier 1 y se recomienda elevarlo a 2 (D-9). Puerta G2 (boceto) antes de
+  cualquier interfaz.
+
+## 2026-12-07 — Plan `pmo-cronograma` aprobado (D-1 a D-12)
+
+El responsable aprobó el diseño §0–§7 del plan `pmo-cronograma` y las doce decisiones **D-1 a D-12 tal cual**, con la
+recomendación de cada una: el cronograma como octava sección `schedule` (D-1); 27 → 31 operaciones con deshacer y
+estado compartidos (D-2); «Fijar línea base» como función pura + Guardar (D-3); tabla de solo lectura + editor de fila
+(D-4); topes de texto Actividad 300, Responsable y Frente 120, Notas y Criterio 2 000, nombre de fecha clave 200 (D-5);
+borradores antiguos de hitos o % asentados como referencia por decisión de la persona (D-6); migración hacia adelante
+con respaldo previo y vuelta atrás probada no distribuida (D-7); despliegue simultáneo de los 7 con la prueba manual
+antes (D-8); lector del libro elevado a tier 2 (D-9); textos **definitivos** `DraftPending` «Tienes cambios sin guardar
+en el cronograma. Guárdalos o descártalos y vuelve a importar.» y `ConfirmationRequired` «Confirma la importación para
+continuar.», que se añaden a `pmo/formato-libro-cronograma.md` §8.1 con revisión (D-10); Gantt con un solo punto de
+tabulación (D-11); «hoy» local único en principal e interfaz (D-12). Siguiente: fase `tasks` (T301 en adelante) y
+`analyze`.
+
+## 2026-12-07 — Correcciones de `analyze` en el plan `pmo-cronograma` (tareas T301 a T365)
+
+El `analyze` de `pmo-cronograma` dio PASA con 3 MEDIUM y 7 LOW. El responsable mandó corregir, **solo en el plan y
+las tareas**, cinco de esos hallazgos:
+
+- **M-1:** done-check de T308 con `grep -nE`; `findSheet` se extrae.
+- **M-3:** bloques *Interfaces* en T338, T352, T354, T355 y T359; `FileInfo.kind` lo crea T355.
+- **L-1:** §6 dice 65 tareas.
+- **L-2:** §7 redactado como decisiones aprobadas.
+- **L-5:** tarea nueva **T365**, que mide un arranque ≤ 5 s con migración y respaldo (traza CR-18).
+
+**M-2** (CR-45 frente a Q-5 si el libro 25 trae logo) **queda abierto** como riesgo R12. Se decide antes del bloque F
+con el libro real (P-1).
+
+Opciones: corregir ahora o aceptar los hallazgos. Se eligió corregir porque son cambios pequeños que evitan bloqueos
+al developer aislado en `implement`. El veredicto sigue en PASA.

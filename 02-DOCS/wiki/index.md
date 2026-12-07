@@ -19,9 +19,11 @@
 | Plan técnico: `pmo-proyecto` | `02-DOCS/wiki/sdd/plans/pmo-proyecto.md` |
 | Plan técnico: `pmo-portafolio` | `02-DOCS/wiki/sdd/plans/pmo-portafolio.md` |
 | Plan técnico: `pmo-importacion` | `02-DOCS/wiki/sdd/plans/pmo-importacion.md` |
+| Plan técnico: `pmo-cronograma` (aprobado 2026-12-07; tareas T301–T365) | `02-DOCS/wiki/sdd/plans/pmo-cronograma.md` |
 | Análisis de coherencia: `pmo-proyecto` | `02-DOCS/wiki/sdd/analysis/pmo-proyecto.md` |
 | Análisis de coherencia: `pmo-portafolio` | `02-DOCS/wiki/sdd/analysis/pmo-portafolio.md` |
 | Análisis de coherencia: `pmo-importacion` | `02-DOCS/wiki/sdd/analysis/pmo-importacion.md` |
+| Análisis de coherencia: `pmo-cronograma` (PASA; M-2 abierto como R12; 2026-12-07) | `02-DOCS/wiki/sdd/analysis/pmo-cronograma.md` |
 | Configuración de la cadena SDD | `02-DOCS/wiki/sdd/config.yaml` |
 | Formato del Excel exportado (PULSE v1) | `02-DOCS/wiki/pmo/formato-excel-pulse.md` |
 | Formato de lectura del Tablero del portafolio (libros PULSE y copias publicadas) | `02-DOCS/wiki/pmo/formato-lectura-portafolio.md` |
