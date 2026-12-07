@@ -108,7 +108,15 @@ interface Watched {
 /** Lanza la app con la carpeta del equipo y la cola de libros; la carpeta queda elegida y la app recargada. */
 async function start(team: string, workbooks: string[]): Promise<Watched> {
   const netLog = path.join(sandbox.make('red'), 'net.log');
-  const session = await launch({ userData: sandbox.make('perfil'), teamFolder: team, workbooks, netLog });
+  // Escala 1 fija: con la pantalla al 175 % el ancho de `.app` salía fraccionario (375,43 px) y el body desbordaba 1 px
+  // a 375 px según el equipo; así las medidas y las capturas no dependen de la escala de Windows.
+  const session = await launch({
+    userData: sandbox.make('perfil'),
+    teamFolder: team,
+    workbooks,
+    netLog,
+    args: ['--force-device-scale-factor=1'],
+  });
   const { page } = session;
   const requested: string[] = [];
   const problems: string[] = [];
@@ -234,7 +242,19 @@ const overflow = (page: Page) =>
     };
   });
 
-/** A 1440, 768 y 375 px: sin desborde horizontal y, si se piden, capturas `e2e-<nombre>-<ancho>.png`. */
+/** IDs de proyecto (lista del libro y tabla del resultado) que se parten en más de una línea, p. ej. «P-» / «022». */
+const brokenIds = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('.imp-row .c-id, table.tbl-res td:first-child .mono')]
+      .filter((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1;
+      })
+      .map((el) => el.textContent ?? ''),
+  );
+
+/** A 1440, 768 y 375 px: sin desborde horizontal ni IDs partidos y, si se piden, capturas `e2e-<nombre>-<ancho>.png`. */
 async function atWidths(page: Page, name: string): Promise<void> {
   if (process.env.PULSE_IMPORTACION_SHOTS !== '') mkdirSync(shotsDir, { recursive: true });
   for (const width of WIDTHS) {
@@ -246,6 +266,7 @@ async function atWidths(page: Page, name: string): Promise<void> {
       body: 0,
       offenders: [],
     });
+    expect(await brokenIds(page), `ID partido en «${name}» a ${String(width)} px`).toEqual([]);
     if (process.env.PULSE_IMPORTACION_SHOTS !== '')
       await page.screenshot({
         path: path.join(shotsDir, `e2e-${name}-${String(width)}.png`),
