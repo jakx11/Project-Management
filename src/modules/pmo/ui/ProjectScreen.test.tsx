@@ -1,0 +1,415 @@
+// @vitest-environment jsdom
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Client, ProjectView } from '../../../renderer/api';
+import { err, expectNoViolations, fakeClient, ok } from '../../../renderer/test-utils';
+import { ProjectScreen } from './ProjectScreen';
+import { scadaView, TODAY } from './test-fixtures';
+
+afterEach(() => {
+  window.location.hash = '';
+});
+
+function show(client: Client, tab = 'resumen') {
+  document.documentElement.lang = 'es';
+  document.title = 'PULSE PMO';
+  return render(
+    <main>
+      <ProjectScreen client={client} id="P-014" tab={tab} today={TODAY} />
+    </main>,
+  );
+}
+
+const clientFor = (view: ProjectView | Promise<never>, extra: Parameters<typeof fakeClient>[0] = {}) =>
+  fakeClient({
+    projects: { get: () => (view instanceof Promise ? view : ok(view)) },
+    drafts: { get: () => ok(null), save: () => ok(null), discard: () => ok(null) },
+    ...extra,
+  });
+
+describe('T023: pantalla del proyecto con los datos SCADA del boceto (CA-20)', () => {
+  it('responde la pregunta de la pantalla: el próximo Punto de Control, su fecha y quién aprueba', async () => {
+    show(clientFor(scadaView()));
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /Modernización SCADA Planta Umaña/ }),
+    ).toBeTruthy();
+    const finding = document.querySelector('.finding') as HTMLElement;
+    expect(finding.textContent).toContain(
+      'Próximo: PC3 Listo para Ejecutar, el 15 dic 2026 (en 13 días), ante Comité Directivo.',
+    );
+    expect(screen.getByRole('link', { name: 'Registrar decisión de PC3' }).getAttribute('href')).toBe(
+      '#/p/P-014/pc',
+    );
+    expect(screen.getByText('Publicado')).toBeTruthy();
+    await expectNoViolations();
+  });
+
+  it('matriz: 7 fases en orden, PC1 y PC2 hechos, PC3 el próximo y la fase actual marcada con texto', async () => {
+    show(clientFor(scadaView()));
+    await screen.findByRole('group', { name: /PC1/ });
+    const groups = screen.getAllByRole('group');
+    expect(groups).toHaveLength(7);
+    expect(groups.map((g) => g.getAttribute('aria-label')?.slice(0, 3))).toEqual([
+      'PC1',
+      'PC2',
+      'PC3',
+      'PC4',
+      'PC5',
+      'PC6',
+      'PC7',
+    ]);
+    expect(groups[0]?.className).toContain('done');
+    expect(groups[1]?.className).toContain('done');
+    expect(groups[2]?.className).toContain('next');
+    expect(groups[2]?.className).toContain('current');
+    expect(within(groups[2] as HTMLElement).getByText('Fase actual')).toBeTruthy();
+    expect(within(groups[1] as HTMLElement).getByText('Con condiciones')).toBeTruthy();
+    expect(within(groups[1] as HTMLElement).getByText('Conforme')).toBeTruthy();
+    expect(within(groups[2] as HTMLElement).getByText('Comité Directivo')).toBeTruthy();
+    expect(within(groups[2] as HTMLElement).getAllByText('Pendiente').length).toBeGreaterThan(0);
+    // PC1 no lleva conformidad Ciber/OT: lo dice con texto accesible, no solo con una raya.
+    expect(within(groups[0] as HTMLElement).getByRole('img', { name: 'No aplica' })).toBeTruthy();
+  });
+
+  it('Nivel de gobierno: Estratégico por el ancla Impacto OT, con el puntaje 3,37 de Estándar', async () => {
+    show(clientFor(scadaView()));
+    const panel = (await screen.findByRole('heading', { name: 'Nivel de gobierno' })).closest(
+      'section',
+    ) as HTMLElement;
+    expect(within(panel).getByText('Estratégico')).toBeTruthy();
+    expect(panel.textContent).toContain('Lo eleva el ancla Impacto OT. Por puntaje sería Estándar.');
+    expect(panel.textContent).toContain('3,37');
+    expect(panel.textContent).toContain('420.000');
+    expect(panel.textContent).toContain('7,8');
+    expect(within(panel).getByText('Los 7 Puntos de Control son formales.')).toBeTruthy();
+    expect(within(panel).getByRole('link', { name: 'Ver clasificación' }).getAttribute('href')).toBe(
+      '#/p/P-014/clasificacion',
+    );
+  });
+
+  it('Salud: Atención por la señal de riesgos, con las 4 señales y su motivo', async () => {
+    show(clientFor(scadaView()));
+    const panel = (await screen.findByRole('heading', { name: 'Salud' })).closest('section') as HTMLElement;
+    expect(panel.textContent).toContain('Por la señal de riesgos.');
+    const signals = within(panel).getAllByRole('listitem');
+    expect(signals).toHaveLength(4);
+    expect(signals.map((s) => s.querySelector('.name')?.textContent)).toEqual([
+      'Riesgos',
+      'Hitos',
+      'Calidad',
+      'Presupuesto',
+    ]);
+    expect(within(panel).getByText('1 riesgo Medio sin cerrar')).toBeTruthy();
+  });
+
+  it('Datos generales: fechas, presupuesto y avance con su unidad', async () => {
+    show(clientFor(scadaView()));
+    const panel = (await screen.findByRole('heading', { name: 'Datos generales' })).closest(
+      'section',
+    ) as HTMLElement;
+    expect(panel.textContent).toContain('Kevin Matute');
+    expect(panel.textContent).toContain('2026-07-06');
+    expect(panel.textContent).toContain('168.000');
+    expect(panel.textContent).toContain('31,0');
+    expect(within(panel).getByRole('link', { name: 'Editar datos' }).getAttribute('href')).toBe(
+      '#/p/P-014/datos',
+    );
+  });
+
+  it('sin clasificar: la frase dice qué falta, no hay matriz y el botón principal lleva a clasificar', async () => {
+    const base = scadaView();
+    show(
+      clientFor(
+        scadaView({
+          classification: {
+            ...base.classification,
+            factors: { ...base.classification.factors, dependencies: null, residualRisk: null },
+          },
+        }),
+      ),
+    );
+    await screen.findByRole('heading', { level: 1 });
+    expect((document.querySelector('.finding') as HTMLElement).textContent).toContain(
+      'Sin clasificar: falta',
+    );
+    expect(screen.queryAllByRole('group')).toHaveLength(0);
+    expect(screen.getByText(/La matriz aparece cuando el proyecto tenga nivel de gobierno/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Completar clasificación' }).getAttribute('href')).toBe(
+      '#/p/P-014/clasificacion',
+    );
+    await expectNoViolations();
+  });
+
+  it('Pendiente de publicar: lo dice con texto y avisa que se publica al volver', async () => {
+    show(clientFor(scadaView({ publicationStatus: 'Pendiente de publicar' })));
+    expect(await screen.findByText('Pendiente de publicar')).toBeTruthy();
+    expect(screen.getByText(/se publica al volver/)).toBeTruthy();
+  });
+
+  it('muestra los avisos del proyecto (CA-27, CA-28)', async () => {
+    show(clientFor(scadaView({}, ['El nivel pasó de Estándar a Estratégico por cambio de parámetros'])));
+    expect(
+      await screen.findByText('El nivel pasó de Estándar a Estratégico por cambio de parámetros'),
+    ).toBeTruthy();
+  });
+
+  it('todos los PC aprobados: lo dice y no ofrece registrar otra decisión', async () => {
+    const base = scadaView();
+    show(
+      clientFor(
+        scadaView({
+          controlPoints: base.controlPoints.map((c) => ({ ...c, decision: 'Aprobar' as const })),
+        }),
+      ),
+    );
+    await screen.findByRole('heading', { level: 1 });
+    expect((document.querySelector('.finding') as HTMLElement).textContent).toContain('aprobados');
+    expect(screen.queryByRole('link', { name: /Registrar decisión/ })).toBeNull();
+  });
+
+  it('las pestañas son enlaces con teclado y marcan la actual', async () => {
+    show(clientFor(scadaView()));
+    const nav = await screen.findByRole('navigation', { name: 'Secciones del proyecto' });
+    const links = within(nav).getAllByRole('link');
+    expect(links.map((l) => l.textContent)).toEqual([
+      'Resumen',
+      'Clasificación',
+      'Puntos de Control',
+      'Hitos',
+      'RAID',
+      'Pruebas',
+      'Beneficios',
+    ]);
+    expect(links[0]?.getAttribute('aria-current')).toBe('page');
+    expect(links[4]?.getAttribute('href')).toBe('#/p/P-014/raid');
+  });
+
+  it('cargando: esqueleto marcado como ocupado', () => {
+    show(clientFor(new Promise<never>(() => undefined)));
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
+  });
+
+  it('error al abrir: dice qué pasó y «Reintentar» vuelve a pedirlo', async () => {
+    const get = vi
+      .fn()
+      .mockImplementationOnce(() => err('NotFound', 'El proyecto no existe.'))
+      .mockImplementation(() => ok(scadaView()));
+    show(fakeClient({ projects: { get }, drafts: { get: () => ok(null) } }));
+    expect((await screen.findByRole('alert')).textContent).toContain('El proyecto no existe.');
+    await expectNoViolations();
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByRole('heading', { level: 1, name: /Modernización/ })).toBeTruthy();
+  });
+});
+
+describe('T023: datos generales con borrador por campo (CA-16)', () => {
+  it('CA-16: cada campo editado se guarda solo como borrador, con la clave del formulario, y se avisa con texto', async () => {
+    const save = vi.fn(() => ok(null));
+    show(clientFor(scadaView(), { drafts: { get: () => ok(null), save, discard: () => ok(null) } }), 'datos');
+    const name = await screen.findByLabelText('Nombre del proyecto');
+    await userEvent.clear(name);
+    await userEvent.type(name, 'SCADA Umaña II');
+    await userEvent.tab();
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    const [key, values] = save.mock.calls.at(-1) as unknown as [string, Record<string, string>];
+    expect(key).toBe('P-014:general');
+    expect(values.name).toBe('SCADA Umaña II');
+    expect(values.approvedBudgetUsd).toBe('420.000');
+    expect(await screen.findByText(/Borrador guardado \d\d:\d\d · 1 cambio sin guardar/)).toBeTruthy();
+    expect(
+      (screen.getByRole('button', { name: 'Guardar datos generales' }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+    await expectNoViolations();
+  });
+
+  it('CA-16: sin tocar nada, no hay cambios y los botones de guardar están desactivados', async () => {
+    show(clientFor(scadaView()), 'datos');
+    await screen.findByLabelText('Nombre del proyecto');
+    expect(screen.getByText('Sin cambios.')).toBeTruthy();
+    expect(
+      (screen.getByRole('button', { name: 'Guardar datos generales' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect((screen.getByRole('button', { name: 'Descartar cambios' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+  });
+
+  it('CA-16: tras un cierre forzado, el borrador se recupera encima de lo guardado y se avisa', async () => {
+    const draft = { name: 'SCADA a medio escribir', statusComment: 'Pendiente de la ventana de parada' };
+    show(
+      clientFor(scadaView(), {
+        drafts: { get: () => ok(draft), save: () => ok(null), discard: () => ok(null) },
+      }),
+      'datos',
+    );
+    const name = (await screen.findByLabelText('Nombre del proyecto')) as HTMLInputElement;
+    await waitFor(() => expect(name.value).toBe('SCADA a medio escribir'));
+    await waitFor(() =>
+      expect((screen.getByLabelText('Comentario de estado') as HTMLTextAreaElement).value).toBe(
+        'Pendiente de la ventana de parada',
+      ),
+    );
+    expect(screen.getByText(/quedó guardado como borrador y se recuperó/)).toBeTruthy();
+    expect(screen.getByText(/2 cambios sin guardar/)).toBeTruthy();
+    // El resto de los campos sigue con lo guardado.
+    expect((screen.getByLabelText('Presupuesto aprobado') as HTMLInputElement).value).toBe('420.000');
+  });
+
+  it('guardar: manda los datos convertidos al servicio, limpia el borrador y confirma', async () => {
+    const update = vi.fn((_id: string, _section: string, rows: unknown) =>
+      ok(scadaView({ general: rows as never })),
+    );
+    show(clientFor(scadaView(), { projects: { get: () => ok(scadaView()), update } }), 'datos');
+    const budget = await screen.findByLabelText('Presupuesto ejecutado');
+    await userEvent.clear(budget);
+    await userEvent.type(budget, '170.500,5');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar datos generales' }));
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    const [id, section, rows] = update.mock.calls[0] as unknown as [string, string, Record<string, unknown>];
+    expect(id).toBe('P-014');
+    expect(section).toBe('general');
+    expect(rows).toMatchObject({
+      name: 'Modernización SCADA Planta Umaña',
+      executedBudgetUsd: 170500.5,
+      approvedBudgetUsd: 420000,
+      scheduleProgressPct: 31,
+      phase: 'Planificación',
+      pendingDecision: null,
+    });
+    const saved = await screen.findByText('Guardado exitosamente');
+    // Junto al botón Guardar (no arriba del panel, donde quedaba fuera de pantalla) y como aviso de estado.
+    expect(
+      saved.closest('.savebar')?.contains(screen.getByRole('button', { name: 'Guardar datos generales' })),
+    ).toBe(true);
+    expect(saved.closest('[role="status"]')).not.toBeNull();
+    expect(screen.queryByText('Sin cambios.')).toBeNull();
+  });
+
+  it('un número mal escrito se avisa bajo el campo y no se llama al servicio', async () => {
+    const update = vi.fn();
+    show(clientFor(scadaView(), { projects: { get: () => ok(scadaView()), update } }), 'datos');
+    const budget = await screen.findByLabelText('Presupuesto aprobado');
+    await userEvent.clear(budget);
+    await userEvent.type(budget, '420 mil');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar datos generales' }));
+    expect(update).not.toHaveBeenCalled();
+    expect(budget.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByText(/Escribe un número con coma decimal/)).toBeTruthy();
+    expect(screen.getByText('1 dato no válido')).toBeTruthy();
+    await expectNoViolations();
+  });
+
+  it('el nombre vacío no se guarda', async () => {
+    const update = vi.fn();
+    show(clientFor(scadaView(), { projects: { get: () => ok(scadaView()), update } }), 'datos');
+    await userEvent.clear(await screen.findByLabelText('Nombre del proyecto'));
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar datos generales' }));
+    expect(update).not.toHaveBeenCalled();
+    expect(screen.getByText('El nombre del proyecto es obligatorio.')).toBeTruthy();
+  });
+
+  it('los errores del servicio salen bajo su campo y no se pierde lo escrito', async () => {
+    const update = vi.fn(() =>
+      Promise.resolve({
+        ok: false as const,
+        code: 'Validation',
+        message: 'Hay datos que corregir antes de guardar.',
+        issues: [
+          {
+            field: 'general.plannedEndDate',
+            message: 'La fecha fin planificada no puede ser anterior a la fecha de inicio.',
+          },
+        ],
+      }),
+    );
+    show(clientFor(scadaView(), { projects: { get: () => ok(scadaView()), update } }), 'datos');
+    const end = await screen.findByLabelText('Fin planificado');
+    await userEvent.clear(end);
+    await userEvent.type(end, '2026-06-30');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar datos generales' }));
+    expect(await screen.findByText(/no puede ser anterior a la fecha de inicio/)).toBeTruthy();
+    expect(end.getAttribute('aria-invalid')).toBe('true');
+    expect((end as HTMLInputElement).value).toBe('2026-06-30');
+    await expectNoViolations();
+  });
+
+  it('descartar: borra el borrador y vuelve a lo guardado', async () => {
+    const discard = vi.fn(() => ok(null));
+    show(clientFor(scadaView(), { drafts: { get: () => ok(null), save: () => ok(null), discard } }), 'datos');
+    const name = (await screen.findByLabelText('Nombre del proyecto')) as HTMLInputElement;
+    await userEvent.type(name, ' X');
+    await userEvent.click(screen.getByRole('button', { name: 'Descartar cambios' }));
+    expect(discard).toHaveBeenCalledWith('P-014:general');
+    await waitFor(() => expect(name.value).toBe('Modernización SCADA Planta Umaña'));
+    expect(screen.getByText('Sin cambios.')).toBeTruthy();
+  });
+
+  it('si el borrador no se puede guardar, se dice en vez de esconderlo', async () => {
+    const save = vi.fn(() => err('DraftTooLarge', 'El borrador es demasiado grande para guardarse.'));
+    show(clientFor(scadaView(), { drafts: { get: () => ok(null), save, discard: () => ok(null) } }), 'datos');
+    await userEvent.type(await screen.findByLabelText('Ubicación'), '2');
+    await userEvent.tab();
+    expect(await screen.findByText('El borrador es demasiado grande para guardarse.')).toBeTruthy();
+    expect(save).toHaveBeenCalled();
+  });
+
+  it('un borrador que falló se reintenta al salir del campo, sin perder lo escrito', async () => {
+    let calls = 0;
+    const save = vi.fn(() => (++calls === 1 ? err('DraftTooLarge', 'No se pudo.') : ok(null)));
+    show(clientFor(scadaView(), { drafts: { get: () => ok(null), save, discard: () => ok(null) } }), 'datos');
+    const field = await screen.findByLabelText('Ubicación');
+    await userEvent.type(field, '2');
+    await userEvent.tab();
+    await screen.findByText('No se pudo.');
+    await userEvent.click(field);
+    await userEvent.tab();
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByText('No se pudo.')).toBeNull());
+  });
+
+  it('si el envío del borrador se rechaza, se avisa en vez de quedar sin tratar', async () => {
+    const save = vi.fn(() => Promise.reject(new Error('IPC')));
+    show(clientFor(scadaView(), { drafts: { get: () => ok(null), save, discard: () => ok(null) } }), 'datos');
+    await userEvent.type(await screen.findByLabelText('Ubicación'), '2');
+    await userEvent.tab();
+    expect(await screen.findByText(/No se pudo guardar el borrador/)).toBeTruthy();
+  });
+
+  it('lo que se escribe mientras se guarda la sección sigue siendo borrador', async () => {
+    let release: (view: ProjectView) => void = () => undefined;
+    const update = vi.fn(
+      () => new Promise<ReturnType<typeof ok>>((resolve) => (release = (view) => resolve(ok(view)))),
+    );
+    show(clientFor(scadaView(), { projects: { get: () => ok(scadaView()), update } as never }), 'datos');
+    const location = (await screen.findByLabelText('Ubicación')) as HTMLInputElement;
+    await userEvent.type(location, '2');
+    await userEvent.click(
+      screen.getAllByRole('button', { name: 'Guardar datos generales' }).at(0) as HTMLElement,
+    );
+    const comment = screen.getByLabelText('Comentario de estado') as HTMLTextAreaElement;
+    await userEvent.type(comment, 'nota nueva');
+    release(scadaView({ general: { ...scadaView().general, location: 'Planta Umaña2' } }));
+    // Terminó el guardado (el botón vuelve a estar disponible porque queda un cambio nuevo).
+    await waitFor(() =>
+      expect(
+        (screen.getAllByRole('button', { name: 'Guardar datos generales' })[0] as HTMLButtonElement).disabled,
+      ).toBe(false),
+    );
+    expect(comment.value).toBe('nota nueva');
+    // Lo escrito después de pulsar Guardar es una edición nueva: no se anuncia «Guardado exitosamente».
+    expect(screen.queryByText('Guardado exitosamente')).toBeNull();
+  });
+
+  it('un Punto de Control vencido dice «vencido hace N días», no «en -N días»', async () => {
+    const view = scadaView();
+    document.documentElement.lang = 'es';
+    render(
+      <main>
+        <ProjectScreen client={clientFor(view)} id="P-014" tab="resumen" today="2026-12-18" />
+      </main>,
+    );
+    await screen.findByRole('heading', { level: 1 });
+    expect((document.querySelector('.finding') as HTMLElement).textContent).toContain('vencido hace 3 días');
+  });
+});

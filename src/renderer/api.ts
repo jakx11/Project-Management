@@ -1,0 +1,113 @@
+import type { ProjectView, ProjectSummary } from '../modules/pmo/main/service';
+import type { ScanResult } from '../modules/pmo/main/recovery';
+import type { TeamParamsRead } from '../modules/pmo/main/params';
+import type { Section, SectionRows } from '../modules/pmo/model';
+import type { HealthStatus, TeamParams } from '../modules/pmo/domain/types';
+import type { LevelFilter } from '../modules/pmo/portfolio/aggregate-types';
+import type { LoadResult } from '../modules/pmo/portfolio/model';
+import type { PulseApi } from '../preload/api';
+import type { IpcResult } from '../shared/ipc/channels';
+
+// Cliente tipado de `window.pulse` para la interfaz. El preload devuelve `IpcResult<unknown>`; aquí cada
+// operación recibe el tipo de su respuesta (plan §3.2). Solo tipos: la validación real vive en el proceso principal.
+
+export type Result<T> = IpcResult<T>;
+
+export interface SetupState {
+  teamFolder?: string;
+  subfolder?: string;
+  teamFolderAvailable: boolean;
+  theme: 'dark' | 'light';
+  /** La persona escondió la barra lateral (se recuerda por persona, como el tema). */
+  sidebarCollapsed: boolean;
+  author: string;
+  dbState: 'ok' | 'MigrationFailed';
+  dbError?: string;
+  /**
+   * Con `MigrationFailed`, por qué (T031): solo `corrupt` ofrece «Recuperar mis proyectos» (apartar la base);
+   * `newerVersion` pide actualizar la app y `transient` ofrece reintentar. Sin causa, no se ofrece reconstruir.
+   */
+  dbCause?: 'corrupt' | 'newerVersion' | 'transient';
+  /** Al reconstruir la base no se pudo saber la subcarpeta propia (T032): hay que elegirla antes de publicar. */
+  subfolderMissing?: boolean;
+}
+
+export interface FolderProblem {
+  file: string;
+  reason: string;
+  /** Si el archivo repite el ID de otra copia, cuál es. */
+  duplicateId?: string;
+}
+
+/** Lo que la interfaz ve de un proyecto abierto: datos, cálculo, avisos y estado de publicación. */
+export type {
+  ProjectView,
+  ProjectSummary,
+  ScanResult,
+  TeamParamsRead,
+  Section,
+  SectionRows,
+  TeamParams,
+  LoadResult,
+};
+
+/** Lo que el Tablero pide imprimir (T119): pestaña visible, filtros activos y fecha de corte `AAAA-MM-DD`. */
+export interface PdfRequest {
+  tab: 'portafolio' | 'proyecto' | 'riesgos' | 'hitos' | 'datos';
+  filters: {
+    file: string | null;
+    manager: string | null;
+    projectType: string | null;
+    level: LevelFilter | null;
+    health: HealthStatus | null;
+    includeClosed: boolean;
+  };
+  cutoff: string;
+}
+
+export interface Client {
+  setup: {
+    getState(): Promise<Result<SetupState>>;
+    chooseTeamFolder(): Promise<Result<string>>;
+    setTheme(theme: 'dark' | 'light'): Promise<Result<null>>;
+    setSidebar(collapsed: boolean): Promise<Result<null>>;
+    setSubfolder(name: string): Promise<Result<null>>;
+  };
+  projects: {
+    list(): Promise<Result<ProjectSummary[]>>;
+    proposeId(): Promise<Result<string>>;
+    create(id: string, general: unknown): Promise<Result<ProjectView>>;
+    get(id: string): Promise<Result<ProjectView>>;
+    update(id: string, section: Section, rows: unknown): Promise<Result<ProjectView>>;
+    reassignId(oldId: string, newId: string): Promise<Result<null>>;
+  };
+  drafts: {
+    save(key: string, values: Record<string, unknown>): Promise<Result<null>>;
+    get(key: string): Promise<Result<Record<string, unknown> | null>>;
+    discard(key: string): Promise<Result<null>>;
+  };
+  params: {
+    get(): Promise<Result<TeamParamsRead>>;
+    save(params: TeamParams): Promise<Result<null>>;
+  };
+  export: { toExcel(id: string): Promise<Result<string>> };
+  recovery: {
+    scan(): Promise<Result<ScanResult>>;
+    apply(ids: string[], replace: string[]): Promise<Result<number>>;
+    /** Base rota (`dbCause: 'corrupt'`): aparta `pulse.db` con la fecha, crea una nueva y pide la carpeta del equipo. */
+    rebuild(): Promise<Result<{ archivedAs: string }>>;
+  };
+  teamFolder: { problems(): Promise<Result<FolderProblem[]>> };
+  portfolio: {
+    /** Lee la carpeta del equipo (solo lectura). Errores: `NoTeamFolder` y `Unavailable`. Sin proyectos = resultado vacío. */
+    load(): Promise<Result<LoadResult>>;
+    /**
+     * Imprime la pestaña visible a PDF en horizontal y abre «Guardar como». `saved: false` si se cancela el cuadro;
+     * un fallo es un error con mensaje en español sin ruta técnica.
+     */
+    exportPdf(request: PdfRequest): Promise<Result<{ saved: boolean }>>;
+  };
+}
+
+/** `window.pulse` ya tiene la forma de `Client`; esto solo le pone los tipos de cada respuesta. */
+export const clientOf = (api: PulseApi): Client => api as unknown as Client;

@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Plan visual — pmo-proyecto</title>
+<style>
+@page { size: A4 landscape; margin: 12mm 14mm; }
+:root {
+  --ground: #f6f3ee; --surface: #fff; --line: #e6e0d6; --rule: #efeae2; --control: #cfc6b6;
+  --ink: #211d17; --muted: #5f574a; --accent: #ff8800; --accent-text: #a84600; --accent-soft: #ffebd1;
+  --good: #1f6b43; --good-bg: #e3f3e8; --warn: #8a5207; --warn-bg: #fbefd9; --crit: #9c2a22; --crit-bg: #fbe3e0;
+  --blue-bg: #e8eef6; --blue: #2c4a73;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #fff; color: var(--ink); }
+body { font: 10.5pt/1.45 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { page-break-after: always; break-after: page; min-height: 180mm; position: relative; }
+.page:last-child { page-break-after: auto; }
+h1 { font-size: 26pt; line-height: 1.15; margin: 0 0 4mm; font-weight: 600; letter-spacing: -0.01em; }
+h2 { font-size: 16pt; margin: 0 0 1.5mm; font-weight: 600; }
+h2 .n { color: var(--accent-text); margin-right: 3mm; }
+h3 { font-size: 11pt; margin: 4mm 0 1.5mm; font-weight: 600; }
+.lead { color: var(--muted); margin: 0 0 4mm; max-width: 240mm; }
+p { margin: 0 0 2.5mm; }
+.mono { font-family: "IBM Plex Mono", Consolas, monospace; font-size: 9.5pt; }
+.foot { position: absolute; bottom: 0; left: 0; right: 0; font-size: 8pt; color: var(--muted); display: flex; justify-content: space-between; border-top: 1px solid var(--rule); padding-top: 1.5mm; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5mm; }
+.card { border: 1px solid var(--line); border-radius: 2mm; padding: 3.5mm 4mm; background: var(--surface); }
+.card h3 { margin-top: 0; }
+.tag { display: inline-block; font-size: 8pt; padding: 0.3mm 2mm; border-radius: 1mm; font-weight: 500; }
+.tag.good { background: var(--good-bg); color: var(--good); } .tag.warn { background: var(--warn-bg); color: var(--warn); }
+.tag.crit { background: var(--crit-bg); color: var(--crit); } .tag.acc { background: var(--accent-soft); color: var(--accent-text); }
+.tag.blue { background: var(--blue-bg); color: var(--blue); }
+table { border-collapse: collapse; width: 100%; font-size: 9pt; }
+th { text-align: left; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--control); padding: 1.3mm 2mm; }
+td { border-bottom: 1px solid var(--rule); padding: 1.3mm 2mm; vertical-align: top; }
+img.shot { width: 100%; border: 1px solid var(--line); border-radius: 1.5mm; display: block; }
+.cap { font-size: 8.5pt; color: var(--muted); margin-top: 1.5mm; }
+.check { list-style: none; padding: 0; margin: 0; }
+.check li { padding: 1.2mm 0 1.2mm 7mm; position: relative; border-bottom: 1px solid var(--rule); }
+.check li::before { content: ""; position: absolute; left: 0; top: 2.2mm; width: 3.2mm; height: 3.2mm; border: 1.2px solid var(--muted); border-radius: 0.6mm; }
+.cover { display: grid; grid-template-columns: 1.1fr 1fr; gap: 10mm; align-items: start; }
+.mark { display: flex; align-items: center; gap: 3mm; margin-bottom: 14mm; font-weight: 600; }
+.big { font-size: 13pt; }
+svg text { font-family: "IBM Plex Sans", "Segoe UI", sans-serif; }
+.note { border-left: 2px solid var(--accent); padding: 1mm 0 1mm 3mm; color: var(--muted); margin: 3mm 0; }
+</style>
+</head>
+<body>
+
+<!-- 1. Portada -->
+<section class="page">
+  <div class="mark">
+    <svg width="34" height="34" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="6" fill="none" stroke="#ff8800" stroke-width="1.5"/><path d="M5 13h3l2-5 3 9 2-6 1 2h3" fill="none" stroke="#ff8800" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>PULSE · PMO — TI Energía</span>
+  </div>
+  <div class="cover">
+    <div>
+      <h1>Plan técnico de «Proyecto y gobierno»</h1>
+      <p class="lead big">Cómo se va a construir la primera parte del Núcleo PMO: la ficha del proyecto con su nivel de gobierno, sus 7 Puntos de Control, riesgos, salud, publicación en la carpeta del equipo y exportación a Excel.</p>
+      <p><span class="tag warn">Borrador para revisión</span> &nbsp; 2 de diciembre de 2026 &nbsp;·&nbsp; spec <span class="mono">pmo-proyecto</span> &nbsp;·&nbsp; constitución v2.0.0</p>
+      <div class="note">Este documento es una versión gráfica de <span class="mono">02-DOCS/wiki/sdd/plans/pmo-proyecto.md</span>. Si algo no coincide, manda el archivo .md.</div>
+    </div>
+    <div class="card">
+      <h3>Qué revisar antes de aprobar</h3>
+      <ul class="check">
+        <li><b>Decisión principal</b> (pág. 2): reglas aparte de los datos.</li>
+        <li><b>Pantallas</b> (págs. 4-6): el boceto aprobado y esquemas de las que faltan.</li>
+        <li><b>Base de datos</b> (págs. 7-8): qué se guarda y dónde.</li>
+        <li><b>Carpeta del equipo</b> (pág. 9): qué archivos ve el resto del equipo.</li>
+        <li><b>Orden de construcción</b> (pág. 11): 16 pasos.</li>
+        <li><b>Riesgos y suposiciones</b> (pág. 12): lo que puedes vetar.</li>
+        <li><b>Frontend con <i>anti-slop-design</i></b> (pág. 12): texto a 15 px, escala de 6 tamaños, diales y revisión de 6 preguntas por pantalla.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Plan visual · pmo-proyecto</span><span>1</span></div>
+</section>
+
+<!-- 2. Idea central -->
+<section class="page">
+  <h2><span class="n">1</span>La idea en una página</h2>
+  <p class="lead">La app tiene tres piezas con trabajos separados. Así cada una se prueba sola y un error en una no contamina las otras.</p>
+  <div class="grid3">
+    <div class="card"><span class="tag acc">Calculadora</span><h3>Reglas PULSE</h3><p>Recibe los datos del proyecto y los parámetros del equipo y devuelve nivel de gobierno, matriz de Puntos de Control, próximo PC, nivel de cada riesgo, salud y avance de beneficios.</p><p class="cap">No lee ni escribe archivos. No sabe qué día es: se lo dicen. Por eso se prueba en milisegundos con los casos del Tutorial.</p></div>
+    <div class="card"><span class="tag blue">Archivo</span><h3>Base de datos local</h3><p>Guarda <b>solo lo que la persona escribe</b>: datos generales, calificaciones, fechas, decisiones, riesgos, hitos, pruebas y beneficios. También borradores y preferencias.</p><p class="cap">Lo calculado no se guarda: se recalcula al abrir. Si el Comité cambia un peso, ningún proyecto queda con un nivel viejo.</p></div>
+    <div class="card"><span class="tag good">Mensajero</span><h3>Publicación y exportación</h3><p>En cada guardado deja una copia de solo lectura en la carpeta del equipo (OneDrive). Con un botón genera el Excel con las hojas PULSE.</p><p class="cap">Si la carpeta no responde, nada se pierde: queda «Pendiente de publicar» y se publica sola al volver.</p></div>
+  </div>
+  <h3 style="margin-top:6mm">Por qué así</h3>
+  <table>
+    <tr><th style="width:30%">Motivo</th><th>Qué gana el equipo</th></tr>
+    <tr><td>18 de los 32 criterios son reglas puras</td><td>Se prueban como cálculos puros con los números exactos del spec (Anexos A, B y C), sin abrir la app.</td></tr>
+    <tr><td>Principio 16 (seguridad)</td><td>La pantalla nunca toca el disco. Pide cosas por una sola puerta, y la puerta revisa cada pedido.</td></tr>
+    <tr><td>CA-27 (cambio de parámetros)</td><td>Al abrir un proyecto se recalcula con los parámetros vigentes y, si el nivel cambió, la app lo dice.</td></tr>
+    <tr><td>Principios 3a, 4a y 4b</td><td>La base vive solo en el equipo de cada persona; la copia en OneDrive permite reconstruirla si se pierde el equipo.</td></tr>
+  </table>
+  <div class="foot"><span>Plan visual · pmo-proyecto</span><span>2</span></div>
+</section>
+
+<!-- 3. Arquitectura -->
+<section class="page">
+  <h2><span class="n">2</span>Arquitectura</h2>
+  <p class="lead">Dentro de la app hay dos procesos. La interfaz (lo que ves) no tiene acceso a archivos. El proceso principal hace todo el trabajo con disco y responde por una API pequeña y revisada.</p>
+  <svg viewBox="0 0 1000 440" width="100%" height="128mm">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5f574a"/></marker></defs>
+    <!-- renderer -->
+    <rect x="10" y="10" width="980" height="120" rx="10" fill="#faf8f4" stroke="#cfc6b6"/>
+    <text x="26" y="34" font-size="15" font-weight="600" fill="#211d17">Interfaz (renderer) · sin acceso a Node ni a archivos</text>
+    <rect x="40" y="50" width="330" height="62" rx="8" fill="#fff" stroke="#cfc6b6"/>
+    <text x="56" y="76" font-size="14" font-weight="600">Pantallas React</text><text x="56" y="97" font-size="12" fill="#5f574a">Mis proyectos, ficha, captura, parámetros</text>
+    <rect x="460" y="50" width="330" height="62" rx="8" fill="#ffebd1" stroke="#ff8800"/>
+    <text x="476" y="76" font-size="14" font-weight="600">Reglas PULSE (calculadora)</text><text x="476" y="97" font-size="12" fill="#5f574a">nivel · PC · RAID · salud · beneficios</text>
+    <line x1="370" y1="81" x2="458" y2="81" stroke="#5f574a" stroke-width="1.5" marker-end="url(#ar)"/>
+    <!-- preload -->
+    <rect x="40" y="160" width="330" height="44" rx="8" fill="#e8eef6" stroke="#2c4a73"/>
+    <text x="56" y="187" font-size="13" font-weight="600" fill="#2c4a73">Puerta única: window.pulse (preload)</text>
+    <line x1="205" y1="112" x2="205" y2="158" stroke="#5f574a" stroke-width="1.5" marker-end="url(#ar)"/>
+    <text x="215" y="140" font-size="11" fill="#5f574a">pedidos tipados</text>
+    <!-- main -->
+    <rect x="10" y="226" width="980" height="204" rx="10" fill="#faf8f4" stroke="#cfc6b6"/>
+    <text x="26" y="250" font-size="15" font-weight="600">Proceso principal (Node) · revisa cada pedido</text>
+    <line x1="205" y1="204" x2="205" y2="262" stroke="#5f574a" stroke-width="1.5" marker-end="url(#ar)"/>
+    <rect x="40" y="264" width="330" height="54" rx="8" fill="#fff" stroke="#cfc6b6"/>
+    <text x="56" y="287" font-size="14" font-weight="600">Servicio de proyectos</text><text x="56" y="306" font-size="12" fill="#5f574a">guarda, recalcula, pide publicar</text>
+    <rect x="420" y="264" width="250" height="54" rx="8" fill="#fff" stroke="#cfc6b6"/>
+    <text x="436" y="287" font-size="14" font-weight="600">Base SQLite + migraciones</text><text x="436" y="306" font-size="12" fill="#5f574a">pulse.db (datos de usuario)</text>
+    <rect x="420" y="340" width="250" height="70" rx="8" fill="#fff" stroke="#cfc6b6"/>
+    <text x="436" y="363" font-size="14" font-weight="600">Publicador + lector</text><text x="436" y="382" font-size="12" fill="#5f574a">copias, IDs, parámetros,</text><text x="436" y="398" font-size="12" fill="#5f574a">recuperación, cola «pendiente»</text>
+    <rect x="40" y="340" width="330" height="70" rx="8" fill="#fff" stroke="#cfc6b6"/>
+    <text x="56" y="363" font-size="14" font-weight="600">Exportador Excel</text><text x="56" y="382" font-size="12" fill="#5f574a">hojas PULSE + _meta oculta</text><text x="56" y="398" font-size="12" fill="#5f574a">valores, sin fórmulas</text>
+    <line x1="370" y1="291" x2="418" y2="291" stroke="#5f574a" stroke-width="1.5" marker-end="url(#ar)"/>
+    <path d="M370 305 C395 330 395 360 418 372" fill="none" stroke="#5f574a" stroke-width="1.5" marker-end="url(#ar)"/>
+    <line x1="205" y1="318" x2="205" y2="338" stroke="#5f574a" stroke-width="1.5" marker-end="url(#ar)"/>
+    <!-- externals -->
+    <rect x="740" y="264" width="230" height="54" rx="8" fill="#fff" stroke="#5f574a" stroke-dasharray="5 4"/>
+    <text x="756" y="287" font-size="13" font-weight="600">Disco local del equipo</text><text x="756" y="306" font-size="11" fill="#5f574a">nunca en carpeta sincronizada</text>
+    <rect x="740" y="340" width="230" height="70" rx="8" fill="#fff" stroke="#5f574a" stroke-dasharray="5 4"/>
+    <text x="756" y="363" font-size="13" font-weight="600">Carpeta del equipo</text><text x="756" y="382" font-size="11" fill="#5f574a">SharePoint vía OneDrive</text><text x="756" y="398" font-size="11" fill="#5f574a">puede no estar disponible</text>
+    <line x1="670" y1="291" x2="738" y2="291" stroke="#5f574a" stroke-width="1.5" marker-end="url(#ar)"/>
+    <line x1="670" y1="375" x2="738" y2="375" stroke="#5f574a" stroke-width="1.5" marker-end="url(#ar)"/>
+  </svg>
+  <p class="cap">Línea punteada = fuera de la app. La app no hace ninguna llamada a internet: ni servidor propio, ni nube fuera de Microsoft 365, ni telemetría.</p>
+  <div class="foot"><span>Plan visual · pmo-proyecto</span><span>3</span></div>
+</section>
+
+<!-- 4. Boceto oscuro -->
+<section class="page">
+  <h2><span class="n">3</span>Pantalla del proyecto — boceto aprobado (oscuro, por defecto)</h2>
+  <p class="lead">La frase bajo el título responde lo primero: qué falta para el próximo Punto de Control. La línea de vida PULSE marca la fase actual en naranja. Datos de ejemplo: caso SCADA del Anexo B.</p>
+  <img class="shot" src="img/proyecto-oscuro.png" style="height:150mm;width:auto;margin:0 auto" alt="Pantalla del proyecto en modo oscuro">
+  <div class="foot"><span>Plan visual · pmo-proyecto</span><span>4</span></div>
+</section>
+
+<!-- 5. Boceto claro + estados -->
+<section class="page">
+  <h2><span class="n">3</span>Pantalla del proyecto — modo claro y estados</h2>
+  <div class="grid2">
+    <div><img class="shot" src="img/proyecto-pendiente-claro.png" alt=""><p class="cap"><b>Claro, carpeta del equipo no disponible.</b> Lo capturado queda en la app; arriba dice «Pendiente de publicar · se publica al volver» (CA-17).</p></div>
+    <div><img class="shot" src="img/proyecto-sin-clasificar.png" alt=""><p class="cap"><b>Sin clasificar.</b> Faltan 2 factores: la app los nombra y la matriz no aparece hasta que haya nivel (CA-05).</p></div>
+  </div>
+  <div class="foot"><span>Plan visual · pmo-proyecto</span><span>5</span></div>
+</section>
+
+<!-- 6. Tableta y teléfono + esquemas -->
+<section class="page">
+  <h2><span class="n">3</span>Ventanas angostas y esquemas de las demás pantallas</h2>
+  <div style="display:grid;grid-template-columns:52mm 30mm 1fr;gap:6mm;align-items:start">
+    <div><img class="shot" src="img/proyecto-tableta.png" style="max-height:150mm;object-fit:cover;object-position:top" alt=""><p class="cap">Ventana a 768 px: la matriz pasa a bloques por fase.</p></div>
+    <div><img class="shot" src="img/proyecto-telefono.png" style="max-height:150mm;object-fit:cover;object-position:top" alt=""><p class="cap">390 px, claro.</p></div>
+    <div>
+      <p><span class="tag warn">Esquemas, no bocetos aprobados</span> Estas pantallas están en el plan (pasos 13 y 15) pero aún no tienen boceto. Usarán el mismo sistema visual (<span class="mono">DESIGN.md</span>). Propongo hacer su boceto antes del paso 13.</p>
+      <svg viewBox="0 0 640 430" width="100%">
+        <g font-size="11" fill="#211d17">
+        <!-- lista -->
+        <rect x="0" y="0" width="310" height="200" rx="6" fill="#fff" stroke="#cfc6b6"/>
+        <text x="12" y="20" font-weight="600" font-size="12">Mis proyectos</text>
+        <rect x="200" y="8" width="98" height="20" rx="4" fill="#211d17"/><text x="210" y="22" fill="#fff" font-size="10">Proyecto nuevo</text>
+        <g fill="#5f574a" font-size="9.5"><text x="12" y="46">ID</text><text x="52" y="46">Proyecto</text><text x="160" y="46">Nivel</text><text x="212" y="46">Salud</text><text x="258" y="46">Copia</text></g>
+        <line x1="12" y1="52" x2="298" y2="52" stroke="#cfc6b6"/>
+        <g font-size="9.5"><text x="12" y="70">P-014</text><text x="52" y="70">SCADA Planta Umaña</text><text x="160" y="70">Estratégico</text><text x="212" y="70" fill="#8a5207">! Atención</text><text x="258" y="70" fill="#1f6b43">✓ Publ.</text>
+        <text x="12" y="92">P-009</text><text x="52" y="92">App con proveedor</text><text x="160" y="92">Estándar</text><text x="212" y="92" fill="#1f6b43">✓ Bien</text><text x="258" y="92" fill="#1f6b43">✓ Publ.</text>
+        <text x="12" y="114">P-021</text><text x="52" y="114">Firmware switches</text><text x="160" y="114">Simple</text><text x="212" y="114" fill="#1f6b43">✓ Bien</text><text x="258" y="114" fill="#8a5207">! Pend.</text></g>
+        <text x="12" y="186" fill="#5f574a" font-size="9.5">Lista de la base local · CA-01, ítem 6</text>
+        <!-- primera ejecución -->
+        <rect x="330" y="0" width="310" height="200" rx="6" fill="#fff" stroke="#cfc6b6"/>
+        <text x="342" y="20" font-weight="600" font-size="12">Primera vez: carpeta del equipo</text>
+        <text x="342" y="44" fill="#5f574a" font-size="9.5">Elige la carpeta de SharePoint sincronizada con</text><text x="342" y="57" fill="#5f574a" font-size="9.5">OneDrive. Ahí se publican tus proyectos.</text>
+        <rect x="342" y="72" width="200" height="22" rx="4" fill="#faf8f4" stroke="#cfc6b6"/><text x="350" y="87" font-size="9.5">C:\…\PMO TI Energía</text>
+        <rect x="548" y="72" width="80" height="22" rx="4" fill="#fff" stroke="#cfc6b6"/><text x="560" y="87" font-size="9.5">Examinar…</text>
+        <text x="342" y="118" font-size="9.5">Subcarpeta propia (opcional)</text>
+        <rect x="342" y="124" width="200" height="22" rx="4" fill="#faf8f4" stroke="#cfc6b6"/>
+        <rect x="528" y="166" width="100" height="22" rx="4" fill="#211d17"/><text x="548" y="181" fill="#fff" font-size="10">Continuar</text>
+        <text x="342" y="186" fill="#5f574a" font-size="9.5">Ítem 7 del spec</text>
+        <!-- parámetros -->
+        <rect x="0" y="220" width="310" height="210" rx="6" fill="#fff" stroke="#cfc6b6"/>
+        <text x="12" y="240" font-weight="600" font-size="12">Parámetros del equipo</text>
+        <rect x="12" y="250" width="286" height="22" rx="4" fill="#fbefd9"/><text x="20" y="265" fill="#8a5207" font-size="9.5">! Un cambio aquí afecta a todos los proyectos del equipo</text>
+        <g font-size="9.5"><text x="12" y="292" fill="#5f574a">Factor</text><text x="240" y="292" fill="#5f574a">Peso</text>
+        <text x="12" y="310">Impacto al negocio</text><text x="250" y="310">15 %</text>
+        <text x="12" y="326">Presupuesto</text><text x="250" y="326">12 %</text>
+        <text x="12" y="342">Complejidad tecnológica</text><text x="250" y="342">12 %</text>
+        <text x="12" y="358" fill="#5f574a">… 7 factores más</text>
+        <text x="12" y="380" font-weight="600">Total</text><text x="244" y="380" font-weight="600">100 %</text></g>
+        <text x="12" y="418" fill="#5f574a" font-size="9.5">Rangos de presupuesto y duración en otra tabla · CA-27, CA-28</text>
+        <!-- recuperar -->
+        <rect x="330" y="220" width="310" height="210" rx="6" fill="#fff" stroke="#cfc6b6"/>
+        <text x="342" y="240" font-weight="600" font-size="12">Recuperar mis proyectos</text>
+        <text x="342" y="262" fill="#5f574a" font-size="9.5">Encontradas 3 copias tuyas en la carpeta del equipo</text>
+        <g font-size="9.5"><text x="342" y="286">☑ P-014 SCADA Planta Umaña</text><text x="560" y="286" fill="#8a5207">ya existe</text>
+        <text x="342" y="306">☑ P-009 App con proveedor</text><text x="342" y="326">☑ P-021 Firmware switches</text>
+        <text x="342" y="352" fill="#9c2a22">✕ P-002.json — versión de esquema desconocida</text></g>
+        <rect x="342" y="370" width="150" height="22" rx="4" fill="#fff" stroke="#cfc6b6"/><text x="350" y="385" font-size="9.5">Reemplazar P-014: preguntar</text>
+        <rect x="528" y="370" width="100" height="22" rx="4" fill="#211d17"/><text x="544" y="385" fill="#fff" font-size="10">Recuperar 3</text>
+        <text x="342" y="418" fill="#5f574a" font-size="9.5">CA-18 · inválidos listados con motivo (principio 11)</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <div class="foot"><span>Plan visual · pmo-proyecto</span><span>6</span></div>
+</section>
+
+<!-- 7. Modelo de datos -->
+<section class="page">
+  <h2><span class="n">4</span>Modelo de la base de datos (SQLite local)</h2>
+  <p class="lead">Un proyecto es el centro. De él cuelgan su clasificación (una), sus 7 Puntos de Control y las listas de hitos, riesgos, pruebas y beneficios. Los nombres de tabla y columna van en inglés (principio 9); en pantalla y en Excel, en español.</p>
+  <svg viewBox="0 0 1000 470" width="100%" height="126mm" font-size="11">
+    <defs><marker id="one" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8"><path d="M5 0V10" stroke="#5f574a" stroke-width="1.5"/></marker>
+    <marker id="many" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto"><path d="M0 6L11 0M0 6L11 12M0 6H11" stroke="#5f574a" stroke-width="1.3" fill="none"/></marker></defs>
+    <g id="projects">
+      <rect x="360" y="10" width="280" height="310" rx="6" fill="#fff" stroke="#ff8800" stroke-width="1.5"/>
+      <rect x="360" y="10" width="280" height="26" rx="6" fill="#ffebd1"/><text x="372" y="28" font-weight="600" font-size="13">projects</text><text x="560" y="28" fill="#a84600" font-size="10">Proyecto</text>
+      <g fill="#211d17"><text x="372" y="54"><tspan font-weight="600">id</tspan> P-### · clave, inmutable</text>
+      <text x="372" y="72">name · Proyecto</text><text x="372" y="90">business_owner · Dueño del Negocio</text>
+      <text x="372" y="108">it_partner · Socio de Negocio de TI</text><text x="372" y="126">project_manager · Gerente</text>
+      <text x="372" y="144">sponsor · Patrocinador</text><text x="372" y="162">location · Ubicación</text>
+      <text x="372" y="180">current_phase · status · project_type</text><text x="372" y="198">start_date · planned_end_date</text>
+      <text x="372" y="216">approved_budget_usd · executed_budget_usd</text><text x="372" y="234">schedule_progress_pct · status_comment</text></g>
+      <line x1="372" y1="244" x2="628" y2="244" stroke="#efeae2"/>
+      <g fill="#5f574a"><text x="372" y="262">publication_status · last_published_at</text>
+      <text x="372" y="280">params_snapshot · last_level</text><text x="372" y="298">(para el aviso de cambio de nivel, CA-27)</text>
+      <text x="372" y="314">created_at · updated_at</text></g>
+    </g>
+    <g><rect x="10" y="10" width="300" height="150" rx="6" fill="#fff" stroke="#cfc6b6"/>
+      <rect x="10" y="10" width="300" height="26" rx="6" fill="#faf8f4"/><text x="22" y="28" font-weight="600" font-size="13">classifications</text><text x="230" y="28" fill="#5f574a" font-size="10">1 por proyecto</text>
+      <text x="22" y="54"><tspan font-weight="600">project_id</tspan> → projects</text>
+      <text x="22" y="74">8 factores manuales (1-5 o vacío):</text><text x="22" y="90" fill="#5f574a">impacto, compl. tecnológica, compl. impl.,</text><text x="22" y="104" fill="#5f574a">dependencias, criticidad, áreas, proveedores, riesgo</text>
+      <text x="22" y="124">4 anclas (1-5 o vacío):</text><text x="22" y="140" fill="#5f574a">anchor_cyber, anchor_ot, anchor_regulatory,</text><text x="22" y="154" fill="#5f574a">anchor_continuity</text></g>
+    <g><rect x="10" y="190" width="300" height="130" rx="6" fill="#fff" stroke="#cfc6b6"/>
+      <rect x="10" y="190" width="300" height="26" rx="6" fill="#faf8f4"/><text x="22" y="208" font-weight="600" font-size="13">control_points</text><text x="230" y="208" fill="#5f574a" font-size="10">7 por proyecto</text>
+      <text x="22" y="234"><tspan font-weight="600">project_id + n</tspan> (1-7)</text>
+      <text x="22" y="252">planned_date · actual_date</text><text x="22" y="270">decision · approvers</text><text x="22" y="288">cyber_ot_conformity · notes</text>
+      <text x="22" y="308" fill="#5f574a">modo y «aplica» se calculan, no se guardan</text></g>
+    <g><rect x="690" y="10" width="300" height="110" rx="6" fill="#fff" stroke="#cfc6b6"/>
+      <rect x="690" y="10" width="300" height="26" rx="6" fill="#faf8f4"/><text x="702" y="28" font-weight="600" font-size="13">milestones</text><text x="910" y="28" fill="#5f574a" font-size="10">N · Hitos</text>
+      <text x="702" y="54"><tspan font-weight="600">project_id + id</tspan> (H-01…)</text><text x="702" y="72">name · owner · date</text><text x="702" y="90">acceptance_criterion · status</text></g>
+    <g><rect x="690" y="140" width="300" height="140" rx="6" fill="#fff" stroke="#cfc6b6"/>
+      <rect x="690" y="140" width="300" height="26" rx="6" fill="#faf8f4"/><text x="702" y="158" font-weight="600" font-size="13">raid_items</text><text x="910" y="158" fill="#5f574a" font-size="10">N · RAID</text>
+      <text x="702" y="184"><tspan font-weight="600">project_id + id</tspan> (R-01…)</text><text x="702" y="202">type · description</text><text x="702" y="220">probability · impact (1-5)</text>
+      <text x="702" y="238"><tspan fill="#a84600" font-weight="600">affected_anchor</tspan> · campo nuevo</text><text x="702" y="256">owner · mitigation · trigger</text><text x="702" y="274">contingency · review_date · status</text></g>
+    <g><rect x="690" y="300" width="300" height="80" rx="6" fill="#fff" stroke="#cfc6b6"/>
+      <rect x="690" y="300" width="300" height="26" rx="6" fill="#faf8f4"/><text x="702" y="318" font-weight="600" font-size="13">test_cases</text><text x="910" y="318" fill="#5f574a" font-size="10">N · Pruebas</text>
+      <text x="702" y="344"><tspan font-weight="600">project_id + id</tspan></text><text x="702" y="362">case · result · severity · comment</text></g>
+    <g><rect x="360" y="350" width="280" height="110" rx="6" fill="#fff" stroke="#cfc6b6"/>
+      <rect x="360" y="350" width="280" height="26" rx="6" fill="#faf8f4"/><text x="372" y="368" font-weight="600" font-size="13">benefits</text><text x="560" y="368" fill="#5f574a" font-size="10">N · Beneficios</text>
+      <text x="372" y="394"><tspan font-weight="600">project_id + id</tspan></text><text x="372" y="412">name · type · kpi</text><text x="372" y="430">baseline · target · actual</text><text x="372" y="448">measurement_date · status</text></g>
+    <g><rect x="10" y="350" width="300" height="110" rx="6" fill="#fff" stroke="#cfc6b6" stroke-dasharray="4 3"/>
+      <text x="22" y="370" font-weight="600" font-size="13">Tablas de la app</text>
+      <text x="22" y="392"><tspan font-weight="600">drafts</tspan> · form_key, values, updated_at</text><text x="22" y="408" fill="#5f574a">borrador por campo (CA-16)</text>
+      <text x="22" y="428"><tspan font-weight="600">preferences</tspan> · carpeta, subcarpeta, tema</text>
+      <text x="22" y="448"><tspan font-weight="600">schema_version</tspan> · versión para migrar</text></g>
+    <g stroke="#5f574a" stroke-width="1.3" fill="none">
+      <line x1="310" y1="85" x2="360" y2="85" marker-start="url(#one)" marker-end="url(#one)"/>
+      <line x1="360" y1="255" x2="312" y2="255" marker-end="url(#many)"/>
+      <line x1="640" y1="65" x2="688" y2="65" marker-end="url(#many)"/>
+      <line x1="640" y1="210" x2="688" y2="210" marker-end="url(#many)"/>
+      <path d="M640 300 C665 300 665 340 688 340" marker-end="url(#many)"/>
+      <line x1="500" y1="320" x2="500" y2="348" marker-end="url(#many)"/>
+    </g>
+  </svg>
+  <p class="cap">Raya simple = uno a uno. Pata de gallo = uno a muchos. Naranja = tabla central.</p>
+  <div class="foot"><span>Plan visual · pmo-proyecto</span><span>7</span></div>
+</section>
+
+<!-- 8. Qué se guarda y qué se calcula -->
+<section class="page">
+  <h2><span class="n">4</span>Qué se guarda y qué se calcula</h2>
+  <p class="lead">Regla simple: <b>si la persona lo escribe, se guarda; si sale de una regla PULSE, se calcula cada vez</b>.</p>
+  <div class="grid2">
+    <div class="card"><h3><span class="tag blue">Se guarda</span></h3>
+      <table><tr><th>Dato</th><th>Ejemplo</th></tr>
+      <tr><td>Datos generales</td><td>Presupuesto aprobado 420.000 USD</td></tr>
+      <tr><td>8 factores y 4 anclas</td><td>Impacto 4 · Impacto OT 4</td></tr>
+      <tr><td>Por cada PC: fechas, decisión, conformidad Ciber/OT, observaciones</td><td>PC2 Aprobar con condiciones, 2026-10-06</td></tr>
+      <tr><td>Hitos, RAID, pruebas, beneficios</td><td>R-03 · P 3 · I 3</td></tr>
+      <tr><td>Parámetros usados y último nivel</td><td>para avisar si el nivel cambió</td></tr>
+      <tr><td>Borradores y preferencias</td><td>tema claro, carpeta del equipo</td></tr></table></div>
+    <div class="card"><h3><span class="tag acc">Se calcula al abrir</span></h3>
+      <table><tr><th>Resultado</th><th>Ejemplo</th></tr>
+      <tr><td>Puntaje de Presupuesto y Duración</td><td>420.000 → 3 · 7,8 meses → 3</td></tr>
+      <tr><td>Puntaje ponderado y nivel</td><td>3,37 → Estándar; ancla OT → Estratégico</td></tr>
+      <tr><td>Modo, aprobadores y veto de cada PC</td><td>Formal · Comité Directivo · con veto</td></tr>
+      <tr><td>Próximo Punto de Control</td><td>PC3, 2026-12-15</td></tr>
+      <tr><td>Nivel y escalamiento de cada riesgo</td><td>3 × 3 = 9 → Medio → Patrocinador</td></tr>
+      <tr><td>Salud y su causa; % avance de beneficios</td><td>Atención por riesgos</td></tr></table></div>
+  </div>
+  <h3>Migraciones (principio 8a)</h3>
+  <p>La base tiene un número de versión. Al abrir, la app aplica las migraciones que falten, de una en una. Cada migración tiene su prueba con una base de la versión anterior. Si una migración falla, la app no abre la base, lo dice y ofrece «Recuperar mis proyectos».</p>
+  <div class="foot"><span>Plan visual · pmo-proyecto</span><span>8</span></div>
+</section>
+
+<!-- 9. Carpeta del equipo y flujo -->
+<section class="page">
+  <h2><span class="n">5</span>Carpeta del equipo y flujo de guardado</h2>
+  <div style="display:grid;grid-template-columns:95mm 1fr;gap:8mm">
+    <div>
+      <h3>Qué hay en la carpeta (OneDrive)</h3>
+      <div class="card mono" style="font-size:9pt;line-height:1.6">
+        PMO TI Energía/<br>
+        ├─ parametros-equipo.json <span style="color:#5f574a">← pesos y rangos</span><br>
+        └─ <span style="color:#5f574a">(subcarpeta opcional)</span>/<br>
+        &nbsp;&nbsp;&nbsp;└─ pmo-proyecto/<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├─ P-014.json<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├─ P-009.json<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└─ P-021.json
+      </div>
+      <h3>Qué lleva cada copia</h3>
+      <table><tr><th>Parte</th><th>Para qué</th></tr>
+      <tr><td class="mono">meta</td><td>módulo, versión, ID, autor, fecha</td></tr>
+      <tr><td class="mono">data</td><td>lo capturado; sirve para recuperar</td></tr>
+      <tr><td class="mono">computed</td><td>nivel, salud, próximo PC: solo para el futuro Portafolio</td></tr>
+      <tr><td class="mono">paramsUsed</td><td>con qué parámetros se calculó</td></tr></table>
+      <p class="cap">Por qué JSON y no Excel ni la base: se valida fácil, no tiene fórmulas y el Portafolio lo lee sin abrir SQLite. Una base dentro de OneDrive se puede dañar.</p>
+    </div>
+    <div>
+      <h3>Cuando la persona guarda</h3>
+      <svg viewBox="0 0 560 360" width="100%" font-size="11">
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5f574a"/></marker></defs>
+        <g text-anchor="middle" font-weight="600"><text x="60" y="16">Pantalla</text><text x="200" y="16">Servicio</text><text x="340" y="16">Base</text><text x="480" y="16">Carpeta</text></g>
+        <g stroke="#cfc6b6" stroke-dasharray="3 3"><line x1="60" y1="24" x2="60" y2="350"/><line x1="200" y1="24" x2="200" y2="350"/><line x1="340" y1="24" x2="340" y2="350"/><line x1="480" y1="24" x2="480" y2="350"/></g>
+        <g stroke="#5f574a" stroke-width="1.3" marker-end="url(#a2)">
+          <line x1="60" y1="50" x2="196" y2="50"/><line x1="200" y1="90" x2="336" y2="90"/>
+          <line x1="200" y1="150" x2="476" y2="150"/><line x1="200" y1="240" x2="476" y2="240" stroke-dasharray="4 3"/>
+          <line x1="200" y1="300" x2="64" y2="300"/>
+        </g>
+        <text x="66" y="44">1 · guardar sección</text>
+        <text x="206" y="84">2 · escribe datos y borra el borrador</text><text x="206" y="104" fill="#5f574a">(una sola transacción)</text>
+        <text x="206" y="124" fill="#5f574a">3 · recalcula con las reglas PULSE</text>
+        <text x="206" y="144">4 · publica copia (temporal → renombrar)</text>
+        <rect x="210" y="166" width="280" height="44" rx="4" fill="#e3f3e8"/><text x="220" y="184" fill="#1f6b43">si funciona → «Publicado» + hora</text>
+        <text x="220" y="200" fill="#1f6b43" font-size="10">la copia en OneDrive queda al día</text>
+        <rect x="210" y="246" width="280" height="44" rx="4" fill="#fbefd9"/><text x="220" y="264" fill="#8a5207">si falla → «Pendiente de publicar»</text>
+        <text x="220" y="280" fill="#8a5207" font-size="10">reintenta al volver a la app y cada 60 s</text>
+        <text x="206" y="234" fill="#5f574a">5 · reintento</text>
+        <text x="66" y="318">6 · muestra el estado</text>
+        <text x="0" y="345" fill="#5f574a" font-size="10">Nada se pierde si la carpeta falla: la base es la verdad, la copia la alcanza después.</text>
+      </svg>
+      <h3>ID nuevo sin servidor</h3>
+      <p>La app mira todas las copias <span class="mono">P-###</span> de la carpeta (con subcarpetas) y su propia base, y propone la siguiente libre: con <span class="mono">P-003</span> y <span class="mono">P-017</span> propone <span class="mono">P-018</span> (CA-25). Si dos personas publican el mismo ID antes de que OneDrive sincronice, la app lo muestra como error y deja reasignar el propio (CA-26).</p>
+    </div>
+  </div>
+  <div class="foot"><span>Plan visual · pmo-proyecto</span><span>9</span></div>
+</section>
+
+<!-- 10. Pruebas -->
+<section class="page">
+  <h2><span class="n">6</span>Cómo se demuestra cada criterio</h2>
+  <p class="lead">Cada prueba lleva el código del criterio en su nombre. Las pruebas usan SQLite y carpetas reales en carpetas temporales, nunca imitaciones. Mínimo 80 % de las líneas de las reglas, la base, la publicación y la exportación cubiertas por pruebas.</p>
+  <table>
+    <tr><th style="width:30%">Criterios</th><th style="width:16%">Tipo de prueba</th><th>Qué comprueba</th></tr>
+    <tr><td>CA-02 a CA-05, CA-22</td><td><span class="tag acc">Regla</span></td><td>Puntajes, cortes (150.000 → 2; 150.001 → 3), niveles de los 4 casos del Tutorial, «Sin clasificar» con el nombre de lo que falta</td></tr>
+    <tr><td>CA-06 a CA-08, CA-14, CA-21, CA-29</td><td><span class="tag acc">Regla</span></td><td>Modo de cada PC, veto Ciber/OT, PC7 «no aplica», próximo PC</td></tr>
+    <tr><td>CA-09 a CA-13, CA-15, CA-23</td><td><span class="tag acc">Regla</span></td><td>Riesgo Alto por ancla, escalamiento, señales de salud con fecha fija, % de beneficio</td></tr>
+    <tr><td>CA-01, CA-17, CA-18</td><td><span class="tag blue">Integración</span></td><td>Crear-cerrar-reabrir; carpeta que desaparece y vuelve; reconstruir desde 3 copias y preguntar ante un conflicto</td></tr>
+    <tr><td>CA-25 a CA-28</td><td><span class="tag blue">Integración</span></td><td>ID siguiente, choque de IDs, recálculo 3,70 → 3,80 con aviso, valores por defecto sin archivo</td></tr>
+    <tr><td>CA-19, CA-32</td><td><span class="tag blue">Contrato</span></td><td>Ejemplos v1 de copia y Excel se leen; migración sin pérdida; cada valor en su hoja y columna PULSE</td></tr>
+    <tr><td>CA-16, CA-30, seguridad, sin red, arranque ≤ 5 s</td><td><span class="tag good">App completa</span></td><td>Borrador tras cierre forzado; tema recordado; la interfaz no tiene acceso a Node; ninguna petición a internet</td></tr>
+    <tr><td>CA-20, CA-24, CA-31</td><td><span class="tag warn">A mano</span></td><td>Teclado y estados con texto; el Excel abre sin avisos; todo igual sin internet. Evidencia con fecha en el archivo de verificación</td></tr>
+  </table>
+  <div class="foot"><span>Plan visual · pmo-proyecto</span><span>10</span></div>
+</section>
+
+<!-- 11. Orden -->
+<section class="page">
+  <h2><span class="n">7</span>Orden de construcción</h2>
+  <p class="lead">16 pasos. Las barras del mismo color se pueden hacer a la vez. Cada paso termina con sus pruebas en verde.</p>
+  <svg viewBox="0 0 1000 420" width="100%" height="130mm" font-size="11.5">
+    <g fill="#5f574a" font-size="10.5"><text x="250" y="14">Base</text><text x="420" y="14">Reglas PULSE y datos</text><text x="640" y="14">Servicios</text><text x="860" y="14">Pantallas</text></g>
+    <g>
+      <rect x="230" y="24" width="120" height="20" rx="3" fill="#211d17"/><text x="0" y="38">1 · Esqueleto + prueba del instalador</text>
+      <rect x="360" y="48" width="100" height="20" rx="3" fill="#ff8800"/><text x="0" y="62">2 · Reglas: clasificación</text>
+      <rect x="470" y="72" width="80" height="20" rx="3" fill="#ffb066"/><text x="0" y="86">3 · Reglas: Puntos de Control</text>
+      <rect x="360" y="96" width="90" height="20" rx="3" fill="#ff8800"/><text x="0" y="110">4 · Reglas: RAID y escalamiento</text>
+      <rect x="460" y="120" width="80" height="20" rx="3" fill="#ffb066"/><text x="0" y="134">5 · Reglas: salud</text>
+      <rect x="360" y="144" width="70" height="20" rx="3" fill="#ff8800"/><text x="0" y="158">6 · Reglas: beneficios</text>
+      <rect x="360" y="168" width="140" height="20" rx="3" fill="#ff8800"/><text x="0" y="182">7 · Base SQLite + migraciones</text>
+      <rect x="560" y="192" width="100" height="20" rx="3" fill="#2c4a73"/><text x="0" y="206">8 · Carpeta: IDs, parámetros</text>
+      <rect x="670" y="216" width="90" height="20" rx="3" fill="#2c4a73"/><text x="0" y="230">9 · Publicador con cola</text>
+      <rect x="770" y="240" width="60" height="20" rx="3" fill="#6b84a8"/><text x="0" y="254">10 · Recuperación</text>
+      <rect x="670" y="264" width="110" height="20" rx="3" fill="#6b84a8"/><text x="0" y="278">11 · Exportar a Excel</text>
+      <rect x="790" y="288" width="50" height="20" rx="3" fill="#2c4a73"/><text x="0" y="302">12 · Puerta IPC + preload</text>
+      <rect x="845" y="312" width="45" height="20" rx="3" fill="#1f6b43"/><text x="0" y="326">13 · Shell, tema, primera vez</text>
+      <rect x="890" y="336" width="50" height="20" rx="3" fill="#1f6b43"/><text x="0" y="350">14 · Pantalla del proyecto</text>
+      <rect x="930" y="360" width="50" height="20" rx="3" fill="#1f6b43"/><text x="0" y="374">15 · Captura, parámetros, recuperar</text>
+      <rect x="960" y="384" width="35" height="20" rx="3" fill="#5f574a"/><text x="0" y="398">16 · Pruebas de app y a mano</text>
+    </g>
+    <line x1="225" y1="20" x2="225" y2="410" stroke="#efeae2"/>
+  </svg>
+  <p class="cap">Naranja fuerte: pasos 2, 4, 6 y 7 en paralelo (archivos distintos). El paso 1 va primero porque sin el runner de pruebas no hay TDD, y porque incluye la prueba del instalador (riesgo R-1). Los largos son orientativos, no fechas.</p>
+  <div class="foot"><span>Plan visual · pmo-proyecto</span><span>11</span></div>
+</section>
+
+<!-- 12. Riesgos -->
+<section class="page">
+  <h2><span class="n">8</span>Riesgos, decisiones abiertas y lo que puedes vetar</h2>
+  <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:7mm">
+    <div>
+      <table>
+        <tr><th>#</th><th>Riesgo</th><th>Impacto</th><th>Qué hacemos</th></tr>
+        <tr><td>R-1</td><td>El módulo de SQLite no compila o no se empaqueta en los equipos de la empresa</td><td><span class="tag crit">Alto</span></td><td>Prueba de instalador en el paso 1, antes de todo. Plan B: el SQLite que ya trae Electron.</td></tr>
+        <tr><td>R-3</td><td>TI bloquea instaladores sin firma</td><td><span class="tag crit">Alto</span></td><td>Preguntar a TI pronto; instalador por usuario, sin permisos de administrador.</td></tr>
+        <tr><td>R-2</td><td>OneDrive con archivos «solo en la nube» o a medio sincronizar</td><td><span class="tag warn">Medio</span></td><td>Escritura atómica; archivos no descargados se listan con motivo; choque de IDs visible.</td></tr>
+        <tr><td>R-4</td><td>Excel exportado no idéntico a la plantilla PULSE</td><td><span class="tag warn">Medio</span></td><td>Encabezados copiados de la plantilla real y comparados celda a celda.</td></tr>
+        <tr><td>R-7</td><td>Las reglas se desvían del Tutorial con el tiempo</td><td><span class="tag warn">Medio</span></td><td>Anexos A-C como pruebas fijas; no cambian sin cambiar el spec.</td></tr>
+        <tr><td>R-5</td><td>Se pierde un borrador si la app muere al escribir</td><td><span class="tag good">Bajo</span></td><td>Guardado por campo en ≤ 0,5 s y al salir del campo.</td></tr>
+        <tr><td>R-6</td><td>Las fuentes no cargan sin internet</td><td><span class="tag good">Bajo</span></td><td>Fuentes dentro del instalador; prueba de «sin red».</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="card">
+        <h3>Suposiciones que puedes vetar</h3>
+        <ul class="check">
+          <li><b>Autor de la copia = usuario de Windows.</b> Alternativa: pedir el nombre completo una vez.</li>
+          <li><b>Librerías:</b> better-sqlite3, exceljs, zod y Electron Forge (todas gratis y sin red).</li>
+          <li><b>Reintento de publicación</b> cada 60 s y al volver a la app.</li>
+          <li><b>Copia publicada en JSON</b>, no en Excel.</li>
+          <li><b>Esquemas de pantallas (pág. 6):</b> boceto propio antes del paso 13.</li>
+          <li><b><i>anti-slop-design</i> en todo el frontend:</b> diales varianza 2 · movimiento 3 · densidad 7; texto 15 px (antes 14) y 14 px en tablas; cada pantalla pasa 6 preguntas antes de darse por hecha.</li>
+        </ul>
+      </div>
+      <div class="card" style="margin-top:5mm">
+        <h3>Pendiente de afuera</h3>
+        <p>Firma del instalador y política de instalación: depende de TI.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Plan visual · pmo-proyecto</span><span>12</span></div>
+</section>
+
+</body>
+</html>

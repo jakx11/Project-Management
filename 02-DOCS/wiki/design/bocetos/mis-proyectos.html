@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis proyectos — PULSE PMO</title>
+<!--
+  Boceto «Mis proyectos» (spec pmo-proyecto, T020). Hereda DESIGN.md y el boceto aprobado pmo-proyecto.html.
+  Pregunta de la pantalla: «¿Cuál de mis proyectos necesita atención primero?». La responde el orden por salud
+  y la frase bajo el título. Datos: lo que devuelve projects.list (ID, nombre, nivel, salud, estado, publicación).
+  Datos de ejemplo con nombres inventados.
+  Estados (cambia la URL): #nuevo · #nuevo-error · #choque · #vacio · #cargando · #error · #sin-carpeta
+-->
+<link rel="stylesheet" href="_pulse.css">
+<style>@media (max-width: 760px) { table.data.stackable td.cut { grid-column: 2 / -1; } table.data.stackable td.c3 { grid-column: 1 / -1; order: 1; margin: 6px 0 2px; } table.data.stackable td.l2 { order: 2; } }</style>
+</head>
+<body>
+<div class="app" data-page="proyectos" data-folder="ok">
+  <main class="canvas">
+    <div class="h1row">
+      <div>
+        <h1>Mis proyectos</h1>
+        <p class="sub" id="sub"></p>
+        <p style="margin:8px 0 0"><span class="pill neutral">Datos de ejemplo, nombres inventados</span></p>
+      </div>
+      <div class="actions"><button class="btn primary" type="button" id="nuevo" data-open="dlg-nuevo">Nuevo proyecto</button></div>
+    </div>
+    <div id="avisos"></div>
+    <section class="panel section-gap" aria-labelledby="h-lista">
+      <div class="panel-h"><h2 id="h-lista">Proyectos en tu app</h2><span class="meta" id="meta"></span></div>
+      <div id="lista"></div>
+    </section>
+  </main>
+</div>
+
+<!-- Crear proyecto (CA-01): ID propuesto + datos mínimos; el resto se captura en la pantalla del proyecto -->
+<div class="scrim" id="dlg-nuevo" role="dialog" aria-modal="true" aria-labelledby="h-nuevo">
+  <div class="dialog">
+    <h2 id="h-nuevo">Nuevo proyecto</h2>
+    <p class="sub">Con el nombre basta para empezar. La clasificación y los demás datos se capturan después, en la pantalla del proyecto.</p>
+    <div class="form">
+      <div class="field">
+        <label for="f-id">ID del proyecto</label>
+        <input class="input mono" id="f-id" value="P-018" aria-describedby="h-id">
+        <span class="hint" id="h-id">Siguiente libre entre la carpeta del equipo y tu app. Puedes escribir otro con el formato P-000.</span>
+      </div>
+      <div class="field">
+        <label for="f-tipo">Tipo de proyecto</label>
+        <input class="input" id="f-tipo" placeholder="Por ejemplo: Infraestructura OT">
+      </div>
+      <div class="field wide">
+        <label for="f-nombre">Nombre del proyecto</label>
+        <input class="input" id="f-nombre" autofocus>
+      </div>
+      <div class="field">
+        <label for="f-dueno">Dueño del negocio</label>
+        <input class="input" id="f-dueno">
+      </div>
+      <div class="field">
+        <label for="f-patro">Patrocinador</label>
+        <input class="input" id="f-patro">
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn" type="button" data-close>Cancelar</button>
+      <button class="btn primary" type="button">Crear proyecto</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reasignar ID (CA-26): solo el proyecto propio -->
+<div class="scrim" id="dlg-choque" role="dialog" aria-modal="true" aria-labelledby="h-choque">
+  <div class="dialog">
+    <h2 id="h-choque">Reasignar el ID de tu proyecto <span class="mono">P-005</span></h2>
+    <p class="sub">Tu proyecto «Reemplazo de relés en Subestación Norte» y el de jmejia publicaron el mismo ID. Cambia el tuyo; la copia vieja se borra de la carpeta del equipo y se publica con el ID nuevo.</p>
+    <div class="field">
+      <label for="f-nuevoid">ID nuevo</label>
+      <input class="input mono" id="f-nuevoid" value="P-019" autofocus>
+      <span class="hint">El siguiente libre. El ID no se vuelve a cambiar después.</span>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn" type="button" data-close>Cancelar</button>
+      <button class="btn primary" type="button">Cambiar a P-019</button>
+    </div>
+  </div>
+</div>
+
+<script src="_shell.js"></script>
+<script>
+const P = [
+  { id: "P-014", nombre: "Modernización SCADA Planta Umaña", tipo: "Infraestructura OT", nivel: "Estratégico", salud: "Atención", causa: "R-03 ventana de parada sin confirmar, Medio", estado: "Activo", pub: "Publicado", hora: "hoy 14:32" },
+  { id: "P-011", nombre: "Historiador de datos de generación", tipo: "Aplicaciones", nivel: "Estándar", salud: "Crítico", causa: "Presupuesto: 27,5 puntos sobre el avance", estado: "Activo", pub: "Pendiente de publicar", hora: "" },
+  { id: "P-005", nombre: "Reemplazo de relés en Subestación Norte", tipo: "Infraestructura OT", nivel: "Estándar", salud: "Atención", causa: "H-04 con fecha pasada", estado: "Activo", pub: "Publicado", hora: "ayer 17:05" },
+  { id: "P-016", nombre: "Segmentación de red OT/IT", tipo: "Ciberseguridad", nivel: "Estratégico", salud: "Saludable", causa: "", estado: "Activo", pub: "Publicado", hora: "lun 09:12" },
+  { id: "P-009", nombre: "Portal de mantenimiento predictivo", tipo: "Aplicaciones", nivel: "Simple", salud: "Saludable", causa: "", estado: "En pausa", pub: "Publicado", hora: "12 nov" },
+  { id: "P-017", nombre: "Telemetría de pozos geotérmicos", tipo: "Infraestructura OT", nivel: "Sin clasificar", salud: "Saludable", causa: "", estado: "Activo", pub: "Publicado", hora: "hoy 10:47" },
+];
+const ORDEN = { "Crítico": 0, "Atención": 1, "Saludable": 2 };
+
+function filas(rows) {
+  return rows.map(p => `<tr>
+    <td style="width:76px"><span class="mono">${p.id}</span></td>
+    <td class="cut"><a class="rowlink" href="pmo-proyecto.html"><span>${esc(p.nombre)}</span></a><small>${esc(p.tipo)}</small></td>
+    <td class="l2" data-label="Nivel">${p.nivel === "Sin clasificar" ? `<span class="pill neutral">${SVG.wait}Sin clasificar</span>` : p.nivel}</td>
+    <td class="c3">${pillSalud(p.salud)}${p.causa ? `<small>${esc(p.causa)}</small>` : ""}</td>
+    <td class="l2" data-label="Estado">${p.estado}</td>
+    <td class="l2" data-label="Publicación">${p.pub === "Publicado" ? `<span class="muted">Publicado ${p.hora}</span>` : `<span class="pill warn">${SVG.warn}Pendiente de publicar</span>`}</td>
+  </tr>`).join("");
+}
+const cabecera = `<thead><tr><th>ID</th><th>Proyecto</th><th>Nivel</th><th aria-sort="ascending"><button type="button">Salud${SVG.sort}</button></th><th>Estado</th><th>Publicación</th></tr></thead>`;
+
+function render() {
+  const e = location.hash.slice(1);
+  const sub = document.getElementById("sub"), lista = document.getElementById("lista"), meta = document.getElementById("meta"), avisos = document.getElementById("avisos");
+  document.querySelectorAll(".scrim").forEach(d => d.classList.remove("open"));
+  avisos.innerHTML = ""; document.getElementById("nuevo").disabled = false;
+  const rows = [...P].sort((a, b) => ORDEN[a.salud] - ORDEN[b.salud]);
+  const n = c => rows.filter(p => p.salud === c).length;
+  const pend = rows.filter(p => p.pub !== "Publicado").length;
+  sub.innerHTML = `Primero <strong>P-011</strong>: está en Crítico porque gastó 27,5 puntos más que su avance. ${n("Atención")} más en Atención.`;
+  meta.textContent = `${rows.length} proyectos · ${pend} pendiente de publicar`;
+  lista.innerHTML = `<div class="tablewrap"><table class="data stackable">${cabecera}<tbody>${filas(rows)}</tbody></table></div>`;
+
+  if (e === "choque") {
+    avisos.innerHTML = `<div class="notice section-gap"><span class="pill crit">${SVG.crit}ID repetido</span><p><span class="mono">P-005</span> está publicado dos veces en la carpeta del equipo: tu proyecto y uno de jmejia. Hasta que lo cambies, el portafolio no sabe cuál es cuál.</p><div class="act"><button class="btn" type="button" data-open="dlg-choque">Reasignar ID</button></div></div>`;
+  }
+  if (e === "vacio") {
+    sub.textContent = "Aún no tienes proyectos en esta app.";
+    meta.textContent = "0 proyectos";
+    lista.innerHTML = `<div class="empty"><p>Crea tu primer proyecto. Si ya tenías proyectos en otro equipo, recupéralos desde la carpeta del equipo.</p><a class="link" href="recuperar.html">Recuperar mis proyectos</a></div>`;
+  }
+  if (e === "cargando") {
+    sub.innerHTML = `<span class="sk" style="width:340px"></span>`;
+    meta.innerHTML = `<span class="sk" style="width:150px"></span>`;
+    const sk = Array.from({ length: 4 }, () => `<tr><td><span class="sk" style="width:44px"></span></td><td class="cut"><span class="sk" style="width:70%"></span><small><span class="sk" style="width:90px;height:10px"></span></small></td><td><span class="sk" style="width:70px"></span></td><td><span class="sk" style="width:80px;height:22px"></span></td><td><span class="sk" style="width:46px"></span></td><td><span class="sk" style="width:110px"></span></td></tr>`).join("");
+    lista.innerHTML = `<div class="tablewrap" aria-busy="true"><table class="data stackable">${cabecera}<tbody>${sk}</tbody></table></div>`;
+  }
+  if (e === "error") {
+    sub.textContent = "Tus proyectos no se pueden mostrar ahora.";
+    meta.textContent = "";
+    document.getElementById("nuevo").disabled = true;
+    lista.innerHTML = `<div class="notice"><span class="pill crit">${SVG.crit}Base no disponible</span><p>No se pudo actualizar la base de datos a la versión 2. Tus datos no se tocaron. Puedes reconstruir la base desde tus copias publicadas.</p><div class="act"><a class="btn" href="recuperar.html#base">Recuperar mis proyectos</a></div></div>`;
+  }
+  if (e === "sin-carpeta") {
+    document.getElementById("nuevo").disabled = true;
+    avisos.innerHTML = `<div class="notice section-gap"><span class="pill warn">${SVG.warn}Sin carpeta</span><p>Para crear proyectos, la app necesita la carpeta del equipo: ahí publica las copias y busca los ID usados.</p><div class="act"><a class="btn" href="primera-vez.html">Elegir carpeta</a></div></div>`;
+  }
+  if (e === "nuevo" || e === "nuevo-error") document.getElementById("dlg-nuevo").classList.add("open");
+  if (e === "nuevo-error") {
+    const id = document.getElementById("f-id");
+    id.value = "P-005"; id.setAttribute("aria-invalid", "true");
+    document.getElementById("h-id").outerHTML = `<span class="err" id="h-id">${SVG.crit}P-005 ya existe en la carpeta del equipo. El siguiente libre es P-018.</span>`;
+  }
+}
+addEventListener("hashchange", render);
+render();
+</script>
+</body>
+</html>

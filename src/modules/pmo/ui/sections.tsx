@@ -1,0 +1,41 @@
+import type { Client, ProjectView } from '../../../renderer/api';
+import { BenefitsForm } from './BenefitsForm';
+import { ClassificationForm } from './ClassificationForm';
+import { ControlPointsForm } from './ControlPointsForm';
+import { MilestonesForm } from './MilestonesForm';
+import { RaidForm } from './RaidForm';
+import { TestsForm } from './TestsForm';
+
+// Las secciones de captura de la pantalla del proyecto (T024): clasificación, Puntos de Control, hitos, RAID,
+// pruebas y beneficios. Cada una vive en su archivo; aquí solo se elige cuál mostrar.
+
+export interface SectionProps {
+  client: Client;
+  view: ProjectView;
+  tab: string;
+  today: string;
+  onSaved: (view: ProjectView) => void;
+}
+
+export function SectionView({ client, view, tab, today, onSaved }: SectionProps) {
+  switch (tab) {
+    case 'clasificacion':
+      return <ClassificationForm client={client} view={view} onSaved={onSaved} />;
+    case 'pc':
+      return <ControlPointsForm client={client} view={view} onSaved={onSaved} />;
+    case 'hitos':
+      return <MilestonesForm client={client} view={view} today={today} onSaved={onSaved} />;
+    case 'raid':
+      return <RaidForm client={client} view={view} onSaved={onSaved} />;
+    case 'pruebas':
+      return <TestsForm client={client} view={view} today={today} onSaved={onSaved} />;
+    case 'beneficios':
+      return <BenefitsForm client={client} view={view} onSaved={onSaved} />;
+    default:
+      return (
+        <div className="empty">
+          <p>La sección «{tab}» no existe.</p>
+        </div>
+      );
+  }
+}

@@ -1,0 +1,316 @@
+/* Estilos propios de la pestaña Hitos y beneficios (T122; boceto aprobado). Lo compartido vive en portfolio-common.css. */
+.portfolio .mtab-cal {
+  --lab: 232px;
+  position: relative;
+}
+.mtab-head,
+.mtab-row {
+  display: grid;
+  grid-template-columns: var(--lab) minmax(0, 1fr);
+  align-items: center;
+}
+.mtab-head {
+  border-bottom: 2px solid var(--accent);
+}
+.mtab-axis {
+  position: relative;
+  height: 38px;
+}
+.mtab-axis .m {
+  position: absolute;
+  top: 18px;
+  font-size: 10.5px;
+  color: var(--muted);
+  transform: translateX(3px);
+}
+.mtab-axis .y {
+  position: absolute;
+  top: 1px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text);
+  transform: translateX(3px);
+}
+.mtab-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mtab-row {
+  min-height: 34px;
+  border-bottom: 1px solid var(--rule);
+}
+.mtab-row .lab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 0;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 16px;
+}
+.mtab-row .lab .pj {
+  padding: 3px 7px;
+  font-size: 11px;
+  flex: none;
+  cursor: pointer;
+}
+.mtab-row .lab .nm {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.mtab-track {
+  position: relative;
+  height: 34px;
+}
+.mtab-lines {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--lab);
+  right: 0;
+  pointer-events: none;
+}
+.mtab-lines .ml {
+  position: absolute;
+  top: 38px;
+  bottom: 0;
+  width: 1px;
+  background: var(--rule);
+}
+.mtab-lines .ml.yr {
+  background: var(--control);
+}
+.mtab-lines .cut {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 2px dashed var(--accent-text);
+  z-index: 3;
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 700;
+}
+.mtab-lines .cut span {
+  position: absolute;
+  top: -2px;
+  left: 6px;
+  white-space: nowrap;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.mtab-lines .cut.flip span {
+  left: auto;
+  right: 6px;
+}
+.mtab-bar {
+  position: absolute;
+  top: 11px;
+  height: 12px;
+  min-width: 6px;
+  border-radius: 999px;
+  background: var(--track);
+  border: 1px solid var(--control);
+  overflow: hidden;
+}
+.mtab-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--accent-text);
+}
+.mtab-ms,
+.mtab-legend .sw {
+  width: 12px;
+  height: 12px;
+  transform: rotate(45deg);
+  border: 2px solid var(--muted);
+  background: var(--surface);
+  border-radius: 2px;
+}
+.mtab-ms {
+  position: absolute;
+  top: 9px;
+  margin-left: -6px;
+  z-index: 2;
+}
+.mtab-ms[data-state='done'],
+.mtab-legend .sw.done {
+  background: var(--muted);
+}
+.mtab-ms[data-state='overdue'],
+.mtab-legend .sw.late {
+  border-color: var(--crit);
+  background: var(--crit);
+}
+.mtab-legend {
+  margin: var(--s3) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px var(--s4);
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+.mtab-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.mtab-legend .sw {
+  flex: none;
+}
+.mtab-legend .sw.bar {
+  width: 24px;
+  height: 8px;
+  transform: none;
+  border-radius: 999px;
+  border: 1px solid var(--control);
+  background: linear-gradient(90deg, var(--accent-text) 60%, var(--track) 60%);
+}
+.mtab-legend .sw.cutl {
+  width: 0;
+  height: 14px;
+  transform: none;
+  border: 0;
+  border-left: 2px dashed var(--accent-text);
+  border-radius: 0;
+  background: none;
+}
+.mtab-alt {
+  margin-top: var(--s3);
+}
+.mtab-alt summary {
+  cursor: pointer;
+  font-size: var(--fs-data);
+  font-weight: 600;
+  color: var(--accent-text);
+  padding: 4px 0;
+}
+.mtab-alt summary:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+.mtab-alt .tablewrap {
+  margin-top: var(--s2);
+}
+.mtab-cap {
+  text-align: left;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  padding: 0 0 var(--s2);
+}
+.mtab-mslist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+.portfolio table.data tbody th {
+  position: static;
+  background: transparent;
+  color: var(--text);
+  font-size: inherit;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+.portfolio table.data tbody th .id {
+  display: block;
+}
+.portfolio table.data tbody tr:last-child th {
+  border-bottom: 0;
+}
+.portfolio table.data tbody tr:nth-child(even) th {
+  background: color-mix(in srgb, var(--wash) 55%, transparent);
+}
+.portfolio table.data.mtab-ptable tbody:not(:last-of-type) tr:last-child td,
+.portfolio table.data.mtab-ptable tbody:not(:last-of-type) tr:last-child th {
+  border-bottom: 1px solid var(--rule);
+}
+.portfolio table.data.mtab-ptable tbody tr:nth-child(even) th,
+.portfolio table.data.mtab-ptable tbody tr:nth-child(even) td {
+  background: transparent;
+}
+.mtab-nodata {
+  margin-top: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--rule);
+  font-size: var(--fs-data);
+}
+.mtab-nodata h3 {
+  margin: 0 0 6px;
+  font-size: var(--fs-data);
+  font-weight: 600;
+}
+.mtab-nodata ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+}
+.mtab-nodata li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.mtab-chips {
+  margin: var(--s3) 0;
+}
+.mtab-chips .chip {
+  min-height: 32px;
+  padding: 0 12px;
+}
+.mtab-chips .chip:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.portfolio table.data tbody th.mtab-proj {
+  font-weight: 400;
+  width: 26%;
+  max-width: 300px;
+  overflow-wrap: anywhere;
+}
+.portfolio table.data.mtab-ptable td.r {
+  white-space: nowrap;
+}
+.portfolio table.data th.mtab-proj .sub1 {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  line-height: 16px;
+  margin-top: 4px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.portfolio table.data th.mtab-proj .sub1 b {
+  color: var(--text);
+}
+.mtab-when {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+.portfolio .mt.na {
+  font-size: var(--fs-data);
+}
+@media (max-width: 1100px) {
+  .portfolio .mtab-cal {
+    --lab: 170px;
+  }
+}

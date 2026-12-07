@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recuperar mis proyectos — PULSE PMO</title>
+<!--
+  Boceto «Recuperar mis proyectos» (spec pmo-proyecto, T020; «Recuperación», CA-18, errores de copias ilegibles).
+  Pregunta de la pantalla: «¿Qué copias mías hay en la carpeta del equipo, y cuáles traigo a esta app?».
+  Datos: lo que devuelve recovery.scan (found, conflicts, invalid) y lo que pide recovery.apply (ids, replace).
+  Las casillas existen porque hay acción en lote. Antes de reemplazar un proyecto de la app, se pregunta.
+  Estados (cambia la URL): #base · #nada · #listo · #sin-carpeta · #cargando
+-->
+<link rel="stylesheet" href="_pulse.css">
+<style>
+  .chk { width: 28px; }
+  .rep { display: inline-flex; gap: 8px; align-items: center; font-size: var(--fs-small); color: var(--text); margin-top: 6px; }
+  .problems { margin: 0; padding: 0; list-style: none; font-size: var(--fs-data); }
+  .problems li { padding: 8px 0; border-top: 1px solid var(--rule); display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: var(--s4); }
+  .problems li:first-child { border-top: 0; }
+  .problems li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .problems li span:last-child { color: var(--muted); }
+  @media (max-width: 760px) { .problems li { grid-template-columns: 1fr; gap: 2px; } table.data.stackable tr { grid-template-columns: 28px auto minmax(0, 1fr); } table.data.stackable td.l2 { grid-column: 2 / -1; } }
+</style>
+</head>
+<body>
+<div class="app" data-page="recuperar" data-folder="ok" id="app">
+  <main class="canvas">
+    <div class="h1row">
+      <div>
+        <h1>Recuperar mis proyectos</h1>
+        <p class="sub" id="sub"></p>
+        <p style="margin:8px 0 0"><span class="pill neutral">Datos de ejemplo, nombres inventados</span></p>
+      </div>
+      <span class="stamp" id="stamp"></span>
+    </div>
+    <div id="aviso"></div>
+    <section class="panel section-gap" aria-labelledby="h-copias">
+      <div class="panel-h"><h2 id="h-copias">Tus copias publicadas</h2><span class="meta" id="meta"></span></div>
+      <div id="copias"></div>
+      <div class="savebar" id="bar">
+        <span class="msg" id="msg"></span>
+        <button class="btn primary" type="button" id="aplicar"></button>
+      </div>
+    </section>
+    <section class="panel section-gap" aria-labelledby="h-malas" id="malas">
+      <div class="panel-h"><h2 id="h-malas">Archivos que no se pueden usar</h2><span class="meta">2 archivos · no se recuperan</span></div>
+      <ul class="problems">
+        <li><span class="mono">P-007.json</span><span>El archivo no está descargado en este equipo o no se pudo leer. Ábrelo en el Explorador para que OneDrive lo descargue.</span></li>
+        <li><span class="mono">P-002.json</span><span>Es de una versión de la app más nueva (esquema 2). Actualiza la app para recuperarlo.</span></li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<div class="scrim" id="dlg-rep" role="dialog" aria-modal="true" aria-labelledby="h-rep">
+  <div class="dialog">
+    <h2 id="h-rep">¿Reemplazar P-011 en tu app?</h2>
+    <p class="sub">Tu app ya tiene «Historiador de datos de generación» con el ID P-011. Si lo reemplazas, lo que capturaste en la app después de la última publicación se pierde y queda la copia publicada.</p>
+    <dl class="kv" style="margin-top:0">
+      <dt>En tu app</dt><dd>modificado hoy 11:20 · <span class="pill warn">${SVG.warn}Pendiente de publicar</span></dd>
+      <dt>Copia publicada</dt><dd>2026-11-28 16:04</dd>
+    </dl>
+    <div class="dialog-foot">
+      <button class="btn" type="button" data-close autofocus>Mantener el de la app</button>
+      <button class="btn primary" type="button" data-close>Reemplazar P-011</button>
+    </div>
+  </div>
+</div>
+
+<script src="_shell.js"></script>
+<script>
+document.querySelector("#dlg-rep dd .pill").outerHTML = `<span class="pill warn">${SVG.warn}Pendiente de publicar</span>`;
+const C = [
+  { id: "P-014", nombre: "Modernización SCADA Planta Umaña", fecha: "2026-12-02 14:32", archivo: "landino\\P-014.json", enApp: false },
+  { id: "P-011", nombre: "Historiador de datos de generación", fecha: "2026-11-28 16:04", archivo: "landino\\P-011.json", enApp: true },
+  { id: "P-009", nombre: "Portal de mantenimiento predictivo", fecha: "2026-11-12 08:51", archivo: "landino\\P-009.json", enApp: false },
+  { id: "P-005", nombre: "Reemplazo de relés en Subestación Norte", fecha: "2026-12-01 17:05", archivo: "landino\\P-005.json", enApp: false },
+];
+const cab = `<thead><tr><th class="chk"><input type="checkbox" class="check" aria-label="Elegir todas" checked></th><th>ID</th><th>Proyecto</th><th class="r">Publicada</th><th>En tu app</th></tr></thead>`;
+function render() {
+  const e = location.hash.slice(1);
+  document.querySelectorAll(".scrim").forEach(d => d.classList.remove("open"));
+  const sub = document.getElementById("sub"), aviso = document.getElementById("aviso"), copias = document.getElementById("copias");
+  const meta = document.getElementById("meta"), bar = document.getElementById("bar"), malas = document.getElementById("malas"), ap = document.getElementById("aplicar");
+  document.getElementById("app").dataset.folder = e === "sin-carpeta" ? "no" : "ok";
+  sub.innerHTML = `La app busca en la carpeta del equipo las copias que publicó <strong>landino</strong> y las vuelve a guardar en esta app. La carpeta no cambia.`;
+  document.getElementById("stamp").innerHTML = `Buscado hoy 15:02 <button class="btn small ghost" type="button">Buscar otra vez</button>`;
+  aviso.innerHTML = ""; bar.hidden = false; malas.hidden = false;
+  copias.innerHTML = `<div class="tablewrap"><table class="data stackable">${cab}<tbody>${C.map(c => `<tr>
+    <td class="chk"><input type="checkbox" class="check" aria-label="Recuperar ${c.id}" ${c.enApp ? "" : "checked"}></td>
+    <td style="width:76px"><span class="mono">${c.id}</span></td>
+    <td class="cut"><span>${esc(c.nombre)}</span><small>${esc(c.archivo)}</small></td>
+    <td class="r l2" data-label="Publicada">${c.fecha}</td>
+    <td class="l2" data-label="En tu app">${c.enApp ? `<span class="pill warn">${SVG.warn}Ya existe</span><small>Se pregunta antes de reemplazarlo</small>` : `<span class="dash" aria-label="No está">—</span>`}</td>
+  </tr>`).join("")}</tbody></table></div>`;
+  meta.textContent = `${C.length} encontradas · 1 ya está en tu app`;
+  document.getElementById("msg").textContent = "3 elegidas. P-011 no está marcada porque ya existe en tu app.";
+  ap.textContent = "Recuperar 3 proyectos";
+
+  if (e === "base") {
+    aviso.innerHTML = `<div class="notice section-gap"><span class="pill crit">${SVG.crit}Base no disponible</span><p>No se pudo actualizar la base de datos a la versión 2. Recuperar reconstruye tu base con las copias que publicaste.</p></div>`;
+    copias.querySelectorAll("tbody tr").forEach((tr, i) => { tr.lastElementChild.innerHTML = `<span class="dash" aria-label="No está">—</span>`; tr.querySelector("input").checked = true; });
+    meta.textContent = `${C.length} encontradas`;
+    document.getElementById("msg").textContent = "Las 4 elegidas.";
+    ap.textContent = "Recuperar 4 proyectos";
+  }
+  if (e === "nada") {
+    copias.innerHTML = `<div class="empty"><p>No hay copias publicadas por landino en la carpeta del equipo ni en sus subcarpetas. Si publicaste con otro usuario de Windows, entra con ese usuario.</p></div>`;
+    meta.textContent = "0 encontradas"; bar.hidden = true;
+  }
+  if (e === "listo") {
+    aviso.innerHTML = `<div class="notice section-gap"><span class="pill good">${SVG.ok}Recuperados</span><p>3 proyectos están otra vez en tu app: P-014, P-009 y P-005. P-011 se mantuvo como estaba.</p><div class="act"><a class="btn" href="mis-proyectos.html">Ir a Mis proyectos</a></div></div>`;
+    bar.hidden = true;
+  }
+  if (e === "sin-carpeta") {
+    copias.innerHTML = `<div class="notice"><span class="pill warn">${SVG.warn}Sin carpeta</span><p>La carpeta del equipo no está disponible: no se pueden buscar copias. Vuelve a conectar OneDrive o elige la carpeta otra vez.</p><div class="act"><a class="btn" href="primera-vez.html#no-carpeta">Elegir carpeta</a></div></div>`;
+    meta.textContent = ""; bar.hidden = true; malas.hidden = true;
+    document.getElementById("stamp").innerHTML = "";
+  }
+  if (e === "cargando") {
+    copias.innerHTML = `<div class="tablewrap" aria-busy="true"><table class="data stackable">${cab}<tbody>${Array.from({ length: 3 }, () => `<tr><td class="chk"><span class="sk" style="width:18px;height:18px"></span></td><td><span class="sk" style="width:44px"></span></td><td class="cut"><span class="sk" style="width:70%"></span></td><td class="r"><span class="sk" style="width:110px"></span></td><td><span class="sk" style="width:60px"></span></td></tr>`).join("")}</tbody></table></div>`;
+    meta.textContent = "Buscando en la carpeta del equipo…"; bar.hidden = true; malas.hidden = true;
+    document.getElementById("stamp").innerHTML = "";
+  }
+  // Marcar P-011 abre la pregunta de reemplazo
+  const boxes = copias.querySelectorAll("tbody input");
+  boxes.forEach((b, i) => b.addEventListener("change", () => { if (C[i].enApp && b.checked && e !== "base") document.getElementById("dlg-rep").classList.add("open"); }));
+}
+addEventListener("hashchange", render);
+render();
+</script>
+</body>
+</html>

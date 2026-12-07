@@ -1,0 +1,60 @@
+version: 1
+# Calibrado por sdd-init el 2026-12-02. El repo aún no tiene código ni manifiestos:
+# el stack sale de la constitución v2.0.0, no de la detección. Re-correr sdd-init
+# cuando exista package.json (primera tarea de implement) para confirmar comandos.
+project:
+  root: .
+  stacks: [electron, react, typescript, sqlite]   # constitución v2.0.0 (principios 1, 3a)
+  package_managers: [npm]                          # supuesto: se confirma en plan
+  monorepo: false
+  signals:
+    - "sin package.json todavía (repo solo con docs)"
+    - "UI en español, identificadores en inglés (principio 9)"
+    - "módulos separados: src/modules/pmo, src/modules/energy-plants, src/shared (principio 10)"
+sdd:
+  artifact_store: 02-DOCS/wiki/sdd
+  execution_mode: interactive        # el responsable aprueba fase por fase
+  registry_path: .rsc/skill-registry.json
+  review_budget:
+    line_budget: 400
+    file_budget: 12
+  delivery_strategy:
+    default: ask-on-risk
+testing:
+  strict_tdd: true                   # principio 7: TDD con Vitest, ≥ 80 % de cobertura en dominio
+  runners: [vitest]                  # declarado por la constitución; aún no instalado
+  gap: "Vitest no está instalado: la primera tarea de implement crea el proyecto y el runner. Hasta entonces no hay comando que correr."
+  commands:
+    apply: ["npm install"]
+    verify: ["npm run lint", "npm run typecheck", "npm test -- --coverage", "npm run build"]
+phase_rules:
+  proposal: optional-on-ambiguity
+  specify: requires intent or proposal
+  plan: requires spec
+  tasks: requires plan and spec
+  analyze: requires spec plan tasks
+  implement: requires analyze pass, strict_tdd when testing.strict_tdd is true
+  verify: requires spec tasks evidence
+  archive: requires verify record and review/ship outcome
+models:
+  enabled: false              # opt-in master switch; false = honor session model, announce nothing
+  provider: anthropic         # which provider the tiers below resolve to
+  tiers:
+    heavy: claude-opus-5-5
+    balanced: claude-sonnet-5-5
+    light: claude-haiku-5-5
+  phases:
+    constitution: heavy
+    specify: balanced
+    clarify: balanced
+    plan: heavy
+    tasks: balanced
+    analyze: heavy
+    implement: balanced
+    verify: balanced
+    review: heavy
+    ship: light
+    debug: heavy
+    worktrees: light
+    sdd-init: light
+  overrides: {}               # per-phase tier overrides set by the user
