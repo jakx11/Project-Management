@@ -408,3 +408,7 @@ El responsable aprobó la página `pmo/importacion-excel.md` con todas las recom
 ## 2026-12-06 — Bloque A: weightsSource de copia JSON
 
 `weightsSource` es `copia` con pesos válidos y `estándar` si la copia no trae pesos válidos (igual que `rangesSource`); T210 solo compara pesos si es `libro`. Aclarado en la fila T203.
+
+## 2026-12-06 — Bloque B: proyecto bloqueado por borrador
+
+El responsable aceptó que un proyecto cuyo único cambio posible queda bloqueado por un borrador sin guardar salga como `upToDate` («Nada que importar»), con el aviso de borrador visible. No se añade un estado «bloqueado por borrador».
