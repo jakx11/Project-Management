@@ -12,7 +12,7 @@ branch: spec-pmo-proyecto
 
 # Spec — Núcleo PMO · Cronograma del proyecto
 
-> Slug: `pmo-cronograma` · Estado: borrador, pendiente de aprobación del responsable · Creado: 2026-12-07
+> Slug: `pmo-cronograma` · Estado: aprobada por el responsable el 2026-12-07 · Creado: 2026-12-07
 > Hereda: [constitución](../constitution.md) v2.1.1 (3a, 3b, 4a-4c, 7, 8a, 11, 16, 17, 18, 19, 20, 22, 24) ·
 > Spec del Núcleo PMO; ya existen `pmo-proyecto`, `pmo-portafolio` y `pmo-importacion`; `pmo-transferencia-cierre`
 > va después.
