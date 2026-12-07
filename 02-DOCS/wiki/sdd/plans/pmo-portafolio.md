@@ -266,6 +266,13 @@ clasificar · **EDGE-2** se recuerdan tema y última pestaña, los filtros se re
 - [x] T106 · [x] T107 · [x] T108 · [x] T109 · [x] T110 · [x] T111
 - [x] T112 (golden, coherencia con «Mis proyectos» y vigilante de umbrales) · [x] T113 (gates, cobertura, 200 proyectos)
 
+**Estado de los bloques 10 y 11 y del cierre** (verificado en la pasada T125, 2026-12-06; evidencia en [progress/pmo-portafolio](../progress/pmo-portafolio.md), sección «T125 — verify final»):
+
+- [x] T114 (boceto aprobado por escrito el 2026-12-06) · [x] T115 · [x] T116 · [x] T117 · [x] T118 · [x] T119 · [x] T120
+- [x] T121 · [x] T122 · [x] T123
+- [ ] T124 (pendiente: prueba manual con la carpeta real, sin internet, y firma del responsable)
+- [ ] T125 (verify hecho el 2026-12-06: **PASA CON RESERVAS**; se cierra cuando T124 esté firmada y se resuelvan las reservas del informe)
+
 **T101 — Interfaces**
 - Produces: `buildWorkbook(spec: { layout: 'original' | 'app' | 'broken' | 'empty' | 'other'; projects: …; author?: string }) -> Promise<Buffer>` en `portfolio/test-fixtures.ts`.
 

@@ -1,9 +1,9 @@
-﻿{
+{
   "name": "pulse-pmo",
   "productName": "PULSE PMO",
   "version": "0.1.0",
   "private": true,
-  "description": "App de escritorio del equipo PMO de CMI TI EnergÃ­a sobre la metodologÃ­a PULSE.",
+  "description": "App de escritorio del equipo PMO de CMI TI Energía sobre la metodología PULSE.",
   "license": "UNLICENSED",
   "author": {
     "name": "Yankel Wilfredo Hernandez Murillo"

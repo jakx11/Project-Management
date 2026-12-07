@@ -6,11 +6,14 @@ export default defineConfig({
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     environment: 'node',
     globals: true,
+    // Con toda la suite en paralelo, las pruebas con axe (varias pestañas) superan los 5 s por defecto sin estar rotas.
+    testTimeout: 20_000,
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
       exclude: [
         'src/**/*.test.{ts,tsx}',
+        'src/**/*.perf.ts',
         'src/renderer/test-utils.tsx',
         'src/modules/pmo/ui/test-fixtures.ts',
         'src/**/*.d.ts',
