@@ -7,6 +7,7 @@ import { APP_NAME } from '../shared/app-info';
 import { selfCheckFile } from '../shared/db/connection';
 import { channelOf, OPERATIONS } from '../shared/ipc/channels';
 import { createApp, type App } from './api';
+import { windowIconPath } from './icon';
 import { userDataPath } from './paths';
 import { isTrustedSender, secureWebPreferences, shouldBlockNavigation } from './security';
 
@@ -26,10 +27,12 @@ app.setPath(
 const RETRY_MS = 60_000;
 
 const createWindow = (): BrowserWindow => {
+  const icon = windowIconPath(app.getAppPath(), app.isPackaged);
   const mainWindow = new BrowserWindow({
     width: 1280,
     height: 800,
     title: APP_NAME,
+    ...(icon === undefined ? {} : { icon }),
     webPreferences: secureWebPreferences(path.join(__dirname, 'preload.cjs')),
   });
 

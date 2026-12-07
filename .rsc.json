@@ -4,6 +4,7 @@
     "claude"
   ],
   "skills": [
+    "accessibility",
     "analyze",
     "asdd",
     "automation-strategy",
@@ -14,6 +15,7 @@
     "decision-challenge",
     "deprecation",
     "design",
+    "electron",
     "fable-operator",
     "ftd",
     "harness",
@@ -23,6 +25,7 @@
     "orient",
     "parallel",
     "plan",
+    "react",
     "review",
     "sdd-init",
     "security-audit",
@@ -30,9 +33,12 @@
     "simplify-code",
     "source-grounded-development",
     "specify",
+    "sqlite-turso",
     "suggest",
     "tasks",
+    "testing-web",
     "tidy",
+    "typescript",
     "unslop",
     "ux",
     "verify",
@@ -870,6 +876,11 @@
       "02-DOCS/wiki/harness/decisions.md": "8e11d20f3919ab884179713032eaecfa13d72b75e42ef58d9940081f24118344",
       "02-DOCS/wiki/harness/installation-plan.md": "98ae521d76faddd2fe3acf7d91833e175b000dbebf0fe554917278c7caa23864",
       "02-DOCS/wiki/harness/user-profile.md": "95c4d2895c3bfc8fac665678f13f2d93d65d0b290d534f79b3c445f28b80c8d0"
+    },
+    "maintenanceDrift": {
+      "action": "add electron,react,typescript,testing-web,sqlite-turso,accessibility",
+      "recordedAt": "2026-12-02T22:57:10.636Z",
+      "requiresReassessment": true
     }
   }
 }

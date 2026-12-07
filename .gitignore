@@ -62,7 +62,16 @@ Thumbs.db
 .claude/commands/resume-session.md
 .claude/commands/rsc-ship.md
 .claude/commands/save-session.md
+.claude/skills/accessibility
+.claude/skills/electron
+.claude/skills/react
+.claude/skills/sqlite-turso
+.claude/skills/testing-web
+.claude/skills/typescript
 
 # Vite (Electron Forge)
 .vite/
 *.tsbuildinfo
+
+# Vistas previas de los iconos (las genera scripts/build-icons.mjs; no se versionan)
+assets/icon/preview-*.png

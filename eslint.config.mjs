@@ -31,7 +31,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['*.mts', '*.mjs', 'e2e/**/*.{ts,mjs,cjs}'],
+    files: ['*.mts', '*.mjs', 'scripts/**/*.mjs', 'e2e/**/*.{ts,mjs,cjs}'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {
