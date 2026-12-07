@@ -90,6 +90,22 @@ export const GROUP_LABELS = {
   notices: 'Avisos',
 } as const;
 
+/** Motivo de `Unreadable` cuando el archivo elegido no se puede abrir (desapareció, sin permiso): sin ruta. */
+export const FILE_UNREADABLE = 'El archivo no se pudo abrir.';
+
+/** Motivo en `ImportResult.failed` cuando la acción elegida no es una de las que el plan permite (§3.2). */
+export const failedNotAllowed = (state: ProjectState): string =>
+  `Este proyecto no admite esa acción: ${STATE_LABELS[state]}.`;
+
+/** Motivo en `ImportResult.failed` cuando la escritura de ese proyecto falló (nada de él quedó escrito). */
+export const FAILED_WRITE = 'No se pudo guardar este proyecto; no se escribió nada de él.';
+
+/** Resumen de `ImportResult.notApplied`: los válidos que no se escribieron porque otro del lote falló. */
+export const notAppliedSummary = (n: number): string =>
+  n === 1
+    ? '1 proyecto válido quedó sin importar: con un fallo no se escribe nada. Puedes importar los demás.'
+    : `${String(n)} proyectos válidos quedaron sin importar: con un fallo no se escribe nada. Puedes importar los demás.`;
+
 export const NOTHING_TO_IMPORT = 'Nada que importar: la app ya tiene todo lo que trae este libro.';
 
 export const diffText = (app: string, book: string): string => `En la app: ${app} · En el Excel: ${book}`;
@@ -102,6 +118,8 @@ export const ERROR_TEXTS: Record<ImportErrorCode, string> = {
   Unreadable: 'No se pudo leer el libro: {motivo del lector}.',
   NoProjects: 'El libro no trae proyectos que se puedan importar.',
   TargetNotInBook: 'El libro no trae el proyecto {id}.',
+  // No está en la página G1 (lo añadió la ronda de corrección 1 del bloque C): pendiente de que el responsable lo fije.
+  TargetNotInApp: 'El proyecto {id} no está en la app.',
   PreviewExpired: 'La vista previa caducó. Vuelve a elegir el archivo.',
   PreviewStale:
     'Los datos cambiaron desde la vista previa. Vuelve a elegir el archivo para verla actualizada.',

@@ -53,6 +53,9 @@ export interface ProjectService {
   list(): ProjectSummary[];
   update(id: string, section: Section, rows: unknown): ServiceResult<ProjectView>;
   reassignId(oldId: string, newId: string): ServiceResult<null>;
+  /** Recalcula con los parámetros actuales, guarda la instantánea, deja «Pendiente de publicar» y publica. Lo usa
+   * la importación tras escribir en la base (plan pmo-importacion §3.3, T215). */
+  refresh(id: string): ServiceResult<ProjectView>;
 }
 
 export interface ProjectServiceDeps {
@@ -196,5 +199,7 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
       publisher.publish(newId);
       return { ok: true, value: null };
     },
+
+    refresh,
   };
 }

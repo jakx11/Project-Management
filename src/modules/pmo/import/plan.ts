@@ -376,8 +376,8 @@ function describe(base: SectionRows, rows: SectionRows): { fills: Line[]; adds: 
   return { fills, adds };
 }
 
-/** Cuántos datos trae cada sección del proyecto que se crearía. */
-function summaryOf(rows: SectionRows): Record<Section, number> {
+/** Cuántos datos trae cada sección del proyecto que se crearía (vista previa y conteos del resultado). */
+export function summaryOf(rows: SectionRows): Record<Section, number> {
   const c = rows.classification;
   return {
     general: GENERAL_FIELDS.filter((f) => f !== 'name' && !isBlank(rows.general[f])).length,

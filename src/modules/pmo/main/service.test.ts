@@ -706,3 +706,43 @@ describe('projects.reassignId (CA-26, nota T013→T018)', () => {
     expect(service.reassignId('P-001', 'P-002')).toEqual({ ok: false, code: 'NoConflict' });
   });
 });
+
+describe('service.refresh — expuesto para la importación (T215)', () => {
+  it('AC9, AC13: recalcula, guarda la instantánea, deja «Pendiente» y publica la copia con lo que hay en la base', () => {
+    // Lo escribe la importación directo en la base (sin pasar por update): refresh lo recalcula y lo publica.
+    repo.writeImport([{ kind: 'create', id: 'P-001', data: { ...COPY.data, general: GENERAL } }]);
+    expect(repo.get('P-001')?.paramsSnapshot).toBeNull();
+    const states: string[] = [];
+    const setPublication = repo.setPublication.bind(repo);
+    repo.setPublication = (id, status, at) => {
+      states.push(status);
+      return setPublication(id, status, at);
+    };
+
+    const refreshed = service.refresh('P-001');
+
+    if (!refreshed.ok) throw new Error(JSON.stringify(refreshed));
+    expect(states).toEqual(['Pendiente de publicar', 'Publicado']);
+    expect(refreshed.value.publicationStatus).toBe('Publicado');
+    expect(refreshed.value.paramsSnapshot).toEqual(ANNEX_A_PARAMS);
+    expect(refreshed.value.lastLevel).toBe('Estratégico');
+    expect(refreshed.value.computed.classification.kind).toBe('classified');
+    const copy = readCopy('P-001');
+    expect(publishedCopyV1Schema.safeParse(copy).success).toBe(true);
+    expect(copy.data.raid).toEqual(COPY.data.raid);
+    expect(copy.computed).toEqual(COPY.computed);
+  });
+
+  it('AC9: sin carpeta del equipo deja «Pendiente de publicar» y no escribe copia', () => {
+    repo.writeImport([{ kind: 'create', id: 'P-001', data: { ...COPY.data, general: GENERAL } }]);
+    teamFolder = null;
+    const refreshed = service.refresh('P-001');
+    if (!refreshed.ok) throw new Error(JSON.stringify(refreshed));
+    expect(refreshed.value.publicationStatus).toBe('Pendiente de publicar');
+    expect(existsSync(path.join(copiesDir(), 'P-001.json'))).toBe(false);
+  });
+
+  it('un proyecto que no existe → NotFound', () => {
+    expect(service.refresh('P-404')).toEqual({ ok: false, code: 'NotFound' });
+  });
+});

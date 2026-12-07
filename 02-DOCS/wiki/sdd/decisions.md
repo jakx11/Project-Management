@@ -412,3 +412,7 @@ El responsable aprobó la página `pmo/importacion-excel.md` con todas las recom
 ## 2026-12-06 — Bloque B: proyecto bloqueado por borrador
 
 El responsable aceptó que un proyecto cuyo único cambio posible queda bloqueado por un borrador sin guardar salga como `upToDate` («Nada que importar»), con el aviso de borrador visible. No se añade un estado «bloqueado por borrador».
+
+## 2026-12-06 — Bloque C aprobado (T216 tier 2)
+
+El responsable aprobó T216 y el bloque C. Cambios respecto al plan: `ImportResult.notApplied`, código `TargetNotInApp` (falta añadirlo a la página G1, edición del responsable), registro de deshacer justo tras el commit de `apply`. Para el bloque D: integración de `handle`/revisión, `target` P-### en zod, `newToken` con randomUUID.

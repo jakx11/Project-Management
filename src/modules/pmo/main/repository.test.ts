@@ -6,7 +6,7 @@ import { openDatabase } from '../../../shared/db/connection';
 import { migrate } from '../../../shared/db/migrations';
 import { ANNEX_A_PARAMS } from '../domain/types';
 import type { GeneralData, SectionRows } from '../model';
-import { createProjectRepository, draftKey, type ProjectRepository } from './repository';
+import { createProjectRepository, draftKey, ImportWriteError, type ProjectRepository } from './repository';
 import { pmoMigrations } from './schema';
 
 let dir: string;
@@ -393,5 +393,184 @@ describe('repositorio — borradores y preferencias (CA-16)', () => {
     first.repo.setPreference('theme', 'light');
     first.db.close();
     expect(openRepo().repo.getPreference('theme')).toBe('light');
+  });
+});
+
+describe('repositorio — writeImport (importación, T213)', () => {
+  const full: SectionRows = { general, ...sections };
+  const otherGeneral: GeneralData = { ...general, name: 'Otro proyecto', projectManager: null };
+  /** Falla la escritura (no un método inexistente ni otro error de programación). */
+  const expectWriteFailure = (work: () => void): void => {
+    let caught: unknown = null;
+    try {
+      work();
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(Error);
+    expect(caught).not.toBeInstanceOf(TypeError);
+  };
+
+  it('AC1: «create» inserta el proyecto con sus siete secciones, «Pendiente de publicar»', () => {
+    const { repo } = openRepo();
+    repo.writeImport([{ kind: 'create', id: 'P-007', data: full }]);
+    const saved = repo.get('P-007');
+    expect(saved).not.toBeNull();
+    expect(saved?.general).toEqual(general);
+    expect(saved?.classification).toEqual(sections.classification);
+    expect(saved?.controlPoints.slice(0, 2)).toEqual(sections.controlPoints);
+    expect(saved?.milestones).toEqual(sections.milestones);
+    expect(saved?.raid).toEqual(sections.raid);
+    expect(saved?.tests).toEqual(sections.tests);
+    expect(saved?.benefits).toEqual(sections.benefits);
+    expect(saved?.publicationStatus).toBe('Pendiente de publicar');
+    expect(saved?.lastPublishedAt).toBeNull();
+    expect(saved?.createdAt).toBe(saved?.updatedAt);
+  });
+
+  it('AC4: «complete» reescribe solo las secciones dadas, sube updated_at, no toca borradores ni publicación', () => {
+    const { repo } = openRepo();
+    repo.create('P-001', general);
+    repo.updateSection('P-001', 'tests', sections.tests);
+    repo.updateSection('P-001', 'raid', sections.raid);
+    repo.setPublication('P-001', 'Publicado', '2027-01-04T09:00:00Z');
+    repo.saveDraft(draftKey('P-001', 'milestones'), { name: 'a medias' });
+    const before = repo.get('P-001');
+
+    repo.writeImport([
+      {
+        kind: 'complete',
+        id: 'P-001',
+        sections: { milestones: sections.milestones, general: { ...general, location: 'Otra' } },
+        before: { milestones: [], general },
+      },
+    ]);
+
+    const after = repo.get('P-001');
+    expect(after?.milestones).toEqual(sections.milestones);
+    expect(after?.general.location).toBe('Otra');
+    expect(after?.tests).toEqual(before?.tests);
+    expect(after?.raid).toEqual(before?.raid);
+    expect(after?.classification).toEqual(before?.classification);
+    expect(after?.publicationStatus).toBe('Publicado');
+    expect(after?.lastPublishedAt).toBe('2027-01-04T09:00:00Z');
+    expect(after?.createdAt).toBe(before?.createdAt);
+    expect((after?.updatedAt ?? '') > (before?.updatedAt ?? '')).toBe(true);
+    expect(repo.getDraft(draftKey('P-001', 'milestones'))).toEqual({ name: 'a medias' });
+  });
+
+  it('AC7: «remove» borra el proyecto, sus hijos y sus borradores; otros proyectos quedan', () => {
+    const { db, repo } = openRepo();
+    repo.writeImport([
+      { kind: 'create', id: 'P-001', data: full },
+      { kind: 'create', id: 'P-002', data: { ...full, general: otherGeneral } },
+    ]);
+    repo.saveDraft(draftKey('P-001', 'raid'), { type: 'Riesgo' });
+    repo.saveDraft(draftKey('P-002', 'raid'), { type: 'Riesgo' });
+
+    repo.writeImport([{ kind: 'remove', id: 'P-001' }]);
+
+    expect(repo.get('P-001')).toBeNull();
+    expect(repo.getDraft(draftKey('P-001', 'raid'))).toBeNull();
+    for (const table of [
+      'classification',
+      'control_point',
+      'milestone',
+      'raid_item',
+      'test_case',
+      'benefit',
+    ]) {
+      const row = db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE project_id = 'P-001'`).get() as {
+        n: number;
+      };
+      expect(row.n).toBe(0);
+    }
+    expect(repo.get('P-002')?.general.name).toBe('Otro proyecto');
+    expect(repo.getDraft(draftKey('P-002', 'raid'))).toEqual({ type: 'Riesgo' });
+  });
+
+  it('EP-1, AC12: si falla el tercero de un lote, ROLLBACK: no queda nada de los dos primeros', () => {
+    const { db, repo } = openRepo();
+    repo.create('P-001', general);
+    repo.updateSection('P-001', 'tests', sections.tests);
+    const before = repo.get('P-001');
+
+    expectWriteFailure(() =>
+      repo.writeImport([
+        { kind: 'create', id: 'P-002', data: full },
+        { kind: 'complete', id: 'P-001', sections: { tests: [] }, before: { tests: sections.tests } },
+        // Ya existe: el INSERT rompe la clave primaria.
+        { kind: 'create', id: 'P-001', data: full },
+      ]),
+    );
+
+    expect(db.isTransaction).toBe(false);
+    expect(repo.listIds()).toEqual(['P-001']);
+    expect(repo.get('P-001')).toEqual(before);
+  });
+
+  it('EP-1: un lote con una fila que rompe la base a mitad de una sección no deja nada', () => {
+    const { repo } = openRepo();
+    const bad = { ...full, tests: [{ ...sections.tests[0], name: null }] } as never;
+    expectWriteFailure(() =>
+      repo.writeImport([
+        { kind: 'create', id: 'P-003', data: full },
+        { kind: 'create', id: 'P-004', data: bad },
+      ]),
+    );
+    expect(repo.listIds()).toEqual([]);
+  });
+
+  it('EP-1: «complete» de un proyecto que no existe, o un ID sin formato, falla sin escribir nada', () => {
+    const { repo } = openRepo();
+    expectWriteFailure(() =>
+      repo.writeImport([
+        { kind: 'create', id: 'P-005', data: full },
+        { kind: 'complete', id: 'P-404', sections: { tests: [] }, before: { tests: [] } },
+      ]),
+    );
+    expectWriteFailure(() => repo.writeImport([{ kind: 'create', id: 'X-1', data: full }]));
+    expect(repo.listIds()).toEqual([]);
+  });
+
+  it('EP-1: una sola transacción BEGIN IMMEDIATE por llamada, aunque el lote traiga varios proyectos', () => {
+    const { db, repo } = openRepo();
+    const seen: boolean[] = [];
+    const exec = db.exec.bind(db);
+    const spy = vi.spyOn(db, 'exec').mockImplementation((sql: string) => {
+      seen.push(/BEGIN IMMEDIATE/.test(sql));
+      exec(sql);
+    });
+    repo.writeImport([
+      { kind: 'create', id: 'P-001', data: full },
+      { kind: 'create', id: 'P-002', data: { ...full, general: otherGeneral } },
+      { kind: 'remove', id: 'P-001' },
+    ]);
+    spy.mockRestore();
+    expect(seen.filter(Boolean)).toHaveLength(1);
+    expect(repo.listIds()).toEqual(['P-002']);
+  });
+
+  it('AC12: el error dice qué elemento del lote falló (para nombrar el proyecto en el resumen)', () => {
+    const { repo } = openRepo();
+    repo.create('P-001', general);
+    let caught: unknown = null;
+    try {
+      repo.writeImport([
+        { kind: 'create', id: 'P-002', data: full },
+        { kind: 'create', id: 'P-001', data: full },
+      ]);
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(ImportWriteError);
+    expect((caught as ImportWriteError).index).toBe(1);
+    expect(repo.listIds()).toEqual(['P-001']);
+  });
+
+  it('un lote vacío no falla y no cambia nada', () => {
+    const { repo } = openRepo();
+    expect(() => repo.writeImport([])).not.toThrow();
+    expect(repo.listIds()).toEqual([]);
   });
 });

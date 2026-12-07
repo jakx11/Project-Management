@@ -6,10 +6,14 @@ import {
   diffText,
   ERROR_TEXTS,
   errorText,
+  failedNotAllowed,
+  FAILED_WRITE,
   FIELD_LABELS,
+  FILE_UNREADABLE,
   formatValue,
   GROUP_LABELS,
   invalidReason,
+  notAppliedSummary,
   NOTHING_TO_IMPORT,
   noticeDraft,
   noticeDroppedItem,
@@ -73,11 +77,17 @@ const CODES: ImportErrorCode[] = [
   'CannotUnpublish',
   'Unexpected',
 ];
+/** Códigos que añadió el servicio y que la página G1 todavía no recoge (pendiente del responsable). */
+const SERVICE_CODES: ImportErrorCode[] = ['TargetNotInApp'];
 
 /** Todos los textos que la importación puede mostrar, con valores de ejemplo. */
 function allTexts(): string[] {
   return [
-    ...CODES.map((code) => errorText(code, { id: 'P-007', reason: 'sin hoja Proyectos' })),
+    ...[...CODES, ...SERVICE_CODES].map((code) =>
+      errorText(code, { id: 'P-007', reason: 'sin hoja Proyectos' }),
+    ),
+    notAppliedSummary(1),
+    notAppliedSummary(2),
     invalidReason({ kind: 'idFormat', id: 'PROY-7' }),
     invalidReason({ kind: 'noName' }),
     invalidReason({ kind: 'noIdsLeft' }),
@@ -129,6 +139,7 @@ describe('AC8, AC11, AC12 — los textos coinciden con la página aprobada', () 
   it('cada código de error dice lo mismo que la tabla de la página', () => {
     const rows = pageErrors();
     expect([...rows.keys()].sort()).toEqual([...CODES].sort());
+    expect(Object.keys(ERROR_TEXTS).sort()).toEqual([...CODES, ...SERVICE_CODES].sort());
     for (const code of CODES) expect(ERROR_TEXTS[code], code).toBe(rows.get(code));
   });
 
@@ -247,5 +258,41 @@ describe('AC10 — formatValue (§3.2)', () => {
   it('el texto del libro queda en una línea de texto plano', () => {
     expect(formatValue('uno\ndos\tTres')).toBe('uno dos Tres');
     expect(formatValue('<b>x</b>')).toBe('<b>x</b>');
+  });
+});
+
+describe('AC11, AC12 — motivos del servicio (T217, T219)', () => {
+  it('el archivo que no se pudo abrir da un motivo sin ruta, y errorText lo encaja en Unreadable', () => {
+    expect(errorText('Unreadable', { reason: FILE_UNREADABLE })).toBe(
+      'No se pudo leer el libro: El archivo no se pudo abrir.',
+    );
+  });
+
+  it('un proyecto que no admite la acción dice por qué con la etiqueta de su estado, nunca el código', () => {
+    expect(failedNotAllowed('conflict')).toBe(
+      'Este proyecto no admite esa acción: ID ocupado por otra persona.',
+    );
+    expect(failedNotAllowed('upToDate')).toBe('Este proyecto no admite esa acción: Sin cambios.');
+    expect(failedNotAllowed('new')).toBe('Este proyecto no admite esa acción: Nuevo.');
+    expect(failedNotAllowed('new')).not.toMatch(/\bnew\b/);
+  });
+
+  it('TargetNotInApp (no está en la página G1): nombra el proyecto que no está en la app', () => {
+    expect(errorText('TargetNotInApp', { id: 'P-007' })).toBe('El proyecto P-007 no está en la app.');
+  });
+
+  it('resumen de notApplied: cuántos válidos quedaron sin escribir, en singular y en plural', () => {
+    expect(notAppliedSummary(1)).toBe(
+      '1 proyecto válido quedó sin importar: con un fallo no se escribe nada. Puedes importar los demás.',
+    );
+    expect(notAppliedSummary(3)).toBe(
+      '3 proyectos válidos quedaron sin importar: con un fallo no se escribe nada. Puedes importar los demás.',
+    );
+  });
+
+  it('un fallo al guardar un proyecto dice que no se escribió nada de él', () => {
+    expect(FAILED_WRITE).toBe('No se pudo guardar este proyecto; no se escribió nada de él.');
+    for (const text of [FAILED_WRITE, FILE_UNREADABLE, failedNotAllowed('exists')])
+      expect(text).not.toMatch(/[\\/]|Error:|undefined|<|>/);
   });
 });

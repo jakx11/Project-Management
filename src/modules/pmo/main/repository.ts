@@ -1,6 +1,7 @@
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { checklistFromText, checklistToText } from '../domain/tech-checklist';
 import { ANCHORS, MANUAL_FACTORS, type Level, type Rating, type TeamParams } from '../domain/types';
+import type { ImportWrite } from '../import/types';
 import type {
   BenefitRecord,
   ClassificationData,
@@ -42,11 +43,33 @@ export interface ProjectRepository {
   /** Recuperación (CA-18): reemplaza por completo el proyecto `id` (si existe, con sus borradores) por los
    * datos de su copia publicada, en una sola transacción. Queda «Publicado» en `publishedAt`. */
   restore(id: string, data: SectionRows, paramsUsed: TeamParams, publishedAt: string): RepoResult<null>;
+  /**
+   * Importación (plan pmo-importacion §3.3): escribe el lote en **una** transacción (`BEGIN IMMEDIATE`). `create`
+   * inserta el proyecto con sus siete secciones; `complete` reescribe solo las secciones dadas (sin tocar sus
+   * borradores); `remove` borra el proyecto, sus hijos y sus borradores. Sube `updated_at` y no cambia la
+   * publicación (la fija `refresh`). Cualquier fallo deshace el lote entero y lanza `ImportWriteError` con el
+   * índice del elemento que falló.
+   */
+  writeImport(writes: readonly ImportBatchItem[]): void;
   saveDraft(formKey: string, fieldValues: Record<string, unknown>): void;
   getDraft(formKey: string): Record<string, unknown> | null;
   discardDraft(formKey: string): void;
   getPreference(key: string): string | null;
   setPreference(key: string, value: string): void;
+}
+
+/** Un elemento del lote de `writeImport`: lo que compone la importación, o quitar un proyecto (deshacer). */
+export type ImportBatchItem = ImportWrite | { kind: 'remove'; id: string };
+
+/** Fallo de `writeImport`: el lote ya se deshizo entero; `index` es el elemento que falló. */
+export class ImportWriteError extends Error {
+  constructor(
+    readonly index: number,
+    cause: unknown,
+  ) {
+    super(`Falló el elemento ${String(index)} del lote de importación.`, { cause });
+    this.name = 'ImportWriteError';
+  }
 }
 
 type Row = Record<string, SQLInputValue>;
@@ -303,6 +326,31 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
     benefits: (id, rows) => writeList(id, BENEFITS, rows),
   };
 
+  const writeSections = (id: string, rows: Partial<SectionRows>): void => {
+    for (const section of SECTIONS) {
+      const value = rows[section];
+      if (value !== undefined)
+        (writers[section] as (id: string, rows: SectionRows[Section]) => void)(id, value);
+    }
+  };
+
+  const insertProject = (id: string, data: SectionRows, at: string): void => {
+    if (!/^P-\d{3}$/.test(id)) throw new Error(`ID de proyecto inválido: ${id}`);
+    db.prepare('INSERT INTO project (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)').run(
+      id,
+      data.general.name,
+      at,
+      at,
+    );
+    writeSections(id, data);
+  };
+
+  const removeProject = (id: string): void => {
+    const prefix = `${id}:`;
+    db.prepare('DELETE FROM project WHERE id = ?').run(id);
+    db.prepare('DELETE FROM draft WHERE substr(form_key, 1, ?) = ?').run(prefix.length, prefix);
+  };
+
   const listIds = (): string[] =>
     (db.prepare('SELECT id FROM project ORDER BY id').all() as { id: string }[]).map((r) => r.id);
 
@@ -403,6 +451,26 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
         }
       });
       return ok(null);
+    },
+
+    writeImport(writes) {
+      if (writes.length === 0) return;
+      const at = now();
+      inTransaction(() => {
+        writes.forEach((write, index) => {
+          try {
+            if (write.kind === 'remove') removeProject(write.id);
+            else if (write.kind === 'create') insertProject(write.id, write.data, at);
+            else {
+              if (!exists(write.id)) throw new Error(`El proyecto ${write.id} no existe.`);
+              writeSections(write.id, write.sections);
+              touch(write.id);
+            }
+          } catch (error) {
+            throw new ImportWriteError(index, error);
+          }
+        });
+      });
     },
 
     saveDraft(formKey, fieldValues) {

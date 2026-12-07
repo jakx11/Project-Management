@@ -96,6 +96,11 @@ export interface ImportResult {
     publication: 'Publicado' | 'Pendiente de publicar';
   }[];
   failed: { sourceId: string; reason: string }[];
+  /**
+   * Con `continueOnFailure = false` y algún fallo: los `sourceId` válidos que quedaron sin escribir porque el lote no
+   * se escribió (en el orden de la selección). Vacío en cualquier otro caso. Texto del resumen: `notAppliedSummary`.
+   */
+  notApplied: string[];
   undoAvailable: boolean;
 }
 
@@ -123,6 +128,7 @@ export type ImportErrorCode =
   | 'Unreadable'
   | 'NoProjects'
   | 'TargetNotInBook'
+  | 'TargetNotInApp'
   | 'PreviewExpired'
   | 'PreviewStale'
   | 'InvalidSelection'
@@ -131,7 +137,10 @@ export type ImportErrorCode =
   | 'CannotUnpublish'
   | 'Unexpected';
 
-/** `message` solo para `Unreadable` (el motivo en español del lector). */
+/**
+ * `message`: el texto ya armado cuando lleva un valor: `Unreadable` (el motivo en español del lector),
+ * `TargetNotInBook`, `TargetNotInApp` y `CannotUnpublish` (el ID del proyecto). El resto usa `MESSAGES` de `api.ts`.
+ */
 export type ImportOutcome<T> =
   { ok: true; value: T } | { ok: false; code: ImportErrorCode; message?: string };
 

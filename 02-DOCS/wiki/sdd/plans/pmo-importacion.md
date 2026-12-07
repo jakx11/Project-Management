@@ -245,8 +245,13 @@ import.inspect(args: { target: ProjectId | null }) -> IpcResult<ImportPreview | 
   - lee con readWorkbook tras comprobar extensión .xlsx (sin distinguir mayúsculas) y tamaño con stat (≤ 10 MB)
     antes de leer bytes; construye el ImportPlan; NO escribe nada (base, carpeta del equipo, temporales)
   - guarda en la ranura: contenido leído, `revision()` actual, modo, caducidad; responde con `token`
-  - cancelar el cuadro = { canceled: true } (ok, sin ranura nueva)
-  - errores: NoTeamFolder | NotXlsx | FileTooBig | Unreadable(motivo del lector) | NoProjects | TargetNotInBook | Unexpected
+  - precondición en modo completar: el proyecto `target` existe en la app; si no, TargetNotInApp (con su ID, antes de
+    abrir el cuadro). Enmienda de la ronda de corrección 1 del bloque C; el texto no está aún en la página G1
+  - cancelar el cuadro = { canceled: true } (ok, sin ranura nueva); un `inspect` que falla (o se cancela) después de
+    elegir el archivo **no** reemplaza la ranura anterior
+  - `bookWarnings` pasan por `bookText` (sin caracteres de control, 200 caracteres): pueden citar texto del libro
+  - errores: NoTeamFolder | TargetNotInApp | NotXlsx | FileTooBig | Unreadable(motivo del lector) | NoProjects
+    | TargetNotInBook | Unexpected
 ```
 
 ```text
@@ -267,10 +272,16 @@ import.apply(args: { token: string, selections: Selection[], continueOnFailure: 
     «Importar los demás» es una **segunda llamada con el mismo `token`** y `continueOnFailure = true`. Tras un
     `apply` que aplicó algo, otro `apply` con ese token da PreviewExpired (hay que volver a elegir el archivo)
   - postcondición: si algo se aplicó, queda un UndoRecord (reemplaza al anterior) con
-    `revisionAfter = revision() + 1` (ver abajo) y `undoAvailable = true`
+    `revisionAfter = revision() + 1` (ver abajo; `revision()` es la leída al empezar `apply`, que es síncrono) y
+    `undoAvailable = true`. El UndoRecord se registra y la ranura se borra **inmediatamente tras el commit**, antes de
+    publicar y armar el resultado: un fallo después del commit no pierde el deshacer (el resultado sale igual, con
+    «Pendiente de publicar» en lo que no se pudo publicar)
   - ImportResult = { applied: { sourceId, id, kind: 'created'|'completed', filled: n, added: n,
                       publication: 'Publicado'|'Pendiente de publicar' }[],
-                     failed: { sourceId, reason }[], undoAvailable: boolean }
+                     failed: { sourceId, reason }[], notApplied: string[], undoAvailable: boolean }
+    `notApplied` (aditivo, ronda de corrección 1 del bloque C): con `continueOnFailure = false` y algún fallo, los
+    `sourceId` válidos que no se escribieron porque el lote no se escribió (orden de la selección); vacío en otro caso.
+    Texto del resumen: `notAppliedSummary(n)` de `reasons.ts`. `failed` sale en el orden de la selección
   - errores de la operación: PreviewExpired | PreviewStale | InvalidSelection | NoTeamFolder | Unexpected
 ```
 
@@ -283,7 +294,10 @@ import.undo() -> IpcResult<{ restored: ProjectId[], removed: ProjectId[], pendin
     (2) una transacción restaura las secciones previas de lo completado y quita lo creado; (3) `refresh` de lo
     restaurado (republica)
   - postcondición: el UndoRecord se borra; la copia publicada de cada proyecto restaurado coincide con su estado
-  - con CannotUnpublish (nada cambió) el UndoRecord se conserva y la persona puede reintentar
+  - con CannotUnpublish (nada cambió) el UndoRecord se conserva y la persona puede reintentar. Al revertir, lo ya
+    marcado «Pendiente» se vuelve a publicar con `refresh`: un creado que nunca se había publicado (por ejemplo, sin
+    carpeta al importar) puede quedar publicado por esa vuelta atrás. Es inofensivo: la copia coincide con la base y
+    el estado es el que `retryPending` habría dejado
   - `pending` = proyectos restaurados cuya copia quedó «Pendiente de publicar» por falta de carpeta
 ```
 
@@ -462,9 +476,11 @@ ImportService = {
   status(): ImportOutcome<{ undo: { created: ProjectId[], completed: ProjectId[] } | null }>
 }
 ImportOutcome<T> = { ok: true, value: T } | { ok: false, code: ImportErrorCode, message?: string }
-  // message: solo para Unreadable (el motivo en español del lector); el resto usa MESSAGES de api.ts
-ImportErrorCode = NoTeamFolder | NotXlsx | FileTooBig | Unreadable | NoProjects | TargetNotInBook | PreviewExpired
-                | PreviewStale | InvalidSelection | NothingToUndo | UndoStale | CannotUnpublish | Unexpected
+  // message: el texto ya armado cuando lleva un valor: Unreadable (motivo del lector), TargetNotInBook,
+  // TargetNotInApp y CannotUnpublish (ID del proyecto); el resto usa MESSAGES de api.ts
+ImportErrorCode = NoTeamFolder | NotXlsx | FileTooBig | Unreadable | NoProjects | TargetNotInBook | TargetNotInApp
+                | PreviewExpired | PreviewStale | InvalidSelection | NothingToUndo | UndoStale | CannotUnpublish
+                | Unexpected
 ```
 
 `repo.setPublication(id, status, publishedAt)` ya existe (`repository.ts:38`). Todo inyectable para probar sin Electron.
@@ -594,7 +610,9 @@ Parámetros. El campo es obligatorio: hay que darle valor en todos los construct
 - **Deshacer lo creado:** primero marca «Pendiente» y retira la copia, y solo si se retiró borra el proyecto; un
   cierre entre medias deja un proyecto «Pendiente» que se republica (nunca un proyecto sin copia que parezca publicado).
   Si la copia no se puede retirar, no se deshace nada (mismo criterio que `reassignId`, que revierte si `unpublish`
-  falla) y la persona reintenta con la carpeta disponible. **Deshacer lo completado:** restaura las secciones previas
+  falla) y la persona reintenta con la carpeta disponible. Esa vuelta atrás republica con `refresh` lo ya marcado,
+  así que un creado que nunca se había publicado puede quedar publicado (inofensivo: copia igual a la base).
+  **Deshacer lo completado:** restaura las secciones previas
   y `refresh` republica el estado restaurado (AC9).
 - **Datos del libro en memoria:** solo `ProjectContent` ya acotado por los topes del lector (≤ 200 proyectos); sin
   bytes del archivo. La ranura se borra **cuando un `apply` aplica algo** (`applied` no vacío), al reemplazarse con
@@ -896,14 +914,14 @@ de **T226** como parte del IPC.
 
 **T217, T219, T221 — Interfaces**
 - Consumes (§3.4, todo inyectable): `createImportService(deps: ImportServiceDeps)` con `ImportServiceDeps` **copiado de §3.4** (`repo: Pick<ProjectRepository, 'get' | 'listIds' | 'getDraft' | 'setPublication' | 'writeImport'>`, `ids: Pick<IdService, 'folderIds'>` (T239), `refresh(id): ServiceResult<ProjectView>` (T215), `unpublish(id): boolean`, `teamParams(): TeamParams`, `hasTeamFolder(): boolean`, `readBook(path)`, `chooseWorkbook(): Promise<string | null>` (se conecta a `Dialogs.chooseWorkbook` en T226), **`revision(): number`** (la fuente se define en T217: el servicio solo la lee; en pruebas, un contador falso que la prueba sube como lo haría `handle`; T226 la conecta a `dataRevision`), `now(): number`, `newToken(): string`); `planImport` (T210), `composeWrites` (T211), `repo.writeImport` (T214), `createImportSession` (T216), `nextFreeId` (T239), `readWorkbook` (`read-workbook.ts:837`).
-- Produces (§3.4): `inspect(args: { target: ProjectId | null }): Promise<ImportOutcome<ImportPreview | { canceled: true }>>`; `apply(args: { token: string, selections: Selection[], continueOnFailure: boolean }): ImportOutcome<ImportResult>` (síncrono); `undo(): ImportOutcome<{ restored: ProjectId[], removed: ProjectId[], pending: ProjectId[] }>` (síncrono); `status(): ImportOutcome<ImportStatus>`. Lectura de la revisión: `inspect` guarda `revision()`; `apply` compara al empezar y, si aplicó algo, `revisionAfter = revision() + 1`; `undo`/`status` comparan con `revisionAfter` (§3.1). Errores: `inspect` → `NoTeamFolder | NotXlsx | FileTooBig | Unreadable | NoProjects | TargetNotInBook | Unexpected`; `apply` → `PreviewExpired | PreviewStale | InvalidSelection | NoTeamFolder | Unexpected`; `undo` → `NothingToUndo | UndoStale | CannotUnpublish`; `status` no falla salvo `Unexpected`.
+- Produces (§3.4): `inspect(args: { target: ProjectId | null }): Promise<ImportOutcome<ImportPreview | { canceled: true }>>`; `apply(args: { token: string, selections: Selection[], continueOnFailure: boolean }): ImportOutcome<ImportResult>` (síncrono); `undo(): ImportOutcome<{ restored: ProjectId[], removed: ProjectId[], pending: ProjectId[] }>` (síncrono); `status(): ImportOutcome<ImportStatus>`. Lectura de la revisión: `inspect` guarda `revision()`; `apply` compara al empezar y, si aplicó algo, `revisionAfter = revision() + 1`; `undo`/`status` comparan con `revisionAfter` (§3.1). Errores: `inspect` → `NoTeamFolder | TargetNotInApp | NotXlsx | FileTooBig | Unreadable | NoProjects | TargetNotInBook | Unexpected`; `apply` → `PreviewExpired | PreviewStale | InvalidSelection | NoTeamFolder | Unexpected`; `undo` → `NothingToUndo | UndoStale | CannotUnpublish`; `status` no falla salvo `Unexpected`.
 
 **T218, T220, T222, T223 — Interfaces**
 - Consumes: lo mismo que T217/T219/T221 (bloque de arriba) con dependencias **reales**: `createProjectRepository` sobre SQLite en archivo temporal, `createPublisher` y `createIdService` sobre una carpeta del equipo temporal, `buildWorkbook` (T204) escrito a un `.xlsx` temporal, `publishedCopyV1Schema`; un contador falso `let rev = 0; const revision = () => rev` que la prueba incrementa tras cada operación que cambió datos, como `handle`.
 - T220 y T223 consumen además `sameProjectData(a: Project, b: Project, opts?: { ignoreId?: boolean, accept?: ('approverSuggested' | 'techForcedEqualsDerived' | 'benefitStatusFree')[] }): { equal: boolean, differences: string[] }` en `src/modules/pmo/import/test-compare.ts` (solo pruebas; comparador de §5). Lo crea **T220**; T223 lo reutiliza con `accept`.
 - T222 consume `createRng`, `randomCase`, `CASES` (T208) y las afirmaciones de T212.
 - T223 consume `exportProjectToXlsx` (`src/modules/pmo/export`), `readWorkbook` y `summarize(projects: PortfolioProject[], opts: SummaryOptions): Summary` (`src/modules/pmo/portfolio/aggregate.ts:686`) sobre el `PortfolioProject` del mismo libro.
-- Produces: solo pruebas (`service.test.ts`, `plan.db.property.test.ts`, `roundtrip.test.ts`) y `test-compare.ts`.
+- Produces: solo pruebas (`service.test.ts`, `plan.db.property.test.ts`, `roundtrip.test.ts`) y `test-compare.ts`. T218 fija además `ImportResult.notApplied: string[]` (§3.1, aditivo): los válidos sin escribir con `continueOnFailure = false` y algún fallo.
 
 ### Bloque D — contrato IPC (23 → 27)
 
@@ -951,7 +969,7 @@ de **T226** como parte del IPC.
 - Produces: dos entradas «Importar desde Excel» que abren `ImportScreen` con `target: null` y con el ID del proyecto; ninguna API nueva.
 
 **T234 — Interfaces**
-- Consumes: `window.pulse.import.apply(args)`, `import.undo()`, `import.status()` (T225); `ImportResult`, `ImportStatus` y los códigos `PreviewExpired`, `PreviewStale`, `UndoStale`, `NothingToUndo`, `CannotUnpublish` con su mensaje en español (T207/T225); la lista y el detalle (T231, T232).
+- Consumes: `window.pulse.import.apply(args)`, `import.undo()`, `import.status()` (T225); `ImportResult` (con `notApplied`: el resumen de un fallo nombra los válidos que esperan, texto `notAppliedSummary(n)` de `reasons.ts`), `ImportStatus` y los códigos `PreviewExpired`, `PreviewStale`, `UndoStale`, `NothingToUndo`, `CannotUnpublish` con su mensaje en español (T207/T225); la lista y el detalle (T231, T232).
 - Produces: el paso de resultado de `ImportScreen` (resumen de fallidos, «Importar los demás» con el mismo `token`, resultado por proyecto, «Deshacer importación» gobernado por `import.status` al montar); ninguna API nueva.
 
 **T235 — Interfaces**
