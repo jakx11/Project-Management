@@ -119,6 +119,10 @@ export async function launch(options: LaunchOptions): Promise<Session> {
       ...(options.netLog === undefined ? [] : ['-r', path.join(import.meta.dirname, 'net-hook.cjs')]),
       APP_DIR,
       `--user-data-dir=${options.userData}`,
+      // Pruebas deterministas independientes de la escala de la pantalla: con Windows al 175 % la pantalla mide
+      // ~1098 px CSS, la ventana se recorta por debajo del corte de 1100 px (barra lateral → «Menú», enlaces ocultos)
+      // y los anchos salen fraccionarios (body 1 px más ancho a 375 px). Con escala 1, la ventana es la de 1280×800.
+      '--force-device-scale-factor=1',
       ...(options.args ?? []),
     ],
     env: environmentOf(options),

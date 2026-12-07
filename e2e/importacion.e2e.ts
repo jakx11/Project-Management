@@ -108,15 +108,8 @@ interface Watched {
 /** Lanza la app con la carpeta del equipo y la cola de libros; la carpeta queda elegida y la app recargada. */
 async function start(team: string, workbooks: string[]): Promise<Watched> {
   const netLog = path.join(sandbox.make('red'), 'net.log');
-  // Escala 1 fija: con la pantalla al 175 % el ancho de `.app` salía fraccionario (375,43 px) y el body desbordaba 1 px
-  // a 375 px según el equipo; así las medidas y las capturas no dependen de la escala de Windows.
-  const session = await launch({
-    userData: sandbox.make('perfil'),
-    teamFolder: team,
-    workbooks,
-    netLog,
-    args: ['--force-device-scale-factor=1'],
-  });
+  // La escala 1 fija (medidas y capturas independientes de la escala de Windows) la pone `launch` del harness.
+  const session = await launch({ userData: sandbox.make('perfil'), teamFolder: team, workbooks, netLog });
   const { page } = session;
   const requested: string[] = [];
   const problems: string[] = [];

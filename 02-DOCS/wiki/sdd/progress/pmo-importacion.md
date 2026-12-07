@@ -105,3 +105,143 @@ slug: pmo-importacion
   - **Pendientes para el responsable (gusto o decisión):** (1) «Crear con ID nuevo (P-» / «022)» en la lista a 1440 px sigue partiendo el ID dentro de la etiqueta: la píldora de estado ocupa su columna en toda la fila; igual en el boceto. Cerrarlo pide mover la píldora o el control (cambio de maquetación de D6/D7) o un guion que no corte en el texto. (2) A 375 px el motivo del inválido parte «P-» / «###» («formato P-### de la app»): texto de `reasons.ts`, no se tocó. (3) A 768 px el pie del resultado apila «Deshacer importación» y «Ir a Mis proyectos» en dos filas (`.savebar` compartido de la app). (4) Mis proyectos y la pantalla del proyecto parten el título «Completar desde Excel» a 768 px por el logo (cabecera compartida). (5) El resultado no muestra la hora («hoy 14:32») del boceto: desviación (4) del bloque E, ya registrada.
   - **Cierre:** `npx prettier --check src e2e` ✅ · `npx eslint --max-warnings 0 .` ✅ · `npx tsc --noEmit -p .` ✅ · `npx vitest run src/modules/pmo/ui/import` ✅ (5 archivos, 54 pruebas) · `npm run e2e -- importacion` ✅ (5/5) con las 42 capturas `e2e-*.png` regeneradas. Ninguna captura de `pmo-portafolio-pantallas` cambió.
 - 2026-12-07 — **T237 (prueba manual del responsable):** PASA. Los ocho pasos de `pmo-importacion-prueba-manual.md` con un libro real y sin internet (vista previa sin escribir, importar, deshacer, reimportar, completar sin pisar, errores de archivo y teclado) salieron bien según el responsable, sin reservas.
+
+## T238 verify
+
+**Fecha:** 2026-12-07 · **Estado medido:** `3fa0cfe` (limpio; solo dos sin seguimiento ajenos a la rama: `diag.png` y
+`progress/img/pmo-fase-b-pantallas-antes/`) · **Modo:** cierre (skill `verify`). Todas las cifras salen de una sola
+corrida hecha después del último cambio. No se tocó código, spec ni plan.
+
+### 1. Puertas ejecutadas
+
+| Puerta | Resultado |
+| --- | --- |
+| `npx prettier --check src e2e` | ✅ «All matched files use Prettier code style!» |
+| `npx eslint --max-warnings 0 .` | ✅ salida vacía, exit 0 |
+| `npx tsc --noEmit -p .` | ✅ salida vacía, exit 0 |
+| `npx vitest run --coverage` (suite completa) | ✅ 84 archivos, **1965/1965** pruebas, 82,6 s, ninguna inestable en esta corrida. Umbral global (80 % de líneas) **cumplido**: 98,5 % de líneas, 97,1 % de sentencias, 89,0 % de ramas, 98,0 % de funciones |
+| Cobertura por área (líneas) | `pmo/import/` **99,39 %** (821/826; `service.ts` 99,27 %, `plan.ts` 99,2 %, `guard.ts` 98,94 %, `reasons.ts` 98,75 %, el resto 100 %) · `pmo/main/` **99,06 %** (`repository.ts`, `service.ts`, `ids.ts` 100 %; `publisher.ts` 92 %) · `pmo/domain/` **100 %** · `pmo/portfolio/` 99,43 % · `pmo/export/` 100 % · `ui/import/` 98,26 % · `src/main/` 100 %. Constitución 7 (≥ 80 % en dominio): cumple |
+| `npm run perf` | ✅ 2/2 · Tablero 200 proyectos: frío 2.246 ms, con caché 383 ms · importación de 200 proyectos: vista previa **315 ms**, aplicar **2.747 ms** (tope 5 s cada uno) |
+| `npm run e2e` (completo) | ❌ **13 archivos: 12 pasan, 1 falla · 41 pruebas: 38 pasan, 3 fallan.** Fallan las tres de `e2e/portafolio.e2e.ts` (Tablero, T123): dos por `Timeout 30000ms` esperando el enlace «Tablero del portafolio» (`portafolio.e2e.ts:67`) y una por desborde de 1 px del `body` a 375 px (`:319`). Repetido solo (`npm run e2e -- portafolio`): las mismas 3 fallan. `importacion.e2e.ts` (5/5), `importar-dialogo.e2e.ts` y `seguridad.e2e.ts` (27 operaciones) pasan. Arranque medido: 3.536 ms / 3.488 ms (tope 5 s) |
+| `npm run build` (de `config.yaml`) | ✅ «Packaging for x64 on win32» y `postPackage` en verde |
+| `npx @ericrisco/rsc risk --base main` | **tier 2** (`auth`, `default`, `docs`, `migrations`; 3 revisores, aprobación humana): `auth` por `timingSafeEqual(` en `import/session.ts` (ya aprobado en T216); `migrations` por `CREATE TABLE` en `main/schema.ts` y `shared/db/*` (de `pmo-proyecto`, no de esta spec: la rama no tiene `package.json` en `main`, todo el producto está en ella) |
+| `npx @ericrisco/rsc spec gate 02-DOCS/wiki/sdd/specs/pmo-importacion.md` | ✅ PASS, 8 puntos abiertos, 8 tipados |
+| `npx @ericrisco/rsc risk 02-DOCS/wiki/pmo/importacion-excel.md` | ✅ tier 0 (`docs`) |
+| Dependencias | ✅ `git diff a7060e0~1 HEAD -- package.json package-lock.json` vacío: la importación no añadió ni cambió ninguna dependencia (`exceljs`, `jszip`, `zod`… ya estaban, justificadas en `decisions.md`). En `main` no existe `package.json` |
+| `grep -rn "23 operaciones" src e2e` (y `toHaveLength(23)`, `plan fija 23`) | ✅ sin resultados (exit 1) |
+| Nada del libro ni rutas al renderer | ✅ `grep` de importaciones de `import/{plan,service,session,read-book,compose,guard,empty,keys}` en `src/renderer`, `ui/` y `preload` sin valor: ninguna (el renderer solo importa **tipos** de `import/types` y `import/service`, y textos de `import/reasons.ts`, que no importa nada de Node). `inspect` devuelve `file: bookText(path.basename(...))` y el DTO de texto; el `ProjectContent[]` vive solo en la ranura (`ImportSession.content`). Pruebas: `service.test.ts:233` («solo el nombre del archivo, nunca la ruta»), `api.test.ts` (ninguna respuesta con ruta), `importacion.e2e.ts` (errores sin ruta ni nombre de archivo). Matiz: el nombre del archivo y los textos del libro (nombres, valores recortados a 200) **sí** cruzan, por diseño, en la vista previa |
+| Índice `02-DOCS/wiki/index.md` | ⚠️ parcial: indexados spec, plan, análisis y `pmo/importacion-excel.md` (esta con la etiqueta vieja «borrador G1», ya está `approved`). **Sin fila:** `progress/pmo-importacion.md`, `progress/pmo-importacion-boceto.md`, `progress/pmo-importacion-prueba-manual.md` y `progress/img/pmo-importacion-pantallas/pmo-importacion-boceto.html` (los registros de avance de `pmo-proyecto` y `pmo-portafolio` tampoco tienen fila: es la costumbre del repo, pero no cumple «todo documento nuevo indexado») |
+| Fuera de lo pedido, informativo | `npx prettier --check .` (lo que corre `npm run lint`) ❌ por `fixtures/excel-original-estilo/estilo-original.json` (commit `f3a0efb`, fase C, anterior a la importación). `npm audit --audit-level=high` ❌ 12 vulnerabilidades (11 moderadas, 1 alta: `tar <= 8.0.1`); la constitución 18 lo exige antes de publicar un instalador, no por commit |
+
+Capturas: la e2e regeneró 15 capturas `e2e-*.png` de `pmo-importacion-pantallas` (ruido de píxeles); se restauraron con
+`git checkout`. Las de `pmo-portafolio-pantallas` no cambiaron (sus pruebas fallaron antes de capturar). Sin procesos
+de Electron ni de Vitest vivos al terminar.
+
+**Por qué falla `portafolio.e2e.ts` (sin diagnosticar; va a `debug`):** desde la última e2e completa en verde (T236,
+41/41) solo cambiaron `import.css` (reglas con prefijo `.imp-ctl` y `.tbl-res`), `e2e/importacion.e2e.ts` y
+documentos. Este equipo está hoy a 175 % (168 ppp; pantalla lógica 1097 × 617). T237 ya registró ese síntoma
+(ancho fraccionario y 1 px de desborde a 375 px) y lo resolvió solo en `importacion.e2e.ts` con
+`--force-device-scale-factor=1`. Causa probable: el entorno, no el código de la importación. No se comprobó
+(comprobarlo pide tocar la e2e del Tablero o correrla con la escala al 100 %).
+
+### 2. Criterios → prueba
+
+| Criterio | Prueba concreta | Estado |
+| --- | --- | --- |
+| AC1 crear dos de un libro original | `service.test.ts:454` («crea solo los dos marcados…»); `repository.test.ts:414`; e2e `importacion.e2e.ts:338` (P-010 y P-011 en Mis proyectos y Tablero, P-012 no) | ✅ |
+| AC2 exportado = original | `roundtrip.test.ts:184` (`fixtures/excel-exportado-v1/P-001.xlsx` sin diferencias), `:191` (proyecto grande), `:198/211/228` (diferencias (a)–(c)), `:237` (otra diferencia falla); e2e `:409` usa el libro exportado para completar | ✅ |
+| AC3 ID existente, conflicto elegible | `service.test.ts:486`, `:512`, `:553`; `plan.test.ts:265`; e2e `:525` (P-020 «Completar» o «Crear con ID nuevo (P-023)», empieza en «No importar») | ✅ |
+| AC4 solo se llenan vacíos | propiedades `plan.property.test.ts:13` y `plan.db.property.test.ts:47` (200 casos, semilla fija, SQLite real); `empty.test.ts`, `compose.test.ts`; e2e `:409` (nombre intacto, gerente llenado) | ✅ |
+| AC5 H-01 distinto, H-02 nuevo | `service.test.ts:589`; `plan.test.ts`; e2e `:409` («Distinto en el Excel» con los dos valores, H-01 intacto, H-02 agregado) | ✅ |
+| AC6 la vista previa no escribe | `service.test.ts:202` (volcado de tablas, carpeta del equipo y de trabajo idénticas, 0 temporales), `:233`; e2e `:338` (base y carpeta vacías tras la vista previa) | ✅ |
+| AC7 deshacer | `service.test.ts:982`, `:998`, `:1149`, `:1170`, `:1179`; `api.test.ts` (inspect → apply → status → undo; `UndoStale` tras otro cambio); e2e `:338` y `:409` | ✅ |
+| AC8 ID ocupado por copia ajena = conflicto | `service.test.ts:245`, `:562`; e2e `:525` (P-001 de `ana.perez`: solo «Crear con ID nuevo (P-022)») | ✅ |
+| AC9 copia publicada tras deshacer | `service.test.ts:982/998/1010/1075/1094`; e2e `:338` (sin `.json` en la carpeta, Tablero vacío) y `:409` (Tablero vuelve a la fila sin gerente) | ✅ |
+| AC10 pesos/rangos distintos: aviso, Parámetros intactos | `service.test.ts:384`; `roundtrip.test.ts:296`; `plan.db.property.test.ts` (archivo de Parámetros byte a byte igual); `ImportDetail.test.tsx` (aviso visible) | ✅ (sin e2e; integración) |
+| AC11 `.xlsm`/`.xls`/ilegible/grande | `read-book.test.ts` (archivos reales, 10 MB y 10 MB + 1), `service.test.ts:274/292`; `api.test.ts` (tabla `BAD`); e2e `:618` | ✅ |
+| AC12 buenos e inválido | `service.test.ts:604`, `:812`, `:838`, `:855`; `repository.test.ts:492/554`; e2e `:525` («Importar los demás», `PROY-7` con motivo) | ✅ |
+| AC13 copia publicada y mismas cifras que el Tablero | `service.test.ts:454` (copia válida contra `publishedCopyV1Schema`); `roundtrip.test.ts:258` (nivel, salud, próximo PC = `summarize`); e2e `:338` y `:409` (Tablero) | ✅ |
+| AC14 teclado, foco, estados con texto/glifo | `ImportKeyboard.test.tsx` (2), `ImportList/Detail/Apply/Screen.test.tsx` con axe 0; e2e `:666` (solo teclado en Electron real, axe WCAG 2.2 AA con contraste, 0 violaciones) | ✅ |
+| AC15 sin internet | e2e de importación con detector de red: 0 intentos del principal y 0 peticiones fuera de `file:`/`data:`/`blob:` en los cinco recorridos; prueba manual T237 sin internet (firmada) | ✅ (detector + manual; la e2e no corta la red) |
+| EDGE-1 sin proyectos o sin hojas | `service.test.ts:299` (`NoProjects`); `ImportScreen.test.tsx` | ✅ |
+| EDGE-2 mismo libro dos veces | `service.test.ts:486`; `plan.test.ts`; e2e `:409` («Nada que importar», botón deshabilitado) | ✅ |
+| EDGE-3 proyecto cerrado se completa | `service.test.ts:745`; `ProjectScreen.test.tsx` (entrada habilitada en cerrado) | ✅ |
+| EDGE-4 sin clasificar o sin fechas | `plan.test.ts:876`; `guard.test.ts`; T237 manual | ✅ |
+| EDGE-5 base vacía u otros autores | `service.test.ts:753`; `plan.test.ts:834`; e2e `:409` | ✅ |
+| EP-1 fallo de guardado = nada a medias | `repository.test.ts:492/512/524/536` (ROLLBACK, `BEGIN IMMEDIATE`); `service.test.ts:604` | ✅ |
+
+Los 21 puntos tienen prueba automática en verde en esta corrida.
+
+### 3. Done-checks T201–T239
+
+| Tarea | ¿Cumplido? | Evidencia |
+| --- | --- | --- |
+| T201 página G1 | ✅ | existe, `status: approved`, fila en el índice; `rsc risk` tier 0 (hoy). Etiqueta del índice desactualizada («borrador G1») |
+| T202 G1 | ✅ | registro del 2026-12-06 arriba |
+| T203 `weightsSource`, `suggestedApproversFor` | ✅ con matiz | pruebas verdes; el `grep` de archivos difiere en `import/plan.ts` (consumidor de T210) y `read-workbook.test.ts` (pruebas nuevas): esperado |
+| T204 libros de prueba | ✅ | `test-fixtures.test.ts` verde en la suite |
+| T205–T211 | ✅ | sus archivos de prueba verdes; rojo registrado en el bloque B |
+| T212 propiedad AC4 | ✅ con desviación aceptada | propiedad verde; los mutantes de `keys` no la tumban (registro honesto arriba), los matan `keys.test.ts`/`plan.test.ts`; `import/` 99,39 % |
+| T213, T214 `writeImport` | ✅ | 100 % de `repository.ts`; mutantes ROLLBACK/fuera de transacción registrados. Revisión «de datos»: cubierta por el panel de tres refutadores del bloque C; no hay una revisión registrada con ese nombre |
+| T215 `refresh` | ✅ | `main/service.ts` 100 % |
+| T216 ranura (tier 2) | ✅ | panel de 3 refutadores y aprobación humana (registro del bloque C) |
+| T217–T221 | ✅ | `service.test.ts` verde; `grep await` registrado; mutantes registrados; panel del bloque C |
+| T222 propiedad con SQLite | ✅ | verde, semilla 20261207; mutante de `empty` registrado |
+| T223 round-trip | ✅ | `roundtrip.test.ts` verde; diferencias (a)–(c) copiadas arriba |
+| T224 cierre C | ✅ | cobertura por área (arriba) y perf 315 ms / 2.747 ms |
+| T225–T227 IPC | ✅ | `api.test.ts` «cubre las 27 operaciones»; `grep "import/plan" src/renderer` vacío; `grep "23 operaciones"` vacío; `seguridad.e2e.ts` e `importar-dialogo.e2e.ts` verdes; revisión `refuter-security` sin hallazgos |
+| T228, T229 boceto y G2 | ✅ | HTML con «Solo boceto», sin `http`; capturas a tres anchos; G2 del 2026-12-06 |
+| T230–T235 interfaz | ✅ | `ui/import` y `ProjectsList`/`ProjectScreen` verdes con axe 0 |
+| T236 e2e | ✅ | `importacion.e2e.ts` 5/5 en la corrida completa |
+| T237 visual y manual | ✅ | parte visual y firma del responsable del 2026-12-07 |
+| T238 verify | ❌ | `npm run e2e` no está verde (3 de `portafolio.e2e.ts`); la revisión del diff completo contra la spec (`review`) **no corrió** (es la fase siguiente) |
+| T239 `IdService` | ✅ | `ids.ts` 100 %, `ids.test.ts` verde |
+
+### 4. Reservas abiertas
+
+1. **e2e del Tablero roja en este equipo** (3 de 41). Probablemente la escala al 175 %; sin diagnosticar. → `debug`.
+2. **`review` del diff completo contra la spec: no corrió** (parte del done-check de T238).
+3. **Índice:** cuatro documentos nuevos sin fila y la etiqueta «borrador G1» desactualizada.
+4. **Flake de Vitest bajo carga** (`ParamsScreen.test.tsx`, `App.test.tsx` CA-30 en corridas anteriores): esta corrida salió 1965/1965 a la primera; el riesgo sigue, sin tocar.
+5. **Heredadas del Tablero (`pmo-portafolio`):** T124 (prueba manual con la carpeta real y sin internet) **pendiente**; AC9 (sin internet solo por detector) y AC14 (PDF) **parciales**.
+6. **Desviaciones aceptadas** (registradas arriba): frase de modo completar omitida (bloque E, desviación 2, aceptada); sin la hora en el resultado; `TargetNotInApp` y textos nuevos de `reasons.ts`; subida de `dataRevision` en `recovery.rebuild` sin prueba que la mate (decisión pendiente del responsable); `upToDate` con cambios solo en secciones con borrador (decisión pendiente); mutantes de `keys` que la propiedad no mata; pendientes visuales 1–4 de T237.
+7. **Fuera de la importación:** `prettier --check .` falla en un JSON de `fixtures/` (fase C); `npm audit`: 1 alta (`tar`), a resolver antes de publicar un instalador (constitución 18).
+
+### 5. Capas no ejecutadas
+
+- **SUSTITUIDA** — sin internet (AC15): detector de red en la e2e + prueba manual T237; la e2e no corta la red de verdad.
+- **SUSTITUIDA** — mutación: manual y puntual por tarea (registrada arriba), no una herramienta de mutación sobre todo `import/`.
+- **NO CORRIDA** — `review` del diff completo (siguiente fase).
+- **NO CORRIDA** — confirmación de la causa de la e2e del Tablero (pide `debug`).
+
+### 6. Plan de vuelta atrás
+
+La rama no está en `main`. Para quitar solo la importación: `git revert` de `3fa0cfe acd1500 b121622 296a037 6b488eb
+b8c7dc3 b2dda57 a7060e0` (en ese orden; `5769e2c`, `532f092` y `1055a14` son de otras ramas y no se tocan). No hay
+migración de base (la importación no cambia el esquema) ni bandera. La operación 27 desaparece con el revert de
+`6b488eb`; los datos ya importados en una base quedan como proyectos normales.
+
+### Veredicto (2026-12-07): **NO PASA**
+
+Todo lo de la importación tiene evidencia en verde: estáticos, 1965 pruebas, cobertura de dominio ≥ 98 %, perf,
+`build`, `spec gate`, 5/5 e2e de la importación y los 21 criterios. **Bloquean el cierre de T238:** (1) `npm run e2e`
+completo no está verde (3 pruebas del Tablero, probable causa de entorno); (2) la `review` del diff completo no corrió.
+Con (1) en verde (o explicada con prueba) y (2) hecha, el veredicto esperable es **PASA CON RESERVAS** (reservas 3–7).
+
+- 2026-12-07 — **Arreglo tras el verify (`debug`), reservas 1 y 3:** causa confirmada, el entorno. Reproducido: `portafolio.e2e.ts` solo, 3/3 fallan igual. Medido con la app real (sonda en Electron), sin y con `--force-device-scale-factor=1`: a escala 1,75 la pantalla mide 1098 px CSS, la ventana se recorta a 1099 × 571 (`innerWidth` 1085), entra el corte `(max-width: 1100px)` de `Shell.tsx`, la barra lateral pasa a «Menú» y el enlace «Tablero del portafolio» no se ve (timeout en `:67`); a 375 px, `.app` mide 360,57 px y el `body` 361 (1 px en `:319`). Con escala 1: ventana 1280 × 800 (`innerWidth` 1256), barra lateral visible, `.app` 360 = `body` 360. El código del Tablero y de la importación no tenía nada que ver. Arreglo: `--force-device-scale-factor=1` pasa al arranque común (`e2e/harness.ts`, con comentario) y sale de `importacion.e2e.ts` (redundante). Índice: cuatro filas nuevas (`progress/pmo-importacion.md`, `-boceto.md`, `-prueba-manual.md`, boceto HTML) y `importacion-excel.md` pasa a «aprobado G1, 2026-12-06». Puertas tras el cambio: `npm run e2e` ✅ **13/13 archivos, 41/41 pruebas** (278 s; arranque 2.998 / 2.906 ms); `npx prettier --check src e2e` ✅; `npx eslint --max-warnings 0 .` ✅; `npx tsc --noEmit -p .` ✅. Capturas: 15 de `pmo-importacion-pantallas` y 15 de `pmo-portafolio-pantallas` regeneradas solo con ruido (hora, nombre de la carpeta temporal, alto ±7 px por métrica de texto; mismo diseño, comparado a ojo `e2e-riesgos-1440`); restauradas con `git checkout`. El veredicto de arriba no se cambia; queda pendiente la `review` del diff completo (reserva 2).
+
+### Cierre T238 (2026-12-07): **PASA CON RESERVAS**
+
+Reservas 1 y 3 cerradas (e2e 41/41, índice). Reserva 2 cerrada: `review` de cierre (lente correctness) del rango
+`a7060e0~1..HEAD`: **listo para cerrar**, 0 blockers, 0 should-fix, 4 nits, 1 pregunta. El responsable aprobó el cierre.
+
+Reservas que quedan abiertas:
+- Nit 1: la revisión de datos solo sube con resultado ok; si una operación lanza tras el commit, el deshacer queda vivo.
+- Nit 2: `recovery.apply` con 0 restaurados invalida igualmente la ranura (lado seguro).
+- Nit 3: «ID ocupado por otra persona» también sale con copias propias de la carpeta.
+- Nit 4: deshacer una importación que creó proyectos borra sin aviso los borradores escritos sobre ellos.
+- Pregunta: `NoTeamFolder` también sale con carpeta configurada pero inaccesible.
+- Decisiones del responsable aún abiertas: `recovery.rebuild` sube `dataRevision` sin prueba observable; `upToDate` cuando
+  lo único que cambia está bajo borrador muestra «Nada que importar».
+- Fuera de la feature: prueba manual T124 del Tablero con la carpeta real; `npm audit` (1 high `tar`) antes de publicar
+  instalador; `prettier --check .` falla en un JSON de fixtures preexistente.

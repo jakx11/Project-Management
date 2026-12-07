@@ -24,4 +24,8 @@
 | Configuración de la cadena SDD | `02-DOCS/wiki/sdd/config.yaml` |
 | Formato del Excel exportado (PULSE v1) | `02-DOCS/wiki/pmo/formato-excel-pulse.md` |
 | Formato de lectura del Tablero del portafolio (libros PULSE y copias publicadas) | `02-DOCS/wiki/pmo/formato-lectura-portafolio.md` |
-| Importar proyectos desde Excel: reglas de fusión, «vacío» por campo e identidad de elementos (borrador G1) | `02-DOCS/wiki/pmo/importacion-excel.md` |
+| Importar proyectos desde Excel: reglas de fusión, «vacío» por campo e identidad de elementos (aprobado G1, 2026-12-06) | `02-DOCS/wiki/pmo/importacion-excel.md` |
+| Progreso de implementación: `pmo-importacion` (incluye el verify T238) | `02-DOCS/wiki/sdd/progress/pmo-importacion.md` |
+| Boceto de la pantalla de importación: notas y aprobación (`pmo-importacion`) | `02-DOCS/wiki/sdd/progress/pmo-importacion-boceto.md` |
+| Boceto HTML de la pantalla de importación (`pmo-importacion`) | `02-DOCS/wiki/sdd/progress/img/pmo-importacion-pantallas/pmo-importacion-boceto.html` |
+| Prueba manual del responsable: importación desde Excel (T237) | `02-DOCS/wiki/sdd/progress/pmo-importacion-prueba-manual.md` |
