@@ -78,7 +78,7 @@ export const fieldLabel = (field: string): string => FIELD_LABELS[field] ?? fiel
 export const STATE_LABELS: Record<ProjectState, string> = {
   new: 'Nuevo',
   exists: 'Ya existe en la app',
-  conflict: 'ID ocupado por otra persona',
+  conflict: 'ID ocupado en la carpeta del equipo',
   invalid: 'No se puede importar',
   upToDate: 'Sin cambios',
 };
@@ -108,11 +108,15 @@ export const notAppliedSummary = (n: number): string =>
 
 export const NOTHING_TO_IMPORT = 'Nada que importar: la app ya tiene todo lo que trae este libro.';
 
+/** En vez de `NOTHING_TO_IMPORT` cuando lo que falta por traer lo frena un borrador sin guardar (reservas T238). */
+export const NOTHING_TO_IMPORT_DRAFTS =
+  'Sin cambios que importar; hay secciones en borrador que no se tocan.';
+
 export const diffText = (app: string, book: string): string => `En la app: ${app} · En el Excel: ${book}`;
 
 /** Errores de la operación, literales de la página (§6). `{id}` y `{motivo del lector}` se sustituyen. */
 export const ERROR_TEXTS: Record<ImportErrorCode, string> = {
-  NoTeamFolder: 'Elige primero la carpeta del equipo: hace falta para saber qué IDs están libres.',
+  NoTeamFolder: 'Elige la carpeta del equipo o comprueba que esté accesible.',
   NotXlsx: 'Solo se pueden importar libros .xlsx. Los archivos .xlsm y .xls no se aceptan.',
   FileTooBig: 'El archivo pesa más de 10 MB, el máximo que se acepta.',
   Unreadable: 'No se pudo leer el libro: {motivo del lector}.',
@@ -354,6 +358,9 @@ export const UI_TEXTS = {
   undoConfirmBody: 'La app vuelve a como estaba antes de importar y la carpeta del equipo se actualiza.',
   toRemove: 'Se quitan',
   createdOnImport: '(creados al importar)',
+  /** Al quitar lo creado también se van sus borradores (reservas T238): aprobado en plural; con uno, «en él». */
+  createdDraftsToo: (n: number): string =>
+    `y los borradores que hayas empezado en ${n === 1 ? 'él' : 'ellos'}`,
   toRestore: 'Vuelve a su estado anterior',
   removed: 'Se quitaron',
   restored: 'Volvió a su estado anterior',

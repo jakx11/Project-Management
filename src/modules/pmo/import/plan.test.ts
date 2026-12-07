@@ -10,7 +10,7 @@ import {
   type ImportBookName,
   type SyntheticProject,
 } from '../portfolio/test-fixtures';
-import { isNothingToImport, planImport, summaryOf } from './plan';
+import { draftBlockedCount, isNothingToImport, planImport, summaryOf } from './plan';
 import { CASES, createRng, randomCase } from './test-generator';
 import type { AppView, ImportMode, ImportPlan, Line } from './types';
 
@@ -677,6 +677,35 @@ describe('AC10, AC12 — avisos, borradores y tope de líneas', () => {
       kind: 'draft',
       text: 'Tienes cambios sin guardar en Hitos; guárdalos o descártalos y vuelve a importar.',
     });
+  });
+
+  it('«Sin cambios» por borradores (reservas T238): draftBlocked marca al proyecto y draftBlockedCount lo cuenta', () => {
+    const app = blankProject('P-001');
+    const book = bookProject('P-001', { controlPoints: [], raid: [], tests: [], benefits: [] });
+    book.general = app.general;
+    book.classification = app.classification;
+    // Lo único que cambiaría son los Hitos, y tienen borrador: sale «Sin cambios», pero bloqueado por el borrador.
+    const blocked = plan([book], view([app], [], { 'P-001': ['milestones'] }));
+    expect(only(blocked).state).toBe('upToDate');
+    expect(only(blocked).draftBlocked).toBe(true);
+    expect(isNothingToImport(blocked)).toBe(true);
+    expect(draftBlockedCount(blocked)).toBe(1);
+    // Sin borrador, el mismo libro completa los Hitos: no hay bloqueo.
+    const free = plan([book], view([app]));
+    expect(only(free).state).toBe('exists');
+    expect(only(free).draftBlocked).toBe(false);
+    expect(draftBlockedCount(free)).toBe(0);
+    // Borrador en una sección que el libro no toca y nada más que hacer: «Sin cambios» de verdad, sin bloqueo.
+    const same = bookProject('P-001', { controlPoints: [], raid: [], tests: [], benefits: [] });
+    same.general = app.general;
+    same.classification = app.classification;
+    same.milestones = [];
+    const clean = plan([same], view([app], [], { 'P-001': ['raid'] }));
+    expect(only(clean).state).toBe('upToDate');
+    expect(only(clean).draftBlocked).toBe(false);
+    expect(draftBlockedCount(clean)).toBe(0);
+    // Al crear nunca hay bloqueo por borradores.
+    expect(only(plan([bookProject('P-002')], view([]))).draftBlocked).toBe(false);
   });
 
   it('más de 200 líneas en un grupo: se listan 200 y se cuenta el resto', () => {

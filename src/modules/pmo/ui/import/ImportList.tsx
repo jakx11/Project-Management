@@ -5,7 +5,7 @@ import { ACTION_LABELS, STATE_LABELS, UI_TEXTS } from '../../import/reasons';
 import { StatePill } from './import-parts';
 
 // Lista de proyectos del libro (boceto pmo-importacion, D6, D7, D16). Un solo control por fila: «Nuevo» con la
-// casilla «Crear»; «Ya existe en la app» e «ID ocupado por otra persona» con opciones que empiezan en «No importar»;
+// casilla «Crear»; «Ya existe en la app» e «ID ocupado en la carpeta del equipo» con opciones que empiezan en «No importar»;
 // el inválido muestra su motivo y no se puede marcar. `null` en la selección = «No importar».
 
 /** Con más de estos proyectos aparece el filtro por estado (D16). */

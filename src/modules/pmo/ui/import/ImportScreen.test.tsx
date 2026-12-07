@@ -4,7 +4,15 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Client } from '../../../../renderer/api';
 import { err, expectNoViolations, fakeClient, ok } from '../../../../renderer/test-utils';
-import { ERROR_TEXTS, NOTHING_TO_IMPORT, STATE_LABELS, UI_TEXTS, errorText } from '../../import/reasons';
+import {
+  ERROR_TEXTS,
+  NOTHING_TO_IMPORT,
+  NOTHING_TO_IMPORT_DRAFTS,
+  STATE_LABELS,
+  UI_TEXTS,
+  errorText,
+  noticeDraft,
+} from '../../import/reasons';
 import { ImportScreen } from './ImportScreen';
 import { scadaView } from '../test-fixtures';
 import { P012, P014, importPreview, preview } from './test-fixtures';
@@ -153,6 +161,31 @@ describe('T230: pantalla de importación (armazón)', () => {
     const apply = screen.getByRole('button', { name: UI_TEXTS.importN(0) }) as HTMLButtonElement;
     expect(apply.disabled).toBe(true);
     expect(screen.getByText(UI_TEXTS.noneMarked)).toBeTruthy();
+    await expectNoViolations();
+  });
+
+  it('nothingToImport por borradores (reservas T238): dice que hay secciones en borrador, no «Nada que importar»', async () => {
+    const user = userEvent.setup();
+    const blocked = preview({
+      sourceId: 'P-014',
+      state: 'upToDate',
+      choices: [],
+      notices: [{ kind: 'draft', text: noticeDraft('milestones') }],
+    });
+    show(
+      fakeClient({
+        import: {
+          status: noUndo,
+          inspect: () => ok(importPreview({ projects: [blocked], nothingToImport: true, draftBlocked: 1 })),
+        },
+      }),
+    );
+    await user.click(chooseFile());
+    expect(await screen.findByText(NOTHING_TO_IMPORT_DRAFTS, { exact: false })).toBeTruthy();
+    expect(NOTHING_TO_IMPORT_DRAFTS).toBe(
+      'Sin cambios que importar; hay secciones en borrador que no se tocan.',
+    );
+    expect(screen.queryByText(NOTHING_TO_IMPORT, { exact: false })).toBeNull();
     await expectNoViolations();
   });
 

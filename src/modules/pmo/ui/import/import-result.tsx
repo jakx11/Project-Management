@@ -162,7 +162,8 @@ export function UndoDialog({
           <>
             <dt>{UI_TEXTS.toRemove}</dt>
             <dd>
-              <Ids ids={info.created} /> {UI_TEXTS.createdOnImport}
+              <Ids ids={info.created} /> {UI_TEXTS.createdOnImport}{' '}
+              {UI_TEXTS.createdDraftsToo(info.created.length)}
             </dd>
           </>
         )}

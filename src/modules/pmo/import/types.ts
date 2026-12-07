@@ -69,6 +69,11 @@ export interface ImportPreview {
   bookWarnings: string[];
   projects: ProjectPreview[];
   nothingToImport: boolean;
+  /**
+   * Cuántos proyectos del libro tienen alguna sección que no se importa por un borrador sin guardar (reservas T238).
+   * Con `nothingToImport` y más de 0, la pantalla dice que hay borradores en vez de «Nada que importar».
+   */
+  draftBlocked: number;
 }
 
 /** Plan de un proyecto del libro: lo que se muestra y lo que se escribiría, ya validado (§3.3). */
@@ -83,6 +88,11 @@ export interface ImportPlan {
   /** Secciones enteras fusionadas y las previas; `null` si el ID no es de la app. */
   complete: { sections: Partial<SectionRows>; before: Partial<SectionRows> } | null;
   proposedId: ProjectId | null;
+  /**
+   * Al completar, alguna sección que cambiaría no se toca porque tiene un borrador sin guardar (aviso `draft`). Se
+   * guarda aquí porque los avisos de la vista previa se recortan a 200 y el aviso podría no llegar.
+   */
+  draftBlocked: boolean;
 }
 
 export type ImportWrite =

@@ -53,7 +53,7 @@ queda al final de la página; en el boceto vivo va fija al pie.
 | 06 | Cargando | [1440](img/pmo-importacion-pantallas/06-crear-cargando-1440.png) · [768](img/pmo-importacion-pantallas/06-crear-cargando-768.png) · [375](img/pmo-importacion-pantallas/06-crear-cargando-375.png) |
 | 07 | Vista previa: lista con los 5 estados y detalle de un «Nuevo» | [1440](img/pmo-importacion-pantallas/07-crear-vista-previa-1440.png) · [768](img/pmo-importacion-pantallas/07-crear-vista-previa-768.png) · [375](img/pmo-importacion-pantallas/07-crear-vista-previa-375.png) · [claro](img/pmo-importacion-pantallas/07-crear-vista-previa-1440-claro.png) |
 | 08 | Detalle «Ya existe en la app»: llenar, agregar, distinto, avisos, borrador | [1440](img/pmo-importacion-pantallas/08-crear-detalle-existe-1440.png) · [768](img/pmo-importacion-pantallas/08-crear-detalle-existe-768.png) · [375](img/pmo-importacion-pantallas/08-crear-detalle-existe-375.png) · [claro](img/pmo-importacion-pantallas/08-crear-detalle-existe-1440-claro.png) · [textos nuevos](img/pmo-importacion-pantallas/08-crear-detalle-existe-1440-textos-nuevos.png) |
-| 09 | Conflicto «ID ocupado por otra persona» con ID nuevo | [1440](img/pmo-importacion-pantallas/09-crear-conflicto-1440.png) · [768](img/pmo-importacion-pantallas/09-crear-conflicto-768.png) · [375](img/pmo-importacion-pantallas/09-crear-conflicto-375.png) |
+| 09 | Conflicto «ID ocupado en la carpeta del equipo» con ID nuevo | [1440](img/pmo-importacion-pantallas/09-crear-conflicto-1440.png) · [768](img/pmo-importacion-pantallas/09-crear-conflicto-768.png) · [375](img/pmo-importacion-pantallas/09-crear-conflicto-375.png) |
 | 10 | «No se puede importar» con su motivo | [1440](img/pmo-importacion-pantallas/10-crear-invalido-1440.png) · [768](img/pmo-importacion-pantallas/10-crear-invalido-768.png) · [375](img/pmo-importacion-pantallas/10-crear-invalido-375.png) |
 | 11 | Nada marcado: «Importar» deshabilitado | [1440](img/pmo-importacion-pantallas/11-crear-ninguno-1440.png) · [768](img/pmo-importacion-pantallas/11-crear-ninguno-768.png) · [375](img/pmo-importacion-pantallas/11-crear-ninguno-375.png) |
 | 12 | Vacío: «Nada que importar» | [1440](img/pmo-importacion-pantallas/12-crear-nada-que-importar-1440.png) · [768](img/pmo-importacion-pantallas/12-crear-nada-que-importar-768.png) · [375](img/pmo-importacion-pantallas/12-crear-nada-que-importar-375.png) |
@@ -141,7 +141,7 @@ va debajo de la lista y al abrir un proyecto se desplaza a él y le pasa el foco
 despliegan en el sitio. **Recomiendo:** maestro-detalle (compara proyectos sin perder la lista).
 
 **D6 — Estado con texto y glifo.** Píldoras con las etiquetas de G1 §5: «Nuevo» (naranja, glifo **+**), «Ya existe
-en la app» e «ID ocupado por otra persona» (ámbar, **!**), «No se puede importar» (rojo, **✕**, con el motivo
+en la app» e «ID ocupado en la carpeta del equipo» (ámbar, **!**), «No se puede importar» (rojo, **✕**, con el motivo
 debajo), «Sin cambios» (gris, **○**). El glifo **+** es nuevo en la app. *Alternativa:* usar solo los cuatro glifos
 existentes («Nuevo» con ✓ verde, que en la app significa «sano»). **Recomiendo:** el **+**.
 
@@ -222,7 +222,7 @@ sigue siendo el punto naranja + «PULSE» de la barra lateral. *Alternativa:* po
 | AC5 H-01 distinto, H-02 agregado | 08, 23 | H-01 en «Distinto en el Excel» con los dos valores; H-02 en «Se agregará» |
 | AC6 la vista previa no escribe | 05, 07, 23 | «Todavía no se guarda nada» / «Nada se guarda hasta que importes» (la prueba es de T217) |
 | AC7 deshacer | 14, 17, 18, 19, 20 | botón, confirmación, resultado, oferta al volver y caducado |
-| AC8 ID ocupado por la copia de otra persona | 09 | «ID ocupado por otra persona», solo «Crear con ID nuevo (P-021)» |
+| AC8 ID ocupado por la copia de otra persona | 09 | «ID ocupado en la carpeta del equipo», solo «Crear con ID nuevo (P-021)» |
 | AC9 la copia coincide tras deshacer | 18, 21 | P-014 «Publicado» tras restaurar; `CannotUnpublish` sin cambios |
 | AC10 pesos/rangos distintos | 07, 08, 23 | avisos `noticeRanges` (P-018) y `noticeWeights` (P-014) |
 | AC11 .xlsm/.xls/ilegible/grande | 27, 28, 29 | textos de `ERROR_TEXTS`, sin ruta |

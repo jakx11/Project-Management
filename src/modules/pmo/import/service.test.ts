@@ -447,7 +447,7 @@ const generalOf = (id: string, over: Partial<SyntheticProject['general']>) => ({
   ...sampleProject(id).general,
   ...over,
 });
-const NOT_ALLOWED_CONFLICT = 'Este proyecto no admite esa acción: ID ocupado por otra persona.';
+const NOT_ALLOWED_CONFLICT = 'Este proyecto no admite esa acción: ID ocupado en la carpeta del equipo.';
 const WRITE_FAILED = 'No se pudo guardar este proyecto; no se escribió nada de él.';
 
 describe('ImportService.apply (T218)', () => {
@@ -721,6 +721,28 @@ describe('ImportService.apply (T218)', () => {
     applied({ token, selections: [{ sourceId: 'P-001', action: 'complete' }], continueOnFailure: false });
     expect(repo.get('P-001')?.milestones).toEqual([]);
     expect(repo.get('P-001')?.raid.length).toBeGreaterThan(0);
+  });
+
+  it('draftBlocked (reservas T238): cuenta los proyectos cuyo único cambio lo bloquea un borrador', async () => {
+    appProject('P-001');
+    const book = sampleProject('P-001');
+    const token = await inspectBook([book]);
+    applied({ token, selections: [{ sourceId: 'P-001', action: 'complete' }], continueOnFailure: false });
+    const first = book.milestones[0];
+    if (first === undefined) throw new Error('el ejemplo trae hitos');
+    const more = { ...book, milestones: [...book.milestones, { ...first, milestoneId: 'H-99' }] };
+
+    choose('libro.xlsx', await original([more]));
+    const free = preview(await importer.inspect({ target: null }));
+    expect(free.projects[0]?.state).toBe('exists');
+    expect(free.draftBlocked).toBe(0);
+
+    repo.saveDraft(draftKey('P-001', 'milestones'), { name: 'a medias' });
+    choose('libro.xlsx', await original([more]));
+    const blocked = preview(await importer.inspect({ target: null }));
+    expect(blocked.projects[0]?.state).toBe('upToDate');
+    expect(blocked.nothingToImport).toBe(true);
+    expect(blocked.draftBlocked).toBe(1);
   });
 
   it('newId: el ID final sale de carpeta ∪ app ∪ libro leídos al aplicar y no choca con otro proyecto del libro', async () => {

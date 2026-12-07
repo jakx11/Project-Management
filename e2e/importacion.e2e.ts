@@ -542,7 +542,7 @@ describe('e2e: importación desde Excel (T236)', () => {
       await choose(page);
       const list = page.locator('ul.imp-list');
       const rowOf = (id: string) => list.locator('li.imp-row').filter({ hasText: id });
-      expect(await rowOf('P-001').innerText()).toMatch(/ID ocupado por otra persona/);
+      expect(await rowOf('P-001').innerText()).toMatch(/ID ocupado en la carpeta del equipo/);
       expect(await rowOf('P-020').innerText()).toMatch(/Ya existe en la app/);
       expect(await rowOf('P-021').innerText()).toMatch(/Nuevo/);
       expect(await rowOf('PROY-7').innerText()).toMatch(/No se puede importar[\s\S]*/);
@@ -571,7 +571,7 @@ describe('e2e: importación desde Excel (T236)', () => {
       expect(await applyImport(page, 'Importar 3 proyectos')).toBe(UI_TEXTS.nothingImported);
       const failed = await page.locator('table.tbl-res tbody').innerText();
       expect(failed).toMatch(
-        /P-021[\s\S]*No se importó[\s\S]*Este proyecto no admite esa acción: ID ocupado por otra persona\./,
+        /P-021[\s\S]*No se importó[\s\S]*Este proyecto no admite esa acción: ID ocupado en la carpeta del equipo\./,
       );
       const waiting = page.getByRole('status').filter({ hasText: UI_TEXTS.waiting });
       expect(await waiting.innerText()).toMatch(

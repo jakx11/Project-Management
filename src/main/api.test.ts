@@ -1387,6 +1387,49 @@ describe('T226: importar por window.pulse (revisión de datos de handle; AC1, AC
     },
   );
 
+  describe('una operación de datos que lanza tras escribir (Unexpected) también sube la revisión', () => {
+    /** Llamadas a `now` que faltan para lanzar: `1` deja pasar la de `repo.create` (antes del commit) y lanza en la siguiente. */
+    let trap = -1;
+    beforeEach(() => {
+      app.close();
+      trap = -1;
+      app = start(undefined, {
+        now: () => {
+          if (trap >= 0 && trap-- === 0) throw new Error('fallo tras escribir');
+          return clock;
+        },
+      });
+    });
+    const createThatThrowsAfterWriting = async () => {
+      trap = 1;
+      const result = await app.handle('projects.create', ['P-001', sampleProject('P-001').general]);
+      expect(result).toMatchObject({ ok: false, code: 'Unexpected' });
+      expect(await listIds()).toContain('P-001'); // lanzó DESPUÉS del commit: el dato quedó escrito
+    };
+
+    it('entre inspect y apply → PreviewStale', async () => {
+      const preview = await inspect(['P-010']);
+      await createThatThrowsAfterWriting();
+      expect(
+        await errorOf('import.apply', {
+          token: preview.token,
+          selections: [{ sourceId: 'P-010', action: 'create' }],
+          continueOnFailure: false,
+        }),
+      ).toEqual({ code: 'PreviewStale', message: ERROR_TEXTS.PreviewStale });
+      expect(await listIds()).toEqual(['P-001']);
+    });
+
+    it('entre apply y undo → status deja de ofrecer y undo da UndoStale', async () => {
+      const preview = await inspect(['P-010']);
+      await create(preview.token, ['P-010']);
+      await createThatThrowsAfterWriting();
+      expect(await status()).toEqual({ undo: null });
+      expect(await errorOf('import.undo')).toEqual({ code: 'UndoStale', message: ERROR_TEXTS.UndoStale });
+      expect(await listIds()).toEqual(['P-001', 'P-010']);
+    });
+  });
+
   it('un apply con fallo y applied vacío no sube la revisión: la segunda llamada con el mismo token aplica los demás', async () => {
     await otherProject();
     const preview = await inspect(['P-001', 'P-010']);

@@ -43,6 +43,9 @@ export const DATA_CHANGING_OPERATIONS: readonly Operation[] = [
   'projects.update',
   'projects.reassignId',
   'recovery.apply',
+  // Se mantiene como defensa: `recovery.rebuild` solo corre sin base, cuando no hay vista previa ni deshacer
+  // abiertos, y `wire` crea un importador nuevo; subir la revisión no tiene efecto observable hoy. La prueba que
+  // fija estas siete operaciones (api.test.ts) lo cubre; sin prueba de comportamiento observable por diseño.
   'recovery.rebuild',
   'import.apply',
   'import.undo',

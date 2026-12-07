@@ -12,3 +12,4 @@ package-lock.json
 DESIGN.md
 REVIEW.md
 .rsc.json
+fixtures/excel-original-estilo/estilo-original.json

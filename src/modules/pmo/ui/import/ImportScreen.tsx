@@ -8,7 +8,13 @@ import type {
   UndoResult,
 } from '../../../../renderer/api';
 import { Pill } from '../../../../renderer/ui/Pill';
-import { ERROR_TEXTS, NOTHING_TO_IMPORT, STATE_LABELS, UI_TEXTS } from '../../import/reasons';
+import {
+  ERROR_TEXTS,
+  NOTHING_TO_IMPORT,
+  NOTHING_TO_IMPORT_DRAFTS,
+  STATE_LABELS,
+  UI_TEXTS,
+} from '../../import/reasons';
 import { ImportDetail } from './ImportDetail';
 import { ImportList } from './ImportList';
 import { ResultPanel, UndoDialog, UndoErrorNotice, UndoneList, type UndoInfo } from './import-result';
@@ -361,7 +367,8 @@ export function ImportScreen({
         {preview.nothingToImport ? (
           <div className="empty section-gap" role="status">
             <p>
-              <Pill tone="neutral">{STATE_LABELS.upToDate}</Pill> {NOTHING_TO_IMPORT}
+              <Pill tone="neutral">{STATE_LABELS.upToDate}</Pill>{' '}
+              {preview.draftBlocked > 0 ? NOTHING_TO_IMPORT_DRAFTS : NOTHING_TO_IMPORT}
             </p>
           </div>
         ) : null}

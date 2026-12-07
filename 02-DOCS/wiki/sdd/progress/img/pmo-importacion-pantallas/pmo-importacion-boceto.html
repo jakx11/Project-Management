@@ -2477,7 +2477,7 @@ table.data.tbl-res td { vertical-align: top; }
    reasons.ts y la página G1.
 ------------------------------------------------------------------------------------------------------------------ */
 const SECTION_LABELS = { general: 'Datos generales', classification: 'Clasificación', controlPoints: 'Puntos de Control', milestones: 'Hitos', raid: 'RAID', tests: 'Pruebas', benefits: 'Beneficios' };
-const STATE_LABELS = { new: 'Nuevo', exists: 'Ya existe en la app', conflict: 'ID ocupado por otra persona', invalid: 'No se puede importar', upToDate: 'Sin cambios' };
+const STATE_LABELS = { new: 'Nuevo', exists: 'Ya existe en la app', conflict: 'ID ocupado en la carpeta del equipo', invalid: 'No se puede importar', upToDate: 'Sin cambios' };
 const GROUP_LABELS = { fills: 'Se llenará', adds: 'Se agregará', differs: 'Distinto en el Excel', notices: 'Avisos' };
 const FAILED_WRITE = 'No se pudo guardar este proyecto; no se escribió nada de él.';
 const notAppliedSummary = (n) => n === 1
@@ -2486,7 +2486,7 @@ const notAppliedSummary = (n) => n === 1
 const NOTHING_TO_IMPORT = 'Nada que importar: la app ya tiene todo lo que trae este libro.';
 const diffText = (app, book) => `En la app: ${app} · En el Excel: ${book}`;
 const ERROR_TEXTS = {
-  NoTeamFolder: 'Elige primero la carpeta del equipo: hace falta para saber qué IDs están libres.',
+  NoTeamFolder: 'Elige la carpeta del equipo o comprueba que esté accesible.',
   NotXlsx: 'Solo se pueden importar libros .xlsx. Los archivos .xlsm y .xls no se aceptan.',
   FileTooBig: 'El archivo pesa más de 10 MB, el máximo que se acepta.',
   Unreadable: 'No se pudo leer el libro: {motivo del lector}.',
@@ -2912,7 +2912,7 @@ function undoDialog() {
     <h2 id="dlg-u">${nt('¿Deshacer la importación?')}</h2>
     <div id="dlg-u-d">
       <p class="sub" style="margin-top:var(--s2)">${nt('La app vuelve a como estaba antes de importar y la carpeta del equipo se actualiza.')}</p>
-      <dl class="res-list"><dt>${nt('Se quitan')}</dt><dd><span class="mono">P-018</span> · <span class="mono">P-019</span> ${nt('(creados al importar)')}</dd><dt>${nt('Vuelve a su estado anterior')}</dt><dd><span class="mono">P-014</span></dd></dl>
+      <dl class="res-list"><dt>${nt('Se quitan')}</dt><dd><span class="mono">P-018</span> · <span class="mono">P-019</span> ${nt('(creados al importar)')} ${nt('y los borradores que hayas empezado en ellos')}</dd><dt>${nt('Vuelve a su estado anterior')}</dt><dd><span class="mono">P-014</span></dd></dl>
     </div>
     <div class="dialog-foot"><button class="btn" type="button" data-go="14-resultado" autofocus>${nt('Cancelar')}</button><button class="btn danger" type="button" data-go="18-deshecho">${nt('Deshacer importación')}</button></div>
   </div></div>`;
@@ -2935,7 +2935,7 @@ const STATES = [
   { id: '06-crear-cargando', group: 'Crear (desde Mis proyectos)', label: 'Cargando: leyendo el libro', covers: 'D17 · forma final con barras grises', auto: '07-crear-vista-previa', render: loading },
   { id: '07-crear-vista-previa', group: 'Crear (desde Mis proyectos)', label: 'Vista previa: lista con estados y detalle de un «Nuevo»', covers: 'AC1, AC6, AC10, AC12, AC14 · estados new/exists/conflict/invalid/upToDate (D5–D7)', init: () => { sel = defaultSel(); current = 'P-018'; filter = 'all'; }, render: () => preview() },
   { id: '08-crear-detalle-existe', group: 'Crear (desde Mis proyectos)', label: 'Detalle de «Ya existe en la app»: llenar, agregar, distinto, avisos, borrador', covers: 'AC3, AC4, AC5, AC10 · H-01 distinto y H-02 agregado; borrador; pesos (D7–D9)', init: () => { sel = { ...defaultSel(), 'P-014': 'complete' }; current = 'P-014'; filter = 'all'; }, render: () => preview() },
-  { id: '09-crear-conflicto', group: 'Crear (desde Mis proyectos)', label: 'Conflicto: «ID ocupado por otra persona» con ID nuevo elegido', covers: 'AC3, AC8 (D7)', init: () => { sel = { ...defaultSel(), 'P-014': 'complete', 'P-016': 'newId' }; current = 'P-016'; filter = 'all'; }, render: () => preview() },
+  { id: '09-crear-conflicto', group: 'Crear (desde Mis proyectos)', label: 'Conflicto: «ID ocupado en la carpeta del equipo» con ID nuevo elegido', covers: 'AC3, AC8 (D7)', init: () => { sel = { ...defaultSel(), 'P-014': 'complete', 'P-016': 'newId' }; current = 'P-016'; filter = 'all'; }, render: () => preview() },
   { id: '10-crear-invalido', group: 'Crear (desde Mis proyectos)', label: '«No se puede importar» con su motivo', covers: 'AC12 · motivo de invalidReason', init: () => { sel = defaultSel(); current = 'PRJ-07'; filter = 'all'; }, render: () => preview() },
   { id: '11-crear-ninguno', group: 'Crear (desde Mis proyectos)', label: 'Resumen sin nada marcado: «Importar» deshabilitado', covers: 'AC3 «nunca se sobrescribe sin elegir» (D7, D8)', init: () => { sel = Object.fromEntries(BOOK.map((p) => [p.sourceId, null])); current = 'P-014'; filter = 'all'; }, render: () => preview() },
   { id: '12-crear-nada-que-importar', group: 'Crear (desde Mis proyectos)', label: 'Vacío: «Nada que importar» (mismo libro dos veces)', covers: 'EDGE-2', render: nothingToImport },

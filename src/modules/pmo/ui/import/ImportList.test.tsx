@@ -55,7 +55,7 @@ describe('T231: ImportList', () => {
     await expectNoViolations();
   });
 
-  it('un conflicto empieza en «No importar»: «Ya existe en la app» y «ID ocupado por otra persona»', () => {
+  it('un conflicto empieza en «No importar»: «Ya existe en la app» y «ID ocupado en la carpeta del equipo»', () => {
     list();
     const exists = group('P-014');
     expect(

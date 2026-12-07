@@ -270,6 +270,33 @@ describe('T234: deshacer importación', () => {
     expect(screen.queryByRole('button', { name: UI_TEXTS.undoImport })).toBeNull();
   });
 
+  it('si la importación creó proyectos, la confirmación avisa de que también se quitan sus borradores', async () => {
+    const user = userEvent.setup();
+    show({ status: () => ok(STATUS_AFTER) });
+    await user.click(await screen.findByRole('button', { name: UI_TEXTS.undoImport }));
+    const dialog = await screen.findByRole('dialog', { name: UI_TEXTS.undoConfirmTitle });
+    expect(dialog.textContent).toContain('y los borradores que hayas empezado en ellos');
+    expect(dialog.textContent).toContain(UI_TEXTS.createdDraftsToo(2));
+    await expectNoViolations();
+  });
+
+  it('con un solo proyecto creado, el aviso de borradores va en singular', async () => {
+    const user = userEvent.setup();
+    show({ status: () => ok({ undo: { created: ['P-018'], completed: [] } }) });
+    await user.click(await screen.findByRole('button', { name: UI_TEXTS.undoImport }));
+    const dialog = await screen.findByRole('dialog', { name: UI_TEXTS.undoConfirmTitle });
+    expect(dialog.textContent).toContain('y los borradores que hayas empezado en él');
+  });
+
+  it('si la importación solo completó proyectos, la confirmación no habla de borradores', async () => {
+    const user = userEvent.setup();
+    show({ status: () => ok({ undo: { created: [], completed: ['P-014'] } }) });
+    await user.click(await screen.findByRole('button', { name: UI_TEXTS.undoImport }));
+    const dialog = await screen.findByRole('dialog', { name: UI_TEXTS.undoConfirmTitle });
+    expect(dialog.textContent).toContain('P-014');
+    expect(dialog.textContent).not.toMatch(/borradores/);
+  });
+
   it('«Cancelar» y Escape cierran la confirmación sin deshacer', async () => {
     const user = userEvent.setup();
     const undo = vi.fn();

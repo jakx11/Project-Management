@@ -7,6 +7,7 @@ import {
   ACTION_LABELS,
   GROUP_LABELS,
   NOTHING_TO_IMPORT,
+  NOTHING_TO_IMPORT_DRAFTS,
   SECTION_LABELS,
   UI_TEXTS,
   noticeDraft,
@@ -150,6 +151,21 @@ describe('T232: ImportDetail', () => {
     document.body.innerHTML = '';
     show(P012);
     expect(screen.getByText(NOTHING_TO_IMPORT)).toBeTruthy();
+  });
+
+  it('«Sin cambios» por un borrador (reservas T238): dice que hay secciones en borrador, no «Nada que importar»', () => {
+    show(
+      preview({
+        sourceId: 'P-014',
+        state: 'upToDate',
+        choices: [],
+        notices: [{ kind: 'draft', text: noticeDraft('milestones') }],
+      }),
+      null,
+      'complete',
+    );
+    expect(screen.getByText(NOTHING_TO_IMPORT_DRAFTS)).toBeTruthy();
+    expect(screen.queryByText(NOTHING_TO_IMPORT)).toBeNull();
   });
 
   it('modo completar: sin línea de elección, con los cuatro grupos', () => {

@@ -465,6 +465,7 @@ function invalidPlan(sourceId: string, name: string, cause: InvalidCause, notice
     create: null,
     complete: null,
     proposedId: null,
+    draftBlocked: false,
   };
 }
 
@@ -536,6 +537,7 @@ export function planImport(
           create: created?.rows ?? null,
           complete: null,
           proposedId,
+          draftBlocked: false,
         };
       }
 
@@ -575,6 +577,7 @@ export function planImport(
         create: created?.rows ?? null,
         complete: { sections, before },
         proposedId,
+        draftBlocked: completed.notices.some((n) => n.kind === 'draft'),
       };
     });
 }
@@ -582,3 +585,7 @@ export function planImport(
 /** «Nada que importar»: cada proyecto del libro sale «Sin cambios». */
 export const isNothingToImport = (plans: readonly ImportPlan[]): boolean =>
   plans.length > 0 && plans.every((p) => p.state === 'upToDate');
+
+/** Cuántos proyectos tienen alguna sección que no se toca por un borrador sin guardar (reservas T238). */
+export const draftBlockedCount = (plans: readonly ImportPlan[]): number =>
+  plans.filter((p) => p.draftBlocked).length;

@@ -16,6 +16,7 @@ import {
   invalidReason,
   notAppliedSummary,
   NOTHING_TO_IMPORT,
+  NOTHING_TO_IMPORT_DRAFTS,
   noticeDraft,
   noticeDroppedItem,
   noticeDroppedSection,
@@ -104,6 +105,7 @@ function allTexts(): string[] {
     noticeWeights(),
     noticeRanges(),
     NOTHING_TO_IMPORT,
+    NOTHING_TO_IMPORT_DRAFTS,
     diffText('Activo', 'Cerrado'),
     ...Object.values(SECTION_LABELS),
     ...Object.values(STATE_LABELS),
@@ -190,6 +192,7 @@ describe('AC8, AC11, AC12 — los textos coinciden con la página aprobada', () 
     expect(pageHas(noticeWeights(), {})).toBe('en la página');
     expect(pageHas(noticeRanges(), {})).toBe('en la página');
     expect(pageHas(NOTHING_TO_IMPORT, {})).toBe('en la página');
+    expect(pageHas(NOTHING_TO_IMPORT_DRAFTS, {})).toBe('en la página');
     expect(pageHas(diffText('7', '7'), { valor: '7' })).toBe('en la página');
     expect(diffText('Activo', 'Cerrado')).toBe('En la app: Activo · En el Excel: Cerrado');
   });
@@ -206,7 +209,7 @@ describe('AC8, AC11, AC12 — los textos coinciden con la página aprobada', () 
     expect(STATE_LABELS).toEqual({
       new: 'Nuevo',
       exists: 'Ya existe en la app',
-      conflict: 'ID ocupado por otra persona',
+      conflict: 'ID ocupado en la carpeta del equipo',
       invalid: 'No se puede importar',
       upToDate: 'Sin cambios',
     });
@@ -269,7 +272,7 @@ describe('AC11, AC12 — motivos del servicio (T217, T219)', () => {
 
   it('un proyecto que no admite la acción dice por qué con la etiqueta de su estado, nunca el código', () => {
     expect(failedNotAllowed('conflict')).toBe(
-      'Este proyecto no admite esa acción: ID ocupado por otra persona.',
+      'Este proyecto no admite esa acción: ID ocupado en la carpeta del equipo.',
     );
     expect(failedNotAllowed('upToDate')).toBe('Este proyecto no admite esa acción: Sin cambios.');
     expect(failedNotAllowed('new')).toBe('Este proyecto no admite esa acción: Nuevo.');
@@ -430,6 +433,12 @@ describe('G2 (T229) — textos de la interfaz aprobados con el boceto', () => {
     expect(UI_TEXTS.changes(1, 1)).toBe('1 llenado · 1 agregado');
     // El boceto arma estos con plantillas; el que sale entero en una pantalla (11) se comprueba literal.
     expect(SKETCH.includes(UI_TEXTS.importN(0))).toBe(true);
+  });
+
+  it('la confirmación de deshacer avisa de los borradores de lo creado (reservas T238), en el boceto', () => {
+    expect(UI_TEXTS.createdDraftsToo(2)).toBe('y los borradores que hayas empezado en ellos');
+    expect(UI_TEXTS.createdDraftsToo(1)).toBe('y los borradores que hayas empezado en él');
+    expect(SKETCH.includes(UI_TEXTS.createdDraftsToo(2))).toBe(true);
   });
 
   it('la oferta de deshacer nombra lo creado y lo completado', () => {

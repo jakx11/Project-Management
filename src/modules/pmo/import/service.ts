@@ -6,7 +6,7 @@ import type { ProjectView, ServiceResult } from '../main/service';
 import { SECTIONS, type Project } from '../model';
 import { readWorkbook } from '../portfolio/read-workbook';
 import { composeWrites } from './compose';
-import { isNothingToImport, planImport, summaryOf } from './plan';
+import { draftBlockedCount, isNothingToImport, planImport, summaryOf } from './plan';
 import type { ReadBookResult } from './read-book';
 import { bookText, errorText, FAILED_WRITE, failedNotAllowed, FILE_UNREADABLE } from './reasons';
 import { createImportSession } from './session';
@@ -166,6 +166,7 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
             bookWarnings: read.warnings.map(bookText),
             projects: plans.map((p) => p.preview),
             nothingToImport: isNothingToImport(plans),
+            draftBlocked: draftBlockedCount(plans),
           },
         };
       } catch {

@@ -5,6 +5,7 @@ import {
   ACTION_LABELS,
   GROUP_LABELS,
   NOTHING_TO_IMPORT,
+  NOTHING_TO_IMPORT_DRAFTS,
   SECTION_LABELS,
   UI_TEXTS,
   diffText,
@@ -200,7 +201,9 @@ export function ImportDetail({
   const creates = p.state === 'new' || p.state === 'conflict' || newIdOnExisting;
   let lead: ReactNode = null;
   if (p.state === 'invalid') lead = p.reason;
-  else if (p.state === 'upToDate') lead = NOTHING_TO_IMPORT;
+  // «Sin cambios» por un borrador sin guardar: no es que la app ya lo tenga todo (reservas T238).
+  else if (p.state === 'upToDate')
+    lead = p.notices.some((n) => n.kind === 'draft') ? NOTHING_TO_IMPORT_DRAFTS : NOTHING_TO_IMPORT;
   else if (mode === 'create') {
     lead =
       p.state === 'new' ? (

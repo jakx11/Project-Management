@@ -245,3 +245,19 @@ Reservas que quedan abiertas:
   lo único que cambia está bajo borrador muestra «Nada que importar».
 - Fuera de la feature: prueba manual T124 del Tablero con la carpeta real; `npm audit` (1 high `tar`) antes de publicar
   instalador; `prettier --check .` falla en un JSON de fixtures preexistente.
+
+### Reservas resueltas (2026-12-07)
+
+El responsable aprobó resolver las reservas del cierre T238. Hecho con TDD (rojo primero en cada punto):
+
+- **Nit 1 (revisión tras un fallo):** `handle` (`src/main/api.ts`) también sube `dataRevision` cuando una operación de `DATA_CHANGING_OPERATIONS` lanza (`Unexpected` del `catch`): pudo confirmar datos antes de lanzar. Los `Unexpected` que devuelve el propio servicio de importación no suben (los devuelve sin haber confirmado nada). Prueba: `api.test.ts`, un `projects.create` que lanza tras el commit (el proyecto queda escrito) da `PreviewStale` a una vista previa abierta y `UndoStale` a un deshacer vivo; rojo 2/2 antes del cambio.
+- **Nit 3:** la etiqueta de `conflict` pasa a «ID ocupado en la carpeta del equipo» (`reasons.ts`, página G1 §5 y su columna «Cuándo», EDGE-5, boceto HTML y su documento, `ImportList.tsx`, pruebas unitarias y textos de `importacion.e2e.ts`). Las capturas PNG del boceto no se regeneraron.
+- **Nit 4:** la confirmación de deshacer, cuando la importación creó proyectos, añade tras «(creados al importar)» el texto «y los borradores que hayas empezado en ellos» (`UI_TEXTS.createdDraftsToo`; con un solo proyecto, «en él»). Pruebas de UI en `ImportApply.test.tsx` (plural, singular, sin creados no habla de borradores) y literal en el boceto HTML. La página G1 no cita ese diálogo: no se tocó.
+- **Pregunta `NoTeamFolder`:** el texto pasa a «Elige la carpeta del equipo o comprueba que esté accesible.» en `ERROR_TEXTS` y en la tabla §6 de la página G1; la prueba que compara las dos sigue verde.
+- **`recovery.rebuild`:** se mantiene en `DATA_CHANGING_OPERATIONS` como defensa, con comentario en `src/shared/ipc/channels.ts`; la prueba que fija las siete operaciones lo cubre; sin prueba de comportamiento observable por diseño.
+- **`upToDate` por borradores:** `ImportPlan.draftBlocked` (plan.ts, desde los avisos sin recortar) y `draftBlockedCount`; el DTO `ImportPreview` gana `draftBlocked: number` (solo tipos: la salida de `import.inspect` no tiene esquema zod). Con `nothingToImport` y `draftBlocked > 0` la pantalla dice «Sin cambios que importar; hay secciones en borrador que no se tocan.» (`NOTHING_TO_IMPORT_DRAFTS`, añadido a la página G1 §6); el detalle de un proyecto «Sin cambios» con aviso de borrador dice lo mismo. Pruebas: `plan.test.ts`, `service.test.ts`, `ImportScreen.test.tsx`, `ImportDetail.test.tsx`, `reasons.test.ts`.
+- **Prettier:** `fixtures/excel-original-estilo/estilo-original.json` en `.prettierignore`.
+
+Sigue abierto: Nit 2 (`recovery.apply` con 0 restaurados invalida la ranura; lado seguro), T124 manual del Tablero y `npm audit`.
+
+Puertas: `npx vitest run` ✅ 84 archivos, 1975 pruebas; `npx tsc --noEmit -p .` ✅; `npx eslint --max-warnings 0 .` ✅; `npx prettier --check src e2e` ✅; `npx prettier --check .` ✅. **NO CORRIDA:** la e2e (solo cambió el texto esperado de la etiqueta en `importacion.e2e.ts`).

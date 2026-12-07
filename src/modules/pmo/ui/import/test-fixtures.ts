@@ -95,6 +95,7 @@ export const importPreview = (patch: Partial<ImportPreview> = {}): ImportPreview
   bookWarnings: [],
   projects: BOOK,
   nothingToImport: false,
+  draftBlocked: 0,
   ...patch,
 });
 

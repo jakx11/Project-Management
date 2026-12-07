@@ -159,11 +159,11 @@ El «conflicto de ID» de la spec son **dos** estados del plan. En la interfaz n
 |---|---|---|---|
 | `new` | **Nuevo** | ID libre: ni en la app ni en la carpeta del equipo | «Crear» · no ocurre |
 | `exists` | **Ya existe en la app** | ID de un proyecto de la app (AC3) | «Completar el existente» o «Crear con ID nuevo (P-0NN)» · «Completar» |
-| `conflict` | **ID ocupado por otra persona** | ID libre en la app pero ocupado por una copia publicada de otra persona en la carpeta del equipo (AC8) | «Crear con ID nuevo (P-0NN)» · no ocurre |
+| `conflict` | **ID ocupado en la carpeta del equipo** | ID libre en la app pero ocupado por una copia publicada en la carpeta del equipo (de otra persona, o propia que la app no tiene) (AC8) | «Crear con ID nuevo (P-0NN)» · no ocurre |
 | `invalid` | **No se puede importar** | motivo en §6 | ninguna |
 | `upToDate` | **Sin cambios** | existe y no hay nada que llenar ni agregar (los avisos no cuentan) | ninguna |
 
-«Nuevo» viene marcado; «Ya existe en la app» e «ID ocupado por otra persona» exigen elegir una acción antes de aplicar.
+«Nuevo» viene marcado; «Ya existe en la app» e «ID ocupado en la carpeta del equipo» exigen elegir una acción antes de aplicar.
 «Tomar el proyecto publicado por otra persona» está diferido en la spec.
 
 ## 6. Textos en español
@@ -174,7 +174,8 @@ fechas `AAAA-MM-DD`, porcentajes con `%`. `{…}` marca un valor que se sustituy
 
 **Grupos de la vista previa:** «Se llenará», «Se agregará», «Distinto en el Excel» (cada línea: «En la app: {valor} ·
 En el Excel: {valor}»), «Avisos». Libro sin nada que hacer: **«Nada que importar: la app ya tiene todo lo que trae
-este libro.»**
+este libro.»** Si lo que quedaría por traer lo frena un borrador sin guardar (aviso de borrador), en su lugar:
+**«Sin cambios que importar; hay secciones en borrador que no se tocan.»**
 
 **Motivos de `invalid`:**
 
@@ -186,7 +187,7 @@ este libro.»**
 
 | Código | Texto |
 |---|---|
-| `NoTeamFolder` | «Elige primero la carpeta del equipo: hace falta para saber qué IDs están libres.» |
+| `NoTeamFolder` | «Elige la carpeta del equipo o comprueba que esté accesible.» |
 | `NotXlsx` | «Solo se pueden importar libros .xlsx. Los archivos .xlsm y .xls no se aceptan.» |
 | `FileTooBig` | «El archivo pesa más de 10 MB, el máximo que se acepta.» |
 | `Unreadable` | «No se pudo leer el libro: {motivo del lector}.» |
@@ -228,7 +229,7 @@ los estándar.
 | **EDGE-2** Mismo libro dos veces | La segunda vez cada proyecto sale «Sin cambios» y la vista previa dice «Nada que importar». Se cumple porque: (e) no genera IDs al completar; los beneficios se comparan por nombre; el aprobador sugerido ya quedó `null` la primera vez y sigue tratándose como `null`; lo descartado la primera vez se vuelve a descartar con el mismo aviso. Los avisos pueden seguir saliendo sin cambiar el estado |
 | **EDGE-3** Proyecto cerrado en la app | Se puede completar. `status` `Cerrado` no es vacío: nunca se reabre |
 | **EDGE-4** Proyecto sin clasificar o sin fechas en el libro | Se importa; las calificaciones y fechas quedan vacías y salen los avisos `quality` del Tablero. Tras guardar, la app lo muestra «Sin clasificar» como cualquier otro |
-| **EDGE-5** Base vacía o con proyectos de otros autores | Sin cambios de comportamiento: con base vacía todo sale «Nuevo» (salvo IDs ocupados en la carpeta: «ID ocupado por otra persona»); los proyectos de otros autores solo cuentan como IDs ocupados |
+| **EDGE-5** Base vacía o con proyectos de otros autores | Sin cambios de comportamiento: con base vacía todo sale «Nuevo» (salvo IDs ocupados en la carpeta: «ID ocupado en la carpeta del equipo»); los proyectos de otros autores solo cuentan como IDs ocupados |
 | Fila del libro **sin ID de proyecto** | Límite aceptado (L-21): el lector la descarta sin aviso, igual que en el Tablero; la importación no la lista ni la cuenta. Ver §8 |
 | ID con valor pero sin formato `P-###` | Llega a la vista previa como «No se puede importar» con su motivo |
 

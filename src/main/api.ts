@@ -279,7 +279,8 @@ export function createApp(options: AppOptions): App {
   let ready: Ready | null = null;
   /**
    * Revisión de datos (plan pmo-importacion §3.1): sube una vez por operación de `DATA_CHANGING_OPERATIONS` que
-   * respondió `ok` (`import.apply`, solo si aplicó algo). **Solo `handle` la escribe**; la importación la lee. Vive
+   * respondió `ok` (`import.apply`, solo si aplicó algo) o que lanzó (`Unexpected` del `catch`: pudo escribir antes
+   * de lanzar). **Solo `handle` la escribe**; la importación la lee. Vive
    * fuera de `wire`: sobrevive a un cambio de base.
    */
   let dataRevision = 0;
@@ -693,6 +694,11 @@ export function createApp(options: AppOptions): App {
         if (changedData(operation, result)) dataRevision += 1;
         return result;
       } catch {
+        // Lanzó a medias: pudo haber confirmado datos antes de lanzar (p. ej. `projects.create` escribe y luego
+        // recalcula). Ante la duda, una operación de datos sube la revisión: invalida vista previa y deshacer abiertos
+        // (PreviewStale/UndoStale) en vez de dejar que pisen lo que quizá cambió. Los `Unexpected` que devuelve el
+        // propio servicio de importación no suben: los devuelve sin haber confirmado nada.
+        if (DATA_CHANGING_OPERATIONS.includes(operation)) dataRevision += 1;
         // Un `Unexpected` de importación dice lo mismo venga del servicio o de aquí (página G1).
         return operation.startsWith('import.')
           ? failure('Unexpected', ERROR_TEXTS.Unexpected)
