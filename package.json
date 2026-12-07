@@ -67,5 +67,8 @@
   "allowScripts": {
     "electron@45.6.1": true,
     "electron-winstaller@5.4.4": true
+  },
+  "overrides": {
+    "tar": "^8.1.5"
   }
 }
