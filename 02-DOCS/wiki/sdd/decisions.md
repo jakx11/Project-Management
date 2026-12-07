@@ -420,3 +420,7 @@ El responsable aprobó T216 y el bloque C. Cambios respecto al plan: `ImportResu
 ## 2026-12-06 — G2 aprobada (pmo-importacion, T229)
 
 El responsable aprobó el boceto de la importación (`progress/pmo-importacion-boceto.md`, 35 estados) con las recomendaciones D1–D18 y los puntos 1–6: entradas en Mis proyectos, en el diálogo «Nuevo proyecto» y junto a «Exportar a Excel» (también en un proyecto cerrado); pantalla propia con inicio antes del cuadro nativo; maestro-detalle; glifo **+** para «Nuevo»; **un solo control por fila con «No importar» por defecto** (D7, cambia el done-check de T231); resumen en barra fija sin diálogo; detalle en cuatro grupos plegables; fallo en lote y resultado en pantalla; deshacer con confirmación, ofrecido solo en la importación; modo completar sin lista; errores en línea; filtro por estado solo con más de 10 proyectos; carga con la forma final; marca sin cambios. Además: los textos nuevos de la interfaz pasan a `reasons.ts` (`UI_TEXTS`); `TargetNotInApp` se fija en la página G1; `ProjectPreview.summary` también en `exists` con `newId` (aditivo), y las rutas del boceto quedan en `progress/img/pmo-importacion-pantallas/`. *Alternativas descartadas:* las de cada D en el documento del boceto.
+
+## 2026-12-07 — T237 aprobada (prueba manual)
+
+El responsable probó la importación con un libro real, sin internet, siguiendo los ocho pasos de la guía, y dio el veredicto «pasa». Pendiente: T238 (verify de la rama).
