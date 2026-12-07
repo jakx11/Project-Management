@@ -565,6 +565,8 @@ export function planImport(
           state,
           choices,
           proposedId,
+          // Con «Crear con ID nuevo» la vista previa también dice qué traería el proyecto que se crearía (G2, punto 4).
+          ...(choices.includes('newId') && created !== null ? { summary: summaryOf(created.rows) } : {}),
           fills: lines.fills,
           adds: lines.adds,
           differs: completed.differs,

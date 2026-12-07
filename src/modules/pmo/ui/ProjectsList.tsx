@@ -6,6 +6,7 @@ import { PageHeader } from '../../../renderer/ui/PageHeader';
 import { SortIcon, StateIcon } from '../../../renderer/ui/icons';
 import { HealthPill, Pill } from '../../../renderer/ui/Pill';
 import type { HealthStatus } from '../domain/types';
+import { UI_TEXTS } from '../import/reasons';
 import { longDate, todayIso, when } from './format';
 
 // «Mis proyectos» (boceto mis-proyectos.html, CA-01). Pregunta: «¿Cuál de mis proyectos necesita atención primero?».
@@ -102,6 +103,7 @@ export function ProjectsList({
         sub="Tus proyectos no se pueden mostrar ahora."
         count={null}
         canCreate={false}
+        canImport={false}
         onCreate={() => undefined}
       >
         <section className="panel section-gap" aria-labelledby="h-lista">
@@ -179,6 +181,7 @@ export function ProjectsList({
       sub={sub}
       count={load.status === 'ready' ? projects.length : null}
       canCreate={load.status === 'ready' && !folderMissing}
+      canImport
       onCreate={() => setCreating(true)}
     >
       {load.status === 'ready' && load.conflicts.length > 0
@@ -291,6 +294,10 @@ export function ProjectsList({
         <NewProjectDialog
           client={client}
           onClose={() => setCreating(false)}
+          onImport={() => {
+            setCreating(false);
+            go(hrefOf.import(null));
+          }}
           onCreated={(id) => {
             setCreating(false);
             go(hrefOf.project(id));
@@ -317,6 +324,7 @@ function Frame({
   sub,
   count,
   canCreate,
+  canImport,
   onCreate,
   children,
 }: {
@@ -324,6 +332,8 @@ function Frame({
   /** Cuántos proyectos hay; `null` mientras no se sabe. */
   count: number | null;
   canCreate: boolean;
+  /** «Importar desde Excel» (D1): con la base abierta; sin carpeta, la importación lo explica (D15). */
+  canImport: boolean;
   onCreate: () => void;
   children: React.ReactNode;
 }) {
@@ -349,6 +359,9 @@ function Frame({
       <div className="titlerow">
         <p className="sub">{sub}</p>
         <div className="actions">
+          <button className="btn" type="button" disabled={!canImport} onClick={() => go(hrefOf.import(null))}>
+            {UI_TEXTS.importFromExcel}
+          </button>
           <button className="btn primary" type="button" disabled={!canCreate} onClick={onCreate}>
             Nuevo proyecto
           </button>
@@ -467,10 +480,13 @@ export const newGeneral = (v: {
 function NewProjectDialog({
   client,
   onClose,
+  onImport,
   onCreated,
 }: {
   client: Client;
   onClose: () => void;
+  /** «Importar desde Excel» en lugar de capturar desde cero (D1). */
+  onImport: () => void;
   onCreated: (id: string) => void;
 }) {
   const [id, setId] = useState('');
@@ -546,6 +562,15 @@ function NewProjectDialog({
         Con el nombre basta para empezar. La clasificación y los demás datos se capturan después, en la
         pantalla del proyecto.
       </p>
+      <div className="notice" style={{ marginBottom: 'var(--s4)' }}>
+        <Pill tone="acc">{UI_TEXTS.fromExcelPill}</Pill>
+        <p>{UI_TEXTS.alreadyInBook}</p>
+        <div className="act">
+          <button className="btn small" type="button" onClick={onImport}>
+            {UI_TEXTS.importFromExcel}
+          </button>
+        </div>
+      </div>
       <form id="form-nuevo" className="form" onSubmit={(e) => void submit(e)} noValidate>
         <div className="field">
           <label htmlFor="f-id">ID del proyecto</label>

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { SECTIONS } from '../model';
 import {
+  ACTION_LABELS,
   bookText,
   diffText,
   ERROR_TEXTS,
@@ -27,6 +28,7 @@ import {
   noticeWeights,
   SECTION_LABELS,
   STATE_LABELS,
+  UI_TEXTS,
 } from './reasons';
 import type { ImportErrorCode } from './types';
 
@@ -69,6 +71,7 @@ const CODES: ImportErrorCode[] = [
   'Unreadable',
   'NoProjects',
   'TargetNotInBook',
+  'TargetNotInApp',
   'PreviewExpired',
   'PreviewStale',
   'InvalidSelection',
@@ -77,15 +80,11 @@ const CODES: ImportErrorCode[] = [
   'CannotUnpublish',
   'Unexpected',
 ];
-/** Códigos que añadió el servicio y que la página G1 todavía no recoge (pendiente del responsable). */
-const SERVICE_CODES: ImportErrorCode[] = ['TargetNotInApp'];
 
 /** Todos los textos que la importación puede mostrar, con valores de ejemplo. */
 function allTexts(): string[] {
   return [
-    ...[...CODES, ...SERVICE_CODES].map((code) =>
-      errorText(code, { id: 'P-007', reason: 'sin hoja Proyectos' }),
-    ),
+    ...CODES.map((code) => errorText(code, { id: 'P-007', reason: 'sin hoja Proyectos' })),
     notAppliedSummary(1),
     notAppliedSummary(2),
     invalidReason({ kind: 'idFormat', id: 'PROY-7' }),
@@ -139,7 +138,7 @@ describe('AC8, AC11, AC12 — los textos coinciden con la página aprobada', () 
   it('cada código de error dice lo mismo que la tabla de la página', () => {
     const rows = pageErrors();
     expect([...rows.keys()].sort()).toEqual([...CODES].sort());
-    expect(Object.keys(ERROR_TEXTS).sort()).toEqual([...CODES, ...SERVICE_CODES].sort());
+    expect(Object.keys(ERROR_TEXTS).sort()).toEqual([...CODES].sort());
     for (const code of CODES) expect(ERROR_TEXTS[code], code).toBe(rows.get(code));
   });
 
@@ -277,7 +276,7 @@ describe('AC11, AC12 — motivos del servicio (T217, T219)', () => {
     expect(failedNotAllowed('new')).not.toMatch(/\bnew\b/);
   });
 
-  it('TargetNotInApp (no está en la página G1): nombra el proyecto que no está en la app', () => {
+  it('TargetNotInApp (añadido a la página G1 en G2): nombra el proyecto que no está en la app', () => {
     expect(errorText('TargetNotInApp', { id: 'P-007' })).toBe('El proyecto P-007 no está en la app.');
   });
 
@@ -294,5 +293,181 @@ describe('AC11, AC12 — motivos del servicio (T217, T219)', () => {
     expect(FAILED_WRITE).toBe('No se pudo guardar este proyecto; no se escribió nada de él.');
     for (const text of [FAILED_WRITE, FILE_UNREADABLE, failedNotAllowed('exists')])
       expect(text).not.toMatch(/[\\/]|Error:|undefined|<|>/);
+  });
+});
+
+describe('G2 (T229) — textos de la interfaz aprobados con el boceto', () => {
+  const SKETCH = readFileSync(
+    path.join(
+      process.cwd(),
+      '02-DOCS/wiki/sdd/progress/img/pmo-importacion-pantallas/pmo-importacion-boceto.html',
+    ),
+    'utf8',
+  );
+
+  /** Cada texto fijo, por clave: cambiar uno exige cambiar esta tabla (y volver a aprobarlo). */
+  const FIXED: Record<string, string> = {
+    importFromExcel: 'Importar desde Excel',
+    completeFromExcel: 'Completar desde Excel',
+    eyebrowCreate: 'Mis proyectos · Importación',
+    eyebrowComplete: 'Proyecto · Importación',
+    fromExcelPill: 'Desde Excel',
+    alreadyInBook: '¿Ya lo tienes en un libro PULSE?',
+    file: 'Archivo',
+    chooseBook: 'Elegir el libro',
+    step1Title: 'Elige el archivo',
+    step1Create:
+      'Un libro PULSE .xlsx: el original de un colaborador o uno exportado por la app. Si trae varios proyectos, eliges cuáles.',
+    step2Title: 'Revisa la vista previa',
+    step2Text: 'Ves qué se crea, qué se llena y qué es distinto. Todavía no se guarda nada.',
+    step3Title: 'Importa',
+    step3Text: 'Lo que la app ya tiene no se pisa. Puedes deshacer la última importación.',
+    chooseFile: 'Elegir archivo .xlsx',
+    windowsDialog: 'Se abre el cuadro de archivos de Windows. El Excel no se modifica.',
+    chooseOtherFile: 'Elegir otro archivo',
+    chooseTeamFolder: 'Elegir carpeta del equipo',
+    loading: 'Leyendo el libro…',
+    previewNote: 'Nada se guarda hasta que importes. Lo que la app ya tiene no se pisa y el Excel no cambia.',
+    bookProjects: 'Proyectos del libro',
+    filterLabel: 'Filtrar por estado',
+    filterAll: 'Todos',
+    doNotImport: 'No importar',
+    chosen: 'Elegido',
+    bringsThisData: 'Trae estos datos',
+    newIdNote: 'Se crea un proyecto aparte con todo lo del libro.',
+    differsIntro: 'No se aplica: la app conserva su valor.',
+    summaryRegion: 'Resumen de la importación',
+    noneMarked: 'Ningún proyecto marcado.',
+    importing: 'Importando…',
+    cancel: 'Cancelar',
+    nothingToFillOrAdd: 'Nada que llenar ni agregar.',
+    notOverwritten: 'Lo que la app ya tiene no se pisa.',
+    closedProject: 'Proyecto cerrado: se completa sin reabrirlo.',
+    applied: 'Importación aplicada',
+    appliedPartly: 'Importación aplicada en parte',
+    nothingImported: 'No se importó nada',
+    resultColumn: 'Resultado',
+    changesColumn: 'Cambios',
+    reasonColumn: 'Motivo',
+    created: 'Creado',
+    completed: 'Completado',
+    publishesLater: 'se publica al volver',
+    waiting: 'En espera',
+    notImportedPill: 'No se importó',
+    importTheRest: 'Importar los demás',
+    backToPreview: 'Volver a la vista previa',
+    goToMyProjects: 'Ir a Mis proyectos',
+    undoHint: 'Puedes deshacerla mientras no cambies otro dato ni cierres la app.',
+    undoImport: 'Deshacer importación',
+    undoConfirmTitle: '¿Deshacer la importación?',
+    undoConfirmBody: 'La app vuelve a como estaba antes de importar y la carpeta del equipo se actualiza.',
+    toRemove: 'Se quitan',
+    createdOnImport: '(creados al importar)',
+    toRestore: 'Vuelve a su estado anterior',
+    removed: 'Se quitaron',
+    restored: 'Volvió a su estado anterior',
+    canUndo: 'Se puede deshacer',
+    notUndone: 'No se deshizo',
+    undone: 'Importación deshecha',
+    retry: 'Reintentar',
+    cannotRead: 'No se pudo leer',
+    noFolder: 'Sin carpeta',
+  };
+
+  const fixedEntries: [string, string][] = Object.entries(UI_TEXTS).flatMap(([key, value]) =>
+    typeof value === 'string' ? [[key, value] as [string, string]] : [],
+  );
+
+  it('cada texto fijo dice exactamente lo aprobado, por clave, y no sobra ni falta ninguno', () => {
+    expect(Object.fromEntries(fixedEntries)).toEqual(FIXED);
+  });
+
+  /**
+   * Los que el boceto arma en dos piezas o que G2 cambió: el fragmento que sí está literal en el boceto.
+   * - completeFromExcel: el título se pinta «Completar desde » + «Excel» resaltado.
+   * - newIdNote: con `summary` en «Ya existe» (G2, punto 4) la nota ya no dice «lo de abajo es lo que haría
+   *   Completar el existente»; queda su primera frase.
+   */
+  const IN_SKETCH_AS: Record<string, string> = {
+    completeFromExcel: 'Completar desde ',
+    newIdNote: 'Se crea un proyecto aparte con todo lo del libro;',
+  };
+
+  it.each(Object.entries(FIXED))('«%s» sale tal cual en el boceto aprobado', (key, text) => {
+    const literal = IN_SKETCH_AS[key] ?? text;
+    expect(SKETCH.includes(literal), literal).toBe(true);
+  });
+
+  it('textos con valores: los del boceto, con singular y plural', () => {
+    expect(UI_TEXTS.projectsInBook(6)).toBe('6 proyectos en el libro');
+    expect(UI_TEXTS.projectsInBook(1)).toBe('1 proyecto en el libro');
+    expect(UI_TEXTS.step1Complete('P-014')).toBe(
+      'Se usa solo el proyecto del libro con el ID P-014. Se llenan los campos vacíos y se agregan los elementos nuevos.',
+    );
+    expect(UI_TEXTS.inBookCount(6)).toBe('6 en el libro');
+    expect(UI_TEXTS.whatToDo('P-014')).toBe('Qué hacer con P-014');
+    expect(UI_TEXTS.more(12)).toBe('y 12 más');
+    expect(UI_TEXTS.willCreate(2)).toBe('Se crearán 2');
+    expect(UI_TEXTS.willCreate(1)).toBe('Se creará 1');
+    expect(UI_TEXTS.willComplete(1)).toBe('Se completará 1');
+    expect(UI_TEXTS.willComplete(3)).toBe('Se completarán 3');
+    expect(UI_TEXTS.notImported(3)).toBe('No se importan 3');
+    expect(UI_TEXTS.notImported(1)).toBe('No se importa 1');
+    expect(UI_TEXTS.importN(3)).toBe('Importar 3 proyectos');
+    expect(UI_TEXTS.importN(1)).toBe('Importar 1 proyecto');
+    expect(UI_TEXTS.importN(0)).toBe('Importar 0 proyectos');
+    expect(UI_TEXTS.willFill(5)).toBe('Se llenarán 5');
+    expect(UI_TEXTS.willFill(1)).toBe('Se llenará 1');
+    expect(UI_TEXTS.willAdd(2)).toBe('Se agregarán 2');
+    expect(UI_TEXTS.willAdd(1)).toBe('Se agregará 1');
+    expect(UI_TEXTS.differsNotApplied(2)).toBe('2 distintos no se aplican');
+    expect(UI_TEXTS.differsNotApplied(1)).toBe('1 distinto no se aplica');
+    expect(UI_TEXTS.onlyThisProject(6, 'P-014')).toBe('El libro trae 6 proyectos; solo se usa P-014.');
+    expect(UI_TEXTS.onlyThisProject(1, 'P-014')).toBe('El libro trae 1 proyecto; solo se usa P-014.');
+    expect(UI_TEXTS.completeProject('P-014')).toBe('Completar P-014');
+    expect(UI_TEXTS.inBook('P-014')).toBe('En el libro: P-014');
+    expect(UI_TEXTS.changes(27, 7)).toBe('27 llenados · 7 agregados');
+    expect(UI_TEXTS.changes(1, 1)).toBe('1 llenado · 1 agregado');
+    // El boceto arma estos con plantillas; el que sale entero en una pantalla (11) se comprueba literal.
+    expect(SKETCH.includes(UI_TEXTS.importN(0))).toBe(true);
+  });
+
+  it('la oferta de deshacer nombra lo creado y lo completado', () => {
+    expect(UI_TEXTS.undoOffer(['P-018', 'P-019'], ['P-014'])).toBe(
+      'La última importación creó P-018 y P-019 y completó P-014. Se puede deshacer hasta que cambies otro dato o cierres la app.',
+    );
+    expect(UI_TEXTS.undoOffer(['P-018'], [])).toBe(
+      'La última importación creó P-018. Se puede deshacer hasta que cambies otro dato o cierres la app.',
+    );
+    expect(UI_TEXTS.undoOffer([], ['P-014', 'P-015', 'P-016'])).toBe(
+      'La última importación completó P-014, P-015 y P-016. Se puede deshacer hasta que cambies otro dato o cierres la app.',
+    );
+    expect(UI_TEXTS.undoOffer([], [])).toBe(
+      'Se puede deshacer la última importación hasta que cambies otro dato o cierres la app.',
+    );
+  });
+
+  it('acciones de cada proyecto: literales de la página G1 §5', () => {
+    expect(ACTION_LABELS.create).toBe('Crear');
+    expect(ACTION_LABELS.complete).toBe('Completar el existente');
+    expect(ACTION_LABELS.newId('P-020')).toBe('Crear con ID nuevo (P-020)');
+    expect(ACTION_LABELS.completeOnly).toBe('Completar');
+    for (const text of [
+      ACTION_LABELS.create,
+      ACTION_LABELS.complete,
+      ACTION_LABELS.newId('P-0NN'),
+      ACTION_LABELS.completeOnly,
+    ])
+      expect(FLAT.includes(`«${text}»`), text).toBe(true);
+  });
+
+  it('ningún texto de la interfaz lleva ruta, error crudo ni HTML', () => {
+    const texts = [
+      ...fixedEntries.map(([, text]) => text),
+      UI_TEXTS.undoOffer(['P-018'], ['P-014']),
+      UI_TEXTS.changes(2, 3),
+    ];
+    for (const text of texts)
+      expect(text, text).not.toMatch(/[A-Za-z]:\\|\\\\|\/[\w.-]+\/|Error:|undefined|null|NaN|<\/?[a-z]/i);
   });
 });

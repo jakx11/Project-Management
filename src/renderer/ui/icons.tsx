@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 // Íconos de línea y de estado de los bocetos aprobados (shell común). Todos decorativos: el significado va en texto.
 
-type Glyph = 'ok' | 'warn' | 'crit' | 'wait';
+export type Glyph = 'ok' | 'warn' | 'crit' | 'wait' | 'plus' | 'neq' | 'fill';
 
 const GLYPHS: Record<Glyph, ReactNode> = {
   ok: (
@@ -23,6 +23,31 @@ const GLYPHS: Record<Glyph, ReactNode> = {
   ),
   crit: <path d="M3 3l6 6M9 3 3 9" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />,
   wait: <circle cx="6" cy="6" r="3.8" fill="none" stroke="currentColor" strokeWidth="1.4" />,
+  // Importación (boceto pmo-importacion, D6 y D9): «Nuevo» / «Se agregará», «Distinto en el Excel», «Se llenará».
+  plus: <path d="M6 2.3v7.4M2.3 6h7.4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />,
+  neq: (
+    <path
+      d="M2.3 4.6h7.4M2.3 7.6h7.4M7.8 2.2 4.2 9.9"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+    />
+  ),
+  fill: (
+    <>
+      <rect
+        x="2.4"
+        y="2.4"
+        width="7.2"
+        height="7.2"
+        rx="1.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+      />
+      <rect x="2.4" y="6" width="7.2" height="3.6" rx="1" fill="currentColor" />
+    </>
+  ),
 };
 
 export function StateIcon({ glyph, size = 11 }: { glyph: Glyph; size?: number }) {

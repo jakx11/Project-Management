@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Client, Result, SetupState } from './api';
-import { useRoute } from './route';
+import { go, hrefOf, useRoute } from './route';
 import { ParamsScreen } from '../modules/pmo/ui/ParamsScreen';
 import { PortfolioScreen } from '../modules/pmo/ui/portfolio/PortfolioScreen';
 import { ProjectScreen } from '../modules/pmo/ui/ProjectScreen';
 import { ProjectsList } from '../modules/pmo/ui/ProjectsList';
+import { ImportScreen } from '../modules/pmo/ui/import/ImportScreen';
 import { RecoverScreen } from '../modules/pmo/ui/RecoverScreen';
 import { FirstRun } from './screens/FirstRun';
 import { PageHeader } from './ui/PageHeader';
@@ -90,6 +91,16 @@ export function App({ client }: { client: Client }) {
         <ProjectsList client={client} state={state} onChanged={reload} />
       ) : route.name === 'project' ? (
         <ProjectScreen key={route.id} client={client} id={route.id} tab={route.tab} />
+      ) : route.name === 'import' ? (
+        <ImportScreen
+          key={route.target ?? 'nuevo'}
+          client={client}
+          target={route.target}
+          onDone={() => {
+            go(hrefOf.projects);
+            void reload();
+          }}
+        />
       ) : route.name === 'portfolio' ? (
         <PortfolioScreen client={client} onChanged={reload} />
       ) : route.name === 'params' ? (

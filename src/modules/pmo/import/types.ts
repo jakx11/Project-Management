@@ -48,7 +48,10 @@ export interface ProjectPreview {
   proposedId?: ProjectId;
   /** Solo en `invalid`. */
   reason?: string;
-  /** Cuántos datos trae cada sección, para los proyectos que solo se pueden crear. */
+  /**
+   * Cuántos datos trae cada sección del proyecto que se crearía: en `new` y `conflict`, y en `exists` cuando ofrece
+   * `newId` (lo que haría «Crear con ID nuevo»). No está en `upToDate`, `invalid` ni en `exists` sin `newId`.
+   */
   summary?: Record<Section, number>;
   fills: Line[];
   adds: Line[];

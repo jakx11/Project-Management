@@ -2,7 +2,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ProjectSummary } from '../../../renderer/api';
+import type { Client, ProjectSummary } from '../../../renderer/api';
 import { err, expectNoViolations, fakeClient, ok, renderApp, setupState } from '../../../renderer/test-utils';
 
 afterEach(() => {
@@ -404,5 +404,43 @@ describe('T022: ID repetido en la carpeta del equipo (CA-26)', () => {
     renderApp(client, '#/');
     await screen.findByRole('table');
     expect(screen.queryByText('ID repetido')).toBeNull();
+  });
+});
+
+describe('T233: entradas «Importar desde Excel» en Mis proyectos y en «Nuevo proyecto» (D1)', () => {
+  const importClient = (inspect: Client['import']['inspect']) =>
+    fakeClient({
+      setup: { getState: () => ok(READY) },
+      projects: { list: () => ok(PROJECTS), proposeId: () => ok('P-020') },
+      teamFolder: { problems: () => ok([]) },
+      import: { status: () => ok({ undo: null }), inspect },
+    });
+
+  it('el botón junto a «Nuevo proyecto» abre la importación y llama a import.inspect con target null', async () => {
+    const user = userEvent.setup();
+    const inspect = vi.fn(() => ok({ canceled: true as const }));
+    renderApp(importClient(inspect), '#/');
+    await screen.findByRole('table');
+    await user.click(screen.getByRole('button', { name: 'Importar desde Excel' }));
+    await waitFor(() => expect(window.location.hash).toBe('#/importar'));
+    await user.click(await screen.findByRole('button', { name: 'Elegir archivo .xlsx' }));
+    expect(inspect).toHaveBeenCalledWith({ target: null });
+    await expectNoViolations();
+  });
+
+  it('el diálogo «Nuevo proyecto» ofrece «Desde Excel» y lleva a la misma importación', async () => {
+    const user = userEvent.setup();
+    const inspect = vi.fn(() => ok({ canceled: true as const }));
+    renderApp(importClient(inspect), '#/');
+    await screen.findByRole('table');
+    await user.click(screen.getByRole('button', { name: 'Nuevo proyecto' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nuevo proyecto' });
+    expect(within(dialog).getByText('Desde Excel')).toBeTruthy();
+    expect(within(dialog).getByText('¿Ya lo tienes en un libro PULSE?')).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Importar desde Excel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(window.location.hash).toBe('#/importar');
+    await user.click(await screen.findByRole('button', { name: 'Elegir archivo .xlsx' }));
+    expect(inspect).toHaveBeenCalledWith({ target: null });
   });
 });

@@ -118,7 +118,7 @@ export const ERROR_TEXTS: Record<ImportErrorCode, string> = {
   Unreadable: 'No se pudo leer el libro: {motivo del lector}.',
   NoProjects: 'El libro no trae proyectos que se puedan importar.',
   TargetNotInBook: 'El libro no trae el proyecto {id}.',
-  // No está en la página G1 (lo añadió la ronda de corrección 1 del bloque C): pendiente de que el responsable lo fije.
+  // Añadido a la página G1 con la aprobación de G2 (T229); viene de la ronda de corrección 1 del bloque C.
   TargetNotInApp: 'El proyecto {id} no está en la app.',
   PreviewExpired: 'La vista previa caducó. Vuelve a elegir el archivo.',
   PreviewStale:
@@ -241,3 +241,137 @@ export function formatValue(value: unknown, unit?: '%'): string {
  * de control, recortado en los bordes y a 200 caracteres con «…». Solo para mostrar; lo que se escribe no cambia.
  */
 export const bookText = (text: string): string => clip(plain(text).trim());
+
+/** Acciones de cada proyecto en la vista previa, literales de la página G1 §5 (modo crear · modo completar). */
+export const ACTION_LABELS = {
+  create: 'Crear',
+  complete: 'Completar el existente',
+  newId: (id: string): string => `Crear con ID nuevo (${id})`,
+  completeOnly: 'Completar',
+} as const;
+
+/** «a», «a y b», «a, b y c». */
+function listText(items: readonly string[]): string {
+  if (items.length <= 1) return items.join('');
+  return `${items.slice(0, -1).join(', ')} y ${items[items.length - 1] ?? ''}`;
+}
+
+/** Singular con 1 y plural con el resto: `count(1, 'Se creará', 'Se crearán')` → «Se creará 1». */
+const count = (n: number, one: string, many: string): string => `${n === 1 ? one : many} ${String(n)}`;
+
+/**
+ * Textos de la interfaz de la importación aprobados en G2 (T229; boceto `pmo-importacion-boceto.md` §4): títulos,
+ * botones, resumen, resultado y deshacer. Las pantallas los toman de aquí para que las pruebas los citen.
+ */
+export const UI_TEXTS = {
+  // Entradas y cabeceras (D1, D2, D3).
+  importFromExcel: 'Importar desde Excel',
+  completeFromExcel: 'Completar desde Excel',
+  eyebrowCreate: 'Mis proyectos · Importación',
+  eyebrowComplete: 'Proyecto · Importación',
+  fromExcelPill: 'Desde Excel',
+  alreadyInBook: '¿Ya lo tienes en un libro PULSE?',
+  file: 'Archivo',
+  projectsInBook: (n: number): string =>
+    n === 1 ? '1 proyecto en el libro' : `${String(n)} proyectos en el libro`,
+
+  // Inicio (D4).
+  chooseBook: 'Elegir el libro',
+  step1Title: 'Elige el archivo',
+  step1Create:
+    'Un libro PULSE .xlsx: el original de un colaborador o uno exportado por la app. Si trae varios proyectos, eliges cuáles.',
+  step1Complete: (id: string): string =>
+    `Se usa solo el proyecto del libro con el ID ${id}. Se llenan los campos vacíos y se agregan los elementos nuevos.`,
+  step2Title: 'Revisa la vista previa',
+  step2Text: 'Ves qué se crea, qué se llena y qué es distinto. Todavía no se guarda nada.',
+  step3Title: 'Importa',
+  step3Text: 'Lo que la app ya tiene no se pisa. Puedes deshacer la última importación.',
+  chooseFile: 'Elegir archivo .xlsx',
+  windowsDialog: 'Se abre el cuadro de archivos de Windows. El Excel no se modifica.',
+  chooseOtherFile: 'Elegir otro archivo',
+  chooseTeamFolder: 'Elegir carpeta del equipo',
+  loading: 'Leyendo el libro…',
+
+  // Vista previa, lista y detalle (D5–D9, D16).
+  previewNote: 'Nada se guarda hasta que importes. Lo que la app ya tiene no se pisa y el Excel no cambia.',
+  bookProjects: 'Proyectos del libro',
+  inBookCount: (n: number): string => `${String(n)} en el libro`,
+  filterLabel: 'Filtrar por estado',
+  filterAll: 'Todos',
+  whatToDo: (id: string): string => `Qué hacer con ${id}`,
+  doNotImport: 'No importar',
+  chosen: 'Elegido',
+  bringsThisData: 'Trae estos datos',
+  newIdNote: 'Se crea un proyecto aparte con todo lo del libro.',
+  differsIntro: 'No se aplica: la app conserva su valor.',
+  more: (n: number): string => `y ${String(n)} más`,
+
+  // Resumen antes de aplicar (D8, D14).
+  summaryRegion: 'Resumen de la importación',
+  willCreate: (n: number): string => count(n, 'Se creará', 'Se crearán'),
+  willComplete: (n: number): string => count(n, 'Se completará', 'Se completarán'),
+  notImported: (n: number): string => count(n, 'No se importa', 'No se importan'),
+  noneMarked: 'Ningún proyecto marcado.',
+  importN: (n: number): string => (n === 1 ? 'Importar 1 proyecto' : `Importar ${String(n)} proyectos`),
+  importing: 'Importando…',
+  cancel: 'Cancelar',
+  willFill: (n: number): string => count(n, 'Se llenará', 'Se llenarán'),
+  willAdd: (n: number): string => count(n, 'Se agregará', 'Se agregarán'),
+  differsNotApplied: (n: number): string =>
+    n === 1 ? '1 distinto no se aplica' : `${String(n)} distintos no se aplican`,
+  nothingToFillOrAdd: 'Nada que llenar ni agregar.',
+  onlyThisProject: (n: number, id: string): string =>
+    n === 1
+      ? `El libro trae 1 proyecto; solo se usa ${id}.`
+      : `El libro trae ${String(n)} proyectos; solo se usa ${id}.`,
+  notOverwritten: 'Lo que la app ya tiene no se pisa.',
+  closedProject: 'Proyecto cerrado: se completa sin reabrirlo.',
+  completeProject: (id: string): string => `Completar ${id}`,
+
+  // Resultado (D10, D11).
+  applied: 'Importación aplicada',
+  appliedPartly: 'Importación aplicada en parte',
+  nothingImported: 'No se importó nada',
+  resultColumn: 'Resultado',
+  changesColumn: 'Cambios',
+  reasonColumn: 'Motivo',
+  inBook: (id: string): string => `En el libro: ${id}`,
+  created: 'Creado',
+  completed: 'Completado',
+  changes: (filled: number, added: number): string =>
+    `${String(filled)} ${filled === 1 ? 'llenado' : 'llenados'} · ${String(added)} ${added === 1 ? 'agregado' : 'agregados'}`,
+  publishesLater: 'se publica al volver',
+  waiting: 'En espera',
+  notImportedPill: 'No se importó',
+  importTheRest: 'Importar los demás',
+  backToPreview: 'Volver a la vista previa',
+  goToMyProjects: 'Ir a Mis proyectos',
+  undoHint: 'Puedes deshacerla mientras no cambies otro dato ni cierres la app.',
+
+  // Deshacer (D12, D13).
+  undoImport: 'Deshacer importación',
+  undoConfirmTitle: '¿Deshacer la importación?',
+  undoConfirmBody: 'La app vuelve a como estaba antes de importar y la carpeta del equipo se actualiza.',
+  toRemove: 'Se quitan',
+  createdOnImport: '(creados al importar)',
+  toRestore: 'Vuelve a su estado anterior',
+  removed: 'Se quitaron',
+  restored: 'Volvió a su estado anterior',
+  canUndo: 'Se puede deshacer',
+  undoOffer: (created: readonly string[], completed: readonly string[]): string => {
+    const parts = [
+      ...(created.length > 0 ? [`creó ${listText(created)}`] : []),
+      ...(completed.length > 0 ? [`completó ${listText(completed)}`] : []),
+    ];
+    return parts.length === 0
+      ? 'Se puede deshacer la última importación hasta que cambies otro dato o cierres la app.'
+      : `La última importación ${parts.join(' y ')}. Se puede deshacer hasta que cambies otro dato o cierres la app.`;
+  },
+  notUndone: 'No se deshizo',
+  undone: 'Importación deshecha',
+  retry: 'Reintentar',
+
+  // Píldoras de los errores en línea (D15).
+  cannotRead: 'No se pudo leer',
+  noFolder: 'Sin carpeta',
+} as const;

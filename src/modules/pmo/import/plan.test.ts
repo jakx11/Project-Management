@@ -10,7 +10,7 @@ import {
   type ImportBookName,
   type SyntheticProject,
 } from '../portfolio/test-fixtures';
-import { isNothingToImport, planImport } from './plan';
+import { isNothingToImport, planImport, summaryOf } from './plan';
 import { CASES, createRng, randomCase } from './test-generator';
 import type { AppView, ImportMode, ImportPlan, Line } from './types';
 
@@ -196,6 +196,25 @@ describe('AC3, AC8, EDGE-5 — estado y acciones de cada proyecto del libro', ()
     expect(complete.proposedId).toBeNull();
   });
 
+  it('G2 (punto 4): «ya existe» con «Crear con ID nuevo» trae el summary del proyecto que se crearía', () => {
+    const app = view([blankProject('P-001')]);
+    const create = only(plan([bookProject('P-001')], app));
+    expect(create.choices).toContain('newId');
+    if (create.create === null) throw new Error('debería poder crearse');
+    expect(create.preview.summary).toEqual(summaryOf(create.create));
+    expect(create.preview.summary?.milestones).toBe(2);
+    // Lo que haría completar sigue en fills/adds; summary no lo reemplaza.
+    expect(create.preview.fills.length).toBeGreaterThan(0);
+
+    // Sin «Crear con ID nuevo» (modo completar) no hay summary: no hay nada que crear.
+    const complete = only(plan([bookProject('P-001')], app, { complete: 'P-001' }));
+    expect(complete.preview.summary).toBeUndefined();
+    // «Sin cambios» tampoco lo trae.
+    const same = only(plan([bookProject('P-001')], view([appProject('P-001')])));
+    expect(same.state).toBe('upToDate');
+    expect(same.preview.summary).toBeUndefined();
+  });
+
   it('conflicto: ID libre en la app pero ocupado por otra persona en la carpeta → solo [newId]', () => {
     const p = only(plan([bookProject('P-005')], view([], ['P-005'])));
     expect(p.state).toBe('conflict');
@@ -232,6 +251,7 @@ describe('AC3, AC8, EDGE-5 — estado y acciones de cada proyecto del libro', ()
     expect(p.state).toBe('exists');
     expect(p.choices).toEqual(['complete']);
     expect(p.create).toBeNull();
+    expect(p.preview.summary).toBeUndefined();
   });
 
   it('sin cambios: existe y no hay nada que llenar ni agregar → [] y «Nada que importar»', () => {

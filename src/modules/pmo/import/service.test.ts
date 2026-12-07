@@ -526,6 +526,30 @@ describe('ImportService.apply (T218)', () => {
     expect(publishedCopyV1Schema.safeParse(readCopy('P-002')).success).toBe(true);
   });
 
+  it('G2 (punto 4): el summary de «ya existe» anuncia lo que «newId» crea (mismos conteos que el resultado)', async () => {
+    appProject('P-001');
+    choose(
+      'libro.xlsx',
+      await original([sampleProject('P-001', { general: generalOf('P-001', { name: 'Copia del libro' }) })]),
+    );
+    const shown = preview(await importer.inspect({ target: null }));
+    const project = shown.projects[0];
+    expect(project).toMatchObject({ state: 'exists', choices: ['complete', 'newId'], proposedId: 'P-002' });
+    const s = project?.summary;
+    if (s === undefined) throw new Error('«ya existe» con newId debería traer summary');
+    const result = applied({
+      token: shown.token,
+      selections: [{ sourceId: 'P-001', action: 'newId' }],
+      continueOnFailure: false,
+    });
+    expect(result.applied[0]).toMatchObject({
+      id: 'P-002',
+      kind: 'created',
+      filled: s.general + s.classification + s.controlPoints,
+      added: s.milestones + s.raid + s.tests + s.benefits,
+    });
+  });
+
   it('AC3: lo que no se marca no se escribe', async () => {
     appProject('P-001');
     const before = repo.get('P-001');

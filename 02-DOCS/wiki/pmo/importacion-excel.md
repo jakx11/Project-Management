@@ -3,7 +3,7 @@ type: reference
 title: Importar proyectos desde Excel — reglas de fusión, «vacío» por campo e identidad de elementos
 description: Qué se llena, qué se agrega, qué se muestra como distinto y qué se descarta al importar un libro PULSE .xlsx a la app (crear o completar): tabla de «vacío» por campo, identidad de elementos, repetidos y sin ID, textos de motivo y aviso, casos borde y decisiones para el responsable (spec pmo-importacion, T201, puerta G1, principio 24). Los módulos empty, keys, plan, guard y reasons copian esta página.
 tags: [pmo, importacion, excel, fusion, pulse]
-timestamp: 2026-12-06T18:00:00Z
+timestamp: 2026-12-06T23:59:00Z
 status: approved
 ---
 
@@ -192,6 +192,7 @@ este libro.»**
 | `Unreadable` | «No se pudo leer el libro: {motivo del lector}.» |
 | `NoProjects` | «El libro no trae proyectos que se puedan importar.» |
 | `TargetNotInBook` | «El libro no trae el proyecto {id}.» |
+| `TargetNotInApp` | «El proyecto {id} no está en la app.» |
 | `PreviewExpired` | «La vista previa caducó. Vuelve a elegir el archivo.» |
 | `PreviewStale` | «Los datos cambiaron desde la vista previa. Vuelve a elegir el archivo para verla actualizada.» |
 | `InvalidSelection` | «La selección no es válida. Vuelve a marcar los proyectos.» |
@@ -289,3 +290,6 @@ cambiarlo movería lo que ve el Tablero y su página de formato (T126, aprobada)
 
 - 2026-12-06 — Borrador (T201) a partir del plan §3.2, §4.2 y §4.3 y de la spec enmendada; campos verificados en el
   código. **Pendiente de aprobación del responsable (G1, T202).**
+- 2026-12-06 — G1 aprobada por el responsable (T202).
+- 2026-12-06 — Adición aprobada en G2 (T229): código `TargetNotInApp` («El proyecto {id} no está en la app.»), que
+  añadió el bloque C para el modo completar con un proyecto que no está en la app.

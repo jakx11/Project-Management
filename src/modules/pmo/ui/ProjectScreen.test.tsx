@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Client, ProjectView } from '../../../renderer/api';
-import { err, expectNoViolations, fakeClient, ok } from '../../../renderer/test-utils';
+import { err, expectNoViolations, fakeClient, ok, renderApp, setupState } from '../../../renderer/test-utils';
 import { ProjectScreen } from './ProjectScreen';
 import { scadaView, TODAY } from './test-fixtures';
 
@@ -411,5 +411,43 @@ describe('T023: datos generales con borrador por campo (CA-16)', () => {
     );
     await screen.findByRole('heading', { level: 1 });
     expect((document.querySelector('.finding') as HTMLElement).textContent).toContain('vencido hace 3 días');
+  });
+});
+
+describe('T233: «Importar desde Excel» en la pantalla del proyecto (D2, EDGE-3)', () => {
+  const appClient = (view: ProjectView, inspect: Client['import']['inspect']) =>
+    fakeClient({
+      setup: { getState: () => ok(setupState({ teamFolder: 'C:\\Equipo', teamFolderAvailable: true })) },
+      projects: { get: () => ok(view) },
+      drafts: { get: () => ok(null), save: () => ok(null), discard: () => ok(null) },
+      import: { status: () => ok({ undo: null }), inspect },
+    });
+
+  it('junto a «Exportar a Excel»: abre la importación del proyecto y llama a import.inspect con su ID', async () => {
+    const user = userEvent.setup();
+    const inspect = vi.fn(() => ok({ canceled: true as const }));
+    renderApp(appClient(scadaView(), inspect), '#/p/P-014/resumen');
+    const entry = await screen.findByRole('link', { name: 'Importar desde Excel' });
+    expect(entry.getAttribute('href')).toBe('#/p/P-014/importar');
+    await user.click(entry);
+    await user.click(await screen.findByRole('button', { name: 'Elegir archivo .xlsx' }));
+    expect(inspect).toHaveBeenCalledWith({ target: 'P-014' });
+  });
+
+  it('en un proyecto cerrado la entrada está habilitada y no lo reabre', async () => {
+    const user = userEvent.setup();
+    const closed = scadaView();
+    closed.general = { ...closed.general, status: 'Cerrado' };
+    const inspect = vi.fn(() => ok({ canceled: true as const }));
+    const client = appClient(closed, inspect);
+    const update = vi.fn();
+    client.projects.update = update;
+    renderApp(client, '#/p/P-014/resumen');
+    const entry = await screen.findByRole('link', { name: 'Importar desde Excel' });
+    expect(entry.getAttribute('aria-disabled')).toBeNull();
+    await user.click(entry);
+    await user.click(await screen.findByRole('button', { name: 'Elegir archivo .xlsx' }));
+    expect(inspect).toHaveBeenCalledWith({ target: 'P-014' });
+    expect(update).not.toHaveBeenCalled();
   });
 });

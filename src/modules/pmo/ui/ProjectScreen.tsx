@@ -4,6 +4,7 @@ import type { Client, ProjectView } from '../../../renderer/api';
 import { hrefOf } from '../../../renderer/route';
 import { PageHeader } from '../../../renderer/ui/PageHeader';
 import { HealthPill, Pill } from '../../../renderer/ui/Pill';
+import { UI_TEXTS } from '../import/reasons';
 import { splitTitle } from '../../../renderer/ui/title';
 import { GeneralForm } from './GeneralForm';
 import { Kpis } from './Kpis';
@@ -180,6 +181,10 @@ export function ProjectScreen({
             )}
           </span>
           <ExportButton client={client} id={view.id} onOutcome={setExported} />
+          {/* D2: junto a «Exportar a Excel», también en un proyecto cerrado (completar no lo reabre, EDGE-3). */}
+          <a className="btn" href={hrefOf.import(view.id)}>
+            {UI_TEXTS.importFromExcel}
+          </a>
           {primary === null ? null : (
             <a className="btn primary" href={hrefOf.project(view.id, primary.tab)}>
               {primary.label}

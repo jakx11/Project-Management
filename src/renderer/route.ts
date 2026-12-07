@@ -8,7 +8,9 @@ export type Route =
   | { name: 'portfolio' }
   | { name: 'params' }
   | { name: 'recover' }
-  | { name: 'project'; id: string; tab: string };
+  | { name: 'project'; id: string; tab: string }
+  /** Importar desde Excel (boceto pmo-importacion, D3): `target` null = crear; un ID = completar ese proyecto. */
+  | { name: 'import'; target: string | null };
 
 export const TABS = [
   'resumen',
@@ -29,7 +31,9 @@ export function parseRoute(hash: string): Route {
   if (head === 'portafolio') return { name: 'portfolio' };
   if (head === 'parametros') return { name: 'params' };
   if (head === 'recuperar') return { name: 'recover' };
+  if (head === 'importar') return { name: 'import', target: null };
   if (head === 'p' && id !== undefined && /^P-\d{3}$/.test(id)) {
+    if (tab === 'importar') return { name: 'import', target: id };
     return { name: 'project', id, tab: TABS.includes(tab as Tab) ? (tab as string) : 'resumen' };
   }
   return { name: 'projects' };
@@ -42,6 +46,8 @@ export const hrefOf = {
   params: '#/parametros',
   recover: '#/recuperar',
   project: (id: string, tab: string = 'resumen') => `#/p/${id}/${tab}`,
+  /** `null` = importar proyectos nuevos; un ID = completar ese proyecto desde Excel. */
+  import: (target: string | null) => (target === null ? '#/importar' : `#/p/${target}/importar`),
 };
 
 export function useRoute(): Route {

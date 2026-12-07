@@ -23,7 +23,11 @@ export function Dialog({
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
-    const first = box.current?.querySelector<HTMLElement>('[autofocus], input, select, textarea, button');
+    // El primer campo aunque un botón vaya antes (la salida «Importar desde Excel» de «Nuevo proyecto», D1).
+    const first =
+      box.current?.querySelector<HTMLElement>('[autofocus]') ??
+      box.current?.querySelector<HTMLElement>('input, select, textarea') ??
+      box.current?.querySelector<HTMLElement>('button');
     first?.focus();
     return () => opener?.focus();
   }, []);
