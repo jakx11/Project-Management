@@ -5,12 +5,12 @@ description: Los principios no negociables que obedece cada fase ASDD del proyec
 tags: [sdd, constitution]
 timestamp: 2026-12-02T20:30:00Z
 topic: sdd
-version: v2.1.0
+version: v2.1.1
 ---
 
 # PMO App pulse — Constitución
 
-> Versión: v2.1.0 · Ratificada: 2026-12-02 · Última enmienda: 2026-12-05
+> Versión: v2.1.1 · Ratificada: 2026-12-02 · Última enmienda: 2026-12-07
 > Reglas de la casa: todo lo que se especifique, planifique o construya debe cumplirlas.
 > La mecánica de cada herramienta vive en `02-DOCS/wiki/stack/*`; aquí se fija el principio.
 
@@ -39,7 +39,7 @@ Energía* vive en la misma app, pero separado y con sus propios artefactos.
 3b. *(v2.0.0)* **Excel (`.xlsx`) es solo formato de exportación e importación.** Lo exportado usa los formatos
    de los artefactos PULSE y lleva una hoja oculta `_meta` con: versión de esquema, tipo de artefacto/módulo,
    ID de proyecto, autor y fecha de generación. Un Excel sin `_meta` válida no se importa como archivo de la
-   app, salvo los formatos PULSE heredados que defina el spec de importación. *(v2.1.0: la lectura de solo
+   app, salvo los formatos PULSE heredados que definan los specs de importación (`pmo-importacion` para el libro de portafolio y `pmo-cronograma` para el libro del cronograma). *(v2.1.0: la lectura de solo
    lectura del Portafolio se rige por 4c.)*
 4. ~~La app **no usa servidor propio ni servicios en la nube** fuera de Microsoft 365. La vista
    Portafolio lee la carpeta de SharePoint **sincronizada localmente con OneDrive**, como archivos
@@ -58,7 +58,7 @@ Energía* vive en la misma app, pero separado y con sus propios artefactos.
    (principio 17: solo `.xlsx`, nunca `.xlsm` ni `.xls`; sin fórmulas ejecutadas ni macros; con tope de tamaño y
    de filas), y uno ilegible se lista con su motivo en español sin tumbar el resto (principio 11). Si un mismo
    proyecto aparece en una copia publicada y en un libro, no se cuenta dos veces. Importar un libro a la base
-   sigue siendo asunto de la spec `pmo-importacion` (3b).
+   sigue siendo asunto de los specs de importación, `pmo-importacion` y `pmo-cronograma` (3b).
 
 ## 2. Calidad
 
@@ -151,3 +151,4 @@ Un cambio entra a `main` solo si se cumple TODO:
 | 2026-12-02 | v1.0.0 | Constitución inicial ratificada por el responsable del proyecto. | Arranque del proyecto: stack, archivo Excel, portafolio en la app, idioma. |
 | 2026-12-02 | v2.0.0 | MAJOR. Ratificada por el responsable («Ratifico v2.0.0»). La app es la fuente principal de datos: SQLite local por persona (3a), Excel solo para exportar/importar con `_meta` (3b), copia publicada de solo lectura en la carpeta del equipo (4a), datos recuperables desde esa copia (4b), migraciones (8a); ciclo de vida PULSE de 7 fases en la descripción. Ajustes en 7, 11, 17, 22, 24 y la Definición de Hecho. | Pedido del responsable: la app debe ser la fuente principal de inserción y guardado; Excel queda para exportar e importar. Reemplaza la v1.0.1 propuesta y no ratificada. |
 | 2026-12-05 | v2.1.0 | MINOR. Ratificada por el responsable («Ratifico v2.1.0»). Se añade 4c: la vista Portafolio lee en solo lectura los `.xlsx` PULSE heredados y los exportados por la app (no es importación); 3b remite a 4c; la Definición de Hecho añade la lectura de libros. | Spec `pmo-portafolio`: compatibilidad pedida por el responsable el 2026-12-05; hallazgo F1 (CRITICAL) del análisis. Importar a la base sigue en `pmo-importacion`. |
+| 2026-12-07 | v2.1.1 | PATCH. Ratificada por el responsable («Ratifico v2.1.1»). 3b y 4c dicen «los specs de importación» (pmo-importacion y pmo-cronograma) en lugar de «el spec de importación» / «la spec pmo-importacion». | Spec pmo-cronograma: importar el libro heredado del cronograma (libro 25) a un proyecto. Precisión de texto: no cambia ninguna regla. |

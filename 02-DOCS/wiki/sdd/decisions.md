@@ -428,3 +428,29 @@ El responsable probó la importación con un libro real, sin internet, siguiendo
 ## 2026-12-07 — Reservas de T238 resueltas (pmo-importacion)
 
 El responsable aprobó resolver las reservas del cierre. (1) Una operación de datos que lanza sube la revisión: ante un posible commit antes del fallo, se invalidan vista previa y deshacer; los `Unexpected` del servicio de importación no suben porque los devuelve sin confirmar nada. (2) `conflict` se llama «ID ocupado en la carpeta del equipo» (también sale con copias propias). (3) La confirmación de deshacer avisa de que se quitan los borradores de lo creado; con un solo proyecto se escribe «en él» en vez de «en ellos» por concordancia (a confirmar por el responsable). (4) `NoTeamFolder` dice «Elige la carpeta del equipo o comprueba que esté accesible.». (5) `recovery.rebuild` sigue en `DATA_CHANGING_OPERATIONS` como defensa, sin prueba observable. (6) Sustituye a la decisión «Bloque B: proyecto bloqueado por borrador»: el estado sigue siendo `upToDate`, pero la pantalla dice «Sin cambios que importar; hay secciones en borrador que no se tocan.». Señal: `ImportPlan.draftBlocked` y el campo aditivo `ImportPreview.draftBlocked` (número de proyectos); se descartó derivarla de los avisos del DTO porque se recortan a 200. *Alternativa descartada:* un estado nuevo «bloqueado por borrador» (cambiaba el contrato y la lista).
+
+## 2026-12-07 — Spec `pmo-cronograma` (borrador): decisiones de alcance del responsable
+
+1. **El cronograma vive dentro del proyecto:** misma base local y misma copia publicada en la carpeta del equipo; exportable a Excel. *Descartado:* seguir con el libro 25 y el dashboard 26 (doble captura de hitos y % de avance).
+2. **Los hitos salen del cronograma** (hito = tarea con Hito = Sí). La hoja «Hitos» del Excel y los hitos del proyecto pasan a calcularse y dejan de capturarse. También el % de avance del cronograma (cierra la suposición validada en `pmo-proyecto` el 2026-12-02); el Tablero lo lee.
+3. **Alcance:** pestaña Cronograma con tabla editable (hasta 250 tareas y 12 fechas clave), Resumen calculado, Fechas clave con margen y estado, Gantt simple de solo lectura (sin arrastrar barras), una línea base reemplazable (versión y fecha) y PDF horizontal. Fuera: Transferencia y Cierre, permisos y Tutorial.
+4. **Importar el libro 25** a un proyecto existente, con vista previa y deshacer, como entrada no confiable (principio 17) y con los criterios de `pmo-importacion`.
+
+La spec lista las enmiendas a `pmo-proyecto`, `pmo-portafolio`, `pmo-importacion` y al formato de exportación. Queda abierta, para el responsable, qué hacer con los hitos y el % de avance ya capturados a mano.
+
+**Decisiones añadidas el mismo día (2026-12-07), tras la revisión en frío de la spec:**
+
+5. **Hitos y % de avance ya capturados a mano: se conservan como referencia.** Se guardan y se ven, no se pierden ni se convierten en tareas. Con cronograma mandan los valores calculados; sin cronograma sigue valiendo lo capturado. *Descartadas:* migración única a tareas hito; dejarlos solo para la importación.
+6. **Enmienda PATCH v2.1.1 de la constitución:** 3b y 4c dirán «los specs de importación» (`pmo-importacion` y `pmo-cronograma`). Propuesta en `progress/pmo-cronograma-enmienda-constitucion.md`, **sin ratificar**; es condición previa para aprobar la spec.
+
+- **2026-12-07 — Constitución v2.1.1 (PATCH) ratificada** («Ratifico v2.1.1»): 3b y 4c dicen «los specs de importación» (pmo-importacion y pmo-cronograma). Condición previa de la spec pmo-cronograma cumplida; clasificada PATCH (si se viera como regla nueva sería MINOR v2.2.0).
+
+**Respuestas del responsable a las preguntas abiertas de `pmo-cronograma` (2026-12-07; aceptó las 5 recomendaciones):**
+
+7. **Estado del hito** desde la tarea hito: Completada → Completado; Atrasada → Atención; En riesgo → En riesgo; En curso y No iniciada → Saludable (mantiene CA-11 de `pmo-proyecto`). *Descartado:* Atrasada → Crítico.
+8. **Criterio de aceptación**: campo opcional solo en tareas hito; va a la hoja Hitos. *Descartado:* columna vacía.
+9. **Excel del cronograma**: libro aparte con el formato del libro 25 más `_meta`. *Descartado:* hojas extra en el libro del proyecto.
+10. **`pmo-importacion`**: la hoja Hitos y el % de un libro de portafolio se importan solo como valores de referencia y solo en proyectos sin cronograma. *Descartado:* dejar de importarlos.
+11. **Tablero**: reconoce los libros de cronograma (heredados y exportados) y los lista en Datos como «Libro de cronograma», sin error. *Descartado:* dejarlos como «no se pudo leer».
+
+La enmienda v2.1.1 de la constitución quedó ratificada el mismo día (condición previa de la spec cumplida).

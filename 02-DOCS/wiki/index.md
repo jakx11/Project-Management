@@ -11,6 +11,7 @@
 | Spec — Núcleo PMO · Proyecto y gobierno (`sdd/specs`) | `02-DOCS/wiki/sdd/specs/pmo-proyecto.md` |
 | Spec — Núcleo PMO · Tablero del portafolio (`sdd/specs`) | `02-DOCS/wiki/sdd/specs/pmo-portafolio.md` |
 | Spec — Núcleo PMO · Importar proyectos desde Excel (`sdd/specs`) | `02-DOCS/wiki/sdd/specs/pmo-importacion.md` |
+| Spec — Núcleo PMO · Cronograma del proyecto (`sdd/specs`, borrador) | `02-DOCS/wiki/sdd/specs/pmo-cronograma.md` |
 | Paquete de contexto PULSE y la app PMO (fuente) | `02-DOCS/raw/paquete-contexto-pulse-app-pmo.md` |
 | Principios de diseño (PULSE + Hallmark adaptado) | `02-DOCS/wiki/design/principios-de-diseno.md` |
 | Boceto aprobado: pantalla del proyecto (`pmo-proyecto`) | `02-DOCS/wiki/design/bocetos/pmo-proyecto.html` |
