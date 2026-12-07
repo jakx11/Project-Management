@@ -26,9 +26,27 @@ export const OPERATIONS = [
   'teamFolder.problems',
   'portfolio.load',
   'portfolio.exportPdf',
+  'import.inspect',
+  'import.apply',
+  'import.undo',
+  'import.status',
 ] as const;
 
 export type Operation = (typeof OPERATIONS)[number];
+
+/**
+ * Operaciones que cambian los datos de proyectos (plan pmo-importacion §3.1): tras una respuesta `ok`, `handle` sube
+ * la revisión de datos una vez (`import.apply` solo si aplicó algo). La comparten `handle` y sus pruebas.
+ */
+export const DATA_CHANGING_OPERATIONS: readonly Operation[] = [
+  'projects.create',
+  'projects.update',
+  'projects.reassignId',
+  'recovery.apply',
+  'recovery.rebuild',
+  'import.apply',
+  'import.undo',
+];
 
 /** Prefijo de los canales IPC: `pulse:projects.get`. */
 export const channelOf = (operation: Operation): string => `pulse:${operation}`;

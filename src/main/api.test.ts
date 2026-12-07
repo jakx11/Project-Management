@@ -16,8 +16,9 @@ import { publishedCopyV1Schema, type PublishedCopyV1 } from '../modules/pmo/main
 import { pmoMigrations } from '../modules/pmo/main/schema';
 import type { LoadResult } from '../modules/pmo/portfolio/model';
 import { buildWorkbook, sampleProject } from '../modules/pmo/portfolio/test-fixtures';
-import { OPERATIONS, type IpcResult, type Operation } from '../shared/ipc/channels';
-import { createApp, type App, type AppOptions } from './api';
+import { ERROR_TEXTS } from '../modules/pmo/import/reasons';
+import { DATA_CHANGING_OPERATIONS, OPERATIONS, type IpcResult, type Operation } from '../shared/ipc/channels';
+import { createApp, MESSAGES, type App, type AppOptions } from './api';
 
 const ROOT = path.resolve(__dirname, '../..');
 const COPY = JSON.parse(
@@ -34,6 +35,9 @@ let pdfChoice: string | null;
 let pdfNames: string[];
 let pdfRender: () => Promise<Uint8Array>;
 let pdfRenders: number;
+/** Libro que devuelve el cuadro «Importar desde Excel» (o `null` = cancelar) y cuántas veces se abrió. */
+let workbookChoice: string | null;
+let workbookAsks: number;
 let app: App;
 
 let clock: string;
@@ -58,6 +62,10 @@ const start = (migrations?: AppOptions['migrations'], extra: Partial<AppOptions>
       choosePdfPath: (defaultName) => {
         pdfNames.push(defaultName);
         return Promise.resolve(pdfChoice);
+      },
+      chooseWorkbook: () => {
+        workbookAsks += 1;
+        return Promise.resolve(workbookChoice);
       },
     },
     printPdf: () => {
@@ -86,6 +94,8 @@ beforeEach(() => {
   pdfChoice = path.join(dir, 'tablero.pdf');
   pdfNames = [];
   pdfRenders = 0;
+  workbookChoice = null;
+  workbookAsks = 0;
   pdfRender = () => Promise.resolve(new TextEncoder().encode('%PDF-1.4 prueba'));
   app = start();
 });
@@ -106,6 +116,9 @@ const PDF_REQUEST = {
   },
   cutoff: '2026-12-06',
 };
+
+const selection = (i: number) => ({ sourceId: `P-${String(i).padStart(3, '0')}`, action: 'create' });
+const APPLY_ARGS = { token: 'token-1', selections: [selection(1)], continueOnFailure: false };
 
 describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
   const BAD: Record<Operation, unknown[][]> = {
@@ -166,10 +179,105 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
       [{ ...PDF_REQUEST, sobra: true }],
       [PDF_REQUEST, 'sobra'],
     ],
+    'import.inspect': [
+      [],
+      [null],
+      ['P-001'],
+      [{}],
+      [{ target: 'P-1' }],
+      [{ target: '../P-001' }],
+      [{ target: 'p-001' }],
+      [{ target: 'P-001 ' }],
+      [{ target: 'P-0011' }],
+      [{ target: 7 }],
+      [{ target: 'C:/libros/P-001.xlsx' }],
+      [{ target: null, path: 'C:/libros/a.xlsx' }],
+      [{ target: null }, 'sobra'],
+    ],
+    'import.apply': [
+      [],
+      [null],
+      [{ ...APPLY_ARGS, selections: [] }],
+      [{ ...APPLY_ARGS, selections: Array.from({ length: 201 }, (_, i) => selection(i)) }],
+      [{ ...APPLY_ARGS, selections: [{ sourceId: 'P-001', action: 'borrar' }] }],
+      [{ ...APPLY_ARGS, selections: [{ sourceId: 'P-001', action: 'create', values: {} }] }],
+      [{ ...APPLY_ARGS, selections: [{ sourceId: '', action: 'create' }] }],
+      [{ ...APPLY_ARGS, selections: [{ sourceId: 'x'.repeat(51), action: 'create' }] }],
+      [{ ...APPLY_ARGS, selections: [{ sourceId: 1, action: 'create' }] }],
+      [{ ...APPLY_ARGS, selections: [{ action: 'create' }] }],
+      [{ ...APPLY_ARGS, selections: 'P-001' }],
+      [{ ...APPLY_ARGS, token: 5 }],
+      [{ ...APPLY_ARGS, token: '' }],
+      [{ ...APPLY_ARGS, token: 'x'.repeat(101) }],
+      [{ ...APPLY_ARGS, continueOnFailure: 'no' }],
+      [{ token: APPLY_ARGS.token, selections: APPLY_ARGS.selections }],
+      [{ ...APPLY_ARGS, content: [{ sourceId: 'P-001' }] }],
+      [APPLY_ARGS, 'sobra'],
+    ],
+    'import.undo': [['x'], [{}], [null], [{ token: 't' }]],
+    'import.status': [['x'], [{}], [null]],
   };
 
-  it('la tabla cubre las 23 operaciones del contrato', () => {
+  it('la tabla cubre las 27 operaciones del contrato', () => {
+    expect(OPERATIONS).toHaveLength(27);
     expect(Object.keys(BAD).sort()).toEqual([...OPERATIONS].sort());
+  });
+
+  it('las operaciones de importación aceptan sus argumentos válidos (no responden InvalidArgs)', async () => {
+    const valid: [Operation, unknown[]][] = [
+      ['import.inspect', [{ target: null }]],
+      ['import.inspect', [{ target: 'P-001' }]],
+      ['import.apply', [APPLY_ARGS]],
+      [
+        'import.apply',
+        [
+          {
+            token: 'x'.repeat(100),
+            selections: Array.from({ length: 200 }, (_, i) => selection(i)),
+            continueOnFailure: true,
+          },
+        ],
+      ],
+      ['import.apply', [{ ...APPLY_ARGS, selections: [{ sourceId: 'x'.repeat(50), action: 'newId' }] }]],
+      ['import.undo', []],
+      ['import.status', []],
+    ];
+    for (const [operation, args] of valid) {
+      const result = await app.handle(operation, args);
+      const code = result.ok ? 'ok' : result.code;
+      expect(
+        ['InvalidArgs', 'UnknownOperation'],
+        `${operation} ${JSON.stringify(args).slice(0, 80)}`,
+      ).not.toContain(code);
+    }
+  });
+
+  it('DATA_CHANGING_OPERATIONS: las siete que cambian datos (plan §3.1), todas del contrato', () => {
+    expect([...DATA_CHANGING_OPERATIONS].sort()).toEqual(
+      [
+        'projects.create',
+        'projects.update',
+        'projects.reassignId',
+        'recovery.apply',
+        'recovery.rebuild',
+        'import.apply',
+        'import.undo',
+      ].sort(),
+    );
+    for (const op of DATA_CHANGING_OPERATIONS) expect(OPERATIONS).toContain(op);
+  });
+
+  it('la importación responde con ERROR_TEXTS: solo lleva marcadores lo que el servicio arma con su valor', () => {
+    // `fromImport` usa `message` del servicio o `ERROR_TEXTS[code]`; los cuatro con marcador siempre traen `message`.
+    const filledByService = ['Unreadable', 'TargetNotInBook', 'TargetNotInApp', 'CannotUnpublish'];
+    for (const [code, text] of Object.entries(ERROR_TEXTS)) {
+      expect(text.length, code).toBeGreaterThan(10);
+      expect(/[{}]/.test(text), code).toBe(filledByService.includes(code));
+    }
+    // Sin letra muerta: MESSAGES solo guarda los códigos que también responden otras operaciones.
+    const sharedWithOthers = ['NoTeamFolder', 'Unexpected'];
+    for (const code of Object.keys(ERROR_TEXTS).filter((c) => !sharedWithOthers.includes(c)))
+      expect(MESSAGES[code], code).toBeUndefined();
   });
 
   it.each(OPERATIONS.flatMap((op) => BAD[op].map((args) => [op, args] as const)))(
@@ -347,6 +455,7 @@ describe('T026: recuperar con la base rota', () => {
         chooseFolder: () => new Promise((resolve) => answers.push(resolve)),
         chooseSavePath: () => Promise.resolve(null),
         choosePdfPath: () => Promise.resolve(null),
+        chooseWorkbook: () => Promise.resolve(null),
       },
     });
     breakIt = false;
@@ -424,6 +533,30 @@ describe('T026: recuperar con la base rota', () => {
     expect(await ok('recovery.scan')).toMatchObject({ found: [expect.objectContaining({ id: 'P-001' })] });
     expect(await ok('recovery.apply', ['P-001'], [])).toBe(1);
     expect(await ok('projects.list')).toEqual([expect.objectContaining({ id: 'P-001' })]);
+  });
+
+  it('T226: tras recovery.rebuild la importación arranca vacía (sin deshacer) y funciona sobre la base nueva', async () => {
+    breakIt = false;
+    expect((await app.handle('import.status', [])).ok).toBe(false); // sin base: DatabaseUnavailable
+    await ok('recovery.rebuild');
+
+    expect(await ok('import.status')).toEqual({ undo: null });
+    expect(await app.handle('import.undo', [])).toMatchObject({ ok: false, code: 'NothingToUndo' });
+    const books = path.join(dir, 'libros');
+    mkdirSync(books, { recursive: true });
+    workbookChoice = path.join(books, 'libro.xlsx');
+    writeFileSync(
+      workbookChoice,
+      await buildWorkbook({ layout: 'original', projects: [sampleProject('P-010')], idRange: [1, 99] }),
+    );
+    const preview = await ok<{ token: string }>('import.inspect', { target: null });
+    await ok('import.apply', {
+      token: preview.token,
+      selections: [{ sourceId: 'P-010', action: 'create' }],
+      continueOnFailure: false,
+    });
+    expect(await ok('import.status')).toEqual({ undo: { created: ['P-010'], completed: [] } });
+    expect(await ok('import.undo')).toMatchObject({ removed: ['P-010'] });
   });
 
   it('si la persona cancela la carpeta, no se mueve nada', async () => {
@@ -587,6 +720,7 @@ describe('T031: «Recuperar» solo con una base realmente rota', () => {
       },
       chooseSavePath: () => Promise.resolve(null),
       choosePdfPath: () => Promise.resolve(null),
+      chooseWorkbook: () => Promise.resolve(null),
     },
     ...extra,
   });
@@ -729,6 +863,7 @@ describe('recorrido completo por window.pulse', () => {
             return Promise.resolve(saveChoice);
           },
           choosePdfPath: () => Promise.resolve(null),
+          chooseWorkbook: () => Promise.resolve(null),
         },
       });
       return calls;
@@ -1060,5 +1195,322 @@ describe('portfolio.exportPdf (T119; AC14)', () => {
 
   it('no necesita carpeta del equipo (solo imprime lo que la ventana ya muestra)', async () => {
     expect(await exportPdf()).toMatchObject({ ok: true });
+  });
+});
+
+describe('T226: importar por window.pulse (revisión de datos de handle; AC1, AC6, AC7, AC11, AC12)', () => {
+  interface Preview {
+    token: string;
+    file: string;
+    projects: { sourceId: string; state: string; choices: string[] }[];
+  }
+  interface ApplyResult {
+    applied: { sourceId: string; id: string; kind: string }[];
+    failed: { sourceId: string; reason: string }[];
+    notApplied: string[];
+    undoAvailable: boolean;
+  }
+  interface Status {
+    undo: { created: string[]; completed: string[] } | null;
+  }
+
+  /** Escribe el libro en una carpeta temporal y lo deja listo para que el cuadro sustituido lo «elija». */
+  const chooseBook = async (name: string, ids: string[]): Promise<string> => {
+    const books = path.join(dir, 'libros');
+    mkdirSync(books, { recursive: true });
+    const file = path.join(books, name);
+    writeFileSync(
+      file,
+      await buildWorkbook({
+        layout: 'original',
+        projects: ids.map((id) => sampleProject(id)),
+        author: 'Responsable Uno',
+        idRange: [1, 99],
+      }),
+    );
+    workbookChoice = file;
+    return file;
+  };
+  const inspect = async (ids: string[], target: string | null = null): Promise<Preview> => {
+    await chooseBook('PULSE_Importacion.xlsx', ids);
+    return ok<Preview>('import.inspect', { target });
+  };
+  const create = (token: string, sourceIds: string[], continueOnFailure = false) =>
+    ok<ApplyResult>('import.apply', {
+      token,
+      selections: sourceIds.map((sourceId) => ({ sourceId, action: 'create' })),
+      continueOnFailure,
+    });
+  const status = () => ok<Status>('import.status');
+  const listIds = async () => (await ok<{ id: string }[]>('projects.list')).map((p) => p.id);
+  const errorOf = async (operation: Operation, ...args: unknown[]) => {
+    const result = await app.handle(operation, args);
+    if (result.ok) throw new Error(`${operation} debía fallar: ${JSON.stringify(result)}`);
+    return { code: result.code, message: result.message };
+  };
+  /** Un proyecto de la app que no viene en el libro: para cambiar datos «en medio». */
+  const otherProject = async () => {
+    await ok('projects.create', 'P-001', { ...sampleProject('P-001').general, name: 'De la app' });
+  };
+  const touchOther = () =>
+    ok('projects.update', 'P-001', 'general', { ...sampleProject('P-001').general, name: 'Cambiado' });
+
+  beforeEach(async () => {
+    await ok('setup.chooseTeamFolder');
+  });
+
+  it('inspect → apply → status (ofrece) → undo sin nada en medio funciona: el registro no nace obsoleto', async () => {
+    const preview = await inspect(['P-010', 'P-011']);
+    expect(workbookAsks).toBe(1);
+    expect(preview.token).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(preview.file).toBe('PULSE_Importacion.xlsx');
+    expect(preview.projects.map((p) => [p.sourceId, p.state])).toEqual([
+      ['P-010', 'new'],
+      ['P-011', 'new'],
+    ]);
+
+    const result = await create(preview.token, ['P-010']);
+    expect(result.applied.map((a) => [a.id, a.kind])).toEqual([['P-010', 'created']]);
+    expect(result.undoAvailable).toBe(true);
+    expect(await listIds()).toEqual(['P-010']);
+    expect(existsSync(path.join(team, 'pmo-proyecto', 'P-010.json'))).toBe(true);
+
+    expect(await status()).toEqual({ undo: { created: ['P-010'], completed: [] } });
+    expect(await ok('import.undo')).toEqual({ restored: [], removed: ['P-010'], pending: [] });
+    expect(await listIds()).toEqual([]);
+    expect(existsSync(path.join(team, 'pmo-proyecto', 'P-010.json'))).toBe(false);
+    expect(await status()).toEqual({ undo: null });
+    expect(await errorOf('import.undo')).toEqual({
+      code: 'NothingToUndo',
+      message: ERROR_TEXTS.NothingToUndo,
+    });
+  });
+
+  it('un projects.update entre inspect y apply → PreviewStale y no se escribe nada', async () => {
+    await otherProject();
+    const preview = await inspect(['P-010']);
+    await touchOther();
+    expect(
+      await errorOf('import.apply', {
+        token: preview.token,
+        selections: [{ sourceId: 'P-010', action: 'create' }],
+        continueOnFailure: false,
+      }),
+    ).toEqual({ code: 'PreviewStale', message: ERROR_TEXTS.PreviewStale });
+    expect(await listIds()).toEqual(['P-001']);
+  });
+
+  it('un projects.update entre apply y undo → status deja de ofrecer y undo da UndoStale', async () => {
+    await otherProject();
+    const preview = await inspect(['P-010']);
+    await create(preview.token, ['P-010']);
+    await touchOther();
+    expect(await status()).toEqual({ undo: null });
+    expect(await errorOf('import.undo')).toEqual({ code: 'UndoStale', message: ERROR_TEXTS.UndoStale });
+    expect(await listIds()).toEqual(['P-001', 'P-010']);
+  });
+
+  it('un import.undo sube la revisión: un inspect abierto entre apply y undo da PreviewStale tras el undo', async () => {
+    const first = await inspect(['P-010']);
+    await create(first.token, ['P-010']);
+    const second = await inspect(['P-011']);
+    expect(await ok('import.undo')).toMatchObject({ removed: ['P-010'] });
+    expect(
+      await errorOf('import.apply', {
+        token: second.token,
+        selections: [{ sourceId: 'P-011', action: 'create' }],
+        continueOnFailure: false,
+      }),
+    ).toEqual({ code: 'PreviewStale', message: ERROR_TEXTS.PreviewStale });
+    expect(await listIds()).toEqual([]);
+  });
+
+  /** Una copia de P-001 de otra persona: con el P-001 de la app, un choque que `projects.reassignId` resuelve. */
+  const foreignCopy = () => {
+    mkdirSync(path.join(team, 'luis', 'pmo-proyecto'), { recursive: true });
+    writeFileSync(
+      path.join(team, 'luis', 'pmo-proyecto', 'P-001.json'),
+      JSON.stringify({ ...COPY, meta: { ...COPY.meta, author: 'luis.mora' } }),
+    );
+  };
+  /** Copia publicada propia de P-001 que la app no tiene: lo que `recovery.apply` trae. */
+  const ownCopyToRecover = () => {
+    mkdirSync(path.join(team, 'ana', 'pmo-proyecto'), { recursive: true });
+    writeFileSync(path.join(team, 'ana', 'pmo-proyecto', 'P-001.json'), JSON.stringify(COPY));
+  };
+
+  // Cada operación de DATA_CHANGING_OPERATIONS invalida lo abierto antes de ella. `recovery.rebuild` no está:
+  // solo corre sin base, cuando no hay importación abierta, y `wire` crea un importador nuevo sin ranura ni deshacer.
+  const CHANGES: [string, () => Promise<void>, () => Promise<unknown>][] = [
+    ['projects.create', () => Promise.resolve(), () => otherProject()],
+    [
+      'projects.reassignId',
+      async () => {
+        await otherProject();
+        foreignCopy();
+      },
+      () => ok('projects.reassignId', 'P-001', 'P-002'),
+    ],
+    ['recovery.apply', () => Promise.resolve(ownCopyToRecover()), () => ok('recovery.apply', ['P-001'], [])],
+  ];
+
+  it.each(CHANGES)(
+    'un %s entre inspect y apply → PreviewStale y no se escribe nada',
+    async (_op, prepare, change) => {
+      await prepare();
+      const preview = await inspect(['P-010']);
+      const before = await listIds();
+      await change();
+      const after = await listIds();
+      expect(after).not.toEqual(before); // la operación cambió datos de verdad
+      expect(
+        await errorOf('import.apply', {
+          token: preview.token,
+          selections: [{ sourceId: 'P-010', action: 'create' }],
+          continueOnFailure: false,
+        }),
+      ).toEqual({ code: 'PreviewStale', message: ERROR_TEXTS.PreviewStale });
+      expect(await listIds()).toEqual(after);
+    },
+  );
+
+  it.each(CHANGES)(
+    'un %s entre apply y undo → status deja de ofrecer y undo da UndoStale',
+    async (_op, prepare, change) => {
+      await prepare();
+      const preview = await inspect(['P-010']);
+      await create(preview.token, ['P-010']);
+      await change();
+      expect(await status()).toEqual({ undo: null });
+      expect(await errorOf('import.undo')).toEqual({ code: 'UndoStale', message: ERROR_TEXTS.UndoStale });
+      expect(await listIds()).toContain('P-010');
+    },
+  );
+
+  it('un apply con fallo y applied vacío no sube la revisión: la segunda llamada con el mismo token aplica los demás', async () => {
+    await otherProject();
+    const preview = await inspect(['P-001', 'P-010']);
+    const selections = [
+      { sourceId: 'P-001', action: 'create' }, // existe en la app: no admite «crear»
+      { sourceId: 'P-010', action: 'create' },
+    ];
+    const first = await ok<ApplyResult>('import.apply', {
+      token: preview.token,
+      selections,
+      continueOnFailure: false,
+    });
+    expect(first).toMatchObject({ applied: [], notApplied: ['P-010'], undoAvailable: false });
+    expect(first.failed.map((f) => f.sourceId)).toEqual(['P-001']);
+    expect(await status()).toEqual({ undo: null });
+
+    const second = await ok<ApplyResult>('import.apply', {
+      token: preview.token,
+      selections,
+      continueOnFailure: true,
+    });
+    expect(second.applied.map((a) => a.id)).toEqual(['P-010']);
+    // Una sola subida (la del segundo apply): el registro de deshacer coincide con la revisión.
+    expect(await status()).toEqual({ undo: { created: ['P-010'], completed: [] } });
+    expect(await ok('import.undo')).toMatchObject({ removed: ['P-010'] });
+    expect(await listIds()).toEqual(['P-001']);
+  });
+
+  it('params.save, borradores, publicación, import.inspect, import.status y los errores no suben la revisión', async () => {
+    await otherProject();
+    const preview = await inspect(['P-010']);
+    await create(preview.token, ['P-010']);
+
+    const params = await ok<{ params: unknown }>('params.get');
+    await ok('params.save', params.params);
+    await ok('drafts.save', 'P-001:general', { name: 'borrador' });
+    await ok('drafts.discard', 'P-001:general');
+    await ok('setup.chooseTeamFolder'); // republica lo pendiente
+    await ok('setup.setSubfolder', '');
+    await inspect(['P-011']);
+    workbookChoice = null;
+    expect(await ok('import.inspect', { target: null })).toEqual({ canceled: true });
+    await status();
+    await status();
+    // Operaciones que cambian datos pero responden error: tampoco suben.
+    expect((await errorOf('projects.create', 'P-001', sampleProject('P-001').general)).code).toBe(
+      'DuplicateId',
+    );
+    expect((await errorOf('projects.update', 'P-404', 'general', sampleProject('P-404').general)).code).toBe(
+      'NotFound',
+    );
+    expect((await errorOf('recovery.rebuild')).code).toBe('DatabaseOk');
+
+    expect(await status()).toEqual({ undo: { created: ['P-010'], completed: [] } });
+    expect(await ok('import.undo')).toMatchObject({ removed: ['P-010'] });
+  });
+
+  it('completar un proyecto de la app y deshacer lo deja como estaba (AC7)', async () => {
+    await ok('projects.create', 'P-010', { ...sampleProject('P-010').general, projectManager: null });
+    const before = await ok<{ general: unknown }>('projects.get', 'P-010');
+    const preview = await inspect(['P-010'], 'P-010');
+    expect(preview.projects.map((p) => [p.sourceId, p.state, p.choices])).toEqual([
+      ['P-010', 'exists', ['complete']],
+    ]);
+    const result = await ok<ApplyResult>('import.apply', {
+      token: preview.token,
+      selections: [{ sourceId: 'P-010', action: 'complete' }],
+      continueOnFailure: false,
+    });
+    expect(result.applied.map((a) => a.kind)).toEqual(['completed']);
+    expect(await status()).toEqual({ undo: { created: [], completed: ['P-010'] } });
+    expect(await ok('import.undo')).toEqual({ restored: ['P-010'], removed: [], pending: [] });
+    expect((await ok<{ general: unknown }>('projects.get', 'P-010')).general).toEqual(before.general);
+  });
+
+  it('errores con código y mensaje en español, sin rutas ni contenido del libro (AC11)', async () => {
+    const xlsm = path.join(dir, 'libros', 'macro.xlsm');
+    mkdirSync(path.dirname(xlsm), { recursive: true });
+    writeFileSync(xlsm, 'no es un libro');
+    workbookChoice = xlsm;
+    expect(await errorOf('import.inspect', { target: null })).toEqual({
+      code: 'NotXlsx',
+      message: ERROR_TEXTS.NotXlsx,
+    });
+
+    const broken = path.join(dir, 'libros', 'roto.xlsx');
+    writeFileSync(broken, 'esto no es un zip');
+    workbookChoice = broken;
+    const unreadable = await errorOf('import.inspect', { target: null });
+    expect(unreadable.code).toBe('Unreadable');
+    expect(unreadable.message).toMatch(/^No se pudo leer el libro: /);
+    expect(unreadable.message).not.toContain(dir);
+
+    expect(await errorOf('import.inspect', { target: 'P-404' })).toEqual({
+      code: 'TargetNotInApp',
+      message: 'El proyecto P-404 no está en la app.',
+    });
+    expect(await errorOf('import.apply', APPLY_ARGS)).toEqual({
+      code: 'PreviewExpired',
+      message: ERROR_TEXTS.PreviewExpired,
+    });
+
+    const file = await chooseBook('secreto.xlsx', ['P-010']);
+    const preview = await app.handle('import.inspect', [{ target: null }]);
+    expect(preview.ok).toBe(true);
+    const text = JSON.stringify(preview);
+    expect(text).not.toContain(JSON.stringify(dir).slice(1, -1));
+    expect(text).not.toContain(path.basename(dir));
+    expect(text).toContain('"file":"secreto.xlsx"');
+    // La vista previa es texto: no trae las filas del libro (por ejemplo, los hitos con su ID de fila).
+    expect(text).not.toContain('"milestoneId"');
+    expect(file.endsWith('secreto.xlsx')).toBe(true);
+  });
+
+  it('sin carpeta del equipo: «Nuevo proyecto → Importar» responde NoTeamFolder sin abrir el cuadro', async () => {
+    app.close();
+    rmSync(userData, { recursive: true, force: true });
+    mkdirSync(userData);
+    app = start();
+    await chooseBook('libro.xlsx', ['P-010']);
+    expect(await errorOf('import.inspect', { target: null })).toEqual({
+      code: 'NoTeamFolder',
+      message: ERROR_TEXTS.NoTeamFolder,
+    });
+    expect(workbookAsks).toBe(0);
   });
 });

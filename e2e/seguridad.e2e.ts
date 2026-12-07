@@ -64,7 +64,7 @@ describe('e2e: seguridad de la ventana (constitución 16)', () => {
             .sort(),
         };
       });
-      expect(OPERATIONS).toHaveLength(23);
+      expect(OPERATIONS).toHaveLength(27);
       expect(exposed.operations).toEqual(OPERATIONS.map((op) => `${op}:function`).sort());
       expect(exposed.groups).toEqual([...new Set(OPERATIONS.map((op) => op.split('.')[0]))].sort());
 

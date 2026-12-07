@@ -139,7 +139,7 @@ export type ImportErrorCode =
 
 /**
  * `message`: el texto ya armado cuando lleva un valor: `Unreadable` (el motivo en español del lector),
- * `TargetNotInBook`, `TargetNotInApp` y `CannotUnpublish` (el ID del proyecto). El resto usa `MESSAGES` de `api.ts`.
+ * `TargetNotInBook`, `TargetNotInApp` y `CannotUnpublish` (el ID del proyecto). El resto usa `ERROR_TEXTS` (`reasons.ts`).
  */
 export type ImportOutcome<T> =
   { ok: true; value: T } | { ok: false; code: ImportErrorCode; message?: string };

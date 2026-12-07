@@ -31,6 +31,7 @@ export function fakeClient(overrides: Overrides = {}): Client {
     recovery: group('recovery', ['scan', 'apply', 'rebuild']),
     teamFolder: group('teamFolder', ['problems']),
     portfolio: group('portfolio', ['load', 'exportPdf']),
+    import: group('import', ['inspect', 'apply', 'undo', 'status']),
   };
 }
 

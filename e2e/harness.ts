@@ -9,10 +9,14 @@ import { scadaProject } from '../src/modules/pmo/ui/test-fixtures';
 import { APP_DIR } from './build';
 
 // Utilidades de los recorridos e2e y de las capturas (T027, T028): lanzan la app Electron real contra un perfil
-// y una carpeta del equipo temporales, y dejan elegir la carpeta sin abrir el diálogo nativo.
+// y una carpeta del equipo temporales, y dejan elegir la carpeta y el libro que importar (T227) sin abrir el diálogo
+// nativo.
 
 /** El paquete `electron` exporta la ruta del ejecutable (sus tipos describen otra cosa). */
 const electronPath = createRequire(import.meta.url)('electron') as unknown as string;
+
+/** Nombre global, en el proceso principal, de la cola de libros del cuadro sustituido. */
+const WORKBOOK_QUEUE = '__pulseE2eWorkbooks';
 
 /** Procesos de Electron lanzados por esta corrida y aún vivos (se matan en `cleanup` aunque la prueba falle). */
 const live = new Set<number>();
@@ -68,6 +72,11 @@ export interface LaunchOptions {
   userData: string;
   /** Carpeta que devolverá el diálogo «Elegir carpeta» (sin ventana nativa). */
   teamFolder?: string;
+  /**
+   * Libros que devolverán, en orden, los cuadros «Importar desde Excel» (`openFile`, sin ventana nativa). Con la
+   * cola vacía, el cuadro se cancela. Se pueden encolar más con `queueWorkbook`.
+   */
+  workbooks?: string[];
   /** Interruptores extra de la línea de comandos (p. ej. bloquear la resolución de nombres). */
   args?: string[];
   /** Archivo donde el detector de red (`net-hook.cjs`) anota cada intento de conexión no local del proceso principal. */
@@ -118,10 +127,25 @@ export async function launch(options: LaunchOptions): Promise<Session> {
   if (pid === undefined) throw new Error('Electron no arrancó: sin pid.');
   live.add(pid);
   try {
-    if (options.teamFolder !== undefined) {
-      await app.evaluate(({ dialog }, folder) => {
-        dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [folder] });
-      }, options.teamFolder);
+    if (options.teamFolder !== undefined || options.workbooks !== undefined) {
+      await app.evaluate(
+        ({ dialog }, { folder, workbooks, name }) => {
+          const queue: string[] = [...workbooks];
+          (globalThis as unknown as Record<string, unknown>)[name] = queue;
+          // `showOpenDialog([ventana,] opciones)`: «abrir archivo» toma la cola; «abrir carpeta», la del equipo.
+          // Sin carpeta del equipo (solo `workbooks`) o con la cola vacía, el cuadro responde cancelado.
+          dialog.showOpenDialog = (...args: unknown[]) => {
+            const opts = args[args.length - 1] as { properties?: string[] } | undefined;
+            const chosen = opts?.properties?.includes('openFile') === true ? queue.shift() : folder;
+            return Promise.resolve(
+              typeof chosen === 'string'
+                ? { canceled: false, filePaths: [chosen] }
+                : { canceled: true, filePaths: [] },
+            );
+          };
+        },
+        { folder: options.teamFolder ?? null, workbooks: options.workbooks ?? [], name: WORKBOOK_QUEUE },
+      );
     }
     const page = await app.firstWindow();
     await waitForFirstScreen(page);
@@ -131,6 +155,23 @@ export async function launch(options: LaunchOptions): Promise<Session> {
     killTree(pid);
     throw error;
   }
+}
+
+/**
+ * Encola la ruta que devolverá el próximo cuadro «Importar desde Excel». Requiere lanzar con `teamFolder` o
+ * `workbooks` (es lo que sustituye el cuadro nativo).
+ */
+export async function queueWorkbook(app: ElectronApplication, file: string): Promise<void> {
+  const queued = await app.evaluate(
+    (_electron, { name, path: next }) => {
+      const queue = (globalThis as unknown as Record<string, unknown>)[name];
+      if (!Array.isArray(queue)) return false;
+      queue.push(next);
+      return true;
+    },
+    { name: WORKBOOK_QUEUE, path: file },
+  );
+  if (!queued) throw new Error('El cuadro de archivos no está sustituido: lanza con teamFolder o workbooks.');
 }
 
 /** Cierre ordenado, como lo haría la persona (cierra la ventana y la app sale por `window-all-closed`). */

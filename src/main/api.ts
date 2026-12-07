@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { existsSync, renameSync, statSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -13,6 +14,10 @@ import { createRecovery, findOwnSubfolder } from '../modules/pmo/main/recovery';
 import { createProjectRepository, type ProjectRepository } from '../modules/pmo/main/repository';
 import { pmoMigrations } from '../modules/pmo/main/schema';
 import { createProjectService, makeBuildCopy, type ProjectService } from '../modules/pmo/main/service';
+import { readBook } from '../modules/pmo/import/read-book';
+import { ERROR_TEXTS } from '../modules/pmo/import/reasons';
+import { createImportService, type ImportService } from '../modules/pmo/import/service';
+import type { ImportOutcome } from '../modules/pmo/import/types';
 import { createLoaderState, loadPortfolio } from '../modules/pmo/portfolio/loader';
 import type { HealthStatus } from '../modules/pmo/domain/types';
 import type { LevelFilter } from '../modules/pmo/portfolio/aggregate-types';
@@ -21,7 +26,7 @@ import { SECTIONS } from '../modules/pmo/model';
 import { openDatabase } from '../shared/db/connection';
 import { causeOfError, migrate, type DbFailureCause, type Migration } from '../shared/db/migrations';
 import { subfolderProblem } from '../shared/ipc/subfolder';
-import { OPERATIONS, type IpcResult, type Operation } from '../shared/ipc/channels';
+import { DATA_CHANGING_OPERATIONS, OPERATIONS, type IpcResult, type Operation } from '../shared/ipc/channels';
 import { readTeamFolder, type TeamFolderProblem } from '../shared/team-folder/read';
 
 // Manejadores de `window.pulse` (T019, plan §3.2). Cada operación valida sus argumentos antes de actuar
@@ -38,6 +43,11 @@ export interface Dialogs {
   chooseSavePath(defaultName: string, startFolder?: string | undefined): Promise<string | null>;
   /** Ruta donde guardar el PDF del Tablero (T119), o `null` si la persona canceló. */
   choosePdfPath(defaultName: string): Promise<string | null>;
+  /**
+   * Libro `.xlsx` que importar (plan pmo-importacion §3.1), o `null` si la persona canceló. El cuadro es del
+   * principal: el renderer nunca manda una ruta.
+   */
+  chooseWorkbook(): Promise<string | null>;
 }
 
 export interface AppOptions {
@@ -67,7 +77,7 @@ export interface App {
   close(): void;
 }
 
-const MESSAGES: Record<string, string> = {
+export const MESSAGES: Readonly<Record<string, string>> = {
   InvalidId: 'El ID debe tener la forma P-### (por ejemplo, P-018).',
   DuplicateId: 'Ese ID ya lo usa otro proyecto, en la app o en la carpeta del equipo.',
   NotFound: 'El proyecto no existe.',
@@ -97,6 +107,8 @@ const MESSAGES: Record<string, string> = {
   PdfFailed:
     'No se pudo guardar el PDF. Comprueba que la carpeta existe y que el archivo no está abierto en otro programa, y vuelve a intentarlo.',
   DraftTooLarge: 'El borrador es demasiado grande para guardarse (más de 256 KB).',
+  // Las operaciones `import.*` no usan esta tabla: sus textos son los de la página G1 (`ERROR_TEXTS`, `fromImport`),
+  // también el `Unexpected` del `catch` de `handle`.
   Unexpected: 'Ocurrió un error inesperado. Lo ya guardado no se perdió.',
 };
 
@@ -157,6 +169,22 @@ const formKey = z.string().regex(new RegExp(`^(P-\\d{3}|nuevo):(${SECTIONS.join(
 const fieldValues = z.record(z.string(), z.unknown());
 /** Lo que la interfaz manda para una sección: un objeto o una lista de filas. El servicio valida el detalle. */
 const rows = z.union([fieldValues, z.array(z.unknown())]);
+/** `import.inspect`: `null` = «Nuevo proyecto»; un ID = completar ese proyecto. Nunca una ruta (plan §3.1). */
+const importTarget = z.strictObject({ target: projectId.nullable() });
+/** `import.apply`: token de la ranura y qué hacer con cada proyecto del libro; nunca contenido del libro. */
+const importApply = z.strictObject({
+  token: z.string().min(1).max(100),
+  selections: z
+    .array(
+      z.strictObject({
+        sourceId: z.string().min(1).max(50),
+        action: z.enum(['create', 'complete', 'newId']),
+      }),
+    )
+    .min(1)
+    .max(200),
+  continueOnFailure: z.boolean(),
+});
 const limits = z.tuple([z.number(), z.number(), z.number(), z.number()]);
 const teamParams = z.strictObject({
   weights: z.strictObject(
@@ -193,6 +221,10 @@ const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
   'teamFolder.problems': z.tuple([]),
   'portfolio.load': z.tuple([]),
   'portfolio.exportPdf': z.tuple([pdfRequest]),
+  'import.inspect': z.tuple([importTarget]),
+  'import.apply': z.tuple([importApply]),
+  'import.undo': z.tuple([]),
+  'import.status': z.tuple([]),
 } as Record<Operation, z.ZodType<unknown[]>>;
 
 /** Tope de un borrador: un formulario de una sección cabe de sobra; evita llenar memoria o disco. */
@@ -236,6 +268,8 @@ interface Ready {
   repo: ProjectRepository;
   service: ProjectService;
   publisher: Publisher;
+  /** Por base (plan pmo-importacion §3.4): la ranura y el deshacer mueren con ella. */
+  importer: ImportService;
 }
 
 export function createApp(options: AppOptions): App {
@@ -243,6 +277,12 @@ export function createApp(options: AppOptions): App {
   const today = () => now().slice(0, 10);
 
   let ready: Ready | null = null;
+  /**
+   * Revisión de datos (plan pmo-importacion §3.1): sube una vez por operación de `DATA_CHANGING_OPERATIONS` que
+   * respondió `ok` (`import.apply`, solo si aplicó algo). **Solo `handle` la escribe**; la importación la lee. Vive
+   * fuera de `wire`: sobrevive a un cambio de base.
+   */
+  let dataRevision = 0;
   let dbError: string | null = null;
   /** Por qué no se abrió la base (T031): solo `corrupt` deja apartarla y crear otra. */
   let dbCause: DbFailureCause | null = null;
@@ -301,7 +341,20 @@ export function createApp(options: AppOptions): App {
       author,
       today,
     });
-    return { db, repo, service, publisher };
+    const importer = createImportService({
+      repo,
+      ids,
+      refresh: (id) => service.refresh(id),
+      unpublish: (id) => publisher.unpublish(id),
+      teamParams: currentParams,
+      hasTeamFolder: () => teamFolder() !== null,
+      readBook,
+      chooseWorkbook: () => dialogs.chooseWorkbook(),
+      revision: () => dataRevision,
+      now: () => Date.parse(now()),
+      newToken: randomUUID,
+    });
+    return { db, repo, service, publisher, importer };
   }
 
   /** Caché, carga en vuelo y última lectura buena del Tablero: viven mientras viva la app (plan §4). */
@@ -347,6 +400,21 @@ export function createApp(options: AppOptions): App {
     return code === 'Validation'
       ? { ok: false, code, message: MESSAGES.Validation ?? '', issues: result.issues as never }
       : failure(code);
+  };
+
+  /** Respuesta de la importación: el texto armado por el servicio (lleva el ID o el motivo) o el de la página G1. */
+  const fromImport = (outcome: ImportOutcome<unknown>): Result =>
+    outcome.ok ? success(outcome.value) : failure(outcome.code, outcome.message ?? ERROR_TEXTS[outcome.code]);
+
+  /**
+   * ¿Esta respuesta cambió datos de proyectos? Solo las operaciones de `DATA_CHANGING_OPERATIONS` con `ok`; un
+   * `import.apply` que no aplicó nada no cambió datos (así sigue viva la ranura para «Importar los demás»).
+   */
+  const changedData = (operation: Operation, result: Result): boolean => {
+    if (!result.ok || !DATA_CHANGING_OPERATIONS.includes(operation)) return false;
+    if (operation !== 'import.apply') return true;
+    const applied = (result.value as { applied?: unknown[] } | null)?.applied;
+    return Array.isArray(applied) && applied.length > 0;
   };
 
   const handlers: Record<Exclude<Operation, 'setup.getState' | 'recovery.rebuild'>, Handler> = {
@@ -444,6 +512,14 @@ export function createApp(options: AppOptions): App {
       const folder = teamFolderOf(r);
       return folder === null ? failure('NoTeamFolder') : success(problemsOf(folder));
     },
+    // Importación (plan pmo-importacion §3.1). `apply`, `undo` y `status` son síncronos: entre que el servicio arma
+    // el registro de deshacer y `handle` sube la revisión no se intercala ninguna otra operación.
+    'import.inspect': async (r, [args]: [{ target: string | null }]) =>
+      fromImport(await r.importer.inspect(args)),
+    'import.apply': (r, [args]: [Parameters<ImportService['apply']>[0]]) =>
+      fromImport(r.importer.apply(args)),
+    'import.undo': (r) => fromImport(r.importer.undo()),
+    'import.status': (r) => fromImport(r.importer.status()),
   };
 
   /**
@@ -607,12 +683,20 @@ export function createApp(options: AppOptions): App {
         return failure('InvalidArgs', `Datos no válidos para «${operation}». No se hizo ningún cambio.`);
       try {
         if (operation === 'setup.getState') return getState();
-        if (operation === 'recovery.rebuild') return ready === null ? await rebuild() : failure('DatabaseOk');
-        if (ready === null)
+        let result: Result;
+        if (operation === 'recovery.rebuild')
+          result = ready === null ? await rebuild() : failure('DatabaseOk');
+        else if (ready === null)
           return failure('DatabaseUnavailable', `La base de datos local no se pudo abrir: ${dbError ?? ''}`);
-        return await handlers[operation](ready, parsed.data as never);
+        else result = await handlers[operation](ready, parsed.data as never);
+        // Único escritor de la revisión (plan §3.1): una vez, tras la respuesta, solo si cambió datos.
+        if (changedData(operation, result)) dataRevision += 1;
+        return result;
       } catch {
-        return failure('Unexpected');
+        // Un `Unexpected` de importación dice lo mismo venga del servicio o de aquí (página G1).
+        return operation.startsWith('import.')
+          ? failure('Unexpected', ERROR_TEXTS.Unexpected)
+          : failure('Unexpected');
       }
     },
 

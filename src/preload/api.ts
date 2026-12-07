@@ -16,6 +16,7 @@ export interface PulseApi {
   recovery: { scan: Call; apply: Call; rebuild: Call };
   teamFolder: { problems: Call };
   portfolio: { load: Call; exportPdf: Call };
+  import: { inspect: Call; apply: Call; undo: Call; status: Call };
 }
 
 export function createPulseApi(invoke: Invoke): PulseApi {
@@ -49,5 +50,11 @@ export function createPulseApi(invoke: Invoke): PulseApi {
     },
     teamFolder: { problems: call('teamFolder.problems') },
     portfolio: { load: call('portfolio.load'), exportPdf: call('portfolio.exportPdf') },
+    import: {
+      inspect: call('import.inspect'),
+      apply: call('import.apply'),
+      undo: call('import.undo'),
+      status: call('import.status'),
+    },
   };
 }

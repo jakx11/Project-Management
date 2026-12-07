@@ -109,6 +109,19 @@ const startApp = (): void => {
             : await dialog.showSaveDialog(mainWindow, options);
         return result.canceled || result.filePath === undefined ? null : result.filePath;
       },
+      // Importar desde Excel (plan pmo-importacion §3.4): un solo archivo .xlsx; la ruta nunca va al renderer.
+      chooseWorkbook: async () => {
+        const options = {
+          title: 'Importar desde Excel',
+          properties: ['openFile' as const],
+          filters: [{ name: 'Libro de Excel', extensions: ['xlsx'] }],
+        };
+        const result =
+          mainWindow === null
+            ? await dialog.showOpenDialog(options)
+            : await dialog.showOpenDialog(mainWindow, options);
+        return result.canceled ? null : (result.filePaths[0] ?? null);
+      },
     },
     // PDF de lo que la ventana muestra (T119): A4 horizontal con la maquetación `@media print` del Tablero.
     printPdf: async () => {

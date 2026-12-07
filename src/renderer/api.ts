@@ -5,6 +5,21 @@ import type { Section, SectionRows } from '../modules/pmo/model';
 import type { HealthStatus, TeamParams } from '../modules/pmo/domain/types';
 import type { LevelFilter } from '../modules/pmo/portfolio/aggregate-types';
 import type { LoadResult } from '../modules/pmo/portfolio/model';
+import type {
+  DiffLine,
+  ImportAction,
+  ImportErrorCode,
+  ImportMode,
+  ImportPreview,
+  ImportResult,
+  ImportStatus,
+  Line,
+  Notice,
+  ProjectPreview,
+  ProjectState,
+  Selection,
+} from '../modules/pmo/import/types';
+import type { UndoResult } from '../modules/pmo/import/service';
 import type { PulseApi } from '../preload/api';
 import type { IpcResult } from '../shared/ipc/channels';
 
@@ -49,6 +64,19 @@ export type {
   SectionRows,
   TeamParams,
   LoadResult,
+  DiffLine,
+  ImportAction,
+  ImportErrorCode,
+  ImportMode,
+  ImportPreview,
+  ImportResult,
+  ImportStatus,
+  Line,
+  Notice,
+  ProjectPreview,
+  ProjectState,
+  Selection,
+  UndoResult,
 };
 
 /** Lo que el Tablero pide imprimir (T119): pestaña visible, filtros activos y fecha de corte `AAAA-MM-DD`. */
@@ -106,6 +134,23 @@ export interface Client {
      * un fallo es un error con mensaje en español sin ruta técnica.
      */
     exportPdf(request: PdfRequest): Promise<Result<{ saved: boolean }>>;
+  };
+  /**
+   * Importar desde Excel (plan pmo-importacion §3.1). El cuadro de archivos y la lectura son del proceso principal:
+   * la interfaz nunca manda una ruta ni el contenido del libro, solo el token de la vista previa y qué hacer con cada
+   * proyecto. Errores con código (`ImportErrorCode`) y mensaje en español.
+   */
+  import: {
+    /** `target: null` = «Nuevo proyecto»; un ID = completar ese proyecto. Cancelar el cuadro = `{ canceled: true }`. */
+    inspect(args: { target: string | null }): Promise<Result<ImportPreview | { canceled: true }>>;
+    apply(args: {
+      token: string;
+      selections: Selection[];
+      continueOnFailure: boolean;
+    }): Promise<Result<ImportResult>>;
+    undo(): Promise<Result<UndoResult>>;
+    /** Solo lectura: si se puede ofrecer «Deshacer importación». */
+    status(): Promise<Result<ImportStatus>>;
   };
 }
 
