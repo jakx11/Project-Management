@@ -35,7 +35,7 @@ import {
   type Problem,
   type Raw,
 } from './cells';
-import type { ProjectContent, Ranges, RangesSource } from './model';
+import type { ProjectContent, Ranges, RangesSource, WeightsSource } from './model';
 import {
   classificationInputOf,
   standardRanges,
@@ -604,21 +604,23 @@ function readParams(
   wb: ExcelJS.Workbook,
   classification: Table | null,
   warnings: string[],
-): { weights: number[]; ranges: Ranges; rangesSource: RangesSource } {
+): { weights: number[]; weightsSource: WeightsSource; ranges: Ranges; rangesSource: RangesSource } {
   const params = findSheet(wb, 'Parámetros');
   let weights = standardWeights();
+  let weightsSource: WeightsSource = 'estándar';
   if (classification !== null) {
     const row = weightsFromRow(classification);
     const fromParams = row.kind === 'ok' || params === undefined ? null : weightsFromParams(params);
     if (row.kind === 'ok') weights = row.value;
     else if (fromParams !== null) weights = fromParams;
     else warnings.push(row.kind === 'absent' ? WEIGHTS_ABSENT : WEIGHTS_INVALID);
+    if (row.kind === 'ok' || fromParams !== null) weightsSource = 'libro';
   }
   const fromBook = params === undefined ? null : rangesFromParams(params);
   if (params !== undefined && fromBook === null) warnings.push(RANGES_INVALID);
   return fromBook === null
-    ? { weights, ranges: standardRanges(), rangesSource: 'estándar' }
-    : { weights, ranges: fromBook, rangesSource: 'libro' };
+    ? { weights, weightsSource, ranges: standardRanges(), rangesSource: 'estándar' }
+    : { weights, weightsSource, ranges: fromBook, rangesSource: 'libro' };
 }
 
 // --------------------------------------------------------------------------------------------- autor, rango
@@ -883,6 +885,7 @@ function readLoaded(wb: ExcelJS.Workbook): ReadResult {
       general: generalOf(projectsTable, r),
       classification: emptyClassification(),
       weights: standardWeights(),
+      weightsSource: 'estándar',
       ranges: standardRanges(),
       rangesSource: 'estándar',
       controlPoints: [],

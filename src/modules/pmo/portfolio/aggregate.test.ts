@@ -72,6 +72,7 @@ function proj(id: string, patch: Patch = {}): PortfolioProject {
       ...classification,
     },
     weights: standardWeights(),
+    weightsSource: 'estándar',
     ranges: standardRanges(),
     rangesSource: 'estándar',
     controlPoints: [],

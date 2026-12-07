@@ -1001,6 +1001,36 @@ describe('readWorkbook — pesos y rangos del libro (casos 27 y 28)', () => {
     }
   });
 
+  it.each(['original', 'app'] as const)(
+    'T203: pesos válidos de la fila 3 dan weightsSource «libro» (%s)',
+    async (layout) => {
+      const result = await read(await buildWorkbook({ layout, projects: [withParams(CUSTOM)], author: 'x' }));
+      expect(result.projects[0]?.weightsSource).toBe('libro');
+    },
+  );
+
+  it('T203: pesos válidos solo en la tabla de Parámetros también son «libro»', async () => {
+    const result = await read(
+      await buildWorkbook({
+        layout: 'app',
+        projects: [withParams(CUSTOM)],
+        mutate: (wb) => setWeightsRow(wb, new Array<null>(10).fill(null)),
+      }),
+    );
+    expect(result.projects[0]?.weightsSource).toBe('libro');
+  });
+
+  it('T203: sin pesos válidos el lector rellena con los estándar y weightsSource es «estándar»', async () => {
+    const invalid = await readWith((wb) =>
+      setWeightsRow(wb, [0.5, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.08, 0.08, 0.05]),
+    );
+    const absent = await readWith((wb) => setWeightsRow(wb, new Array<null>(10).fill(null)));
+    const noSheet = await read(await original([withParams(CUSTOM)], { omitSheets: ['Clasificación'] }));
+    expect(invalid.projects[0]?.weightsSource).toBe('estándar');
+    expect(absent.projects[0]?.weightsSource).toBe('estándar');
+    expect(noSheet.projects[0]?.weightsSource).toBe('estándar');
+  });
+
   it('sin la hoja Parámetros los rangos son los estándar, de fuente «estándar»', async () => {
     const result = await read(await original([withParams(CUSTOM)], { omitSheets: ['Parámetros'] }));
     expect(result.projects[0]?.ranges).toEqual({

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDatabase } from '../../../shared/db/connection';
 import { migrate } from '../../../shared/db/migrations';
 import type { GeneralData } from '../model';
-import { createIdService, readPublishedIds, type IdService } from './ids';
+import { createIdService, nextFreeId, readPublishedIds, type IdService } from './ids';
 import { createProjectRepository, draftKey, type ProjectRepository } from './repository';
 import { pmoMigrations } from './schema';
 
@@ -226,5 +226,67 @@ describe('isAvailable (CA-25)', () => {
   it('sin carpeta del equipo: NoTeamFolder', () => {
     folderAvailable = false;
     expect(ids.isAvailable('P-001')).toEqual({ ok: false, code: 'NoTeamFolder' });
+  });
+});
+
+describe('folderIds (T239)', () => {
+  it('devuelve los IDs de las copias legibles y los leídos del nombre de una ilegible', () => {
+    publish('ana', 'P-002', 'ana');
+    publish('luis/proyectos', 'P-009', 'luis');
+    mkdirSync(path.join(team, 'roto', 'pmo-proyecto'), { recursive: true });
+    writeFileSync(path.join(team, 'roto', 'pmo-proyecto', 'P-030.json'), '{ roto');
+    repo.create('P-050', general('Solo local'));
+
+    const result = ids.folderIds();
+
+    expect(result.ok).toBe(true);
+    if (result.ok) expect([...result.value].sort()).toEqual(['P-002', 'P-009', 'P-030']);
+  });
+
+  it('sin carpeta del equipo: NoTeamFolder', () => {
+    folderAvailable = false;
+
+    expect(ids.folderIds()).toEqual({ ok: false, code: 'NoTeamFolder' });
+  });
+
+  it('lee la carpeta una sola vez por llamada', () => {
+    publish('ana', 'P-002', 'ana');
+    let reads = 0;
+    const counted = createIdService({
+      repo,
+      readCopies: () => {
+        reads += 1;
+        return readPublishedIds(team);
+      },
+    });
+
+    counted.folderIds();
+
+    expect(reads).toBe(1);
+  });
+});
+
+describe('nextFreeId (T239)', () => {
+  it('el máximo P-### más uno', () => {
+    expect(nextFreeId(['P-001', 'P-007'])).toEqual({ ok: true, value: 'P-008' });
+  });
+
+  it('sin IDs usados propone P-001', () => {
+    expect(nextFreeId([])).toEqual({ ok: true, value: 'P-001' });
+  });
+
+  it('con P-999 usado: NoIdsLeft', () => {
+    expect(nextFreeId(['P-003', 'P-999'])).toEqual({ ok: false, code: 'NoIdsLeft' });
+  });
+
+  it('ignora los textos sin formato P-###', () => {
+    expect(nextFreeId(['P-004', 'P-1000', 'p-050', 'X-900', 'P-12', ''])).toEqual({
+      ok: true,
+      value: 'P-005',
+    });
+  });
+
+  it('acepta cualquier iterable, como un Set', () => {
+    expect(nextFreeId(new Set(['P-010', 'P-002']))).toEqual({ ok: true, value: 'P-011' });
   });
 });

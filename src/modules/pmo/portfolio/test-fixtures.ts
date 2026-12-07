@@ -596,6 +596,182 @@ export async function deflatedZeros(megabytes: number): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
+// ------------------------------------------------------------------------------- libros de importación (T204)
+
+/** Un libro con su nombre de archivo: la extensión decide `.xlsm`/`.xls` en el lector. */
+export interface ImportBook {
+  name: string;
+  bytes: Buffer;
+}
+
+export type ImportBookName =
+  | 'severalProjects'
+  | 'repeatedAndBlankIds'
+  | 'sameNameBenefits'
+  | 'suggestedApprovers'
+  | 'customParams'
+  | 'xlsm'
+  | 'xls'
+  | 'damaged'
+  | 'tooBig'
+  | 'invalidProjectId'
+  | 'noProjects'
+  | 'unclassifiedNoDates';
+
+/** Pesos del Anexo A con 3 puntos pasados de Presupuesto a Impacto al negocio (siguen sumando 100). */
+const IMPORT_CUSTOM_PARAMS: TeamParams = {
+  weights: { ...ANNEX_A_PARAMS.weights, businessImpact: 18, budget: 9 },
+  budgetRanges: [100_000, 200_000, 300_000, 400_000],
+  durationRanges: [1, 2, 3, 4],
+};
+
+/** Los pesos de `customParams` como los entrega el lector: fracción, en el orden del Anexo B. */
+export const IMPORT_CUSTOM_WEIGHTS: number[] = WEIGHTED_FACTORS.map(
+  (f) => IMPORT_CUSTOM_PARAMS.weights[f] / 100,
+);
+
+const original =
+  (projects: readonly SyntheticProject[], name = 'PULSE_Importacion.xlsx') =>
+  async (): Promise<ImportBook> => ({
+    name,
+    bytes: await buildWorkbook({ layout: 'original', projects, author: 'Responsable Uno', idRange: [1, 99] }),
+  });
+
+const base = sampleProject('P-001');
+const firstMilestone = base.milestones[0];
+const secondMilestone = base.milestones[1];
+const firstRaid = base.raid[0];
+const firstTest = base.tests[0];
+const firstBenefit = base.benefits[0];
+if (!firstMilestone || !secondMilestone || !firstRaid || !firstTest || !firstBenefit) {
+  throw new Error('sampleProject cambió: faltan elementos de ejemplo');
+}
+
+const controlPoint = (
+  n: SyntheticProject['controlPoints'][number]['n'],
+  over: Partial<SyntheticProject['controlPoints'][number]>,
+): SyntheticProject['controlPoints'][number] => ({
+  n,
+  plannedDate: null,
+  actualDate: null,
+  decision: 'Pendiente',
+  approver: null,
+  cyberOtConformity: 'No aplica',
+  notes: null,
+  ...over,
+});
+
+/** Libros sintéticos para la importación (T204). Todo inventado; cada uno lo relee `readWorkbook`. */
+export const importBooks: Record<ImportBookName, () => Promise<ImportBook>> = {
+  severalProjects: original([
+    sampleProject('P-010'),
+    sampleProject('P-011', { general: { ...base.general, name: 'Proyecto cerrado', status: 'Cerrado' } }),
+    sampleProject('P-012', { general: { ...base.general, name: 'Proyecto en pausa', status: 'En pausa' } }),
+  ]),
+
+  repeatedAndBlankIds: original([
+    sampleProject('P-001', {
+      milestones: [
+        firstMilestone,
+        { ...firstMilestone, name: 'Arranque repetido' },
+        { ...firstMilestone, milestoneId: null, name: 'Hito sin ID' },
+        secondMilestone,
+      ],
+      raid: [
+        firstRaid,
+        { ...firstRaid, description: 'Riesgo repetido' },
+        { ...firstRaid, itemId: null, description: 'Riesgo sin ID' },
+      ],
+      tests: [
+        firstTest,
+        { ...firstTest, name: 'Prueba repetida' },
+        { ...firstTest, testId: null, name: 'Prueba sin ID' },
+      ],
+    }),
+  ]),
+
+  sameNameBenefits: original([
+    sampleProject('P-001', {
+      benefits: [
+        { ...firstBenefit, name: 'Ahorro de energía' },
+        { ...firstBenefit, name: 'ahorro de energia.', target: 30 },
+      ],
+    }),
+  ]),
+
+  suggestedApprovers: original([
+    sampleProject('P-001', {
+      // Anclas en 5: con Estándar, la app sugiere « + Comité Directivo» en PC3 y PC5.
+      classification: { ...base.classification, anchors: { cyber: 5, ot: 1, regulatory: 1, continuity: 1 } },
+      controlPoints: [
+        controlPoint(1, {
+          plannedDate: '2027-01-04',
+          actualDate: '2027-01-05',
+          decision: 'Aprobar',
+          approver: 'Patrocinador + TI',
+        }),
+        controlPoint(3, {
+          plannedDate: '2027-02-01',
+          actualDate: '2027-02-03',
+          decision: 'Aprobar',
+          approver: 'Patrocinador + Comité Directivo',
+        }),
+        // PC parcial: solo la fecha planificada.
+        controlPoint(4, { plannedDate: '2027-03-01' }),
+        controlPoint(5, {
+          plannedDate: '2027-04-01',
+          approver: 'Operaciones + Patrocinador + Comité Directivo',
+        }),
+      ],
+    }),
+  ]),
+
+  customParams: original([sampleProject('P-001', { params: IMPORT_CUSTOM_PARAMS })]),
+
+  xlsm: original([sampleProject('P-001')], 'PULSE_Importacion.xlsm'),
+  xls: original([sampleProject('P-001')], 'PULSE_Importacion.xls'),
+
+  damaged: async () => ({
+    name: 'PULSE_Importacion.xlsx',
+    bytes: await buildWorkbook({ layout: 'broken', projects: [sampleProject('P-001')] }),
+  }),
+
+  /** Un byte más que el tope de 10 MB, con la firma de un zip para que el motivo sea el tamaño. */
+  tooBig: () => {
+    const bytes = Buffer.alloc(10 * 1024 * 1024 + 1);
+    bytes.set([0x50, 0x4b, 0x03, 0x04]);
+    return Promise.resolve({ name: 'PULSE_Importacion.xlsx', bytes });
+  },
+
+  invalidProjectId: original([
+    sampleProject('P-020', { general: { ...base.general, name: 'Proyecto válido' } }),
+    sampleProject('PROY-7', { general: { ...base.general, name: 'Proyecto con ID inválido' } }),
+  ]),
+
+  noProjects: original([]),
+
+  unclassifiedNoDates: original([
+    sampleProject('P-030', {
+      general: { ...base.general, startDate: null, plannedEndDate: null },
+      classification: {
+        factors: {
+          businessImpact: null,
+          techComplexity: null,
+          implementationComplexity: null,
+          dependencies: null,
+          operationalCriticality: null,
+          areasInvolved: null,
+          vendorCount: null,
+          residualRisk: null,
+        },
+        techChecklist: null,
+        techForced: false,
+        anchors: { cyber: null, ot: null, regulatory: null, continuity: null },
+      },
+    }),
+  ]),
+};
+
 /** Las partes de un libro válido, para armar variantes hostiles. */
 export async function workbookParts(): Promise<RawPart[]> {
   const wb = new ExcelJS.Workbook();

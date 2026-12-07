@@ -62,8 +62,10 @@ export function fromPublishedCopy(copy: PublishedCopyV1, file: string): Normaliz
 
   // Los pesos de la copia vienen en % (suman 100) y el modelo los guarda como fracción.
   let weights = validWeights(WEIGHTED_FACTORS.map((f) => paramsUsed.weights[f] / 100));
+  let weightsSource: ProjectContent['weightsSource'] = 'copia';
   if (weights === null) {
     weights = standardWeights();
+    weightsSource = 'estándar';
     warnings.push(
       'Los pesos de los factores de la copia no suman 100 %; se usaron los pesos estándar de la metodología.',
     );
@@ -93,6 +95,7 @@ export function fromPublishedCopy(copy: PublishedCopyV1, file: string): Normaliz
     general: data.general,
     classification: canonicalClassification(data.classification),
     weights,
+    weightsSource,
     ranges,
     rangesSource,
     controlPoints: data.controlPoints,

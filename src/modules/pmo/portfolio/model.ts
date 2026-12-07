@@ -20,6 +20,10 @@ export interface Ranges {
 /** De dónde salen los rangos: de las hojas del libro, de la copia publicada o los estándar del Anexo A. */
 export type RangesSource = 'libro' | 'copia' | 'estándar';
 
+/** De dónde salen los pesos: de la hoja Clasificación o Parámetros del libro, de la copia publicada o los estándar
+ * del Anexo B (T203). */
+export type WeightsSource = 'libro' | 'copia' | 'estándar';
+
 export type SourceFormat = 'xlsx' | 'json';
 
 export interface ProjectSource {
@@ -41,6 +45,7 @@ export interface ProjectContent {
   classification: ClassificationData;
   /** Los 10 pesos como fracción de 0 a 1, en el orden del Anexo B; suman 1. */
   weights: number[];
+  weightsSource: WeightsSource;
   ranges: Ranges;
   rangesSource: RangesSource;
   controlPoints: ControlPointRecord[];

@@ -83,6 +83,25 @@ const APPROVERS: Record<Level, readonly string[]> = {
   ],
 };
 
+/** Lo que se añade al aprobador de PC3 y PC5 cuando algún ancla está en 5 y el nivel no es Estratégico. */
+export const COMMITTEE_SUFFIX = ' + Comité Directivo';
+const COMMITTEE_POINTS = new Set<number>([3, 5]);
+const LEVELS: readonly Level[] = ['Simple', 'Estándar', 'Estratégico'];
+
+/**
+ * Todos los textos que `controlPoints()` puede escribir como aprobador del PC `n` (T203): el de cada nivel y, en PC3
+ * y PC5, las variantes de Simple y Estándar con el sufijo del Comité Directivo. Sin repetidos.
+ */
+export function suggestedApproversFor(n: ControlPointNumber): readonly string[] {
+  const texts = new Set<string>();
+  for (const level of LEVELS) {
+    const base = APPROVERS[level][n - 1] ?? '';
+    texts.add(base);
+    if (level !== 'Estratégico' && COMMITTEE_POINTS.has(n)) texts.add(base + COMMITTEE_SUFFIX);
+  }
+  return [...texts];
+}
+
 const MIDDLE = new Set<number>([2, 3, 4, 5]);
 const APPROVED = new Set<Decision>(['Aprobar', 'Aprobar con condiciones']);
 
@@ -106,7 +125,7 @@ export function controlPoints(
     if (cyberOtVeto && mode === 'Ágil') mode = 'Breve'; // con ancla activa, PC2-PC5 no bajan de reunión breve
 
     let approvers = APPROVERS[level][index] ?? '';
-    if (anyAnchorAt5 && level !== 'Estratégico' && (n === 3 || n === 5)) approvers += ' + Comité Directivo';
+    if (anyAnchorAt5 && level !== 'Estratégico' && COMMITTEE_POINTS.has(n)) approvers += COMMITTEE_SUFFIX;
 
     const point: ControlPoint = {
       n,

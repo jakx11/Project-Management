@@ -1,12 +1,15 @@
 import type { BenefitType } from './benefits';
 import {
   ALL_APPROVED_MESSAGE,
+  COMMITTEE_SUFFIX,
   controlPoints,
   nextControlPoint,
+  suggestedApproversFor,
   VETO_MESSAGE,
   type ControlPointDecision,
+  type ControlPointNumber,
 } from './control-points';
-import type { AnchorName, Rating } from './types';
+import type { AnchorName, Level, Rating } from './types';
 
 const anchors = (
   cyber: Rating,
@@ -160,6 +163,51 @@ describe('controlPoints — matriz de Puntos de Control', () => {
     const strategic = controlPoints('Estratégico', anchors(5, 1, 1, 1), []);
     expect(byN(strategic, 3).approvers).toBe('Comité Directivo');
     expect(byN(strategic, 5).approvers).toBe('Operaciones + Patrocinador + Comité');
+  });
+});
+
+describe('suggestedApproversFor — textos que controlPoints() puede escribir como aprobador (T203)', () => {
+  const LEVELS: readonly Level[] = ['Simple', 'Estándar', 'Estratégico'];
+  const NUMBERS: readonly ControlPointNumber[] = [1, 2, 3, 4, 5, 6, 7];
+
+  it('PC3 trae los tres niveles y la variante con « + Comité Directivo»', () => {
+    const pc3 = suggestedApproversFor(3);
+    expect(pc3).toContain('Patrocinador');
+    expect(pc3).toContain('Comité Directivo');
+    expect(pc3).toContain('Patrocinador + Comité Directivo');
+  });
+
+  it('la variante con Comité Directivo solo existe en PC3 y PC5', () => {
+    expect(suggestedApproversFor(5)).toContain('Operaciones + Patrocinador + Comité Directivo');
+    for (const n of [1, 2, 4, 6, 7] as const) {
+      expect(suggestedApproversFor(n).some((a) => a.endsWith(COMMITTEE_SUFFIX))).toBe(false);
+    }
+    expect(COMMITTEE_SUFFIX).toBe(' + Comité Directivo');
+  });
+
+  it('cada aprobador posible de controlPoints() (tres niveles, con y sin ancla en 5) está en la lista de su PC', () => {
+    for (const level of LEVELS) {
+      for (const a of [NO_ANCHORS, anchors(5, 1, 1, 1), anchors(1, 1, 1, 5)]) {
+        for (const point of controlPoints(level, a, benefits('Ahorro de costos'))) {
+          expect(suggestedApproversFor(point.n)).toContain(point.approvers);
+        }
+      }
+    }
+  });
+
+  it('no trae textos repetidos ni de más: exactamente los posibles', () => {
+    for (const n of NUMBERS) {
+      const possible = new Set<string>();
+      for (const level of LEVELS) {
+        for (const a of [NO_ANCHORS, anchors(1, 1, 5, 1)]) {
+          const point = byN(controlPoints(level, a, []), n);
+          possible.add(point.approvers);
+        }
+      }
+      const list = suggestedApproversFor(n);
+      expect(new Set(list).size).toBe(list.length);
+      expect([...list].sort()).toEqual([...possible].sort());
+    }
   });
 });
 

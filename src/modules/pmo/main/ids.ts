@@ -36,6 +36,20 @@ export interface IdService {
   reassignId(oldId: string, newId: string): IdResult<null>;
   /** `true` si el ID no está en la app ni en la carpeta del equipo (CA-25). */
   isAvailable(id: string): IdResult<boolean>;
+  /** IDs que ocupa la carpeta del equipo, con una sola lectura de la carpeta (T239). */
+  folderIds(): IdResult<ReadonlySet<string>>;
+}
+
+const idNumber = (id: string): number => Number(id.slice(2));
+const formatId = (n: number): string => `P-${String(n).padStart(3, '0')}`;
+
+/** El siguiente ID libre (T239): el máximo `P-###` de `used` más uno. Ignora los textos sin ese formato;
+ * `used` puede traer IDs reservados además de los de la carpeta y la app. */
+export function nextFreeId(used: Iterable<string>): IdResult<string> {
+  let max = 0;
+  for (const id of used) if (PROJECT_ID_PATTERN.test(id)) max = Math.max(max, idNumber(id));
+  const next = max + 1;
+  return next > MAX_ID_NUMBER ? { ok: false, code: 'NoIdsLeft' } : { ok: true, value: formatId(next) };
 }
 
 export interface IdServiceDeps {
@@ -43,9 +57,6 @@ export interface IdServiceDeps {
   /** `null` si no hay carpeta del equipo elegida o no está disponible. */
   readCopies(): TeamFolderContent<CopyIdentity> | null;
 }
-
-const idNumber = (id: string): number => Number(id.slice(2));
-const formatId = (n: number): string => `P-${String(n).padStart(3, '0')}`;
 
 /** IDs que la carpeta ocupa: los de las copias legibles y los que se leen en el nombre de una ilegible. */
 function publishedIds(content: TeamFolderContent<CopyIdentity>): Set<string> {
@@ -78,9 +89,7 @@ export function createIdService({ repo, readCopies }: IdServiceDeps): IdService 
     proposeId() {
       const content = readCopies();
       if (content === null) return noFolder;
-      const used = [...publishedIds(content), ...repo.listIds()].map(idNumber);
-      const next = Math.max(0, ...used) + 1;
-      return next > MAX_ID_NUMBER ? { ok: false, code: 'NoIdsLeft' } : { ok: true, value: formatId(next) };
+      return nextFreeId([...publishedIds(content), ...repo.listIds()]);
     },
 
     findIdConflicts() {
@@ -102,6 +111,11 @@ export function createIdService({ repo, readCopies }: IdServiceDeps): IdService 
       const content = readCopies();
       if (content === null) return noFolder;
       return { ok: true, value: !publishedIds(content).has(id) && !repo.listIds().includes(id) };
+    },
+
+    folderIds() {
+      const content = readCopies();
+      return content === null ? noFolder : { ok: true, value: publishedIds(content) };
     },
   };
 }

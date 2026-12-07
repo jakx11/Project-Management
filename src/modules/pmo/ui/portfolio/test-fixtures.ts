@@ -57,6 +57,7 @@ export function portfolioProject(id: string, patch: Patch = {}): PortfolioProjec
       anchors: { cyber: 1, ot: 1, regulatory: 1, continuity: 1 },
     },
     weights: standardWeights(),
+    weightsSource: 'estándar',
     ranges: standardRanges(),
     rangesSource: 'estándar',
     controlPoints: [],

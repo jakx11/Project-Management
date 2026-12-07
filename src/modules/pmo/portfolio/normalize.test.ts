@@ -80,15 +80,17 @@ const fromJson = (p: SyntheticProject): PortfolioProject => {
   return project;
 };
 
-/** Todo menos el origen (archivo, autor, fecha, de dónde salieron los rangos) y los avisos de calidad. */
+/** Todo menos el origen (archivo, autor, fecha, de dónde salieron pesos y rangos) y los avisos de calidad. */
 const modelOf = ({
   source: _source,
   warnings: _warnings,
+  weightsSource: _weightsSource,
   rangesSource: _rangesSource,
   ...rest
 }: PortfolioProject) => {
   void _source;
   void _warnings;
+  void _weightsSource;
   void _rangesSource;
   return rest;
 };
@@ -137,6 +139,7 @@ describe('fromPublishedCopy', () => {
         updatedAt: '2027-03-01T10:00:00.000Z',
         format: 'json',
       },
+      weightsSource: 'copia',
       rangesSource: 'copia',
       warnings: [],
     });
@@ -161,6 +164,8 @@ describe('fromPublishedCopy', () => {
     const [w] = fromPublishedCopy(badWeights, 'a.json').projects;
     const [r] = fromPublishedCopy(badRanges, 'a.json').projects;
     expect(w?.weights).toEqual([0.15, 0.12, 0.12, 0.1, 0.1, 0.1, 0.1, 0.08, 0.08, 0.05]);
+    expect(w?.weightsSource).toBe('estándar');
+    expect(r?.weightsSource).toBe('copia');
     expect(w?.warnings).toEqual([
       'Los pesos de los factores de la copia no suman 100 %; se usaron los pesos estándar de la metodología.',
     ]);

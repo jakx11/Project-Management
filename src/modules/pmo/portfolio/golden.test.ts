@@ -165,6 +165,7 @@ function toPortfolio(p: Project): PortfolioProject {
     general: p.general,
     classification: p.classification,
     weights: standardWeights(),
+    weightsSource: 'estándar',
     ranges: standardRanges(),
     rangesSource: 'estándar',
     controlPoints: p.controlPoints,
