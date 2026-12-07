@@ -72,3 +72,6 @@ Thumbs.db
 # Vite (Electron Forge)
 .vite/
 *.tsbuildinfo
+
+# Vistas previas de los iconos (las genera scripts/build-icons.mjs; no se versionan)
+assets/icon/preview-*.png

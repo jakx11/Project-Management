@@ -8,12 +8,14 @@ const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
     name: 'PULSE PMO',
+    // Icono del .exe (sin extensión: Forge añade .ico en Windows).
+    icon: 'assets/icon/icon',
     // Sin carpeta temporal: el antivirus corporativo bloquea el renombrado de la plantilla copiada (EPERM).
     tmpdir: false,
   },
   rebuildConfig: {},
   // Solo Windows: instalador por usuario (Squirrel), sin permisos de administrador (plan R-3).
-  makers: [new MakerSquirrel({ name: 'pulse_pmo' })],
+  makers: [new MakerSquirrel({ name: 'pulse_pmo', setupIcon: 'assets/icon/icon.ico' })],
   plugins: [
     new VitePlugin({
       build: [
