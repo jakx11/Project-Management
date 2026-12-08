@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDatabase } from '../../../shared/db/connection';
 import { migrate } from '../../../shared/db/migrations';
 import { ANNEX_A_PARAMS, type TeamParams } from '../domain/types';
-import { publishedCopyV1Schema, type PublishedCopyV1 } from '../main/published-copy';
+import { publishedCopyV1Schema, upgradeV1, type PublishedCopy } from '../main/published-copy';
 import { createProjectRepository } from '../main/repository';
 import { pmoMigrations } from '../main/schema';
 import type { Project } from '../model';
@@ -16,9 +16,11 @@ import { exportProjectToXlsx, type ExportContext } from './xlsx';
 
 const ROOT = path.resolve(__dirname, '../../../..');
 // Copia publicada vieja (sin la lista de verificación): al leerla con el esquema, el valor manual queda «forzado».
-const COPY: PublishedCopyV1 = publishedCopyV1Schema.parse(
-  JSON.parse(
-    readFileSync(path.join(ROOT, 'fixtures/copia-publicada-v1/ana/pmo-proyecto/P-001.json'), 'utf8'),
+const COPY: PublishedCopy = upgradeV1(
+  publishedCopyV1Schema.parse(
+    JSON.parse(
+      readFileSync(path.join(ROOT, 'fixtures/copia-publicada-v1/ana/pmo-proyecto/P-001.json'), 'utf8'),
+    ),
   ),
 );
 const EXCEL_FIXTURE = path.join(ROOT, 'fixtures/excel-exportado-v1/P-001.xlsx');

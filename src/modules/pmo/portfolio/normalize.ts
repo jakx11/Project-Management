@@ -1,5 +1,5 @@
 import { WEIGHTED_FACTORS } from '../domain/types';
-import type { PublishedCopyV1 } from '../main/published-copy';
+import type { PublishedCopy } from '../main/published-copy';
 import type { ClassificationData } from '../model';
 import type { FileInfo, PortfolioProject, ProjectContent, Ranges } from './model';
 import type { WorkbookRead } from './read-workbook';
@@ -56,7 +56,7 @@ const canonicalClassification = (c: ClassificationData): ClassificationData => (
 });
 
 /** Una copia JSON publicada (ya validada por esquema) → su proyecto con su origen. */
-export function fromPublishedCopy(copy: PublishedCopyV1, file: string): Normalized {
+export function fromPublishedCopy(copy: PublishedCopy, file: string): Normalized {
   const { meta, paramsUsed, data } = copy;
   const warnings: string[] = [];
 

@@ -4,8 +4,9 @@ import { classify } from '../domain/classify';
 import { controlPoints, nextControlPoint } from '../domain/control-points';
 import { health } from '../domain/health';
 import { ANNEX_A_PARAMS, type TeamParams } from '../domain/types';
-import { buildPublishedCopy, publishedCopyV1Schema, type PublishedCopyV1 } from '../main/published-copy';
+import { buildPublishedCopy, publishedCopyV2Schema, type PublishedCopyV2 } from '../main/published-copy';
 import type { ClassificationData, Project } from '../model';
+import { emptySchedule } from '../schedule/types';
 import { fileLabel, fromPublishedCopy, fromWorkbook } from './normalize';
 import type { PortfolioProject } from './model';
 import { readWorkbook } from './read-workbook';
@@ -45,6 +46,7 @@ const asProject = (p: SyntheticProject): Project => {
   return {
     id,
     ...data,
+    schedule: emptySchedule(),
     publicationStatus: 'Publicado',
     lastPublishedAt: null,
     paramsSnapshot: params ?? ANNEX_A_PARAMS,
@@ -54,10 +56,18 @@ const asProject = (p: SyntheticProject): Project => {
   };
 };
 
-const copyOf = (p: SyntheticProject, author = 'ana.prueba'): PublishedCopyV1 =>
-  publishedCopyV1Schema.parse(
+const copyOf = (p: SyntheticProject, author = 'ana.prueba'): PublishedCopyV2 =>
+  publishedCopyV2Schema.parse(
     buildPublishedCopy(asProject(p), {
-      computed: { level: null, weightedScore: null, health: null, nextControlPoint: null },
+      computed: {
+        level: null,
+        weightedScore: null,
+        health: null,
+        nextControlPoint: null,
+        scheduleProgressPct: null,
+        progressSource: null,
+        milestonesSource: 'referencia',
+      },
       paramsUsed: p.params ?? ANNEX_A_PARAMS,
       author,
       publishedAt: '2027-03-01T10:00:00.000Z',

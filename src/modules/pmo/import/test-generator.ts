@@ -12,6 +12,7 @@ import type {
   TestRecord,
 } from '../model';
 import type { ProjectContent } from '../portfolio/model';
+import { emptySchedule } from '../schedule/types';
 
 // Generador con semilla fija para la propiedad AC4 (T208; lo reutilizan T212 y T222). Solo pruebas: sin dependencia
 // nueva de pruebas basadas en propiedades (plan §0.3). Todo es inventado.
@@ -228,6 +229,7 @@ export function randomCase(rng: Rng): { app: Project; book: ProjectContent } {
     raid: appRaid,
     tests: appTests,
     benefits: appBenefits,
+    schedule: emptySchedule(),
     publicationStatus: 'Publicado',
     lastPublishedAt: null,
     paramsSnapshot: null,

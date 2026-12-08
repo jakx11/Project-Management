@@ -6,6 +6,7 @@ import { openDatabase } from '../../../shared/db/connection';
 import { migrate } from '../../../shared/db/migrations';
 import { ANNEX_A_PARAMS } from '../domain/types';
 import type { GeneralData, SectionRows } from '../model';
+import { emptySchedule, type ScheduleData, type Task } from '../schedule/types';
 import { createProjectRepository, draftKey, ImportWriteError, type ProjectRepository } from './repository';
 import { pmoMigrations } from './schema';
 
@@ -135,6 +136,7 @@ const sections: Omit<SectionRows, 'general'> = {
       status: 'En medición',
     },
   ],
+  schedule: emptySchedule(),
 };
 
 describe('repositorio — guardar y recuperar el proyecto (CA-01)', () => {
@@ -572,5 +574,196 @@ describe('repositorio — writeImport (importación, T213)', () => {
     const { repo } = openRepo();
     expect(() => repo.writeImport([])).not.toThrow();
     expect(repo.listIds()).toEqual([]);
+  });
+});
+
+// T321 (pmo-cronograma): el cronograma es la octava sección; sus tres tablas cambian juntas, en una transacción.
+describe('repositorio — cronograma (T321, CR-21, CR-28)', () => {
+  const task = (i: number, over: Partial<Task> = {}): Task => ({
+    id: `T-${String(i).padStart(3, '0')}`,
+    phase: ((i % 7) + 1) as Task['phase'],
+    activity: `Actividad ${String(i)}`,
+    owner: null,
+    front: null,
+    isMilestone: false,
+    dependsOn: null,
+    durationDays: 3,
+    plannedStart: '2027-02-01',
+    plannedEnd: '2027-02-03',
+    actualStart: null,
+    actualEnd: null,
+    baselineStart: null,
+    baselineEnd: null,
+    progressPct: null,
+    notes: null,
+    acceptanceCriteria: null,
+    ...over,
+  });
+  const scheduleOf = (n: number): ScheduleData => ({
+    cutoffDate: '2027-02-15',
+    baseline: { version: 'LB-1', date: '2027-01-04' },
+    tasks: Array.from({ length: n }, (_, i) => task(i)),
+    keyDates: [{ name: 'Fin de fase', plannedDate: '2027-03-01', actualDate: null, linkedTaskId: 'T-001' }],
+  });
+
+  it('un proyecto nuevo nace con el cronograma vacío (sin fila en `schedule`)', () => {
+    const { db, repo } = openRepo();
+    repo.create('P-001', general);
+    expect(repo.get('P-001')?.schedule).toEqual(emptySchedule());
+    expect(db.prepare('SELECT count(*) AS n FROM schedule').get()).toEqual({ n: 0 });
+  });
+
+  it('250 tareas se guardan, se leen en el mismo orden y sobreviven a cerrar y reabrir', () => {
+    const first = openRepo();
+    first.repo.create('P-001', general);
+    const data = scheduleOf(250);
+    // El orden de la tabla manda, no el orden de los IDs.
+    data.tasks.reverse();
+
+    expect(first.repo.updateSection('P-001', 'schedule', data).ok).toBe(true);
+    first.db.close();
+
+    const second = openRepo();
+    const back = second.repo.get('P-001')?.schedule;
+    expect(back).toEqual(data);
+    expect(back?.tasks[0]?.id).toBe('T-249');
+    expect(back?.tasks[249]?.id).toBe('T-000');
+  });
+
+  it('una línea base con versión y fecha vacías se distingue de «sin línea base»', () => {
+    const { repo } = openRepo();
+    repo.create('P-001', general);
+    const empty = { ...emptySchedule(), baseline: { version: null, date: null } };
+
+    repo.updateSection('P-001', 'schedule', empty);
+    expect(repo.get('P-001')?.schedule.baseline).toEqual({ version: null, date: null });
+
+    repo.updateSection('P-001', 'schedule', emptySchedule());
+    expect(repo.get('P-001')?.schedule.baseline).toBeNull();
+  });
+
+  it('cada campo de tarea y de fecha clave se guarda y se relee tal cual (dependencias, reales, línea base, notas)', () => {
+    const { repo } = openRepo();
+    repo.create('P-001', general);
+    const data: ScheduleData = {
+      cutoffDate: '2027-02-15',
+      baseline: null,
+      tasks: [
+        task(1),
+        task(2, {
+          owner: 'Ana Pérez',
+          front: 'Datos',
+          isMilestone: true,
+          dependsOn: 'T-001',
+          actualStart: '2027-02-02',
+          actualEnd: '2027-02-04',
+          baselineStart: '2027-01-30',
+          baselineEnd: '2027-02-01',
+          progressPct: 60,
+          notes: 'una nota',
+          acceptanceCriteria: 'un criterio',
+        }),
+      ],
+      keyDates: [
+        { name: 'Uno', plannedDate: '2027-03-01', actualDate: null, linkedTaskId: null },
+        { name: 'Dos', plannedDate: '2027-04-01', actualDate: '2027-04-02', linkedTaskId: 'T-002' },
+      ],
+    };
+
+    repo.updateSection('P-001', 'schedule', data);
+
+    // Con fecha de corte y sin línea base se relee «sin línea base», no una vacía.
+    expect(repo.get('P-001')?.schedule).toEqual(data);
+    expect(repo.get('P-001')?.schedule.baseline).toBeNull();
+  });
+
+  it('si falla la tercera tabla se deshace todo: el cronograma anterior queda intacto', () => {
+    const { db, repo } = openRepo();
+    repo.create('P-001', general);
+    const before = scheduleOf(5);
+    repo.updateSection('P-001', 'schedule', before);
+    const bad: ScheduleData = {
+      ...scheduleOf(3),
+      cutoffDate: '2030-01-01',
+      keyDates: [{ name: null as never, plannedDate: null, actualDate: null, linkedTaskId: null }],
+    };
+
+    expect(() => repo.updateSection('P-001', 'schedule', bad)).toThrow();
+
+    expect(repo.get('P-001')?.schedule).toEqual(before);
+    expect(db.prepare('SELECT count(*) AS n FROM schedule_task').get()).toEqual({ n: 5 });
+  });
+
+  it('el mismo ID de tarea (sin mayúsculas ni espacios) no entra: lo frena la base, y no queda nada a medias', () => {
+    const { repo } = openRepo();
+    repo.create('P-001', general);
+    const before = scheduleOf(2);
+    repo.updateSection('P-001', 'schedule', before);
+    const dup = { ...scheduleOf(2), tasks: [task(1), task(2, { id: ' t-001 ' })] };
+
+    expect(() => repo.updateSection('P-001', 'schedule', dup)).toThrow();
+    expect(repo.get('P-001')?.schedule).toEqual(before);
+  });
+
+  it('restaurar un proyecto reescribe también el cronograma, y no deja tareas del anterior', () => {
+    const { repo } = openRepo();
+    repo.create('P-001', general);
+    repo.updateSection('P-001', 'schedule', scheduleOf(10));
+    const data = { ...sections, general, schedule: scheduleOf(2) } as SectionRows;
+
+    repo.restore('P-001', data, ANNEX_A_PARAMS, '2027-02-01T10:00:00Z');
+
+    expect(repo.get('P-001')?.schedule).toEqual(scheduleOf(2));
+  });
+
+  it('la importación crea con cronograma vacío y completar con `before` lo devuelve tal cual', () => {
+    const { repo } = openRepo();
+    const full = { ...sections, general } as SectionRows;
+    repo.writeImport([{ kind: 'create', id: 'P-001', data: full }]);
+    expect(repo.get('P-001')?.schedule).toEqual(emptySchedule());
+
+    const filled = scheduleOf(4);
+    repo.writeImport([
+      {
+        kind: 'complete',
+        id: 'P-001',
+        sections: { schedule: filled },
+        before: { schedule: emptySchedule() },
+      },
+    ]);
+    expect(repo.get('P-001')?.schedule).toEqual(filled);
+
+    repo.writeImport([
+      {
+        kind: 'complete',
+        id: 'P-001',
+        sections: { schedule: emptySchedule() },
+        before: { schedule: filled },
+      },
+    ]);
+    expect(repo.get('P-001')?.schedule).toEqual(emptySchedule());
+  });
+
+  it('borrar el proyecto borra su cronograma (sin filas huérfanas)', () => {
+    const { db, repo } = openRepo();
+    repo.create('P-001', general);
+    repo.updateSection('P-001', 'schedule', scheduleOf(3));
+
+    repo.writeImport([{ kind: 'remove', id: 'P-001' }]);
+
+    for (const table of ['schedule', 'schedule_task', 'schedule_key_date'])
+      expect(db.prepare(`SELECT count(*) AS n FROM ${table}`).get()).toEqual({ n: 0 });
+  });
+
+  it('guardar el cronograma descarta su borrador y no toca el de otra sección', () => {
+    const { repo } = openRepo();
+    repo.create('P-001', general);
+    repo.saveDraft(draftKey('P-001', 'schedule'), { cutoffDate: '2027-01-01' });
+    repo.saveDraft(draftKey('P-001', 'raid'), { rows: [] });
+
+    repo.updateSection('P-001', 'schedule', scheduleOf(1));
+
+    expect(repo.getDraft(draftKey('P-001', 'schedule'))).toBeNull();
+    expect(repo.getDraft(draftKey('P-001', 'raid'))).toEqual({ rows: [] });
   });
 });

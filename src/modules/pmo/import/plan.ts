@@ -2,14 +2,15 @@ import type { ControlPointNumber } from '../domain/control-points';
 import { ANCHORS, MANUAL_FACTORS, WEIGHTED_FACTORS, type TeamParams } from '../domain/types';
 import { nextFreeId, PROJECT_ID_PATTERN } from '../main/ids';
 import {
-  SECTIONS,
+  BOOK_SECTIONS,
   type BenefitRecord,
+  type BookSection as Section,
   type ControlPointRecord,
   type GeneralData,
-  type Section,
   type SectionRows,
 } from '../model';
 import type { ProjectContent } from '../portfolio/model';
+import { emptySchedule } from '../schedule/types';
 import {
   bookApprover,
   CONTROL_POINT_FIELDS,
@@ -115,6 +116,7 @@ function emptyProject(name: string): SectionRows {
     raid: [],
     tests: [],
     benefits: [],
+    schedule: emptySchedule(),
   };
 }
 
@@ -305,12 +307,12 @@ function build(
 ): Outcome {
   const m = merge(base, book, creating);
   const candidate: Partial<SectionRows> = {};
-  for (const section of SECTIONS)
+  for (const section of BOOK_SECTIONS)
     if (!same(m.rows[section], base[section])) Object.assign(candidate, { [section]: m.rows[section] });
   const guarded = guardSections(base, candidate);
   const rows = clone(base);
   const notices = [...m.notices, ...guarded.dropped];
-  for (const section of SECTIONS) {
+  for (const section of BOOK_SECTIONS) {
     const value = guarded.sections[section];
     if (value === undefined || same(value, base[section])) continue;
     if (drafts.includes(section)) {
@@ -319,7 +321,7 @@ function build(
     }
     Object.assign(rows, { [section]: value });
   }
-  const changed = SECTIONS.filter((s) => !same(rows[s], base[s]));
+  const changed = BOOK_SECTIONS.filter((s) => !same(rows[s], base[s]));
   return { rows, changed, differs: m.differs, notices };
 }
 

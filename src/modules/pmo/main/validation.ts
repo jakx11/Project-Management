@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import { ANCHOR_LABELS, FACTOR_LABELS } from '../domain/types';
 import { SECTIONS, type Section, type SectionRows } from '../model';
+import { scheduleIssues } from '../schedule/validate';
 import { SECTION_SCHEMAS } from './published-copy';
 
 // Validación de lo que llega de la interfaz (T018, spec *Casos borde*): la forma, con los esquemas de la copia
@@ -23,6 +24,7 @@ const SECTION_LABELS: Record<Section, string> = {
   raid: 'RAID',
   tests: 'Pruebas',
   benefits: 'Beneficios',
+  schedule: 'Cronograma',
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -248,7 +250,16 @@ export function validateSection<S extends Section>(
         }))
         .filter((issue, i, all) => all.findIndex((other) => other.field === issue.field) === i);
   // Las reglas de negocio se miran también con errores de forma, para decir todo de una vez.
-  const business = [...businessIssues(section, rows), ...rowIdIssues(section, rows, stored)];
+  // El cronograma tiene sus propias reglas y mensajes (`scheduleIssues`); solo corren con la forma ya válida.
+  const business =
+    section === 'schedule'
+      ? parsed.success
+        ? scheduleIssues(
+            parsed.data as SectionRows['schedule'],
+            stored as SectionRows['schedule'] | undefined,
+          ).map((i) => ({ field: i.path, message: i.message }))
+        : []
+      : [...businessIssues(section, rows), ...rowIdIssues(section, rows, stored)];
   const seen = new Set(shape.map((i) => i.field));
   const issues = [...shape, ...business.filter((i) => !seen.has(i.field))];
   if (issues.length > 0 || !parsed.success) return { ok: false, issues };

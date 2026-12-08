@@ -23,6 +23,8 @@ import type { HealthStatus } from '../modules/pmo/domain/types';
 import type { LevelFilter } from '../modules/pmo/portfolio/aggregate-types';
 import type { LoadResult } from '../modules/pmo/portfolio/model';
 import { SECTIONS } from '../modules/pmo/model';
+import { cutoffOf } from '../modules/pmo/schedule/compute';
+import { SCHEDULE_VIEWS } from '../modules/pmo/schedule-import/types';
 import { backupBeforeMigration } from '../shared/db/backup';
 import { openDatabase } from '../shared/db/connection';
 import { causeOfError, migrate, type DbFailureCause, type Migration } from '../shared/db/migrations';
@@ -111,6 +113,17 @@ export const MESSAGES: Readonly<Record<string, string>> = {
   PdfFailed:
     'No se pudo guardar el PDF. Comprueba que la carpeta existe y que el archivo no está abierto en otro programa, y vuelve a intentarlo.',
   DraftTooLarge: 'El borrador es demasiado grande para guardarse (más de 256 KB).',
+  // Importar el cronograma (plan pmo-cronograma §3.2; textos de la página G1 `formato-libro-cronograma` §8.1). Los
+  // topes llevan sus cifras cuando las arma el servicio; este es el texto sin cifras.
+  ProjectsBook:
+    'Este es un libro de proyectos, no de cronograma. Impórtalo desde Mis proyectos con «Importar desde Excel».',
+  NewerScheduleBook:
+    'Este libro de cronograma es de una versión más nueva de PULSE PMO. Actualiza la app para importarlo.',
+  TooManyTasks: 'No se puede importar: el libro supera el tope de 250 tareas por cronograma. No cambió nada.',
+  TooManyKeyDates:
+    'No se puede importar: el libro supera el tope de 12 fechas clave por cronograma. No cambió nada.',
+  DraftPending: 'Tienes cambios sin guardar en el cronograma. Guárdalos o descártalos y vuelve a importar.',
+  ConfirmationRequired: 'Confirma la importación para continuar.',
   // Las operaciones `import.*` no usan esta tabla: sus textos son los de la página G1 (`ERROR_TEXTS`, `fromImport`),
   // también el `Unexpected` del `catch` de `handle`.
   Unexpected: 'Ocurrió un error inesperado. Lo ya guardado no se perdió.',
@@ -229,10 +242,19 @@ const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
   'import.apply': z.tuple([importApply]),
   'import.undo': z.tuple([]),
   'import.status': z.tuple([]),
+  'scheduleImport.inspect': z.tuple([z.strictObject({ projectId })]),
+  'scheduleImport.apply': z.tuple([
+    z.strictObject({ token: z.string().min(1).max(100), confirmed: z.boolean() }),
+  ]),
+  'schedule.exportExcel': z.tuple([projectId]),
+  'schedule.exportPdf': z.tuple([z.strictObject({ projectId, view: z.enum(SCHEDULE_VIEWS) })]),
 } as Record<Operation, z.ZodType<unknown[]>>;
 
 /** Tope de un borrador: un formulario de una sección cabe de sobra; evita llenar memoria o disco. */
 const MAX_DRAFT_CHARS = 256 * 1024;
+/** El borrador del cronograma (250 tareas con todos sus campos) es el único que necesita más (D-5). */
+const MAX_SCHEDULE_DRAFT_CHARS = 2 * 1024 * 1024;
+const isScheduleDraft = (key: string): boolean => key.endsWith(':schedule');
 
 const isOperation = (value: string): value is Operation => (OPERATIONS as readonly string[]).includes(value);
 
@@ -433,6 +455,8 @@ export function createApp(options: AppOptions): App {
    */
   const changedData = (operation: Operation, result: Result): boolean => {
     if (!result.ok || !DATA_CHANGING_OPERATIONS.includes(operation)) return false;
+    if (operation === 'scheduleImport.apply')
+      return (result.value as { applied?: unknown } | null)?.applied === true;
     if (operation !== 'import.apply') return true;
     const applied = (result.value as { applied?: unknown[] } | null)?.applied;
     return Array.isArray(applied) && applied.length > 0;
@@ -479,7 +503,11 @@ export function createApp(options: AppOptions): App {
     'projects.reassignId': (r, [oldId, newId]: [string, string]) =>
       fromService(r.service.reassignId(oldId, newId)),
     'drafts.save': (r, [key, values]: [string, Record<string, unknown>]) => {
-      if (JSON.stringify(values).length > MAX_DRAFT_CHARS) return failure('DraftTooLarge');
+      const size = JSON.stringify(values).length;
+      if (isScheduleDraft(key)) {
+        if (size > MAX_SCHEDULE_DRAFT_CHARS)
+          return failure('DraftTooLarge', 'El borrador es demasiado grande para guardarse (más de 2 MB).');
+      } else if (size > MAX_DRAFT_CHARS) return failure('DraftTooLarge');
       r.repo.saveDraft(key, values);
       return success(null);
     },
@@ -541,6 +569,36 @@ export function createApp(options: AppOptions): App {
       fromImport(r.importer.apply(args)),
     'import.undo': (r) => fromImport(r.importer.undo()),
     'import.status': (r) => fromImport(r.importer.status()),
+    // Cronograma (plan pmo-cronograma §3.2). `exportPdf` imprime la vista visible; el nombre lleva el corte usado.
+    'schedule.exportPdf': async (r, [args]: [{ projectId: string; view: string }]) => {
+      const project = r.repo.get(args.projectId);
+      if (project === null) return failure('NotFound');
+      const cutoff = cutoffOf(project.schedule, today());
+      const destination = await dialogs.choosePdfPath(
+        `${args.projectId}-cronograma-${args.view}-${cutoff}.pdf`,
+      );
+      if (destination === null) return success({ saved: false });
+      let pdf: Uint8Array;
+      try {
+        pdf = await options.printPdf();
+      } catch {
+        // Nunca el error crudo: trae rutas y pila de llamadas.
+        return failure('PdfFailed');
+      }
+      if (pdf.byteLength === 0) return failure('PdfFailed');
+      try {
+        await writeFile(destination, pdf);
+      } catch {
+        // Destino abierto en otro programa o sin permiso: el texto aprobado, sin ruta (CR-27).
+        return failure('CannotWrite');
+      }
+      return success({ saved: true });
+    },
+    // Aún sin conectar: la importación del cronograma (T348) y su Excel (T354) llegan en el bloque E. Mientras tanto
+    // responden `Unexpected` y no tocan nada; ninguna pantalla las llama todavía.
+    'scheduleImport.inspect': () => failure('Unexpected'),
+    'scheduleImport.apply': () => failure('Unexpected'),
+    'schedule.exportExcel': () => failure('Unexpected'),
   };
 
   /**
@@ -720,7 +778,7 @@ export function createApp(options: AppOptions): App {
         // propio servicio de importación no suben: los devuelve sin haber confirmado nada.
         if (DATA_CHANGING_OPERATIONS.includes(operation)) dataRevision += 1;
         // Un `Unexpected` de importación dice lo mismo venga del servicio o de aquí (página G1).
-        return operation.startsWith('import.')
+        return operation.startsWith('import.') || operation.startsWith('scheduleImport.')
           ? failure('Unexpected', ERROR_TEXTS.Unexpected)
           : failure('Unexpected');
       }

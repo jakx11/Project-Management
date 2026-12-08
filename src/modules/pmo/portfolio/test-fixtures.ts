@@ -14,13 +14,14 @@ import {
 import { LIST_COLUMNS, PARAMS_HEADERS, SHEET_HEADERS } from '../export/format';
 import { exportProjectToXlsx, type ExportContext } from '../export/xlsx';
 import type { Project, SectionRows } from '../model';
+import { emptySchedule } from '../schedule/types';
 
 // Constructor de libros sintéticos para las pruebas del lector del Tablero (T101). Todo es inventado: ningún dato
 // de personas ni de proyectos reales. Los libros «app» salen del exportador real; los «original» imitan la
 // disposición del libro de los colaboradores (título en la fila 1, encabezado en la fila 4, pesos en la fila 3 de
 // Clasificación, anclas con «Ancla: », PC con raya, hoja Archivo posicional, columnas calculadas sin valor guardado).
 
-export type SyntheticProject = SectionRows & { id: string; params?: TeamParams };
+export type SyntheticProject = Omit<SectionRows, 'schedule'> & { id: string; params?: TeamParams };
 
 export interface WorkbookSpec {
   /** `original`: libro de colaborador; `app`: exportado (un proyecto); el resto son bytes que no son un libro. */
@@ -434,6 +435,7 @@ async function writeApp(spec: WorkbookSpec): Promise<Buffer> {
   const project: Project = {
     id,
     ...data,
+    schedule: emptySchedule(),
     publicationStatus: 'Publicado',
     lastPublishedAt: null,
     paramsSnapshot: params,

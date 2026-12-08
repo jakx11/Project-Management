@@ -1,7 +1,7 @@
 import type { ProjectView, ProjectSummary } from '../modules/pmo/main/service';
 import type { ScanResult } from '../modules/pmo/main/recovery';
 import type { TeamParamsRead } from '../modules/pmo/main/params';
-import type { Section, SectionRows } from '../modules/pmo/model';
+import type { BookSection, Section, SectionRows } from '../modules/pmo/model';
 import type { HealthStatus, TeamParams } from '../modules/pmo/domain/types';
 import type { LevelFilter } from '../modules/pmo/portfolio/aggregate-types';
 import type { LoadResult } from '../modules/pmo/portfolio/model';
@@ -20,6 +20,11 @@ import type {
   Selection,
 } from '../modules/pmo/import/types';
 import type { UndoResult } from '../modules/pmo/import/service';
+import type {
+  ScheduleImportPreview,
+  ScheduleImportResult,
+  ScheduleView,
+} from '../modules/pmo/schedule-import/types';
 import type { PulseApi } from '../preload/api';
 import type { IpcResult } from '../shared/ipc/channels';
 
@@ -60,6 +65,7 @@ export type {
   ProjectSummary,
   ScanResult,
   TeamParamsRead,
+  BookSection,
   Section,
   SectionRows,
   TeamParams,
@@ -151,6 +157,17 @@ export interface Client {
     undo(): Promise<Result<UndoResult>>;
     /** Solo lectura: si se puede ofrecer «Deshacer importación». */
     status(): Promise<Result<ImportStatus>>;
+  };
+  /** Exportar el cronograma de un proyecto (plan pmo-cronograma §3.2). Cancelar el cuadro = `{ saved: false }`. */
+  schedule: {
+    exportExcel(projectId: string): Promise<Result<{ saved: boolean }>>;
+    /** Imprime la vista visible a PDF en horizontal. Errores: `NotFound`, `CannotWrite` (destino abierto), `PdfFailed`. */
+    exportPdf(args: { projectId: string; view: ScheduleView }): Promise<Result<{ saved: boolean }>>;
+  };
+  /** Importar el cronograma desde un libro Excel (el cuadro y la lectura son del proceso principal; sin rutas). */
+  scheduleImport: {
+    inspect(args: { projectId: string }): Promise<Result<ScheduleImportPreview | { canceled: true }>>;
+    apply(args: { token: string; confirmed: boolean }): Promise<Result<ScheduleImportResult>>;
   };
 }
 

@@ -16,6 +16,7 @@ import type {
   TestRecord,
 } from '../model';
 import { SECTIONS } from '../model';
+import type { KeyDate, PhaseNumber, ScheduleData, Task } from '../schedule/types';
 
 export type RepoResult<T> =
   { ok: true; value: T } | { ok: false; code: 'InvalidId' | 'DuplicateId' | 'NotFound' };
@@ -229,6 +230,107 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
     rows.forEach((row, position) => insert.run(id, position, ...values(row, spec.columns)));
   };
 
+  // Cronograma (T321): tres tablas que cambian juntas. Sin fila en `schedule` = sin fecha de corte ni línea base.
+  const readSchedule = (id: string): ScheduleData => {
+    const head = db.prepare('SELECT * FROM schedule WHERE project_id = ?').get(id) as Row | undefined;
+    const tasks = (
+      db.prepare('SELECT * FROM schedule_task WHERE project_id = ? ORDER BY position').all(id) as Row[]
+    ).map((row): Task => ({
+      id: String(row.task_id),
+      phase: row.phase as PhaseNumber,
+      activity: String(row.activity),
+      owner: (row.owner ?? null) as string | null,
+      front: (row.front ?? null) as string | null,
+      isMilestone: row.is_milestone === 1,
+      dependsOn: (row.depends_on ?? null) as string | null,
+      durationDays: (row.duration_days ?? null) as number | null,
+      plannedStart: (row.planned_start ?? null) as string | null,
+      plannedEnd: (row.planned_end ?? null) as string | null,
+      actualStart: (row.actual_start ?? null) as string | null,
+      actualEnd: (row.actual_end ?? null) as string | null,
+      baselineStart: (row.baseline_start ?? null) as string | null,
+      baselineEnd: (row.baseline_end ?? null) as string | null,
+      progressPct: (row.progress_pct ?? null) as number | null,
+      notes: (row.notes ?? null) as string | null,
+      acceptanceCriteria: (row.acceptance_criteria ?? null) as string | null,
+    }));
+    const keyDates = (
+      db.prepare('SELECT * FROM schedule_key_date WHERE project_id = ? ORDER BY position').all(id) as Row[]
+    ).map((row): KeyDate => ({
+      name: String(row.name),
+      plannedDate: (row.planned_date ?? null) as string | null,
+      actualDate: (row.actual_date ?? null) as string | null,
+      linkedTaskId: (row.linked_task_id ?? null) as string | null,
+    }));
+    return {
+      cutoffDate: (head?.cutoff_date ?? null) as string | null,
+      baseline:
+        head?.has_baseline === 1
+          ? {
+              version: (head.baseline_version ?? null) as string | null,
+              date: (head.baseline_date ?? null) as string | null,
+            }
+          : null,
+      tasks,
+      keyDates,
+    };
+  };
+
+  /** Reescribe el cronograma entero: la forma en que cambia (guardar, importar, deshacer, restaurar), nunca a medias. */
+  const writeSchedule = (id: string, data: ScheduleData): void => {
+    db.prepare('DELETE FROM schedule_task WHERE project_id = ?').run(id);
+    db.prepare('DELETE FROM schedule_key_date WHERE project_id = ?').run(id);
+    db.prepare('DELETE FROM schedule WHERE project_id = ?').run(id);
+    if (data.cutoffDate !== null || data.baseline !== null)
+      db.prepare(
+        `INSERT INTO schedule (project_id, cutoff_date, baseline_version, baseline_date, has_baseline)
+         VALUES (?, ?, ?, ?, ?)`,
+      ).run(
+        id,
+        data.cutoffDate,
+        data.baseline?.version ?? null,
+        data.baseline?.date ?? null,
+        data.baseline === null ? 0 : 1,
+      );
+    const task = db.prepare(
+      `INSERT INTO schedule_task
+         (project_id, position, task_id, phase, activity, owner, front, is_milestone, depends_on, duration_days,
+          planned_start, planned_end, actual_start, actual_end, baseline_start, baseline_end, progress_pct, notes,
+          acceptance_criteria)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    data.tasks.forEach((t, position) =>
+      task.run(
+        id,
+        position,
+        t.id,
+        t.phase,
+        t.activity,
+        t.owner,
+        t.front,
+        t.isMilestone ? 1 : 0,
+        t.dependsOn,
+        t.durationDays,
+        t.plannedStart,
+        t.plannedEnd,
+        t.actualStart,
+        t.actualEnd,
+        t.baselineStart,
+        t.baselineEnd,
+        t.progressPct,
+        t.notes,
+        t.acceptanceCriteria,
+      ),
+    );
+    const keyDate = db.prepare(
+      `INSERT INTO schedule_key_date (project_id, position, name, planned_date, actual_date, linked_task_id)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+    );
+    data.keyDates.forEach((k, position) =>
+      keyDate.run(id, position, k.name, k.plannedDate, k.actualDate, k.linkedTaskId),
+    );
+  };
+
   const readClassification = (id: string): ClassificationData => {
     const row = (db.prepare('SELECT * FROM classification WHERE project_id = ?').get(id) ?? {}) as Row;
     const rating = (column: string): Rating => (row[column] ?? null) as Rating;
@@ -307,6 +409,7 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
       raid: readList(id, RAID),
       tests: readList(id, TESTS),
       benefits: readList(id, BENEFITS),
+      schedule: readSchedule(id),
       publicationStatus: row.publication_status as PublicationStatus,
       lastPublishedAt: (row.last_published_at ?? null) as string | null,
       paramsSnapshot: parseStoredJson<TeamParams>(row.params_snapshot),
@@ -324,6 +427,7 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
     raid: (id, rows) => writeList(id, RAID, rows),
     tests: (id, rows) => writeList(id, TESTS, rows),
     benefits: (id, rows) => writeList(id, BENEFITS, rows),
+    schedule: writeSchedule,
   };
 
   const writeSections = (id: string, rows: Partial<SectionRows>): void => {

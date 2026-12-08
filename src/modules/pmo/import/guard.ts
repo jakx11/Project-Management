@@ -1,5 +1,5 @@
 import { validateSection, type ValidationIssue } from '../main/validation';
-import { SECTIONS, type Section, type SectionRows } from '../model';
+import { BOOK_SECTIONS, type BookSection as Section, type SectionRows } from '../model';
 import { bookText, fieldLabel, noticeDroppedItem, noticeDroppedSection } from './reasons';
 import type { Notice } from './types';
 
@@ -227,7 +227,7 @@ function guardSection(
 export function guardSections(stored: SectionRows, candidate: Partial<SectionRows>): GuardResult {
   const sections: Record<string, unknown> = {};
   const notices: Notice[] = [];
-  for (const section of SECTIONS) {
+  for (const section of BOOK_SECTIONS) {
     if (candidate[section] === undefined) continue;
     const result = guardSection(section, stored[section], candidate[section]);
     if ('value' in result) sections[section] = result.value;

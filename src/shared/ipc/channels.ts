@@ -30,6 +30,10 @@ export const OPERATIONS = [
   'import.apply',
   'import.undo',
   'import.status',
+  'scheduleImport.inspect',
+  'scheduleImport.apply',
+  'schedule.exportExcel',
+  'schedule.exportPdf',
 ] as const;
 
 export type Operation = (typeof OPERATIONS)[number];
@@ -49,6 +53,8 @@ export const DATA_CHANGING_OPERATIONS: readonly Operation[] = [
   'recovery.rebuild',
   'import.apply',
   'import.undo',
+  // Sube solo si aplicó algo (`value.applied`), como `import.apply`.
+  'scheduleImport.apply',
 ];
 
 /** Prefijo de los canales IPC: `pulse:projects.get`. */

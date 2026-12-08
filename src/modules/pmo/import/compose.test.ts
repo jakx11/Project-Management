@@ -1,6 +1,7 @@
 import { ANNEX_A_PARAMS, WEIGHTED_FACTORS } from '../domain/types';
 import type { Project, SectionRows } from '../model';
 import type { ProjectContent } from '../portfolio/model';
+import { emptySchedule } from '../schedule/types';
 import { sampleProject, type SyntheticProject } from '../portfolio/test-fixtures';
 import { composeWrites } from './compose';
 import { planImport } from './plan';
@@ -12,7 +13,16 @@ import type { AppView, ImportPlan } from './types';
 /** Las siete secciones de un proyecto sintético (sin su ID ni sus parámetros). */
 function rowsOf(p: SyntheticProject): SectionRows {
   const { general, classification, controlPoints, milestones, raid, tests, benefits } = p;
-  return { general, classification, controlPoints, milestones, raid, tests, benefits };
+  return {
+    general,
+    classification,
+    controlPoints,
+    milestones,
+    raid,
+    tests,
+    benefits,
+    schedule: emptySchedule(),
+  };
 }
 
 /** El primer elemento de una lista de ejemplo (falla si está vacía). */

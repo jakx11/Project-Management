@@ -1,7 +1,7 @@
 import { expect } from 'vitest';
 import { ANCHORS, ANNEX_A_PARAMS, MANUAL_FACTORS } from '../domain/types';
 import { validateSection } from '../main/validation';
-import { SECTIONS, type GeneralData, type Project, type SectionRows } from '../model';
+import { BOOK_SECTIONS, type GeneralData, type Project, type SectionRows } from '../model';
 import { composeWrites } from './compose';
 import { planImport } from './plan';
 import { createRng, randomCase } from './test-generator';
@@ -138,7 +138,7 @@ export function checkElements(a: Project, r: Project): void {
 
 /** (6): toda sección escrita valida (con lo guardado como `stored`, como al guardar). */
 export function checkValid(a: SectionRows, written: Partial<SectionRows>): void {
-  for (const section of SECTIONS) {
+  for (const section of BOOK_SECTIONS) {
     if (written[section] === undefined) continue;
     const result = validateSection(section, written[section], a[section]);
     expect(result.ok, `${section}: ${JSON.stringify(result.ok ? [] : result.issues)}`).toBe(true);

@@ -13,6 +13,7 @@ import { createProjectRepository } from '../main/repository';
 import { pmoMigrations } from '../main/schema';
 import { createProjectService, makeBuildCopy } from '../main/service';
 import { buildWorkbook, sampleProject } from '../portfolio/test-fixtures';
+import { emptySchedule } from '../schedule/types';
 import { readBook } from './read-book';
 import { createImportService, type ImportService } from './service';
 import type { Selection } from './types';
@@ -70,6 +71,7 @@ beforeAll(async () => {
         id: sample.id,
         data: {
           ...sample,
+          schedule: emptySchedule(),
           general: { ...sample.general, businessOwner: null },
           classification: {
             factors: {

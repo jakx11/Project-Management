@@ -7,6 +7,7 @@ import type { MilestoneStatus, Severity, TestResult } from './domain/health';
 import type { TechChecklist } from './domain/tech-checklist';
 import type { RaidStatus, RaidType } from './domain/risk';
 import type { AnchorName, Level, ManualFactor, Phase, Rating, TeamParams } from './domain/types';
+import type { ScheduleData } from './schedule/types';
 
 export type ProjectStatus = 'Activo' | 'En pausa' | 'Cerrado';
 export type PublicationStatus = 'Publicado' | 'Pendiente de publicar';
@@ -101,9 +102,13 @@ export interface SectionRows {
   raid: RaidRecord[];
   tests: TestRecord[];
   benefits: BenefitRecord[];
+  /** Cronograma del proyecto (plan pmo-cronograma §3.1): tareas, fechas clave, línea base y fecha de corte. */
+  schedule: ScheduleData;
 }
 export type Section = keyof SectionRows;
-export const SECTIONS: readonly Section[] = [
+/** Las secciones del libro de portafolio de siempre: el cronograma tiene su propio libro (pmo-cronograma). */
+export type BookSection = Exclude<Section, 'schedule'>;
+export const BOOK_SECTIONS: readonly BookSection[] = [
   'general',
   'classification',
   'controlPoints',
@@ -112,6 +117,7 @@ export const SECTIONS: readonly Section[] = [
   'tests',
   'benefits',
 ];
+export const SECTIONS: readonly Section[] = [...BOOK_SECTIONS, 'schedule'];
 
 export interface Project extends SectionRows {
   id: string;

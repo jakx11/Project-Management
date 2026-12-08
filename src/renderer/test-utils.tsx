@@ -32,6 +32,8 @@ export function fakeClient(overrides: Overrides = {}): Client {
     teamFolder: group('teamFolder', ['problems']),
     portfolio: group('portfolio', ['load', 'exportPdf']),
     import: group('import', ['inspect', 'apply', 'undo', 'status']),
+    schedule: group('schedule', ['exportExcel', 'exportPdf']),
+    scheduleImport: group('scheduleImport', ['inspect', 'apply']),
   };
 }
 

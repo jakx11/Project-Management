@@ -1,7 +1,7 @@
 import { suggestedApproversFor } from '../domain/control-points';
 import { countMarked, techScoreFor } from '../domain/tech-checklist';
 import type { ClassificationData, ControlPointRecord, Project } from '../model';
-import { SECTIONS } from '../model';
+import { BOOK_SECTIONS } from '../model';
 
 // Solo pruebas. Comparador «igual» de la importación (plan pmo-importacion §5; T220 y T223). Compara las siete
 // secciones con igualdad profunda y orden de filas. Ignora lo que no es dato capturado (`createdAt`, `updatedAt`,
@@ -71,7 +71,7 @@ export function sameProjectData(
   const accept = new Set(opts.accept ?? []);
   const found: { path: string; a: unknown; b: unknown }[] = [];
   if (!opts.ignoreId && a.id !== b.id) found.push({ path: 'id', a: a.id, b: b.id });
-  for (const section of SECTIONS) diff(a[section], b[section], section, found);
+  for (const section of BOOK_SECTIONS) diff(a[section], b[section], section, found);
 
   const techAccepted =
     accept.has('techForcedEqualsDerived') && forcedEqualsDerived(a.classification, b.classification);

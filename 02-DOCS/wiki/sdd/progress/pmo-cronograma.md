@@ -233,3 +233,41 @@ en el sitio y restaurado byte a byte, comprobado con `cmp`).
     añade en otro bloque.
 - **Líneas cambiadas:** +691 −6 en 11 archivos antes de las correcciones de la revisión (producción: `schema.ts` +55,
   `backup.ts` +84, `api.ts` +22 −2; el resto, pruebas, ejemplo y apoyo de pruebas).
+
+## Reglas de proceso desde 2026-12-08 (límite semanal de uso)
+Una sesión nueva por bloque desde D, con traspaso en este archivo; un solo revisor por bloque (lentes de seguridad y
+datos donde el plan las pide); panel de tres solo en T340 y T343. Detalle y motivo: `decisions.md`, 2026-12-08.
+
+## Bloque C (T320–T329): modelo, repositorio, validación, servicio, copia v2, lectores, IPC y PDF — 2026-12-08
+- **Hecho:** el cronograma es la 8.ª sección (`SECTIONS` 8, `BOOK_SECTIONS` 7, `emptySchedule()`); repositorio
+  (`readSchedule`/`writeSchedule`, `writers.schedule`); validación por `scheduleIssues`; vigentes en `compute.ts`
+  (hitos y % del cronograma si hay ≥1 tarea; si no, referencia a mano); D-6 (borradores viejos de hitos/% aún se
+  guardan y se consumen); copia publicada v2 con `COPY_SCHEMAS {1: v1→upgradeV1, 2}` y `COPY_SCHEMA_VERSION = 2`;
+  lectores (recuperación, publicador, `portfolio/normalize`); IPC 27→31 (`schedule.exportPdf`,
+  `scheduleImport.*` como stubs hasta T348); PDF apaisado (`landscape` fijo en `main.ts`).
+- **Regla de la fecha:** vista, PDF y Excel del cronograma usan el corte; pantalla del proyecto, «Mis proyectos»,
+  salud y copia publicada usan **hoy**; el Tablero, su propio corte.
+- **Puertas:** `npx vitest run src/modules/pmo src/main src/shared src/renderer` ✅ (96 archivos, 2 165 pruebas, 1
+  omitida a propósito) · `tsc --noEmit` ✅ · `eslint --max-warnings 0 .` ✅ · `prettier --check src e2e` ✅ ·
+  T326 (`npm run perf`, «esquema v2»): 1 263 ms ≤ 2,5 s (medido antes de las correcciones de la revisión; no repetido).
+- **Revisión (un revisor por lente, reglas de proceso 2026-12-08):** corrección, seguridad/datos y pruebas.
+  - **Corregido:** la copia v2 no aplicaba las reglas de valor del cronograma al leer (ahora `copyScheduleLimits` usa
+    `scheduleIssues`); la salud usaba el corte en vez de hoy (ahora `today`); `update('milestones')` sobre un proyecto
+    inexistente da NotFound antes de la regla D-6. Pruebas añadidas: ida y vuelta completa del repositorio (dependencias,
+    reales, línea base, notas, 2 fechas clave, `baseline: null` con corte), hoy frente a corte, hitos de referencia
+    moviendo la señal, D-6 con borrador de «general» sin el campo, 12 fechas clave exactas, campo de más, valores
+    imposibles en la copia v2 y `upgradeV1` sin % de referencia.
+  - **Aceptado, sin cambio:** D-6 se puede forzar vía `drafts.save` (el renderer es de confianza); el tope de borrador
+    cuenta caracteres; `sameProjectData` compara 7 secciones (el cronograma se compara en `api.test.ts`, CR-28);
+    `landscape` vive en `main.ts` y no es verificable a nivel `api`; EBUSY se simula con carpeta inexistente; la rama
+    `changedData` de `scheduleImport.apply` queda sin prueba hasta T348; sin tope de duración en días (nit).
+
+### Traspaso del bloque C → D (T332–T339)
+- Plan: `02-DOCS/wiki/sdd/plans/pmo-cronograma.md`; constitución v2.1.1; sesión nueva (regla 1), misma rama/worktree.
+- **Pregunta para T338:** el formulario nuevo de «general» no debe guardar `scheduleProgressPct` en su borrador (si no,
+  D-6 lo trataría como borrador viejo y dejaría escribir el % a mano).
+- **Abiertos (de bloques anteriores):** bloqueo de instancia única; coma decimal en `parsePercentCell` antes de T343;
+  M-2/R12 antes de F; libro de muestra 25 (P-1); prueba manual T124 del Tablero; el usuario borra `diag.png` y
+  `pmo-fase-b-pantallas-antes/`; verificar `npm ci`/empaquetado con el override de `tar`; 11 avisos `uuid` (moderados)
+  vía exceljs.
+- Después: E1 (T340–T353; panel solo T340 y T343), E2 (T354), F (T355–T359), G (T360–T365).

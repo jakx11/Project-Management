@@ -1,4 +1,5 @@
 import type { ControlPointNumber } from '../domain/control-points';
+import { emptySchedule } from '../schedule/types';
 import type { BenefitRecord, ControlPointRecord, MilestoneRecord, SectionRows } from '../model';
 import { validateSection } from '../main/validation';
 import { guardSections } from './guard';
@@ -65,6 +66,7 @@ function stored(over: Partial<SectionRows> = {}): SectionRows {
     raid: [],
     tests: [],
     benefits: [],
+    schedule: emptySchedule(),
     ...over,
   };
 }

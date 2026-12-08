@@ -1,9 +1,10 @@
 import type { ControlPointNumber } from '../domain/control-points';
 import { ANNEX_A_PARAMS, WEIGHTED_FACTORS } from '../domain/types';
 import { validateSection } from '../main/validation';
-import type { ControlPointRecord, Project, Section, SectionRows } from '../model';
+import type { BookSection as Section, ControlPointRecord, Project, SectionRows } from '../model';
 import type { ProjectContent } from '../portfolio/model';
 import { readWorkbook } from '../portfolio/read-workbook';
+import { emptySchedule } from '../schedule/types';
 import {
   importBooks,
   sampleProject,
@@ -20,7 +21,16 @@ import type { AppView, ImportMode, ImportPlan, Line } from './types';
 /** Las siete secciones de un proyecto sintético (sin su ID ni sus parámetros). */
 function rowsOf(p: SyntheticProject): SectionRows {
   const { general, classification, controlPoints, milestones, raid, tests, benefits } = p;
-  return { general, classification, controlPoints, milestones, raid, tests, benefits };
+  return {
+    general,
+    classification,
+    controlPoints,
+    milestones,
+    raid,
+    tests,
+    benefits,
+    schedule: emptySchedule(),
+  };
 }
 
 /** El primer elemento de una lista de ejemplo (falla si está vacía). */

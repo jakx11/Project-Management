@@ -101,7 +101,8 @@ function budgetSignal(p: HealthInput): Signal {
   const missing = [
     p.approvedBudgetUsd === null || p.approvedBudgetUsd <= 0 ? 'presupuesto aprobado' : '',
     p.executedBudgetUsd === null ? 'presupuesto ejecutado' : '',
-    p.scheduleProgressPct === null ? '% de avance del cronograma' : '',
+    // Sin cronograma ni % de referencia no hay de dónde sacar el avance (enmienda de CA-23, pmo-cronograma).
+    p.scheduleProgressPct === null ? 'el cronograma' : '',
   ].filter(Boolean);
   if (
     missing.length > 0 ||

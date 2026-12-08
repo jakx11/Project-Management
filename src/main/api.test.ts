@@ -221,10 +221,28 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     ],
     'import.undo': [['x'], [{}], [null], [{ token: 't' }]],
     'import.status': [['x'], [{}], [null]],
+    'scheduleImport.inspect': [[], ['P-001'], [{}], [{ projectId: 'x' }], [{ projectId: 'P-001', extra: 1 }]],
+    'scheduleImport.apply': [
+      [],
+      ['t'],
+      [{ token: '', confirmed: true }],
+      [{ token: 't' }],
+      [{ token: 't', confirmed: 'si' }],
+      [{ token: 'x'.repeat(101), confirmed: true }],
+    ],
+    'schedule.exportExcel': [[], [{}], ['x'], ['P-1'], ['P-001', 'sobra']],
+    'schedule.exportPdf': [
+      [],
+      ['P-001'],
+      [{ projectId: 'P-001' }],
+      [{ projectId: 'P-001', view: 'otra' }],
+      [{ projectId: 'x', view: 'tabla' }],
+      [{ projectId: 'P-001', view: 'tabla', extra: 1 }],
+    ],
   };
 
-  it('la tabla cubre las 27 operaciones del contrato', () => {
-    expect(OPERATIONS).toHaveLength(27);
+  it('la tabla cubre las 31 operaciones del contrato', () => {
+    expect(OPERATIONS).toHaveLength(31);
     expect(Object.keys(BAD).sort()).toEqual([...OPERATIONS].sort());
   });
 
@@ -257,7 +275,7 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     }
   });
 
-  it('DATA_CHANGING_OPERATIONS: las siete que cambian datos (plan §3.1), todas del contrato', () => {
+  it('DATA_CHANGING_OPERATIONS: las ocho que cambian datos (plan §3.1 y pmo-cronograma §3.2), todas del contrato', () => {
     expect([...DATA_CHANGING_OPERATIONS].sort()).toEqual(
       [
         'projects.create',
@@ -267,6 +285,7 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
         'recovery.rebuild',
         'import.apply',
         'import.undo',
+        'scheduleImport.apply',
       ].sort(),
     );
     for (const op of DATA_CHANGING_OPERATIONS) expect(OPERATIONS).toContain(op);
@@ -560,7 +579,9 @@ describe('T026: recuperar con la base rota', () => {
       selections: [{ sourceId: 'P-010', action: 'create' }],
       continueOnFailure: false,
     });
-    expect(await ok('import.status')).toEqual({ undo: { created: ['P-010'], completed: [] } });
+    expect(await ok('import.status')).toEqual({
+      undo: { created: ['P-010'], completed: [], source: 'portafolio' },
+    });
     expect(await ok('import.undo')).toMatchObject({ removed: ['P-010'] });
   });
 
@@ -1216,7 +1237,7 @@ describe('T226: importar por window.pulse (revisión de datos de handle; AC1, AC
     undoAvailable: boolean;
   }
   interface Status {
-    undo: { created: string[]; completed: string[] } | null;
+    undo: { created: string[]; completed: string[]; source: string } | null;
   }
 
   /** Escribe el libro en una carpeta temporal y lo deja listo para que el cuadro sustituido lo «elija». */
@@ -1280,7 +1301,7 @@ describe('T226: importar por window.pulse (revisión de datos de handle; AC1, AC
     expect(await listIds()).toEqual(['P-010']);
     expect(existsSync(path.join(team, 'pmo-proyecto', 'P-010.json'))).toBe(true);
 
-    expect(await status()).toEqual({ undo: { created: ['P-010'], completed: [] } });
+    expect(await status()).toEqual({ undo: { created: ['P-010'], completed: [], source: 'portafolio' } });
     expect(await ok('import.undo')).toEqual({ restored: [], removed: ['P-010'], pending: [] });
     expect(await listIds()).toEqual([]);
     expect(existsSync(path.join(team, 'pmo-proyecto', 'P-010.json'))).toBe(false);
@@ -1495,7 +1516,7 @@ describe('T226: importar por window.pulse (revisión de datos de handle; AC1, AC
     });
     expect(second.applied.map((a) => a.id)).toEqual(['P-010']);
     // Una sola subida (la del segundo apply): el registro de deshacer coincide con la revisión.
-    expect(await status()).toEqual({ undo: { created: ['P-010'], completed: [] } });
+    expect(await status()).toEqual({ undo: { created: ['P-010'], completed: [], source: 'portafolio' } });
     expect(await ok('import.undo')).toMatchObject({ removed: ['P-010'] });
     expect(await listIds()).toEqual(['P-001']);
   });
@@ -1525,7 +1546,7 @@ describe('T226: importar por window.pulse (revisión de datos de handle; AC1, AC
     );
     expect((await errorOf('recovery.rebuild')).code).toBe('DatabaseOk');
 
-    expect(await status()).toEqual({ undo: { created: ['P-010'], completed: [] } });
+    expect(await status()).toEqual({ undo: { created: ['P-010'], completed: [], source: 'portafolio' } });
     expect(await ok('import.undo')).toMatchObject({ removed: ['P-010'] });
   });
 
@@ -1542,7 +1563,7 @@ describe('T226: importar por window.pulse (revisión de datos de handle; AC1, AC
       continueOnFailure: false,
     });
     expect(result.applied.map((a) => a.kind)).toEqual(['completed']);
-    expect(await status()).toEqual({ undo: { created: [], completed: ['P-010'] } });
+    expect(await status()).toEqual({ undo: { created: [], completed: ['P-010'], source: 'portafolio' } });
     expect(await ok('import.undo')).toEqual({ restored: ['P-010'], removed: [], pending: [] });
     expect((await ok<{ general: unknown }>('projects.get', 'P-010')).general).toEqual(before.general);
   });
@@ -1633,9 +1654,12 @@ describe('«hoy» local único en el proceso principal (D-12, pmo-cronograma §4
     await ok('setup.chooseTeamFolder');
     await ok('projects.create', 'P-001', COPY.data.general);
 
+    // D-6: los hitos a mano solo se escriben con un borrador viejo de esa sección.
+    await ok('drafts.save', 'P-001:milestones', {});
     await ok('projects.update', 'P-001', 'milestones', [milestone('2027-03-09')]);
     expect(await milestonesSignal()).toBe('Saludable');
 
+    await ok('drafts.save', 'P-001:milestones', {});
     await ok('projects.update', 'P-001', 'milestones', [milestone('2027-03-08')]);
     expect(await milestonesSignal()).toBe('Atención');
   });
@@ -1711,5 +1735,256 @@ describe('CR-18: respaldo previo a migrar a la v3 (D-7)', () => {
     app = start();
     expect(await ok('setup.getState')).toMatchObject({ dbState: 'ok' });
     expect(backups()).toHaveLength(1);
+  });
+});
+
+// T327 (pmo-cronograma): publicar y recuperar con cronograma y referencia (CR-28) y leer copias de la versión anterior
+// (CR-47), con una carpeta temporal real y la tabla de versiones única.
+describe('CR-28, CR-47: la copia publicada lleva cronograma y referencia, y se recupera', () => {
+  const scheduleData = {
+    cutoffDate: '2027-02-15',
+    baseline: { version: 'LB-1', date: '2027-01-04' },
+    tasks: [
+      {
+        id: 'H-1',
+        phase: 2,
+        activity: 'Diseño aprobado',
+        owner: 'Ana Pérez',
+        front: null,
+        isMilestone: true,
+        dependsOn: null,
+        durationDays: 5,
+        plannedStart: '2027-02-01',
+        plannedEnd: '2027-02-05',
+        actualStart: null,
+        actualEnd: null,
+        baselineStart: '2027-02-01',
+        baselineEnd: '2027-02-05',
+        progressPct: 40,
+        notes: null,
+        acceptanceCriteria: 'Acta firmada',
+      },
+    ],
+    keyDates: [{ name: 'Fin de diseño', plannedDate: '2027-02-05', actualDate: null, linkedTaskId: 'H-1' }],
+  };
+
+  const findCopy = (id: string): string | null => {
+    const walk = (folder: string): string | null => {
+      for (const entry of readdirSync(folder, { withFileTypes: true })) {
+        const full = path.join(folder, entry.name);
+        if (entry.isDirectory()) {
+          const found = walk(full);
+          if (found !== null) return found;
+        } else if (entry.name === `${id}.json`) return full;
+      }
+      return null;
+    };
+    return walk(team);
+  };
+  const readCopyFile = (id: string) => {
+    const file = findCopy(id);
+    if (file === null) throw new Error(`sin copia de ${id}`);
+    return JSON.parse(readFileSync(file, 'utf8')) as {
+      meta: { schemaVersion: number };
+      data: { schedule: unknown; milestones: unknown; general: { scheduleProgressPct: number | null } };
+    };
+  };
+
+  /** Un proyecto con cronograma y con los hitos y el % de referencia de la versión anterior (por borrador viejo). */
+  async function projectWithBoth() {
+    await ok('setup.chooseTeamFolder');
+    await ok('projects.create', 'P-001', COPY.data.general);
+    await ok('drafts.save', 'P-001:milestones', {});
+    await ok('projects.update', 'P-001', 'milestones', COPY.data.milestones);
+    await ok('drafts.save', 'P-001:general', { scheduleProgressPct: 40 });
+    await ok('projects.update', 'P-001', 'general', { ...COPY.data.general, scheduleProgressPct: 40 });
+    await ok('projects.update', 'P-001', 'schedule', scheduleData);
+  }
+
+  it('CR-28: guardar publica una copia v2 con el cronograma y la referencia', async () => {
+    await projectWithBoth();
+
+    const copy = readCopyFile('P-001');
+
+    expect(copy.meta.schemaVersion).toBe(2);
+    expect(copy.data.schedule).toEqual(scheduleData);
+    expect(copy.data.milestones).toEqual(COPY.data.milestones);
+    expect(copy.data.general.scheduleProgressPct).toBe(40);
+  });
+
+  it('CR-28: con la carpeta no disponible queda «Pendiente de publicar» y se publica al volver', async () => {
+    await projectWithBoth();
+    rmSync(team, { recursive: true, force: true });
+
+    await ok('projects.update', 'P-001', 'schedule', { ...scheduleData, cutoffDate: '2027-02-20' });
+    expect(await ok('projects.get', 'P-001')).toMatchObject({ publicationStatus: 'Pendiente de publicar' });
+
+    mkdirSync(team);
+    await ok('setup.chooseTeamFolder');
+
+    expect(await ok('projects.get', 'P-001')).toMatchObject({ publicationStatus: 'Publicado' });
+    expect((readCopyFile('P-001').data.schedule as { cutoffDate: string }).cutoffDate).toBe('2027-02-20');
+  });
+
+  it('CR-28: con la base vacía, «Recuperar» restaura el mismo cronograma y los mismos valores de referencia', async () => {
+    await projectWithBoth();
+    const before = await ok<{ schedule: unknown; milestones: unknown; general: unknown }>(
+      'projects.get',
+      'P-001',
+    );
+
+    // Base vacía: se borra el archivo y la app arranca de nuevo (las preferencias, la carpeta, se vuelven a elegir).
+    app.close();
+    for (const suffix of ['', '-wal', '-shm'])
+      rmSync(path.join(userData, `pulse.db${suffix}`), { force: true });
+    app = start();
+    await ok('setup.chooseTeamFolder');
+    expect(await ok('projects.list')).toEqual([]);
+    await ok('recovery.apply', ['P-001'], []);
+
+    const after = await ok<{ schedule: unknown; milestones: unknown; general: unknown }>(
+      'projects.get',
+      'P-001',
+    );
+    expect(after.schedule).toEqual(before.schedule);
+    expect(after.milestones).toEqual(before.milestones);
+    expect(after.general).toEqual(before.general);
+  });
+
+  it('CR-47: una copia v1 de la versión anterior se recupera con el cronograma vacío y la referencia intacta', async () => {
+    await ok('setup.chooseTeamFolder');
+    const folder = path.join(team, 'ana', 'pmo-proyecto');
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(path.join(folder, 'P-001.json'), JSON.stringify(COPY));
+
+    expect(await ok('recovery.scan')).toMatchObject({ found: [expect.objectContaining({ id: 'P-001' })] });
+    expect(await ok('recovery.apply', ['P-001'], [])).toBe(1);
+
+    const project = await ok<{
+      schedule: unknown;
+      milestones: unknown;
+      general: { scheduleProgressPct: number | null };
+      computed: { vigentes: { milestonesSource: string; progressSource: string | null } };
+    }>('projects.get', 'P-001');
+    expect(project.schedule).toEqual({ cutoffDate: null, baseline: null, tasks: [], keyDates: [] });
+    expect(project.milestones).toEqual(COPY.data.milestones);
+    expect(project.general.scheduleProgressPct).toBe(COPY.data.general.scheduleProgressPct);
+    expect(project.computed.vigentes).toMatchObject({
+      milestonesSource: 'referencia',
+      progressSource: 'referencia',
+    });
+  });
+});
+
+// T328/T329 (pmo-cronograma): el PDF del cronograma, el tope del borrador y lo que aún no está conectado.
+describe('CR-27: schedule.exportPdf', () => {
+  const create = async () => {
+    await ok('setup.chooseTeamFolder');
+    await ok('projects.create', 'P-001', COPY.data.general);
+  };
+  const pdf = (view = 'tabla') => app.handle('schedule.exportPdf', [{ projectId: 'P-001', view }]);
+
+  it('guarda el PDF con el nombre {ID}-cronograma-{vista}-{corte}; sin fecha de corte usa el día local de hoy', async () => {
+    await create();
+
+    expect(await pdf('gantt')).toEqual({ ok: true, value: { saved: true } });
+
+    expect(pdfNames).toEqual(['P-001-cronograma-gantt-2027-03-01.pdf']);
+    expect(pdfRenders).toBe(1);
+    expect(readFileSync(pdfChoice as string, 'utf8')).toBe('%PDF-1.4 prueba');
+  });
+
+  it('con fecha de corte en el cronograma, esa va en el nombre', async () => {
+    await create();
+    await ok('projects.update', 'P-001', 'schedule', {
+      cutoffDate: '2027-02-15',
+      baseline: null,
+      tasks: [],
+      keyDates: [],
+    });
+
+    await pdf('resumen');
+
+    expect(pdfNames).toEqual(['P-001-cronograma-resumen-2027-02-15.pdf']);
+  });
+
+  it('cancelar el cuadro → { saved: false } y no imprime ni escribe', async () => {
+    await create();
+    pdfChoice = null;
+
+    expect(await pdf()).toEqual({ ok: true, value: { saved: false } });
+    expect(pdfRenders).toBe(0);
+  });
+
+  it('un proyecto que no existe → NotFound y no abre el cuadro', async () => {
+    await ok('setup.chooseTeamFolder');
+
+    expect(await pdf()).toMatchObject({ ok: false, code: 'NotFound' });
+    expect(pdfNames).toEqual([]);
+  });
+
+  it('destino que no se puede escribir (abierto en otro programa) → CannotWrite con el texto aprobado y sin ruta', async () => {
+    await create();
+    pdfChoice = path.join(dir, 'no-existe', 'cronograma.pdf');
+
+    const result = (await pdf()) as { ok: false; code: string; message: string };
+
+    expect(result).toMatchObject({ ok: false, code: 'CannotWrite', message: MESSAGES.CannotWrite });
+    expect(result.message).not.toContain(dir);
+  });
+
+  it('si la generación falla o devuelve un PDF vacío → PdfFailed, sin el error crudo y sin escribir el archivo', async () => {
+    await create();
+    pdfRender = () => Promise.reject(new Error(`falló en ${dir}`));
+    const thrown = (await pdf()) as { ok: false; code: string; message: string };
+    expect(thrown).toMatchObject({ ok: false, code: 'PdfFailed', message: MESSAGES.PdfFailed });
+    expect(thrown.message).not.toContain(dir);
+
+    pdfRender = () => Promise.resolve(new Uint8Array());
+    expect(await pdf()).toMatchObject({ ok: false, code: 'PdfFailed' });
+    expect(existsSync(pdfChoice as string)).toBe(false);
+  });
+});
+
+describe('T328: tope del borrador del cronograma y operaciones nuevas', () => {
+  const draftOf = (chars: number) => ({ text: 'x'.repeat(chars) });
+
+  it('un borrador del cronograma de 1,5 MiB se acepta; uno de 2,1 MiB no, y el de otra sección sigue en 256 KB', async () => {
+    expect(await app.handle('drafts.save', ['P-001:schedule', draftOf(1.5 * 1024 * 1024)])).toEqual({
+      ok: true,
+      value: null,
+    });
+    expect(await app.handle('drafts.save', ['P-001:schedule', draftOf(2.1 * 1024 * 1024)])).toMatchObject({
+      ok: false,
+      code: 'DraftTooLarge',
+    });
+    expect(await app.handle('drafts.save', ['P-001:raid', draftOf(300 * 1024)])).toMatchObject({
+      ok: false,
+      code: 'DraftTooLarge',
+      message: MESSAGES.DraftTooLarge,
+    });
+  });
+
+  it('los textos nuevos de la importación del cronograma son los de la página G1 y están todos en español', () => {
+    expect(MESSAGES.DraftPending).toBe(
+      'Tienes cambios sin guardar en el cronograma. Guárdalos o descártalos y vuelve a importar.',
+    );
+    expect(MESSAGES.ConfirmationRequired).toBe('Confirma la importación para continuar.');
+    for (const code of ['ProjectsBook', 'NewerScheduleBook', 'TooManyTasks', 'TooManyKeyDates'])
+      expect(MESSAGES[code], code).toMatch(/[a-záéíóúñ]{4,}/i);
+  });
+
+  it('las operaciones del bloque E aún no conectadas responden Unexpected sin cambiar nada', async () => {
+    const before = await app.handle('projects.list', []);
+    for (const [operation, args] of [
+      ['scheduleImport.inspect', [{ projectId: 'P-001' }]],
+      ['scheduleImport.apply', [{ token: 't', confirmed: true }]],
+      ['schedule.exportExcel', ['P-001']],
+    ] as const)
+      expect(await app.handle(operation, [...args]), operation).toMatchObject({
+        ok: false,
+        code: 'Unexpected',
+      });
+    expect(await app.handle('projects.list', [])).toEqual(before);
   });
 });

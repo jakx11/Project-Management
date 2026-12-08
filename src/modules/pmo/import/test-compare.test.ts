@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Project } from '../model';
+import { emptySchedule } from '../schedule/types';
 import { sampleProject } from '../portfolio/test-fixtures';
 import { sameProjectData } from './test-compare';
 
@@ -17,6 +18,7 @@ function project(id = 'P-001'): Project {
     raid: sample.raid,
     tests: sample.tests,
     benefits: sample.benefits,
+    schedule: emptySchedule(),
   };
   return {
     id,

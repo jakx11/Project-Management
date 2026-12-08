@@ -2,7 +2,7 @@ import ExcelJS from 'exceljs';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { ANNEX_A_PARAMS } from '../domain/types';
-import { publishedCopyV1Schema, type PublishedCopyV1 } from '../main/published-copy';
+import { publishedCopyV1Schema, upgradeV1, type PublishedCopy } from '../main/published-copy';
 import type { Project } from '../model';
 import { exportProjectToXlsx, type ExportContext } from './xlsx';
 
@@ -11,9 +11,11 @@ import { exportProjectToXlsx, type ExportContext } from './xlsx';
 export const ROOT = path.resolve(__dirname, '../../../..');
 export const EXCEL_FIXTURE = path.join(ROOT, 'fixtures/excel-exportado-v1/P-001.xlsx');
 
-export const COPY: PublishedCopyV1 = publishedCopyV1Schema.parse(
-  JSON.parse(
-    readFileSync(path.join(ROOT, 'fixtures/copia-publicada-v1/ana/pmo-proyecto/P-001.json'), 'utf8'),
+export const COPY: PublishedCopy = upgradeV1(
+  publishedCopyV1Schema.parse(
+    JSON.parse(
+      readFileSync(path.join(ROOT, 'fixtures/copia-publicada-v1/ana/pmo-proyecto/P-001.json'), 'utf8'),
+    ),
   ),
 );
 

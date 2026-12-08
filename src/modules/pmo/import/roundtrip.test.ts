@@ -11,7 +11,7 @@ import { CONTEXT, EXCEL_FIXTURE, PROJECT } from '../export/test-fixtures';
 import { exportProjectToXlsx } from '../export/xlsx';
 import { createIdService, readPublishedIds } from '../main/ids';
 import { readTeamParams, saveTeamParams } from '../main/params';
-import { publishedCopyV1Schema } from '../main/published-copy';
+import { publishedCopyV2Schema } from '../main/published-copy';
 import { createPublisher } from '../main/publisher';
 import { createProjectRepository, type ProjectRepository } from '../main/repository';
 import { pmoMigrations } from '../main/schema';
@@ -20,6 +20,7 @@ import { SECTIONS, type Project, type SectionRows } from '../model';
 import { summarize } from '../portfolio/aggregate';
 import { NO_FILTERS } from '../portfolio/aggregate-types';
 import type { PortfolioProject, ProjectContent } from '../portfolio/model';
+import { emptySchedule } from '../schedule/types';
 import { readWorkbook } from '../portfolio/read-workbook';
 import { teamParamsOf } from '../portfolio/team-params';
 import { importBooks, sampleProject } from '../portfolio/test-fixtures';
@@ -161,6 +162,7 @@ function bigRows(): SectionRows {
       name: `Prueba ${pad(i)}`,
     })),
     benefits: Array.from({ length: n }, (_, i) => ({ ...benefit, name: `Beneficio ${pad(i)}` })),
+    schedule: emptySchedule(),
   };
 }
 
@@ -288,7 +290,7 @@ describe('AC13 — copia publicada y mismas cifras que el Tablero', () => {
     const copy: unknown = JSON.parse(
       readFileSync(path.join(team, 'ana', 'pmo-proyecto', `${imported.id}.json`), 'utf8'),
     );
-    expect(publishedCopyV1Schema.safeParse(copy).success).toBe(true);
+    expect(publishedCopyV2Schema.safeParse(copy).success).toBe(true);
     for (const section of SECTIONS)
       expect((copy as { data: SectionRows }).data[section]).toEqual(imported[section]);
   });

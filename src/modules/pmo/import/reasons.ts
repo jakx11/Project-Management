@@ -1,6 +1,6 @@
 import { formatDecimal } from '../domain/format';
 import { ANCHOR_LABELS, FACTOR_LABELS } from '../domain/types';
-import type { Section } from '../model';
+import type { BookSection as Section } from '../model';
 import type { IdSection } from './keys';
 import type { ImportErrorCode, ProjectState } from './types';
 

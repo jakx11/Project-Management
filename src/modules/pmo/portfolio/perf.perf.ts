@@ -16,6 +16,8 @@ import {
   topRisks,
 } from './aggregate';
 import { NO_FILTERS } from './aggregate-types';
+import { COPY_MODULE, COPY_SCHEMAS } from '../main/published-copy';
+import { readTeamFolder } from '../../../shared/team-folder/read';
 import { createLoaderState, loadPortfolio } from './loader';
 import { buildWorkbook, sampleProject } from './test-fixtures';
 
@@ -129,4 +131,58 @@ describe('rendimiento del Portafolio con 200 proyectos mezclados (AC13)', () => 
     expect(second.projects).toHaveLength(TOTAL);
     expect(warm).toBeLessThan(cold / 4);
   }, 60_000);
+});
+
+// T326 (pmo-cronograma, R5): el tramo de esquema del Tablero con copias v2 de 250 tareas. Lee, parsea y valida 200
+// copias (cada una con cronograma lleno) con la tabla de versiones real; la meta es 2,5 s o menos (CR-46).
+describe('esquema v2: 200 copias de 250 tareas (T326, R5, CR-46)', () => {
+  const SCHEMA_BUDGET_MS = 2_500;
+  let v2Dir: string;
+  let bytes = 0;
+
+  beforeAll(() => {
+    v2Dir = mkdtempSync(path.join(tmpdir(), 'pulse-perf-v2-'));
+    const template = JSON.parse(
+      readFileSync(path.join(ROOT, 'fixtures/copia-publicada-v2/ana/pmo-proyecto/P-001.json'), 'utf8'),
+    ) as {
+      meta: { projectId: string; author: string };
+      data: { schedule: { tasks: Record<string, unknown>[] } };
+    };
+    const base = template.data.schedule.tasks[0] as Record<string, unknown>;
+    template.data.schedule.tasks = Array.from({ length: 250 }, (_, i) => ({
+      ...base,
+      id: `T-${String(i + 1).padStart(3, '0')}`,
+      phase: (i % 7) + 1,
+      activity: `Actividad ${String(i + 1)} del cronograma de ejemplo`,
+      dependsOn: null,
+      progressPct: i % 101,
+    }));
+    for (let c = 0; c < 200; c++) {
+      const pid = id(c + 1);
+      const author = `copia.${String(c)}`;
+      const folder = path.join(v2Dir, author, 'pmo-proyecto');
+      mkdirSync(folder, { recursive: true });
+      template.meta.projectId = pid;
+      template.meta.author = author;
+      const text = JSON.stringify(template);
+      bytes += text.length;
+      writeFileSync(path.join(folder, `${pid}.json`), text);
+    }
+  }, 120_000);
+
+  afterAll(() => {
+    rmSync(v2Dir, { recursive: true, force: true });
+  });
+
+  it(`lee, parsea y valida en ${String(SCHEMA_BUDGET_MS)} ms o menos`, () => {
+    const t0 = performance.now();
+    const read = readTeamFolder(v2Dir, { module: COPY_MODULE, schemas: COPY_SCHEMAS });
+    const ms = performance.now() - t0;
+    console.log(
+      `[T326] esquema v2: ${String(read.copies.length)} copias de 250 tareas (${(bytes / 1_048_576).toFixed(1)} MiB) en ${ms.toFixed(0)} ms`,
+    );
+    expect(read.problems).toEqual([]);
+    expect(read.copies).toHaveLength(200);
+    expect(ms).toBeLessThanOrEqual(SCHEMA_BUDGET_MS);
+  });
 });

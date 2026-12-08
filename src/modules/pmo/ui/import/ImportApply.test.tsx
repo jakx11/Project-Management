@@ -29,7 +29,9 @@ const DONE = importResult({
   undoAvailable: true,
 });
 
-const STATUS_AFTER: ImportStatus = { undo: { created: ['P-018', 'P-019'], completed: ['P-014'] } };
+const STATUS_AFTER: ImportStatus = {
+  undo: { created: ['P-018', 'P-019'], completed: ['P-014'], source: 'portafolio' },
+};
 
 function show(overrides: Partial<Client['import']>, target: string | null = null, onDone = vi.fn()) {
   document.documentElement.lang = 'es';
@@ -282,7 +284,7 @@ describe('T234: deshacer importación', () => {
 
   it('con un solo proyecto creado, el aviso de borradores va en singular', async () => {
     const user = userEvent.setup();
-    show({ status: () => ok({ undo: { created: ['P-018'], completed: [] } }) });
+    show({ status: () => ok({ undo: { created: ['P-018'], completed: [], source: 'portafolio' } }) });
     await user.click(await screen.findByRole('button', { name: UI_TEXTS.undoImport }));
     const dialog = await screen.findByRole('dialog', { name: UI_TEXTS.undoConfirmTitle });
     expect(dialog.textContent).toContain('y los borradores que hayas empezado en él');
@@ -290,7 +292,7 @@ describe('T234: deshacer importación', () => {
 
   it('si la importación solo completó proyectos, la confirmación no habla de borradores', async () => {
     const user = userEvent.setup();
-    show({ status: () => ok({ undo: { created: [], completed: ['P-014'] } }) });
+    show({ status: () => ok({ undo: { created: [], completed: ['P-014'], source: 'portafolio' } }) });
     await user.click(await screen.findByRole('button', { name: UI_TEXTS.undoImport }));
     const dialog = await screen.findByRole('dialog', { name: UI_TEXTS.undoConfirmTitle });
     expect(dialog.textContent).toContain('P-014');

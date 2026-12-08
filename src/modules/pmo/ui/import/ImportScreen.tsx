@@ -197,6 +197,7 @@ export function ImportScreen({
           ? {
               created: value.applied.filter((a) => a.kind === 'created').map((a) => a.id),
               completed: value.applied.filter((a) => a.kind === 'completed').map((a) => a.id),
+              source: 'portafolio' as const,
             }
           : null,
       );

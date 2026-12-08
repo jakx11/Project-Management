@@ -1,4 +1,4 @@
-import type { Section, SectionRows } from '../model';
+import type { BookSection as Section, SectionRows } from '../model';
 import type {
   ImportErrorCode,
   ImportOutcome,
@@ -86,7 +86,7 @@ describe('tipos de la importación (AC6)', () => {
     expectTypeOf<'PreviewStale'>().toExtend<ImportErrorCode>();
     expectTypeOf<'CannotUnpublish'>().toExtend<ImportErrorCode>();
     expectTypeOf<ImportStatus>().toEqualTypeOf<{
-      undo: { created: string[]; completed: string[] } | null;
+      undo: { created: string[]; completed: string[]; source: 'portafolio' | 'cronograma' } | null;
     }>();
   });
 });

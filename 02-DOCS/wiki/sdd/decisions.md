@@ -600,3 +600,19 @@ Lo que el plan §3.1 no fijaba y se decidió al implementar el dominio puro `sch
   proyectos no cambian de forma.
 - **`COPY_SCHEMAS` en pruebas:** no se fija la lista exacta de versiones (T326 la amplía a `{1, 2}`); se exige que
   lea `COPY_SCHEMA_VERSION`, que la v1 siga con `publishedCopyV1Schema` y que no haya versiones posteriores a la actual.
+
+## 2026-12-08 — pmo-cronograma: dos reglas de proceso por el límite semanal de uso
+
+Motivo: ahorrar consumo semanal (60 % usado, reinicia en 2 d 13 h, uso extra desactivado). El alcance no cambia: siguen
+los bloques C, D, E1, E2, F y G completos. Decididas por el responsable (vía rama lateral).
+
+- **Regla 1 — una sesión nueva por bloque.** Cada bloque posterior (D, E1, E2, F, G) arranca en una sesión nueva
+  (`start_session`, contexto «fresh», mismo worktree y rama `spec-pmo-proyecto`) con un brief que apunta al plan, a la
+  sección de progreso y a la constitución v2.1.1, sin recapitular. El traspaso vive en `progress/pmo-cronograma.md`
+  («Traspaso del bloque X»), no en la conversación. El bloque C ya estaba terminado en el árbol cuando llegó la regla
+  (tsc limpio, 2 160 pruebas verdes, revisión en curso): se cierra en esta misma sesión y la regla rige desde D.
+- **Regla 2 — revisión escalonada.** Nivel 1: un solo revisor por bloque sobre el diff del bloque. Se mantienen dentro
+  de esa revisión (o como lente adicional) las que el plan exige: seguridad en T328, T340, T343, T347 y T348; datos en
+  T321, T327 y T347. Panel de tres refutadores solo en T340 y T343 (nivel 2, con aprobación escrita antes del commit).
+  Mutantes de la lente de pruebas solo en el panel de nivel 2. Cada sesión de bloque deja su traspaso y pide la
+  aprobación antes del commit.

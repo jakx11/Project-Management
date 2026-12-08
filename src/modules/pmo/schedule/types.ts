@@ -74,3 +74,8 @@ export const EMPTY_SCHEDULE: Readonly<ScheduleData> = Object.freeze({
   tasks: [],
   keyDates: [],
 });
+
+/** Un cronograma vacío nuevo (no compartido): lo que tiene todo proyecto sin tareas, ni corte, ni línea base. */
+export function emptySchedule(): ScheduleData {
+  return { cutoffDate: null, baseline: null, tasks: [], keyDates: [] };
+}

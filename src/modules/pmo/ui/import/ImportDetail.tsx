@@ -1,5 +1,12 @@
 import type { ReactNode } from 'react';
-import type { DiffLine, ImportAction, Line, Notice, ProjectPreview, Section } from '../../../../renderer/api';
+import type {
+  BookSection as Section,
+  DiffLine,
+  ImportAction,
+  Line,
+  Notice,
+  ProjectPreview,
+} from '../../../../renderer/api';
 import { StateIcon, type Glyph } from '../../../../renderer/ui/icons';
 import {
   ACTION_LABELS,

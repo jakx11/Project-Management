@@ -1,6 +1,7 @@
 import type { ProjectView } from '../../../renderer/api';
 import { ANNEX_A_PARAMS } from '../domain/types';
 import type { Project } from '../model';
+import { emptySchedule } from '../schedule/types';
 import { computeProject } from '../main/compute';
 
 // Datos de prueba de la interfaz: el caso SCADA del boceto aprobado (Anexo B del spec). Nombres de personas inventados.
@@ -95,6 +96,7 @@ export function scadaProject(patch: Partial<Project> = {}): Project {
     })),
     tests: [],
     benefits: [],
+    schedule: emptySchedule(),
     publicationStatus: 'Publicado',
     lastPublishedAt: '2026-12-02T14:32:00',
     paramsSnapshot: ANNEX_A_PARAMS,

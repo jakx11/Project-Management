@@ -3,7 +3,7 @@ import type { TeamParams } from '../domain/types';
 import type { IdService } from '../main/ids';
 import { draftKey, ImportWriteError, type ImportBatchItem, type ProjectRepository } from '../main/repository';
 import type { ProjectView, ServiceResult } from '../main/service';
-import { SECTIONS, type Project } from '../model';
+import { BOOK_SECTIONS, type Project } from '../model';
 import { readWorkbook } from '../portfolio/read-workbook';
 import { composeWrites } from './compose';
 import { draftBlockedCount, isNothingToImport, planImport, summaryOf } from './plan';
@@ -125,7 +125,7 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
     return {
       projects,
       folderIds: folder.ok ? folder.value : new Set<string>(),
-      draftSections: (id) => SECTIONS.filter((section) => repo.getDraft(draftKey(id, section)) !== null),
+      draftSections: (id) => BOOK_SECTIONS.filter((section) => repo.getDraft(draftKey(id, section)) !== null),
     };
   };
 
@@ -346,6 +346,7 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
           undo: {
             created: record.entries.filter((e) => e.kind === 'created').map((e) => e.id),
             completed: record.entries.filter((e) => e.kind === 'completed').map((e) => e.id),
+            source: 'portafolio',
           },
         },
       };

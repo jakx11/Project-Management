@@ -2,10 +2,10 @@ import { mkdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path';
 import type { Project, PublicationStatus } from '../model';
 import { PROJECT_ID_PATTERN } from './ids';
-import { COPY_MODULE, COPY_SCHEMA_VERSION, COPY_SCHEMAS, type PublishedCopyV1 } from './published-copy';
+import { COPY_MODULE, COPY_SCHEMA_VERSION, COPY_SCHEMAS, type PublishedCopyV2 } from './published-copy';
 import type { ProjectRepository } from './repository';
 
-// Publicador v1 (T015): cada guardado deja una copia de solo lectura en la carpeta del equipo. Si la carpeta
+// Publicador (T015; escribe la copia v2, pmo-cronograma T325): cada guardado deja una copia de solo lectura en la carpeta del equipo. Si la carpeta
 // no está, el proyecto queda «Pendiente de publicar» y `retryPending` lo publica cuando vuelve (CA-17).
 // Quien llama decide cuándo reintentar (al enfocar la app y cada 60 s, T019).
 
@@ -20,7 +20,7 @@ export interface PublisherDeps {
   /** `null` si no hay carpeta del equipo elegida. */
   destination(): Destination | null;
   /** Arma la copia con lo calculado (lo provee el servicio, T018). */
-  buildCopy(project: Project): PublishedCopyV1;
+  buildCopy(project: Project): PublishedCopyV2;
   now(): string;
 }
 
@@ -50,7 +50,7 @@ function copiesFolder(destination: Destination | null): string | null {
 }
 
 /** Escritura atómica: temporal + renombrar, para que un lector nunca vea una copia a medias. */
-function writeCopy(folder: string, copy: PublishedCopyV1): void {
+function writeCopy(folder: string, copy: PublishedCopyV2): void {
   // Solo se crean la subcarpeta propia y `pmo-proyecto`; la carpeta del equipo ya se comprobó que existe.
   mkdirSync(folder, { recursive: true });
   const target = path.join(folder, `${copy.meta.projectId}.json`);
@@ -74,7 +74,7 @@ export function createPublisher({ repo, destination, buildCopy, now }: Publisher
     const folder = copiesFolder(destination());
     if (folder === null) return pending();
 
-    let copy: PublishedCopyV1;
+    let copy: PublishedCopyV2;
     try {
       copy = buildCopy(project);
     } catch {

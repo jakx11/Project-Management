@@ -17,7 +17,13 @@ import { openDatabase } from '../../../shared/db/connection';
 import { migrate } from '../../../shared/db/migrations';
 import { createIdService, readPublishedIds, type IdService } from '../main/ids';
 import { PARAMS_FILE, readTeamParams } from '../main/params';
-import { publishedCopyV1Schema, type PublishedCopyV1 } from '../main/published-copy';
+import {
+  publishedCopyV2Schema,
+  upgradeV1,
+  publishedCopyV1Schema,
+  type PublishedCopy,
+  type PublishedCopyV2,
+} from '../main/published-copy';
 import { createPublisher, type Publisher } from '../main/publisher';
 import { createProjectRepository, draftKey, type ProjectRepository } from '../main/repository';
 import { pmoMigrations } from '../main/schema';
@@ -37,9 +43,13 @@ import type { ImportOutcome, ImportPreview } from './types';
 const ROOT = path.resolve(__dirname, '../../../..');
 const NOW = '2027-03-01T10:00:00.000Z';
 const TODAY = '2027-03-01';
-const OTHER_COPY = JSON.parse(
-  readFileSync(path.join(ROOT, 'fixtures/copia-publicada-v1/ana/pmo-proyecto/P-001.json'), 'utf8'),
-) as PublishedCopyV1;
+const OTHER_COPY: PublishedCopy = upgradeV1(
+  publishedCopyV1Schema.parse(
+    JSON.parse(
+      readFileSync(path.join(ROOT, 'fixtures/copia-publicada-v1/ana/pmo-proyecto/P-001.json'), 'utf8'),
+    ),
+  ),
+);
 
 let dir: string;
 let team: string;
@@ -63,7 +73,7 @@ let importer: ImportService;
 
 const copiesDir = () => path.join(team, 'ana', 'pmo-proyecto');
 const copyPath = (id: string) => path.join(copiesDir(), `${id}.json`);
-const readCopy = (id: string) => JSON.parse(readFileSync(copyPath(id), 'utf8')) as PublishedCopyV1;
+const readCopy = (id: string) => JSON.parse(readFileSync(copyPath(id), 'utf8')) as PublishedCopyV2;
 
 function open(): void {
   db = openDatabase(path.join(dir, 'pulse.db'));
@@ -477,7 +487,7 @@ describe('ImportService.apply (T218)', () => {
     expect(saved?.general.name).toBe('Proyecto de ejemplo P-010');
     expect(saved?.milestones.map((m) => m.milestoneId)).toEqual(['H-01', 'H-02']);
     for (const id of ['P-010', 'P-012']) {
-      expect(publishedCopyV1Schema.safeParse(readCopy(id)).success).toBe(true);
+      expect(publishedCopyV2Schema.safeParse(readCopy(id)).success).toBe(true);
       expect(repo.get(id)?.publicationStatus).toBe('Publicado');
     }
     expect(existsSync(copyPath('P-011'))).toBe(false);
@@ -523,7 +533,7 @@ describe('ImportService.apply (T218)', () => {
     expect(result.applied[0]).toMatchObject({ sourceId: 'P-001', id: 'P-002', kind: 'created' });
     expect(repo.get('P-001')).toEqual(before);
     expect(repo.get('P-002')?.general.name).toBe('Copia del libro');
-    expect(publishedCopyV1Schema.safeParse(readCopy('P-002')).success).toBe(true);
+    expect(publishedCopyV2Schema.safeParse(readCopy('P-002')).success).toBe(true);
   });
 
   it('G2 (punto 4): el summary de «ya existe» anuncia lo que «newId» crea (mismos conteos que el resultado)', async () => {
@@ -591,6 +601,7 @@ describe('ImportService.apply (T218)', () => {
     const first = sampleProject('P-001').milestones[0];
     if (first === undefined) throw new Error('sin hito');
     const appMilestone = { ...first, name: 'Arranque en la app' };
+    repo.saveDraft('P-001:milestones', {}); // D-6: los hitos a mano solo con un borrador viejo
     const updated = projects.update('P-001', 'milestones', [appMilestone]);
     if (!updated.ok) throw new Error(JSON.stringify(updated));
     rev++;
@@ -958,7 +969,10 @@ describe('ImportService.apply (T218)', () => {
     expect(outcome.ok && outcome.value.applied.map((a) => a.id)).toEqual(['P-010']);
     expect(outcome.ok && outcome.value.undoAvailable).toBe(true);
     rev++;
-    expect(broken.status()).toEqual({ ok: true, value: { undo: { created: ['P-010'], completed: [] } } });
+    expect(broken.status()).toEqual({
+      ok: true,
+      value: { undo: { created: ['P-010'], completed: [], source: 'portafolio' } },
+    });
     expect(broken.undo()).toEqual({ ok: true, value: { restored: [], removed: ['P-010'], pending: [] } });
     expect(repo.listIds()).toEqual([]);
   });
@@ -979,6 +993,7 @@ function appProjectWithData(id: string): Project {
   appProject(id, { general: generalOf(id, { businessOwner: null, projectManager: 'Gerente App' }) });
   const first = sampleProject(id).milestones[0];
   if (first === undefined) throw new Error('sin hito');
+  repo.saveDraft(`${id}:milestones`, {}); // D-6: los hitos a mano solo con un borrador viejo
   const updated = projects.update(id, 'milestones', [{ ...first, name: 'Arranque en la app' }]);
   if (!updated.ok) throw new Error(JSON.stringify(updated));
   rev++;
@@ -1087,7 +1102,7 @@ describe('ImportService.undo (T220)', () => {
     expect(repo.get('P-010')?.publicationStatus).toBe('Publicado');
     expect(importer.status()).toEqual({
       ok: true,
-      value: { undo: { created: ['P-010', 'P-011'], completed: [] } },
+      value: { undo: { created: ['P-010', 'P-011'], completed: [], source: 'portafolio' } },
     });
 
     unpublish = (id) => publisher.unpublish(id);
@@ -1180,7 +1195,10 @@ describe('ImportService.status (T220)', () => {
       ],
       continueOnFailure: false,
     });
-    const offer = { ok: true, value: { undo: { created: ['P-010'], completed: ['P-001'] } } };
+    const offer = {
+      ok: true,
+      value: { undo: { created: ['P-010'], completed: ['P-001'], source: 'portafolio' } },
+    };
     expect(importer.status()).toEqual(offer);
     // Operaciones de solo lectura (vista previa, estado) no cambian la revisión.
     choose('otro.xlsx', await original([sampleProject('P-030')]));
@@ -1201,7 +1219,10 @@ describe('ImportService.status (T220)', () => {
   it('AC7: una segunda importación aplicada reemplaza el registro: status y undo ofrecen solo la última', async () => {
     await importCreated(['P-010']);
     await importCreated(['P-011']);
-    expect(importer.status()).toEqual({ ok: true, value: { undo: { created: ['P-011'], completed: [] } } });
+    expect(importer.status()).toEqual({
+      ok: true,
+      value: { undo: { created: ['P-011'], completed: [], source: 'portafolio' } },
+    });
     expect(undo()).toEqual({ ok: true, value: { restored: [], removed: ['P-011'], pending: [] } });
     expect(repo.listIds()).toEqual(['P-010']);
     expect(existsSync(copyPath('P-010'))).toBe(true);
@@ -1218,6 +1239,9 @@ describe('ImportService.status (T220)', () => {
       continueOnFailure: false,
     });
     expect(outcome.ok && outcome.value.applied).toEqual([]);
-    expect(importer.status()).toEqual({ ok: true, value: { undo: { created: ['P-010'], completed: [] } } });
+    expect(importer.status()).toEqual({
+      ok: true,
+      value: { undo: { created: ['P-010'], completed: [], source: 'portafolio' } },
+    });
   });
 });

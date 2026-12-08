@@ -133,7 +133,12 @@ describe('recovery.apply (CA-18)', () => {
     // Y al publicarla de nuevo, la copia lleva lo mismo.
     expect(
       buildPublishedCopy(project as Project, {
-        computed: copy.computed,
+        computed: {
+          ...copy.computed,
+          scheduleProgressPct: null,
+          progressSource: null,
+          milestonesSource: 'referencia',
+        },
         paramsUsed: copy.paramsUsed,
         author: 'ana.perez',
         publishedAt: copy.meta.publishedAt,

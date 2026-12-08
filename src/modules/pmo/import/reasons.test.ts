@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { SECTIONS } from '../model';
+import { BOOK_SECTIONS } from '../model';
 import {
   ACTION_LABELS,
   bookText,
@@ -132,7 +132,7 @@ describe('AC11 — textos sin ruta, sin error crudo y en español', () => {
   });
 
   it('cada sección tiene su etiqueta', () => {
-    for (const section of SECTIONS) expect(SECTION_LABELS[section]).toBeTruthy();
+    for (const section of BOOK_SECTIONS) expect(SECTION_LABELS[section]).toBeTruthy();
   });
 });
 

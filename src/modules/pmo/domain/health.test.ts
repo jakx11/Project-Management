@@ -124,7 +124,7 @@ describe('health — salud del proyecto (la peor de cuatro señales)', () => {
   it('CA-23: faltan varios valores → los nombra todos', () => {
     const h = health({ ...healthy, approvedBudgetUsd: null, scheduleProgressPct: null }, TODAY);
     expect(signal(h.signals, 'Presupuesto').reason).toBe(
-      'no calculada: falta presupuesto aprobado y % de avance del cronograma',
+      'no calculada: falta presupuesto aprobado y el cronograma',
     );
     expect(h.status).toBe('Saludable');
   });

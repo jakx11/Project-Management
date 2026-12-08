@@ -17,7 +17,12 @@ import { migrate } from '../../../shared/db/migrations';
 import { readTeamFolder } from '../../../shared/team-folder/read';
 import { ANNEX_A_PARAMS } from '../domain/types';
 import type { GeneralData, Project } from '../model';
-import { buildPublishedCopy, publishedCopyV1Schema, type PublishedCopyV1 } from './published-copy';
+import {
+  buildPublishedCopy,
+  publishedCopyV1Schema,
+  publishedCopyV2Schema,
+  type PublishedCopyV2,
+} from './published-copy';
 import { createPublisher, type Destination, type Publisher } from './publisher';
 import { createProjectRepository, type ProjectRepository } from './repository';
 import { pmoMigrations } from './schema';
@@ -52,9 +57,17 @@ const general: GeneralData = {
   projectType: 'Redes OT',
 };
 
-const copyFor = (project: Project): PublishedCopyV1 =>
+const copyFor = (project: Project): PublishedCopyV2 =>
   buildPublishedCopy(project, {
-    computed: { level: 'Estándar', weightedScore: 3.37, health: 'Atención', nextControlPoint: 'PC5' },
+    computed: {
+      level: 'Estándar',
+      weightedScore: 3.37,
+      health: 'Atención',
+      nextControlPoint: 'PC5',
+      scheduleProgressPct: 30,
+      progressSource: 'referencia',
+      milestonesSource: 'referencia',
+    },
     paramsUsed: ANNEX_A_PARAMS,
     author: 'ana.perez',
     publishedAt: now(),
@@ -86,16 +99,16 @@ describe('publicar (CA-01)', () => {
 
     expect(publisher.publish('P-001')).toBe('Publicado');
 
-    const stored = JSON.parse(readFileSync(copyPath('P-001'), 'utf8')) as PublishedCopyV1;
+    const stored = JSON.parse(readFileSync(copyPath('P-001'), 'utf8')) as PublishedCopyV2;
     expect(stored.meta).toEqual({
       module: 'pmo-proyecto',
-      schemaVersion: 1,
+      schemaVersion: 2,
       projectId: 'P-001',
       author: 'ana.perez',
       publishedAt: expect.stringMatching(/^2026-12-04T10:00:\d\d\.000Z$/) as unknown,
       appVersion: '0.1.0',
     });
-    const read = readTeamFolder(team, { module: 'pmo-proyecto', schemas: { 1: publishedCopyV1Schema } });
+    const read = readTeamFolder(team, { module: 'pmo-proyecto', schemas: { 2: publishedCopyV2Schema } });
     expect(read.problems).toEqual([]);
     expect(read.copies[0]?.copy.data.general).toEqual(general);
 
@@ -119,7 +132,7 @@ describe('publicar (CA-01)', () => {
 
     expect(publisher.publish('P-001')).toBe('Publicado');
     expect(readdirSync(path.dirname(copyPath('P-001')))).toEqual(['P-001.json']);
-    const stored = JSON.parse(readFileSync(copyPath('P-001'), 'utf8')) as PublishedCopyV1;
+    const stored = JSON.parse(readFileSync(copyPath('P-001'), 'utf8')) as PublishedCopyV2;
     expect(stored.data.general.name).toBe('Nombre nuevo');
   });
 

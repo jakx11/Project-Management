@@ -1,7 +1,7 @@
 // Contrato de la importación desde Excel (plan pmo-importacion §3.1–§3.4 y §4; T205). Solo tipos: los comparten el
 // núcleo puro, el servicio del proceso principal y, como DTO de texto, la interfaz. Las reglas de fusión viven en la
 // página vinculante `02-DOCS/wiki/pmo/importacion-excel.md`.
-import type { Project, Section, SectionRows } from '../model';
+import type { BookSection as Section, Project, SectionRows } from '../model';
 import type { ProjectContent } from '../portfolio/model';
 
 /** ID de proyecto de la app (`P-###`). */
@@ -163,7 +163,8 @@ export type ImportOutcome<T> =
   { ok: true; value: T } | { ok: false; code: ImportErrorCode; message?: string };
 
 export interface ImportStatus {
-  undo: { created: ProjectId[]; completed: ProjectId[] } | null;
+  /** `source`: qué importación hizo el cambio que se puede deshacer (el registro es uno para toda la app). */
+  undo: { created: ProjectId[]; completed: ProjectId[]; source: 'portafolio' | 'cronograma' } | null;
 }
 
 /** Estado de la app que necesita `planImport` (§3.3): una sola lectura de la carpeta por `inspect`/`apply`. */

@@ -15,9 +15,17 @@ import { openDatabase } from '../../../shared/db/connection';
 import { migrate } from '../../../shared/db/migrations';
 import { ANNEX_A_PARAMS, type TeamParams } from '../domain/types';
 import type { GeneralData, Project } from '../model';
+import { schedule, task } from '../schedule/test-fixtures';
+import type { Task } from '../schedule/types';
 import { createIdService, readPublishedIds } from './ids';
 import { DEFAULT_SOURCE, type TeamParamsRead } from './params';
-import { publishedCopyV1Schema, type PublishedCopyV1 } from './published-copy';
+import {
+  publishedCopyV1Schema,
+  publishedCopyV2Schema,
+  upgradeV1,
+  type PublishedCopy,
+  type PublishedCopyV2,
+} from './published-copy';
 import { createPublisher } from './publisher';
 import { createProjectRepository, draftKey, type ProjectRepository } from './repository';
 import { pmoMigrations } from './schema';
@@ -25,14 +33,18 @@ import { createProjectService, makeBuildCopy, type ProjectService } from './serv
 
 const ROOT = path.resolve(__dirname, '../../../..');
 // La copia de ejemplo es vieja (sin lista de verificación): al leerla con el esquema, el valor manual queda «forzado».
-const COPY: PublishedCopyV1 = publishedCopyV1Schema.parse(
-  JSON.parse(
-    readFileSync(path.join(ROOT, 'fixtures/copia-publicada-v1/ana/pmo-proyecto/P-001.json'), 'utf8'),
+const COPY: PublishedCopy = upgradeV1(
+  publishedCopyV1Schema.parse(
+    JSON.parse(
+      readFileSync(path.join(ROOT, 'fixtures/copia-publicada-v1/ana/pmo-proyecto/P-001.json'), 'utf8'),
+    ),
   ),
 );
 const GENERAL: GeneralData = COPY.data.general;
 const NOW = '2027-03-01T10:00:00.000Z';
 const TODAY = '2027-03-01';
+// El «hoy» que ve el servicio; cada prueba parte de TODAY.
+let clock = TODAY;
 
 let dir: string;
 let team: string;
@@ -45,7 +57,7 @@ let service: ProjectService;
 
 const copiesDir = () => path.join(team, 'ana', 'pmo-proyecto');
 const readCopy = (id: string) =>
-  JSON.parse(readFileSync(path.join(copiesDir(), `${id}.json`), 'utf8')) as PublishedCopyV1;
+  JSON.parse(readFileSync(path.join(copiesDir(), `${id}.json`), 'utf8')) as PublishedCopyV2;
 
 function open() {
   db = openDatabase(dbFile);
@@ -62,7 +74,7 @@ function open() {
       author: 'ana.perez',
       appVersion: '0.1.0',
       now: () => NOW,
-      today: () => TODAY,
+      today: () => clock,
     }),
   });
   const ids = createIdService({
@@ -75,11 +87,12 @@ function open() {
     publisher,
     teamParams: () => teamParams,
     author: 'ana.perez',
-    today: () => TODAY,
+    today: () => clock,
   });
 }
 
 beforeEach(() => {
+  clock = TODAY;
   dir = mkdtempSync(path.join(tmpdir(), 'pulse-svc-'));
   team = path.join(dir, 'equipo');
   mkdirSync(team);
@@ -108,19 +121,20 @@ describe('projects.create / get (CA-01)', () => {
     open();
 
     const reopened = service.get('P-001');
-    expect(reopened?.general).toEqual(GENERAL);
+    // El % de avance ya no se captura al crear (CR-12): nace vacío.
+    expect(reopened?.general).toEqual({ ...GENERAL, scheduleProgressPct: null });
     expect(reopened?.publicationStatus).toBe('Publicado');
     const copy = readCopy('P-001');
-    expect(publishedCopyV1Schema.safeParse(copy).success).toBe(true);
+    expect(publishedCopyV2Schema.safeParse(copy).success).toBe(true);
     expect(copy.meta).toEqual({
       module: 'pmo-proyecto',
-      schemaVersion: 1,
+      schemaVersion: 2,
       projectId: 'P-001',
       author: 'ana.perez',
       publishedAt: NOW,
       appVersion: '0.1.0',
     });
-    expect(copy.data.general).toEqual(GENERAL);
+    expect(copy.data.general).toEqual({ ...GENERAL, scheduleProgressPct: null });
   });
 
   it('CA-01: lo calculado viaja en la vista y en la copia (nivel, puntaje, salud, próximo PC)', () => {
@@ -129,7 +143,9 @@ describe('projects.create / get (CA-01)', () => {
     if (!updated.ok) throw new Error(JSON.stringify(updated));
     service.update('P-001', 'controlPoints', COPY.data.controlPoints);
     service.update('P-001', 'raid', COPY.data.raid);
-    service.update('P-001', 'milestones', COPY.data.milestones);
+    // Los hitos y el % de avance ya no se escriben por `update`: son la referencia que traía la copia v1.
+    repo.updateSection('P-001', 'milestones', COPY.data.milestones);
+    repo.updateSection('P-001', 'general', COPY.data.general);
     service.update('P-001', 'tests', COPY.data.tests);
     service.update('P-001', 'benefits', COPY.data.benefits);
 
@@ -355,6 +371,11 @@ describe('projects.update — rechazos (spec, Casos borde)', () => {
 });
 
 describe('projects.update — ID de filas obligatorios y únicos por sección (T034)', () => {
+  // D-6: solo un borrador viejo de hitos deja escribirlos a mano (los hitos salen del cronograma).
+  const updateMilestones = (rows: unknown) => {
+    repo.saveDraft(draftKey('P-001', 'milestones'), { rows: [] }); // guardar consume el borrador
+    return service.update('P-001', 'milestones', rows);
+  };
   const idIssues = (result: ReturnType<ProjectService['update']>) =>
     !result.ok && result.code === 'Validation' ? result.issues : null;
 
@@ -370,7 +391,7 @@ describe('projects.update — ID de filas obligatorios y únicos por sección (T
       { ...b, milestoneId: null },
     ];
 
-    const issues = idIssues(service.update('P-001', 'milestones', rows));
+    const issues = idIssues(updateMilestones(rows));
 
     expect(issues).toEqual([
       {
@@ -408,7 +429,7 @@ describe('projects.update — ID de filas obligatorios y únicos por sección (T
     const [r] = COPY.data.raid;
     if (m === undefined || r === undefined) throw new Error('fixture sin filas');
 
-    expect(service.update('P-001', 'milestones', [{ ...m, milestoneId: 'X-01' }]).ok).toBe(true);
+    expect(updateMilestones([{ ...m, milestoneId: 'X-01' }]).ok).toBe(true);
     expect(service.update('P-001', 'raid', [{ ...r, itemId: 'X-01' }]).ok).toBe(true);
   });
 
@@ -416,8 +437,8 @@ describe('projects.update — ID de filas obligatorios y únicos por sección (T
     created();
     const rows = COPY.data.milestones;
 
-    expect(service.update('P-001', 'milestones', rows).ok).toBe(true);
-    expect(service.update('P-001', 'milestones', rows).ok).toBe(true);
+    expect(updateMilestones(rows).ok).toBe(true);
+    expect(updateMilestones(rows).ok).toBe(true);
   });
 
   it('datos viejos: filas sin ID o con ID repetido que no cambian no bloquean guardar las que sí se corrigen', () => {
@@ -436,17 +457,17 @@ describe('projects.update — ID de filas obligatorios y únicos por sección (T
 
     // Corregir una fila a la vez: la guardada lleva su ID nuevo y las demás siguen como estaban.
     const step1 = stored.map((r, i) => (i === 0 ? { ...r, milestoneId: 'H-01' } : r));
-    expect(service.update('P-001', 'milestones', step1).ok).toBe(true);
+    expect(updateMilestones(step1).ok).toBe(true);
     const step2 = (repo.get('P-001')?.milestones ?? []).map((r, i) =>
       i === 1 ? { ...r, milestoneId: 'H-02' } : r,
     );
-    expect(service.update('P-001', 'milestones', step2).ok).toBe(true);
+    expect(updateMilestones(step2).ok).toBe(true);
 
     // Una fila que cambia sigue sujeta a la regla: no puede repetir el ID de otra.
     const step3 = (repo.get('P-001')?.milestones ?? []).map((r, i) =>
       i === 0 ? { ...r, milestoneId: 'h-02' } : r,
     );
-    expect(idIssues(service.update('P-001', 'milestones', step3))).toEqual([
+    expect(idIssues(updateMilestones(step3))).toEqual([
       {
         field: 'milestones[0].milestoneId',
         message: 'Hitos, fila 1 — ID hito: el ID H-02 ya está en otra fila.',
@@ -454,7 +475,7 @@ describe('projects.update — ID de filas obligatorios y únicos por sección (T
     ]);
     // Y una fila nueva sin ID tampoco pasa.
     const step4 = [...(repo.get('P-001')?.milestones ?? []), { ...m, milestoneId: null }];
-    expect(idIssues(service.update('P-001', 'milestones', step4))).toEqual([
+    expect(idIssues(updateMilestones(step4))).toEqual([
       { field: 'milestones[5].milestoneId', message: 'Hitos, fila 6 — ID hito: el ID es obligatorio.' },
     ]);
   });
@@ -509,7 +530,7 @@ describe('projects.update — guardar → recalcular → instantánea → public
       }),
       teamParams: () => teamParams,
       author: 'ana.perez',
-      today: () => TODAY,
+      today: () => clock,
     });
 
     const result = failing.update('P-001', 'general', { ...GENERAL, statusComment: 'nuevo' });
@@ -621,12 +642,11 @@ describe('projects.list', () => {
   });
 
   it('T022: un proyecto que no está Saludable trae la señal que lo causa, con su texto corto', () => {
-    created('P-001', {
-      ...GENERAL,
-      approvedBudgetUsd: 100_000,
-      executedBudgetUsd: 60_000,
-      scheduleProgressPct: 10,
-    });
+    created('P-001', { ...GENERAL, approvedBudgetUsd: 100_000, executedBudgetUsd: 60_000 });
+    // El % de referencia ya no se captura al crear: viene de un dato anterior (copia v1 o importación).
+    const stored = repo.get('P-001');
+    if (stored === null) throw new Error('no se guardó');
+    repo.updateSection('P-001', 'general', { ...stored.general, scheduleProgressPct: 10 });
 
     expect(service.list()[0]).toMatchObject({
       health: 'Crítico',
@@ -682,7 +702,7 @@ describe('projects.reassignId (CA-26, nota T013→T018)', () => {
         author: 'ana.perez',
         appVersion: '0.1.0',
         now: () => NOW,
-        today: () => TODAY,
+        today: () => clock,
       }),
     });
     const locked = createProjectService({
@@ -691,7 +711,7 @@ describe('projects.reassignId (CA-26, nota T013→T018)', () => {
       publisher: { ...real, unpublish: () => false },
       teamParams: () => teamParams,
       author: 'ana.perez',
-      today: () => TODAY,
+      today: () => clock,
     });
 
     expect(locked.reassignId('P-001', 'P-002')).toEqual({ ok: false, code: 'CannotWrite' });
@@ -728,7 +748,7 @@ describe('service.refresh — expuesto para la importación (T215)', () => {
     expect(refreshed.value.lastLevel).toBe('Estratégico');
     expect(refreshed.value.computed.classification.kind).toBe('classified');
     const copy = readCopy('P-001');
-    expect(publishedCopyV1Schema.safeParse(copy).success).toBe(true);
+    expect(publishedCopyV2Schema.safeParse(copy).success).toBe(true);
     expect(copy.data.raid).toEqual(COPY.data.raid);
     expect(copy.computed).toEqual(COPY.computed);
   });
@@ -744,5 +764,261 @@ describe('service.refresh — expuesto para la importación (T215)', () => {
 
   it('un proyecto que no existe → NotFound', () => {
     expect(service.refresh('P-404')).toEqual({ ok: false, code: 'NotFound' });
+  });
+});
+
+// T323/T324 (pmo-cronograma): los hitos y el % vigentes salen del cronograma; sin tareas valen los capturados a mano
+// («referencia»). CR-12, CR-13, CR-15, CR-16, CR-17, CR-19, CR-43; D-6 (borradores viejos).
+describe('hitos y % de avance vigentes (T323, T324)', () => {
+  const GOOD_BUDGET = { ...GENERAL, approvedBudgetUsd: 1000 };
+  const dated = (id: string, over: Partial<Task> = {}): Task =>
+    task({ id, plannedStart: '2027-02-01', plannedEnd: '2027-02-10', ...over });
+  const setReference = (id: string, pct: number | null, milestones = COPY.data.milestones.slice(0, 3)) => {
+    const stored = repo.get(id);
+    if (stored === null) throw new Error('no existe');
+    repo.updateSection(id, 'general', { ...stored.general, scheduleProgressPct: pct });
+    repo.updateSection(id, 'milestones', milestones);
+  };
+  const setSchedule = (tasks: Task[], over = {}) => {
+    const result = service.update('P-001', 'schedule', schedule(tasks, over));
+    if (!result.ok) throw new Error(JSON.stringify(result));
+  };
+  const computedOf = () => {
+    const view = service.get('P-001');
+    if (view === null) throw new Error('no existe');
+    return view.computed;
+  };
+  const signal = (name: string) => computedOf().health.signals.find((x) => x.name === name);
+
+  it('CR-12: duración 1 al 100 % y duración 7 al 0 % dan 12,5 exacto, y con 24,6 % ejecutado el presupuesto es Atención', () => {
+    created('P-001', { ...GOOD_BUDGET, executedBudgetUsd: 246 });
+    setSchedule([
+      dated('A', { durationDays: 1, progressPct: 100 }),
+      dated('B', { durationDays: 7, progressPct: 0 }),
+    ]);
+
+    expect(computedOf().vigentes.progressPct).toBe(12.5);
+    expect(signal('Presupuesto')).toMatchObject({ status: 'Atención' });
+    expect(signal('Presupuesto')).toMatchObject({
+      reason: expect.stringContaining('12,1 puntos') as unknown,
+    });
+  });
+
+  it('CR-13: los hitos vigentes son las tareas «hito», con su ID, nombre, responsable y fecha, marcados del cronograma', () => {
+    created();
+    setReference('P-001', 40);
+    setSchedule([
+      dated('H-1', { isMilestone: true, activity: 'Arranque', owner: 'Ana Pérez', plannedEnd: '2027-02-20' }),
+      dated('T-1'),
+      dated('H-2', { isMilestone: true, activity: 'Cierre', plannedEnd: '2027-03-30' }),
+      dated('T-2'),
+      dated('T-3'),
+    ]);
+
+    const { milestones, milestonesSource } = computedOf().vigentes;
+    expect(milestonesSource).toBe('cronograma');
+    expect(milestones.map((m) => [m.milestoneId, m.name, m.owner, m.date, m.source])).toEqual([
+      ['H-1', 'Arranque', 'Ana Pérez', '2027-02-20', 'cronograma'],
+      ['H-2', 'Cierre', null, '2027-03-30', 'cronograma'],
+    ]);
+  });
+
+  it('CR-15: con el reloj al 10 de marzo, un hito vencido al 50 % es Atención y no Crítico; al 100 % no cuenta; En curso es Saludable', () => {
+    clock = '2027-03-10';
+    created();
+    setSchedule([dated('H-1', { isMilestone: true, plannedEnd: '2027-03-05', progressPct: 50 })]);
+    expect(computedOf().vigentes.milestones[0]).toMatchObject({ status: 'Atención' });
+    expect(signal('Hitos')).toMatchObject({ status: 'Atención' });
+
+    setSchedule([dated('H-1', { isMilestone: true, plannedEnd: '2027-03-05', progressPct: 100 })]);
+    expect(computedOf().vigentes.milestones[0]).toMatchObject({ status: 'Completado' });
+    expect(signal('Hitos')).toMatchObject({ status: 'Saludable' });
+
+    setSchedule([
+      dated('H-1', {
+        isMilestone: true,
+        plannedStart: '2027-03-08',
+        plannedEnd: '2027-03-20',
+        progressPct: 20,
+      }),
+    ]);
+    expect(computedOf().vigentes.milestones[0]).toMatchObject({ status: 'Saludable' });
+  });
+
+  it('CR-16: con 50 % ejecutado y una tarea al 30 %, el % vigente es 30 y el presupuesto es Atención (20 puntos)', () => {
+    created('P-001', { ...GOOD_BUDGET, executedBudgetUsd: 500 });
+    setReference('P-001', 90); // la referencia no entra en el cálculo cuando hay tareas
+    setSchedule([dated('A', { durationDays: 5, progressPct: 30 })]);
+
+    expect(computedOf().vigentes).toMatchObject({ progressPct: 30, progressSource: 'cronograma' });
+    expect(signal('Presupuesto')).toMatchObject({
+      status: 'Atención',
+      reason: expect.stringContaining('20,0 puntos') as unknown,
+    });
+  });
+
+  it('CR-17: sin tareas se usa el % de referencia (40 %: 10 puntos, sin Atención); sin referencia, «falta el cronograma»', () => {
+    created('P-001', { ...GOOD_BUDGET, executedBudgetUsd: 500 });
+    setReference('P-001', 40);
+
+    expect(computedOf().vigentes).toMatchObject({ progressPct: 40, progressSource: 'referencia' });
+    expect(signal('Presupuesto')).toMatchObject({
+      status: 'Saludable',
+      reason: expect.stringContaining('10,0 puntos') as unknown,
+    });
+
+    setReference('P-001', null);
+    expect(computedOf().vigentes).toMatchObject({ progressPct: null, progressSource: null });
+    expect(signal('Presupuesto')).toMatchObject({
+      computed: false,
+      reason: 'no calculada: falta el cronograma',
+    });
+  });
+
+  it('CR-19: al agregar la primera tarea, los hitos y el % salen solo del cronograma y la referencia se conserva sin entrar en nada', () => {
+    created('P-001', { ...GOOD_BUDGET, executedBudgetUsd: 500 });
+    setReference('P-001', 40);
+    const reference = repo.get('P-001');
+    expect(computedOf().vigentes.milestonesSource).toBe('referencia');
+
+    setSchedule([dated('A', { durationDays: 2, progressPct: 10 })]);
+
+    const after = computedOf().vigentes;
+    expect(after).toMatchObject({
+      progressPct: 10,
+      progressSource: 'cronograma',
+      milestonesSource: 'cronograma',
+    });
+    expect(after.milestones).toEqual([]);
+    // La referencia sigue guardada, igual que antes.
+    expect(repo.get('P-001')?.milestones).toEqual(reference?.milestones);
+    expect(repo.get('P-001')?.general.scheduleProgressPct).toBe(40);
+    expect(signal('Presupuesto')).toMatchObject({
+      reason: expect.stringContaining('40,0 puntos') as unknown,
+    });
+  });
+
+  it('referencia: crear un proyecto no captura el % de avance, aunque el formulario lo traiga', () => {
+    const view = created('P-001', { ...GENERAL, scheduleProgressPct: 55 });
+    expect(view.general.scheduleProgressPct).toBeNull();
+  });
+
+  it('referencia: guardar los datos generales conserva el % de referencia guardado, aunque el valor llegue distinto', () => {
+    created();
+    setReference('P-001', 40);
+
+    const result = service.update('P-001', 'general', {
+      ...GENERAL,
+      name: 'Otro nombre',
+      scheduleProgressPct: 99,
+    });
+
+    if (!result.ok) throw new Error(JSON.stringify(result));
+    expect(result.value.general).toMatchObject({ name: 'Otro nombre', scheduleProgressPct: 40 });
+  });
+
+  it('referencia: los hitos a mano no se guardan por la vía normal; lo dice la app en español y no escribe', () => {
+    created();
+    setReference('P-001', 40);
+    const before = repo.get('P-001');
+
+    const result = service.update('P-001', 'milestones', COPY.data.milestones);
+
+    expect(result).toEqual({
+      ok: false,
+      code: 'Validation',
+      issues: [
+        {
+          field: 'milestones',
+          message:
+            'Los hitos se calculan del cronograma; los capturados a mano se conservan como referencia.',
+        },
+      ],
+    });
+    expect(repo.get('P-001')).toEqual(before);
+  });
+
+  it('referencia (D-6): un borrador viejo de hitos o de % aún se puede guardar, y guardar lo consume', () => {
+    created();
+    setReference('P-001', 40);
+    repo.saveDraft(draftKey('P-001', 'milestones'), { rows: [] });
+    repo.saveDraft(draftKey('P-001', 'general'), { scheduleProgressPct: 70 });
+
+    expect(service.update('P-001', 'milestones', COPY.data.milestones.slice(0, 1)).ok).toBe(true);
+    const general = service.update('P-001', 'general', { ...GENERAL, scheduleProgressPct: 70 });
+
+    if (!general.ok) throw new Error(JSON.stringify(general));
+    expect(general.value.general.scheduleProgressPct).toBe(70);
+    expect(repo.get('P-001')?.milestones).toHaveLength(1);
+    expect(repo.getDraft(draftKey('P-001', 'milestones'))).toBeNull();
+    // Sin borrador otra vez, queda cerrado.
+    expect(service.update('P-001', 'milestones', COPY.data.milestones).ok).toBe(false);
+  });
+
+  it('D-6: un borrador de «general» sin el campo de % no deja escribir el % a mano', () => {
+    created();
+    setReference('P-001', 40);
+    repo.saveDraft(draftKey('P-001', 'general'), { name: 'otro' });
+
+    const result = service.update('P-001', 'general', { ...GENERAL, scheduleProgressPct: 99 });
+
+    if (!result.ok) throw new Error(JSON.stringify(result));
+    expect(result.value.general.scheduleProgressPct).toBe(40);
+  });
+
+  it('CR-15/CR-47: la salud usa «hoy», no la fecha de corte; y los hitos de referencia sin cronograma mueven Hitos', () => {
+    clock = '2027-03-10';
+    created();
+    setSchedule([dated('H-1', { isMilestone: true, plannedEnd: '2027-03-05', progressPct: 50 })], {
+      cutoffDate: '2027-03-01',
+    });
+    // Con el corte (1 de marzo) el hito no estaría vencido; con hoy (10 de marzo) sí.
+    expect(computedOf().vigentes.milestones[0]).toMatchObject({ status: 'Atención' });
+    expect(signal('Hitos')).toMatchObject({ status: 'Atención' });
+
+    created('P-002');
+    setReference('P-002', null, [
+      { ...COPY.data.milestones[0], date: '2027-03-01', status: 'En curso' } as never,
+    ]);
+    const view = service.get('P-002');
+    expect(view?.computed.vigentes.milestonesSource).toBe('referencia');
+    expect(view?.computed.health.signals.find((x) => x.name === 'Hitos')).not.toMatchObject({
+      status: 'Saludable',
+    });
+  });
+
+  it('CR-43: un proyecto cerrado acepta su cronograma y sigue cerrado', () => {
+    created('P-001', { ...GOOD_BUDGET, status: 'Cerrado' });
+
+    setSchedule([dated('A', { progressPct: 100 })]);
+
+    expect(repo.get('P-001')?.general.status).toBe('Cerrado');
+    expect(repo.get('P-001')?.schedule.tasks).toHaveLength(1);
+  });
+
+  it('el cronograma guardado se publica en la copia v2 con lo vigente calculado', () => {
+    created('P-001', { ...GOOD_BUDGET, executedBudgetUsd: 500 });
+    setSchedule([dated('A', { durationDays: 4, progressPct: 25 })], { cutoffDate: '2027-02-15' });
+
+    const copy = readCopy('P-001');
+
+    expect(copy.data.schedule.tasks.map((t) => t.id)).toEqual(['A']);
+    expect(copy.data.schedule.cutoffDate).toBe('2027-02-15');
+    expect(copy.computed).toMatchObject({
+      scheduleProgressPct: 25,
+      progressSource: 'cronograma',
+      milestonesSource: 'cronograma',
+    });
+    expect(publishedCopyV2Schema.safeParse(copy).success).toBe(true);
+  });
+
+  it('un cronograma con errores no se guarda y no cambia nada', () => {
+    created();
+    const before = repo.get('P-001');
+
+    const result = service.update('P-001', 'schedule', schedule([dated('A'), dated('a')]));
+
+    expect(result.ok).toBe(false);
+    expect(repo.get('P-001')).toEqual(before);
   });
 });

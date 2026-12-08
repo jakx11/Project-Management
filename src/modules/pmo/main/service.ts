@@ -4,14 +4,21 @@ import type { GeneralData, Project, ProjectStatus, PublicationStatus, Section, S
 import { computeProject, toCopyComputed, type ProjectComputed } from './compute';
 import { PROJECT_ID_PATTERN, type IdService } from './ids';
 import { levelNoticeFor, type TeamParamsRead } from './params';
-import { buildPublishedCopy, type PublishedCopyV1 } from './published-copy';
+import { buildPublishedCopy, type PublishedCopyV2 } from './published-copy';
 import type { Publisher } from './publisher';
-import type { ProjectRepository } from './repository';
+import { draftKey, type ProjectRepository } from './repository';
 import { isSection, validateSection, type ValidationIssue } from './validation';
 
 // Servicio de proyectos (T018): las operaciones `projects.*` de plan §3.2. Orden en `update`: validar →
 // transacción (sección + borrar su borrador) → recalcular → instantánea → publicar. Una validación fallida no
 // escribe nada.
+//
+// Los hitos capturados a mano y el % de avance de los datos generales son de **referencia** (pmo-cronograma,
+// CR-13, CR-17, CR-19): solo los escribe esta capa al asentar un borrador antiguo de esa sección (D-6); si no, se
+// conservan los guardados.
+
+const MILESTONES_READ_ONLY =
+  'Los hitos se calculan del cronograma; los capturados a mano se conservan como referencia.';
 
 export type ServiceErrorCode =
   | 'InvalidId'
@@ -78,7 +85,7 @@ export interface CopyBuilderDeps {
 }
 
 /** `buildCopy` del publicador: la copia lleva lo calculado con los parámetros de la instantánea. */
-export function makeBuildCopy(deps: CopyBuilderDeps): (project: Project) => PublishedCopyV1 {
+export function makeBuildCopy(deps: CopyBuilderDeps): (project: Project) => PublishedCopyV2 {
   return (project) => {
     const params = project.paramsSnapshot ?? deps.currentParams();
     return buildPublishedCopy(project, {
@@ -133,7 +140,11 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
       const available = ids.isAvailable(id);
       if (!available.ok) return { ok: false, code: available.code };
       if (!available.value) return { ok: false, code: 'DuplicateId' };
-      const created = repo.create(id, validated.value satisfies GeneralData);
+      // El % de avance de referencia no se captura: un proyecto nuevo lo tiene vacío.
+      const created = repo.create(id, {
+        ...(validated.value satisfies GeneralData),
+        scheduleProgressPct: null,
+      });
       if (!created.ok) return { ok: false, code: created.code };
       return refresh(id);
     },
@@ -168,10 +179,29 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
           code: 'Validation',
           issues: [{ field: String(section), message: `La sección «${String(section)}» no existe.` }],
         };
-      const stored = repo.get(id)?.[section as Exclude<Section, 'general'>];
+      const project = repo.get(id);
+      const stored = project?.[section as Exclude<Section, 'general'>];
+      // D-6: solo un borrador antiguo (de esa sección, con el campo de referencia) deja escribir hitos o %.
+      const oldDraft = (): boolean => {
+        const draft = repo.getDraft(draftKey(id, section));
+        if (draft === null) return false;
+        return section === 'general' ? 'scheduleProgressPct' in draft : true;
+      };
+      if (project !== null && section === 'milestones' && !oldDraft())
+        return {
+          ok: false,
+          code: 'Validation',
+          issues: [{ field: 'milestones', message: MILESTONES_READ_ONLY }],
+        };
       const validated = validateSection(section, rows, stored);
       if (!validated.ok) return { ok: false, code: 'Validation', issues: validated.issues };
-      const updated = repo.updateSection(id, section, validated.value as SectionRows[typeof section]);
+      let value = validated.value as SectionRows[typeof section];
+      if (section === 'general' && project !== null && !oldDraft())
+        value = {
+          ...(value as GeneralData),
+          scheduleProgressPct: project.general.scheduleProgressPct,
+        } as SectionRows[typeof section];
+      const updated = repo.updateSection(id, section, value);
       if (!updated.ok) return { ok: false, code: updated.code };
       return refresh(id);
     },
