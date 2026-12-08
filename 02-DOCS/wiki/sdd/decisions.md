@@ -550,3 +550,53 @@ que la tarea pide.
 - **T301 · Alcance de la enmienda.** Las tres specs cerradas llevan el texto enmendado en cada criterio citado y una
   revisión fechada el 2026-12-08. La página `pmo/importacion-excel.md` **no** se tocó: se actualiza con la tarea que
   implementa la regla de importación (la spec lo pide, el bloque A no).
+
+## 2026-12-08 — `pmo-cronograma`, bloque B1 (T309–T316): decisiones de implementación
+
+Lo que el plan §3.1 no fijaba y se decidió al implementar el dominio puro `schedule/`:
+
+- **Fin de la línea base = la mayor fecha de fin base de las tareas**, sin mirar `baseline` (versión y fecha). Es la
+  fórmula del paquete §4.5. Sin ninguna fecha de fin base, la desviación queda vacía con `sinLineaBase`; con base y sin
+  fin del proyecto, `sinFin`. Si faltan las dos, gana `sinLineaBase`.
+- **Gantt:** el rango abarca las fechas plan y base de todas las tareas **y el corte**, para que la línea del corte
+  siempre se vea (CR-26); sin ninguna fecha plan ni base, `range` y `cutoffOffset` son `null`. Una barra va de su
+  primer día a `to` = día siguiente al último (fin exclusivo): un hito de un día mide 1. La etiqueta de la fila es la
+  Actividad.
+- **`scheduleIssues(s, stored)`:** `stored` solo exime un texto sobre su tope (D-5) que no cambió en la misma tarea
+  (por ID) o fecha clave (mismo nombre), como `rowIdIssues`. IDs, fases, fechas, dependencias y % se validan siempre.
+  Además de lo que lista el plan, rechaza fechas que no existen (`2027-02-30`) en tareas, fechas clave, corte y línea
+  base: así el cálculo nunca recibe un día imposible. Rutas con el prefijo de sección (`schedule.tasks[3].plannedEnd`),
+  como `fieldPath` de `main/validation.ts`. Una «Actividad ligada» de fecha clave a un ID inexistente **no** es error:
+  la spec la deja como estado «Sin actividad ligada».
+- **Mensajes:** «Tarea {id} · {Campo}: …» (o «Tarea de la fila N» si el ID está vacío); fechas clave «Fecha clave
+  «{nombre}» · …» (o «de la fila N» si el nombre está vacío o pasa del tope); cifras con punto de miles (2.000).
+- **`roundPct`** suma 1e-9 antes de redondear: 0,285 × 100 = 28,4999…96 en coma flotante se muestra 29. Las señales
+  siguen usando el valor exacto (CR-12).
+- **Orden de hitos próximos:** por fin plan y, si empata, por ID con numéricos por valor antes que los de texto
+  (`compareIds`).
+- **Identidad de tareas** (dependencias, ligas, repetidos, quitar): ID recortado y sin mayúsculas (`taskKey`), como
+  los ID de fila de `pmo-importacion`. **Nombre de fecha clave:** sin tildes, mayúsculas ni signos (`keyDateKey`,
+  copia de `benefitKey` para no depender de `import/`).
+- **`Task.owner` admite vacío** (`string | null`): el plan no le daba tipo y la spec solo hace obligatorios ID, Fase y
+  Actividad.
+- **«En riesgo» por inicio** usa el avance **efectivo** = 0 como «sin avance» (una tarea con fin real y % vacío ya es
+  Completada antes en el orden).
+- **Pruebas:** `schedule/test-fixtures.ts` con constructores y su propio `createRng` (mulberry32, la misma fórmula
+  que `import/test-generator.ts`) para no depender del generador de la importación.
+
+## 2026-12-08 — `pmo-cronograma`, revisión de cierre B1 + divergencia, ronda 1: decisiones
+
+- **Fecha clave cuyo nombre se normaliza a vacío** (solo emoji o signos, p. ej. «🚀», «!!!»): su clave `keyDateKey`
+  es `''` y **no se compara** con ninguna otra. Una sola no da «ya hay otra fecha clave con ese nombre»; dos «🚀»
+  tampoco: sin letras ni números no hay forma justa de decir que son la misma. El nombre sigue siendo obligatorio
+  (vacío tras recortar) y con tope.
+- **`dates.ts` `utcOf`** construye con `new Date(0)` + `setUTCFullYear`: `Date.UTC` lleva los años 0–99 a 1900–1999.
+- **IDs numéricos largos (N1):** `nextTaskId` y `compareIds` trabajan en `BigInt`, no ignoran los IDs de 16 o más
+  dígitos: el siguiente ID de «9007199254740993» es «9007199254740994» y uno de 22 dígitos no sale en notación
+  científica. Se eligió `BigInt` frente a ignorar: ignorar propondría un ID que puede chocar en orden con el largo.
+- **Importación, «Sin cambios» por borradores:** `ProjectPreview.draftBlocked?: true` lleva la misma marca que
+  `ImportPlan.draftBlocked`. `ImportDetail` decide por ella y no por `notices`, que se recorta a 200 y podía no traer el
+  aviso `draft` (divergencia con la pantalla, que ya contaba la marca del plan). Opcional y solo `true`: los demás
+  proyectos no cambian de forma.
+- **`COPY_SCHEMAS` en pruebas:** no se fija la lista exacta de versiones (T326 la amplía a `{1, 2}`); se exige que
+  lea `COPY_SCHEMA_VERSION`, que la v1 siga con `publishedCopyV1Schema` y que no haya versiones posteriores a la actual.

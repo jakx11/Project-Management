@@ -85,3 +85,103 @@ Solo cuenta lo que el responsable escribió. Cada línea cita dónde quedó.
 Revisor independiente (tier 1): 0 blockers, 0 should-fix, 1 nit, 1 pregunta. Pasa a la cola de decisiones:
 - **Pregunta (antes de T343):** `parsePercentCell` y `parsePercent` tratan la coma como separador de miles, así que un texto «50,5 %» se lee como 505 y se recorta a 100 (`clamped`). La página aprobada solo fija «50 %». Decidir si el cronograma admite coma decimal.
 - **Nit:** tras T308, `export/read.ts` importa de `portfolio/tolerant.ts` y `read-workbook.ts` sigue importando de `export/read.ts`. Sin ciclo hoy (`tolerant.ts` es hoja); no añadir imports de `export/` o `read-workbook` a `tolerant.ts`.
+
+## Bloque B1 (T309–T316)
+
+Dominio puro `src/modules/pmo/schedule/` (2026-12-08). Sin E/S, sin reloj (el corte entra como `IsoDay`), sin
+dependencias nuevas. Sin commit ni push. Ningún archivo fuera de `schedule/` cambió (salvo esta nota y `decisions.md`).
+
+- **T309** (`types.ts`, `dates.ts`): rojo `npx vitest run src/modules/pmo/schedule/dates.test.ts` → «Cannot find
+  module './dates'». Verde 3/3: `daysBetween('2027-03-10','2027-03-11') = 1`, `('2027-06-15','2027-06-30') = 15`,
+  `('2028-02-28','2028-03-01') = 2`, `addDays('2027-03-01', 14) = '2027-03-15'`; mismo resultado con `TZ=UTC`,
+  `America/Tegucigalpa` y `America/New_York` (la prueba comprueba que el desfase horario cambió de verdad), incluido
+  el cambio de horario de EE. UU. del 2027-03-14.
+- **T310** (rojo): `compute.test.ts` con una prueba por CR, `CR-01` a `CR-12` (`grep -c "CR-"` → 18). Con un
+  `compute.ts` de relleno que lanza «sin implementar»: **17 de 17 fallan**, cada una por la función ausente.
+- **T311** (`compute.ts`): verde 17/17 (luego 18 con `compareIds`). Literales: CR-01 pesos 9/40/1 y 89 %; CR-03 fase
+  2 = 45, fase 3 = 100; CR-04 los seis estados; CR-05 bordes (fin = corte → En riesgo; 90 % → En curso; inicio = corte
+  → No iniciada; sin fechas → No iniciada); CR-06 con `cutoffOf`; CR-07 +15, +25, −5, `sinLineaBase`, `sinFin`; CR-08
+  03-01 y 03-15 sí, 03-16 y completado no; CR-09 −2/+3/0 y los cuatro estados; CR-10 03-20 con corte 03-01 y 03-20;
+  CR-11 1/1/2/1/1 y vacío; CR-12 12,5 → 13 y la señal de presupuesto del dominio real (`health`) da Atención con el
+  exacto y Saludable con el redondeado; CR-23 peso sin fechas; CR-25 17 responsables.
+- **T312** (`vigentes.ts`): rojo (módulo inexistente) → verde 8/8 (CR-13, CR-14, CR-15 con la señal de hitos real,
+  CR-17, digest, `STATUS_TO_MILESTONE`). Propiedad `vigentes.property.test.ts`: 200 casos, semilla 20261207, cortes
+  aleatorios; comprueba además que el generador recorre los cinco estados. **Mutación de control:** «Atrasada →
+  Crítico» en `STATUS_TO_MILESTONE` → la propiedad **falla** («caso 2, corte 2027-06-29: expected … to deeply equal
+  …»); revertida → verde.
+- **T313** (`validate.ts`): rojo (módulo inexistente) → verde (24 pruebas): una fila por caso de CR-22 (ID repetido
+  con otra mayúscula, ID vacío, fase 0 y 8, Actividad vacía, fin plan < inicio plan, fin real < inicio real, duración
+  −1 y 2,5, % −1 y 101, dependencia inexistente, a sí misma, ciclo A→B→A y de tres, criterio en tarea no hito,
+  Actividad de 301), CR-21 (tarea 251 y fecha clave 13 con el tope; 250 y 12 aceptadas), topes D-5 de cada texto,
+  fechas clave sin nombre o repetidas por nombre normalizado, fechas inexistentes, exención por `stored`.
+- **T314** (`edit.ts`): rojo (módulo inexistente) → verde 5/5: CR-20 (base = plan con «v1» y fecha; reemplazar con
+  «v2» cambia todo y la desviación pasa de 15 a 0), CR-24 (efectos nombran «Compras» y «Comité»; `removeTask` vacía la
+  dependencia y la liga; la entrada no cambia), `nextTaskId(['1','3','x']) = '4'`, `([]) = '1'`.
+- **T315** (`gantt.ts`): rojo (módulo inexistente) → verde 4/4: CR-26 (fases 1 y 3 en dos grupos en orden, rombo con
+  `isMilestone`, barra base, `cutoffOffset` 9) y CR-23 (sin inicio o fin plan → `bar: null`).
+- **T316** (`perf.perf.ts`): el gate puede fallar: con presupuestos de 0,0001 ms las tres medidas fallan; con los
+  reales, `npm run perf -- src/modules/pmo/schedule/perf.perf.ts` → 3/3 verde. **Cifras** (mediana de 100, máquina de
+  desarrollo): `computeSchedule` 250 tareas **0,36 ms** (≤ 5), `gantt.model` 250 tareas **0,22 ms** (≤ 10), `resolve`
+  de 200 digests de 250 tareas **2,2 ms** (≤ 50).
+- **Cobertura** (`npx vitest run src/modules/pmo/schedule --coverage --coverage.include='src/modules/pmo/schedule/**'`):
+  líneas **100 %** (272/272), sentencias 99,4 %, ramas 96,6 %, funciones 100 %.
+- **Puertas:** `npx vitest run src/modules/pmo/schedule` ✅ (7 archivos, 62 pruebas) · `npx vitest run src/modules/pmo
+  src/shared` ✅ (85 archivos, 1 796 pruebas) · `npx tsc --noEmit -p .` ✅ · `npx eslint --max-warnings 0 .` ✅ · `npx
+  prettier --check src e2e` ✅ · `npm run perf` (solo el de `schedule/`) ✅ · e2e: **no corrió** (no pedido).
+- **Tier:** `npx @ericrisco/rsc risk --base HEAD src/modules/pmo/schedule/*.ts` → **tier 1** (clase `default`, 1
+  revisor, sin aprobación humana). Revisión: **no corrió** todavía.
+- **Desvíos y decisiones** (detalle en `decisions.md`, 2026-12-08, bloque B1): fin de la línea base por fechas base;
+  rango del Gantt abarca el corte y barras con fin exclusivo; `stored` solo exime topes de texto; validación de fechas
+  reales también aquí; `roundPct` con tolerancia 1e-9; rutas `schedule.tasks[i].campo`; `owner` admite vacío;
+  `test-fixtures.ts` propio con su `createRng`; `keyDateKey` copiada de `benefitKey`.
+- **Riesgos:** (1) `EMPTY_SCHEDULE` está congelado por fuera pero sus listas no: quien lo use no debe mutarlas (todo
+  el dominio devuelve objetos nuevos). (2) El texto de la señal «no calculada: falta el cronograma» (CR-17) no es de
+  este bloque: cambia en `domain/health.ts` (§3.4). (3) Los mensajes de validación son nuevos (el plan solo fija la
+  forma «Tarea 7 · Fin plan: …»): conviene que el responsable los vea antes de T333.
+
+### Revisión de cierre B1 + divergencia, ronda 1 (2026-12-08)
+
+Correcciones de la revisión de 3 lentes del bloque B1 (`src/modules/pmo/schedule/`, sin commit) y de la divergencia
+desde `6a17553`. Cada punto con su prueba primero. «Rojo contra el código» = la prueba falló con el código de antes;
+«rojo contra el mutante» = la prueba ya pasaba con el código, y se probó que mata el mutante descrito (archivo mutado
+en el sitio y restaurado byte a byte, comprobado con `cmp`).
+
+- **C1** (`validate.ts`, fecha clave con nombre que se normaliza a vacío): rojo contra el código («🚀» único daba «ya
+  hay otra fecha clave con ese nombre») → verde: la clave `''` no se compara. Decisión fijada en prueba: dos «🚀» y
+  un «!!!» tampoco dan repetido (no son comparables). Revertir el arreglo vuelve a rojo.
+- **C2** (`dates.ts` `utcOf`, años 0–99): rojo contra el código (`daysBetween('0027-03-01','2027-03-01')` daba 36 525)
+  → verde 730 485 con `new Date(0)` + `setUTCFullYear`; `addDays('0027-03-01', 1) = '0027-03-02'`.
+- **C3** (`dates.test.ts`, falsador de la aritmética local): prueba nueva con `TZ=Asia/Tokyo` (comprueba que el
+  desfase es negativo) y `addDays('2027-03-01', 14) === '2027-03-15'`. Mutante `utcOf` → `new Date(y, m − 1, d)
+  .getTime()`: la prueba de Tokyo falla; la de Tegucigalpa/Nueva York **sigue verde** (no discriminaba). Comentario
+  corregido: el cambio de horario no discrimina (47 h = 1,96 días y `Math.round` lo devuelve a 2).
+- **T1** (`compute.ts` `statusAt`): prueba «CR-05 · bordes de En riesgo» con 5 tareas; rojo contra los 4 mutantes
+  (`<= 2`; sin `actualStart === null`; sin `effectivePct === 0`; `AT_RISK_PCT = 85`), cada uno solo con esta prueba.
+- **T2** (`validate.ts`): prueba «bordes válidos» (fase 7; inicio plan = fin plan; Actividad 300 y Criterio 2 000 en un
+  hito); 301 y 2 001 rechazados ya estaban. Rojo contra los mutantes `phase >= 7`, `plannedEnd <= plannedStart` y tope
+  −1 solo en Actividad y Criterio (este último solo lo mata la prueba nueva).
+- **T3** (`gantt.ts`): prueba «el rango abarca las fechas base» (base 2027-02-01, plan 2027-03-01 → `range.from`
+  '2027-02-01', barra base `{0, 10}`, barra plan `{28, 38}`). Rojo contra el mutante que quita las fechas base del
+  rango.
+- **T4** (importación, «Sin cambios» sin borrador): pruebas nuevas en `plan.test.ts` (un aviso `dropped` con borrador
+  en RAID que no cambia → `draftBlocked` falso y conteo 0), `ImportDetail.test.tsx` (avisos quality/params/dropped/ids →
+  «Nada que importar») y `ImportScreen.test.tsx` (`draftBlocked: 0` con aviso `dropped` → «Nada que importar»). Rojo
+  contra los mutantes `notices.length > 0` en `plan.ts` e `ImportDetail.tsx` y `draftBlocked >= 0` en la pantalla.
+  **Divergencia por el recorte a 200, confirmada y cerrada:** `ImportDetail` miraba `p.notices` (recortada) y la
+  pantalla la marca del plan. Prueba con 200 avisos y el `draft` fuera del recorte: rojo contra el código → verde con
+  `ProjectPreview.draftBlocked?: true` (la misma marca del plan) y `ImportDetail` decidiendo por ella.
+- **T5** (`api.test.ts`): dos pruebas con `projects.get` que lanza (trampa en `now`): entre inspect y apply la vista
+  previa sigue valiendo; entre apply y undo deshacer sigue disponible. Rojo contra el mutante que sube la revisión en
+  todo `catch` (sin `DATA_CHANGING_OPERATIONS.includes`).
+- **T6** (`published-copy.test.ts`): `Object.keys(COPY_SCHEMAS) == ['1']` sustituida por: contiene
+  `COPY_SCHEMA_VERSION`, la v1 es `publishedCopyV1Schema` y ninguna clave pasa de la versión actual. Rojo contra los
+  mutantes «sin v1» y «versión 3 futura»; con la forma de T326 (`{1, 2}`, versión 2) la aserción nueva pasa.
+- **N1** (`edit.ts` `nextTaskId`, `compute.ts` `compareIds`): rojo contra el código (2^53 + 1 → «9007199254740992»;
+  `compareIds` daba 0) → verde con `BigInt` (decisión en `decisions.md`).
+- **Aceptados sin cambio (fuera de alcance de esta ronda):** F4 (docstring de `stored`), F5 (`removeTask` con IDs
+  duplicados heredados), F6 (`gantt.model` con un `computed` de otro cronograma) y `deviationReason`.
+- **Puertas:** `npx vitest run src/modules/pmo src/main src/shared src/renderer` ✅ (93 archivos, 2 072 pruebas) ·
+  `npx tsc --noEmit -p .` ✅ · `npx eslint --max-warnings 0 .` ✅ · `npx prettier --check src e2e` ✅ · `npm run perf --
+  src/modules/pmo/schedule/perf.perf.ts` ✅ (3/3) · e2e: **no corrió** (no pedido).
+- **Líneas cambiadas:** código de producción +36 −14 (`compute.ts`, `dates.ts`, `edit.ts`, `validate.ts`, `plan.ts`,
+  `types.ts`, `ImportDetail.tsx`); pruebas +216 −4. `schedule/` no está en git: medido contra la copia previa.

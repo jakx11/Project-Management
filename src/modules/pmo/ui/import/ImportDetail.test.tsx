@@ -160,6 +160,47 @@ describe('T232: ImportDetail', () => {
         state: 'upToDate',
         choices: [],
         notices: [{ kind: 'draft', text: noticeDraft('milestones') }],
+        draftBlocked: true,
+      }),
+      null,
+      'complete',
+    );
+    expect(screen.getByText(NOTHING_TO_IMPORT_DRAFTS)).toBeTruthy();
+    expect(screen.queryByText(NOTHING_TO_IMPORT)).toBeNull();
+  });
+
+  it('«Sin cambios» con avisos que no son de borrador: «Nada que importar», no el texto de borradores', () => {
+    show(
+      preview({
+        sourceId: 'P-014',
+        state: 'upToDate',
+        choices: [],
+        notices: [
+          { kind: 'quality', text: 'Falta la fecha de inicio.' },
+          { kind: 'params', text: noticeWeights() },
+          { kind: 'dropped', text: 'H-01 repetido en el libro: se usa la primera fila.' },
+          { kind: 'ids', text: '1 hito sin ID no se importó.' },
+        ],
+      }),
+      null,
+      'complete',
+    );
+    expect(screen.getByText(NOTHING_TO_IMPORT)).toBeTruthy();
+    expect(screen.queryByText(NOTHING_TO_IMPORT_DRAFTS)).toBeNull();
+  });
+
+  it('«Sin cambios» por un borrador cuyo aviso quedó fuera del recorte a 200: decide la marca del plan, no la lista', () => {
+    show(
+      preview({
+        sourceId: 'P-014',
+        state: 'upToDate',
+        choices: [],
+        notices: Array.from({ length: 200 }, (_, i) => ({
+          kind: 'dropped' as const,
+          text: `H-${String(i)} repetido en el libro: se usa la primera fila.`,
+        })),
+        truncated: { fills: 0, adds: 0, differs: 0, notices: 1 },
+        draftBlocked: true,
       }),
       null,
       'complete',

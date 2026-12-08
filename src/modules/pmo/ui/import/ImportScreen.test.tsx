@@ -171,6 +171,7 @@ describe('T230: pantalla de importación (armazón)', () => {
       state: 'upToDate',
       choices: [],
       notices: [{ kind: 'draft', text: noticeDraft('milestones') }],
+      draftBlocked: true,
     });
     show(
       fakeClient({
@@ -187,6 +188,27 @@ describe('T230: pantalla de importación (armazón)', () => {
     );
     expect(screen.queryByText(NOTHING_TO_IMPORT, { exact: false })).toBeNull();
     await expectNoViolations();
+  });
+
+  it('nothingToImport con avisos que no son de borrador (draftBlocked 0): «Nada que importar», no borradores', async () => {
+    const user = userEvent.setup();
+    const quiet = preview({
+      sourceId: 'P-014',
+      state: 'upToDate',
+      choices: [],
+      notices: [{ kind: 'dropped', text: 'H-01 repetido en el libro: se usa la primera fila.' }],
+    });
+    show(
+      fakeClient({
+        import: {
+          status: noUndo,
+          inspect: () => ok(importPreview({ projects: [quiet], nothingToImport: true, draftBlocked: 0 })),
+        },
+      }),
+    );
+    await user.click(chooseFile());
+    expect(await screen.findByText(NOTHING_TO_IMPORT, { exact: false })).toBeTruthy();
+    expect(screen.queryByText(NOTHING_TO_IMPORT_DRAFTS, { exact: false })).toBeNull();
   });
 
   it('modo completar: «Proyecto cerrado» solo si el proyecto de la app está «Cerrado»', async () => {

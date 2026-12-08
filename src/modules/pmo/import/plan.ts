@@ -424,6 +424,7 @@ interface PreviewParts {
   adds?: Line[];
   differs?: DiffLine[];
   notices: Notice[];
+  draftBlocked?: boolean;
 }
 
 function preview(parts: PreviewParts): ProjectPreview {
@@ -445,6 +446,7 @@ function preview(parts: PreviewParts): ProjectPreview {
   if (parts.proposedId !== null) out.proposedId = parts.proposedId;
   if (parts.reason !== undefined) out.reason = parts.reason;
   if (parts.summary !== undefined) out.summary = parts.summary;
+  if (parts.draftBlocked === true) out.draftBlocked = true;
   return out;
 }
 
@@ -551,6 +553,7 @@ export function planImport(
           ? ['complete', 'newId']
           : ['complete'];
       const lines = describe(project, completed.rows);
+      const draftBlocked = completed.notices.some((n) => n.kind === 'draft');
       const sections: Partial<SectionRows> = {};
       const before: Partial<SectionRows> = {};
       for (const section of completed.changed) {
@@ -573,11 +576,12 @@ export function planImport(
           adds: lines.adds,
           differs: completed.differs,
           notices: [...base, ...completed.notices],
+          draftBlocked,
         }),
         create: created?.rows ?? null,
         complete: { sections, before },
         proposedId,
-        draftBlocked: completed.notices.some((n) => n.kind === 'draft'),
+        draftBlocked,
       };
     });
 }

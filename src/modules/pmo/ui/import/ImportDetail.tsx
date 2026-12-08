@@ -201,9 +201,10 @@ export function ImportDetail({
   const creates = p.state === 'new' || p.state === 'conflict' || newIdOnExisting;
   let lead: ReactNode = null;
   if (p.state === 'invalid') lead = p.reason;
-  // «Sin cambios» por un borrador sin guardar: no es que la app ya lo tenga todo (reservas T238).
+  // «Sin cambios» por un borrador sin guardar: no es que la app ya lo tenga todo (reservas T238). Decide la marca del
+  // plan, como la pantalla, y no la lista de avisos, que se recorta a 200.
   else if (p.state === 'upToDate')
-    lead = p.notices.some((n) => n.kind === 'draft') ? NOTHING_TO_IMPORT_DRAFTS : NOTHING_TO_IMPORT;
+    lead = p.draftBlocked === true ? NOTHING_TO_IMPORT_DRAFTS : NOTHING_TO_IMPORT;
   else if (mode === 'create') {
     lead =
       p.state === 'new' ? (

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { COPY_SCHEMAS, publishedCopyV1Schema, SECTION_SCHEMAS } from './published-copy';
+import { COPY_SCHEMA_VERSION, COPY_SCHEMAS, publishedCopyV1Schema, SECTION_SCHEMAS } from './published-copy';
 import { validateSection } from './validation';
 
 const FIXTURE = path.resolve(
@@ -100,9 +100,15 @@ describe('validación de la sección Clasificación — lista de verificación',
 
 // T305 (pmo-cronograma): una sola tabla de versiones de la copia para todos los lectores; T326 la amplía a {1, 2}.
 describe('COPY_SCHEMAS', () => {
-  it('por ahora solo la versión 1, con el esquema v1', () => {
-    expect(Object.keys(COPY_SCHEMAS)).toEqual(['1']);
+  // Sin fijar la lista exacta de versiones (que T326 amplía): lee la versión que escribe, sigue leyendo la v1 y no
+  // anuncia versiones futuras.
+  it('lee la versión actual y la v1 (con el esquema v1), y ninguna posterior a la actual', () => {
+    expect(COPY_SCHEMAS[COPY_SCHEMA_VERSION]).toBeDefined();
     expect(COPY_SCHEMAS[1]).toBe(publishedCopyV1Schema);
+    for (const key of Object.keys(COPY_SCHEMAS)) {
+      const version = Number(key);
+      expect(Number.isInteger(version) && version >= 1 && version <= COPY_SCHEMA_VERSION).toBe(true);
+    }
   });
 
   it('la tabla valida la copia de ejemplo v1 como el esquema v1', () => {

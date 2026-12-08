@@ -57,6 +57,11 @@ export interface ProjectPreview {
   adds: Line[];
   differs: DiffLine[];
   notices: Notice[];
+  /**
+   * Solo si es `true`: lo mismo que `ImportPlan.draftBlocked`. El detalle decide por esta marca y no por `notices`,
+   * que se recorta a 200 y podría no traer el aviso `draft` (misma regla que `ImportPreview.draftBlocked`).
+   */
+  draftBlocked?: true;
   /** Cuántas líneas no se listaron en cada grupo (tope de 200). */
   truncated: { fills: number; adds: number; differs: number; notices: number };
 }

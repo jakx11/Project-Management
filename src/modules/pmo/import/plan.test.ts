@@ -688,6 +688,8 @@ describe('AC10, AC12 — avisos, borradores y tope de líneas', () => {
     const blocked = plan([book], view([app], [], { 'P-001': ['milestones'] }));
     expect(only(blocked).state).toBe('upToDate');
     expect(only(blocked).draftBlocked).toBe(true);
+    // La vista previa lleva la misma marca: el detalle decide por ella aunque el aviso quede fuera del recorte a 200.
+    expect(only(blocked).preview.draftBlocked).toBe(true);
     expect(isNothingToImport(blocked)).toBe(true);
     expect(draftBlockedCount(blocked)).toBe(1);
     // Sin borrador, el mismo libro completa los Hitos: no hay bloqueo.
@@ -706,6 +708,24 @@ describe('AC10, AC12 — avisos, borradores y tope de líneas', () => {
     expect(draftBlockedCount(clean)).toBe(0);
     // Al crear nunca hay bloqueo por borradores.
     expect(only(plan([bookProject('P-002')], view([]))).draftBlocked).toBe(false);
+  });
+
+  it('draftBlocked solo cuenta avisos de borrador: «Sin cambios» con un aviso «dropped» no está bloqueado', () => {
+    const app = appProject('P-001');
+    const book = bookProject('P-001');
+    const first = at0(app.milestones);
+    book.milestones = [first, { ...first, name: 'Arranque repetido' }];
+    // Hay borrador en RAID, pero el libro no cambia nada: el único aviso es el de la fila repetida.
+    const plans = plan([book], view([app], [], { 'P-001': ['raid'] }));
+    const p = only(plans);
+    expect(p.state).toBe('upToDate');
+    expect(p.preview.notices).toEqual([
+      { kind: 'dropped', text: 'H-01 repetido en el libro: se usa la primera fila.' },
+    ]);
+    expect(p.draftBlocked).toBe(false);
+    expect(p.preview.draftBlocked).toBeUndefined();
+    expect(isNothingToImport(plans)).toBe(true);
+    expect(draftBlockedCount(plans)).toBe(0);
   });
 
   it('más de 200 líneas en un grupo: se listan 200 y se cuenta el resto', () => {

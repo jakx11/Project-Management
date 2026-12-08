@@ -1431,6 +1431,43 @@ describe('T226: importar por window.pulse (revisión de datos de handle; AC1, AC
     });
   });
 
+  describe('una operación de LECTURA que lanza (Unexpected) no sube la revisión', () => {
+    let trap = -1;
+    beforeEach(() => {
+      app.close();
+      trap = -1;
+      app = start(undefined, {
+        now: () => {
+          if (trap >= 0 && trap-- === 0) throw new Error('fallo al leer');
+          return clock;
+        },
+      });
+    });
+    /** `projects.get` calcula la salud con «hoy» (`now`): lanza en la primera llamada. */
+    const getThatThrows = async (id: string) => {
+      trap = 0;
+      expect(await app.handle('projects.get', [id])).toMatchObject({ ok: false, code: 'Unexpected' });
+      expect(trap).toBe(-1); // la trampa saltó: la lectura lanzó de verdad
+    };
+
+    it('entre inspect y apply → la vista previa sigue valiendo (sin PreviewStale)', async () => {
+      await otherProject();
+      const preview = await inspect(['P-010']);
+      await getThatThrows('P-001');
+      await create(preview.token, ['P-010']);
+      expect(await listIds()).toEqual(['P-001', 'P-010']);
+    });
+
+    it('entre apply y undo → deshacer sigue disponible (sin UndoStale)', async () => {
+      const preview = await inspect(['P-010']);
+      await create(preview.token, ['P-010']);
+      await getThatThrows('P-010');
+      expect((await status()).undo).not.toBeNull();
+      await ok('import.undo');
+      expect(await listIds()).toEqual([]);
+    });
+  });
+
   it('un apply con fallo y applied vacío no sube la revisión: la segunda llamada con el mismo token aplica los demás', async () => {
     await otherProject();
     const preview = await inspect(['P-001', 'P-010']);
