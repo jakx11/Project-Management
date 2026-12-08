@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { subfolderProblem } from '../../../shared/ipc/subfolder';
 import { readTeamFolder, type TeamFolderProblem } from '../../../shared/team-folder/read';
-import { COPY_MODULE, publishedCopyV1Schema, type PublishedCopyV1 } from './published-copy';
+import { COPY_MODULE, COPY_SCHEMAS, type PublishedCopy } from './published-copy';
 import type { ProjectRepository } from './repository';
 
 // Recuperación (T016, CA-18): reconstruye la base local desde las copias publicadas por la persona. `data` es
@@ -36,7 +36,7 @@ export interface RecoveryDeps {
 
 interface OwnCopy {
   file: string;
-  copy: PublishedCopyV1;
+  copy: PublishedCopy;
 }
 
 export function createRecovery({ repo, author, teamFolder }: RecoveryDeps): Recovery {
@@ -44,7 +44,7 @@ export function createRecovery({ repo, author, teamFolder }: RecoveryDeps): Reco
   const readOwn = (): { own: Map<string, OwnCopy>; invalid: TeamFolderProblem[] } | null => {
     const folder = teamFolder();
     if (folder === null) return null;
-    const content = readTeamFolder(folder, { module: COPY_MODULE, schemas: { 1: publishedCopyV1Schema } });
+    const content = readTeamFolder(folder, { module: COPY_MODULE, schemas: COPY_SCHEMAS });
     const own = new Map<string, OwnCopy>();
     for (const found of content.copies) {
       if (found.copy.meta.author !== author) continue;
@@ -109,7 +109,7 @@ export function createRecovery({ repo, author, teamFolder }: RecoveryDeps): Reco
  */
 export function findOwnSubfolder(folder: string, author: string): string | null {
   const root = path.resolve(folder);
-  const content = readTeamFolder(root, { module: COPY_MODULE, schemas: { 1: publishedCopyV1Schema } });
+  const content = readTeamFolder(root, { module: COPY_MODULE, schemas: COPY_SCHEMAS });
   const places = new Set(
     content.copies
       .filter(({ copy }) => copy.meta.author === author)

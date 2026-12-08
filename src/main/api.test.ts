@@ -18,6 +18,7 @@ import type { LoadResult } from '../modules/pmo/portfolio/model';
 import { buildWorkbook, sampleProject } from '../modules/pmo/portfolio/test-fixtures';
 import { ERROR_TEXTS } from '../modules/pmo/import/reasons';
 import { DATA_CHANGING_OPERATIONS, OPERATIONS, type IpcResult, type Operation } from '../shared/ipc/channels';
+import { todayIso } from '../modules/pmo/ui/format';
 import { createApp, MESSAGES, type App, type AppOptions } from './api';
 
 const ROOT = path.resolve(__dirname, '../..');
@@ -1555,5 +1556,46 @@ describe('T226: importar por window.pulse (revisión de datos de handle; AC1, AC
       message: ERROR_TEXTS.NoTeamFolder,
     });
     expect(workbookAsks).toBe(0);
+  });
+});
+
+describe('«hoy» local único en el proceso principal (D-12, pmo-cronograma §4.6)', () => {
+  let tz: string | undefined;
+  beforeEach(() => {
+    tz = process.env.TZ;
+    process.env.TZ = 'America/Tegucigalpa';
+  });
+  afterEach(() => {
+    if (tz === undefined) delete process.env.TZ;
+    else process.env.TZ = tz;
+  });
+
+  const milestone = (date: string) => ({
+    milestoneId: 'H-01',
+    name: 'Hito',
+    owner: null,
+    date,
+    acceptanceCriteria: null,
+    status: 'Saludable',
+  });
+  const milestonesSignal = async () => {
+    const project = await ok<{ computed: { health: { signals: { name: string; status: string }[] } } }>(
+      'projects.get',
+      'P-001',
+    );
+    return project.computed.health.signals.find((s) => s.name === 'Hitos')?.status;
+  };
+
+  it('a las 19:30 del 9 local (01:30 UTC del 10) hoy es el 9: un hito del 9 no está vencido, uno del 8 sí', async () => {
+    clock = '2027-03-10T01:30:00.000Z';
+    expect(todayIso(new Date(clock))).toBe('2027-03-09');
+    await ok('setup.chooseTeamFolder');
+    await ok('projects.create', 'P-001', COPY.data.general);
+
+    await ok('projects.update', 'P-001', 'milestones', [milestone('2027-03-09')]);
+    expect(await milestonesSignal()).toBe('Saludable');
+
+    await ok('projects.update', 'P-001', 'milestones', [milestone('2027-03-08')]);
+    expect(await milestonesSignal()).toBe('Atención');
   });
 });

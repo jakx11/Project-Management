@@ -2,7 +2,7 @@ import { mkdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path';
 import type { Project, PublicationStatus } from '../model';
 import { PROJECT_ID_PATTERN } from './ids';
-import { COPY_MODULE, publishedCopyV1Schema, type PublishedCopyV1 } from './published-copy';
+import { COPY_MODULE, COPY_SCHEMA_VERSION, COPY_SCHEMAS, type PublishedCopyV1 } from './published-copy';
 import type { ProjectRepository } from './repository';
 
 // Publicador v1 (T015): cada guardado deja una copia de solo lectura en la carpeta del equipo. Si la carpeta
@@ -80,7 +80,11 @@ export function createPublisher({ repo, destination, buildCopy, now }: Publisher
     } catch {
       return pending();
     }
-    if (!publishedCopyV1Schema.safeParse(copy).success || copy.meta.projectId !== project.id)
+    // Se valida con el esquema de la versión que se publica, tomado de la tabla única (T305).
+    if (
+      COPY_SCHEMAS[COPY_SCHEMA_VERSION]?.safeParse(copy).success !== true ||
+      copy.meta.projectId !== project.id
+    )
       return pending();
 
     try {

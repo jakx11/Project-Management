@@ -6,10 +6,12 @@ import {
   matchList,
   parseNumber,
   parsePercent,
+  parsePercentCell,
   parseRating,
   parseText,
   parseUsd,
   tolerantKey,
+  type Raw,
 } from './cells';
 
 // Casos 15 a 21 de la sección 12 de la página del formato de lectura: tipos tolerantes, valor inesperado = vacío.
@@ -120,6 +122,59 @@ describe('parsePercent', () => {
 
   it('fuera de 0 a 100 es inesperado', () => {
     for (const v of [150, -5, '150%', 'mucho', '101']) expect(parsePercent(v)).toEqual(bad);
+  });
+});
+
+// C-3 de pmo-cronograma: el % del libro del cronograma se lee por el formato de la celda (formato-libro-cronograma
+// §4 «% avance» y casos de §9.7). `parsePercent` no cambia.
+describe('parsePercentCell', () => {
+  it('los cinco casos de §9.7', () => {
+    expect(parsePercentCell(0.5, true)).toEqual({ value: 50 });
+    expect(parsePercentCell(1.2, true)).toEqual({ value: 100, mark: 'clamped' });
+    expect(parsePercentCell(30, false)).toEqual({ value: 30 });
+    expect(parsePercentCell('50 %', false)).toEqual({ value: 50 });
+    expect(parsePercentCell(-0.1, false)).toEqual({ value: null, mark: 'bad' });
+  });
+
+  it('con formato de porcentaje el número siempre es fracción', () => {
+    expect(parsePercentCell(1, true)).toEqual({ value: 100 });
+    expect(parsePercentCell(0, true)).toEqual({ value: 0 });
+    expect(parsePercentCell(0.07, true)).toEqual({ value: 7 });
+    expect(parsePercentCell(30, true)).toEqual({ value: 100, mark: 'clamped' });
+    expect(parsePercentCell(-0.1, true)).toEqual({ value: null, mark: 'bad' });
+  });
+
+  it('sin formato sigue la regla de parsePercent (≤ 1 es fracción; mayor son puntos)', () => {
+    expect(parsePercentCell(0.3, false)).toEqual({ value: 30 });
+    expect(parsePercentCell(1, false)).toEqual({ value: 100 });
+    expect(parsePercentCell(100, false)).toEqual({ value: 100 });
+    expect(parsePercentCell('0.5', false)).toEqual({ value: 50 });
+    expect(parsePercentCell(120, false)).toEqual({ value: 100, mark: 'clamped' });
+  });
+
+  it('un texto con «%» son puntos, con o sin formato', () => {
+    expect(parsePercentCell('30%', true)).toEqual({ value: 30 });
+    expect(parsePercentCell('0.5%', false)).toEqual({ value: 0.5 });
+    expect(parsePercentCell('150 %', false)).toEqual({ value: 100, mark: 'clamped' });
+    expect(parsePercentCell('-5 %', false)).toEqual({ value: null, mark: 'bad' });
+  });
+
+  it('vacío es vacío sin marca; lo no numérico es vacío con marca bad', () => {
+    expect(parsePercentCell(null, true)).toEqual({ value: null });
+    expect(parsePercentCell('  ', false)).toEqual({ value: null });
+    const unusable: Raw[] = [
+      'mucho',
+      '%',
+      ERROR_CELL,
+      true,
+      new Date(0),
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+    ];
+    for (const v of unusable) {
+      expect(parsePercentCell(v, false)).toEqual({ value: null, mark: 'bad' });
+      expect(parsePercentCell(v, true)).toEqual({ value: null, mark: 'bad' });
+    }
   });
 });
 

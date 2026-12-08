@@ -8,7 +8,7 @@ import { WEIGHTED_FACTORS, type TeamParams } from '../modules/pmo/domain/types';
 import { exportProjectToXlsx } from '../modules/pmo/export/xlsx';
 import { createIdService, PROJECT_ID_PATTERN, readPublishedIds } from '../modules/pmo/main/ids';
 import { readTeamParams, saveTeamParams } from '../modules/pmo/main/params';
-import { COPY_MODULE, publishedCopyV1Schema } from '../modules/pmo/main/published-copy';
+import { COPY_MODULE, COPY_SCHEMAS } from '../modules/pmo/main/published-copy';
 import { createPublisher, type Publisher } from '../modules/pmo/main/publisher';
 import { createRecovery, findOwnSubfolder } from '../modules/pmo/main/recovery';
 import { createProjectRepository, type ProjectRepository } from '../modules/pmo/main/repository';
@@ -26,6 +26,7 @@ import { SECTIONS } from '../modules/pmo/model';
 import { openDatabase } from '../shared/db/connection';
 import { causeOfError, migrate, type DbFailureCause, type Migration } from '../shared/db/migrations';
 import { subfolderProblem } from '../shared/ipc/subfolder';
+import { localDay } from '../shared/day';
 import { DATA_CHANGING_OPERATIONS, OPERATIONS, type IpcResult, type Operation } from '../shared/ipc/channels';
 import { readTeamFolder, type TeamFolderProblem } from '../shared/team-folder/read';
 
@@ -274,7 +275,8 @@ interface Ready {
 
 export function createApp(options: AppOptions): App {
   const { author, now, dialogs } = options;
-  const today = () => now().slice(0, 10);
+  // «Hoy» es la fecha local del equipo, la misma que usa la interfaz (D-12); no el día UTC del instante.
+  const today = () => localDay(new Date(now()));
 
   let ready: Ready | null = null;
   /**
@@ -370,7 +372,7 @@ export function createApp(options: AppOptions): App {
 
   /** Copias ilegibles, de otro módulo o de otra versión, e IDs repetidos (principio 11). */
   const problemsOf = (folder: string): (TeamFolderProblem & { duplicateId?: string })[] => {
-    const content = readTeamFolder(folder, { module: COPY_MODULE, schemas: { 1: publishedCopyV1Schema } });
+    const content = readTeamFolder(folder, { module: COPY_MODULE, schemas: COPY_SCHEMAS });
     const byId = new Map<string, { files: string[]; authors: Set<string> }>();
     for (const { file, copy } of content.copies) {
       const entry = byId.get(copy.meta.projectId) ?? { files: [], authors: new Set<string>() };

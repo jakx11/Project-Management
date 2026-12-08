@@ -101,6 +101,31 @@ export function parsePercent(raw: Raw): Parsed<number> {
   return ok(n <= 1 ? round9(n * 100) : n);
 }
 
+/** % leído del libro del cronograma: `clamped` si pasaba de 100 y entra con 100; `bad` si no se pudo usar. */
+export interface ParsedPercentCell {
+  value: number | null;
+  mark?: 'clamped' | 'bad';
+}
+
+/**
+ * % avance del libro del cronograma (formato-libro-cronograma §4, C-3): con formato de porcentaje en la celda el
+ * número es fracción (0,5 = 50 %; 1,2 = 120 %); sin formato, la regla de `parsePercent` (≤ 1 es fracción, si no
+ * puntos); un texto que termina en «%» son puntos. Más de 100 entra con 100 (`clamped`); negativo o no numérico
+ * queda vacío (`bad`).
+ */
+export function parsePercentCell(raw: Raw, percentFormatted: boolean): ParsedPercentCell {
+  if (isBlank(raw)) return { value: null };
+  let pct: number | null;
+  if (typeof raw === 'string' && raw.trim().endsWith('%')) {
+    pct = numericText(raw.trim().slice(0, -1), false);
+  } else {
+    const n = numeric(raw, true);
+    pct = n === 'bad' || n === null ? null : percentFormatted || n <= 1 ? round9(n * 100) : n;
+  }
+  if (pct === null || pct < 0) return { value: null, mark: 'bad' };
+  return pct > 100 ? { value: 100, mark: 'clamped' } : { value: pct };
+}
+
 const iso = (y: number, m: number, d: number): string =>
   `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 

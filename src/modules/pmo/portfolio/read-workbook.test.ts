@@ -400,13 +400,46 @@ describe('readWorkbook — autor, rango y _meta (casos 31 a 33)', () => {
     expect(exported.warnings).toEqual([]);
   });
 
+  // C-1 (pmo-cronograma, cambios-excel-proyecto-y-copia §4.2): `pmo-proyecto` con versión 1 o 2 no avisa.
+  const withMeta = (type: string, version: number) =>
+    buildWorkbook({
+      layout: 'app',
+      projects: [commonProject()],
+      mutate: (wb) => {
+        const meta = sheetOf(wb, '_meta');
+        meta.getCell(2, 2).value = version; // schemaVersion
+        meta.getCell(3, 2).value = type; // type
+      },
+    });
+  const META_WARNING = 'La hoja «_meta» no es de este formato (versión o tipo distintos); se leyó igual.';
+
+  it('_meta de tipo pmo-proyecto con versión 1 o 2 no avisa', async () => {
+    for (const version of [1, 2]) {
+      const result = await read(await withMeta('pmo-proyecto', version));
+      expect(result.warnings).not.toContain(META_WARNING);
+      expect(result.projects[0]?.sourceId).toBe('P-001');
+    }
+  });
+
+  it('_meta de tipo pmo-proyecto con versión 3, o de otro tipo con versión 1 o 2, sigue avisando', async () => {
+    for (const [type, version] of [
+      ['pmo-proyecto', 3],
+      ['pmo-proyecto', 0],
+      ['otro', 1],
+      ['otro', 2],
+    ] as const) {
+      const result = await read(await withMeta(type, version));
+      expect(result.warnings).toContain(META_WARNING);
+    }
+  });
+
   it('_meta con otro tipo o versión avisa y se lee igual; un projectId distinto avisa y gana la hoja', async () => {
     const bytes = await buildWorkbook({
       layout: 'app',
       projects: [commonProject()],
       mutate: (wb) => {
         const meta = sheetOf(wb, '_meta');
-        meta.getCell(2, 2).value = 2; // schemaVersion
+        meta.getCell(2, 2).value = 3; // schemaVersion (la 2 ya es válida: C-1)
         meta.getCell(4, 2).value = 'P-999'; // projectId
       },
     });

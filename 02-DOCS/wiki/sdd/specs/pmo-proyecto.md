@@ -95,9 +95,12 @@ Cualquier persona con la app instalada y acceso a la carpeta del proyecto puede:
    y Duración no se califican: salen de los montos y fechas.
 3. **Registrar los 7 Puntos de Control** (PC1 a PC7) con fecha planificada, fecha real, decisión, quién
    aprueba, conformidad Ciber/OT y observaciones.
-4. **Registrar hitos, riesgos/incidencias/dependencias/supuestos (RAID), pruebas y beneficios**, con los
+4. **Registrar riesgos/incidencias/dependencias/supuestos (RAID), pruebas y beneficios**, con los
    campos y valores permitidos del paquete (§3.1 y lista de valores), más el campo nuevo **«Ancla afectada»**
-   en el RAID.
+   en el RAID. *(Enmendado el 2026-12-08 por la spec `pmo-cronograma`.)* «Registrar hitos» sale: la persona
+   **ve los hitos vigentes** (los del cronograma o, sin cronograma, los de referencia capturados antes), de solo
+   lectura y con su origen. Los datos generales ya no permiten capturar el % de avance del cronograma: se muestra
+   el **vigente** con su origen (cierra la suposición validada el 2026-12-02 sobre el % de avance).
 5. **Guardar como borrador y retomar** cualquier formulario; un cierre inesperado pierde como máximo el
    último campo editado (principio 20).
 6. **Ver la lista de sus proyectos y retomar cualquiera** de los guardados en su app.
@@ -127,12 +130,16 @@ en la base local de cada persona (principio 3a), que nunca está en una carpeta 
   presupuesto), siempre con texto o ícono, nunca solo color (principio 19).
 - **% de avance hacia la meta** de cada beneficio.
 - **Copia publicada** del proyecto en la carpeta del equipo después de cada guardado, con su estado visible:
-  «Publicado» o «Pendiente de publicar» (si la carpeta no está disponible).
+  «Publicado» o «Pendiente de publicar» (si la carpeta no está disponible). *(Enmendado el 2026-12-08 por
+  `pmo-cronograma`.)* La copia lleva también el cronograma y los valores de referencia (hitos y % capturados
+  antes), y cambia su versión de esquema (principio 8a); las copias de la versión anterior se siguen leyendo.
 - **Excel exportado** con las hojas del libro de portafolio PULSE (Proyectos, Clasificación, Puntos de
   Control, Hitos, RAID, Pruebas, Beneficios), sus mismos encabezados de columna, una hoja visible
   **Parámetros** con los valores con que se calculó el proyecto (rangos de Presupuesto y Duración y pesos de
   los 10 factores, como la hoja Parámetros del libro PULSE) y una hoja oculta `_meta` con versión de
-  esquema, tipo «pmo-proyecto», ID, autor y fecha (principio 3b).
+  esquema, tipo «pmo-proyecto», ID, autor y fecha (principio 3b). *(Enmendado el 2026-12-08 por
+  `pmo-cronograma`.)* La hoja Hitos y la columna «% avance del cronograma» llevan los valores **vigentes**
+  (calculados del cronograma o, sin cronograma, los de referencia), con su origen indicado.
 
 **Referencia visual.** Un boceto de la pantalla del proyecto (datos generales, nivel de gobierno y matriz de
 Puntos de Control), en modo oscuro y en modo claro, **aprobado por el responsable antes de `plan`**.
@@ -318,10 +325,12 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
   Ciberseguridad, cuando se calcula, entonces su nivel es Alto y la salud del proyecto es Crítico.
 - **CA-10** Dado un riesgo Alto en un proyecto Estándar, cuando se muestra su escalamiento, entonces dice
   «Patrocinador» y no dice «Comité Directivo»; en un proyecto Estratégico dice ambos.
-- **CA-11** Dado un hito no completado con fecha anterior a hoy y estado «Saludable», cuando se calcula la
-  salud, entonces la señal de hitos es Atención.
-- **CA-12** Dado un proyecto con 50 % de presupuesto ejecutado y 30 % de avance, cuando se calcula, entonces
-  la señal de presupuesto es Atención (20 puntos); con 60 % ejecutado es Crítico (30 puntos).
+- **CA-11** Dado un hito **vigente** no completado con fecha anterior a hoy y estado «Saludable», venga del
+  cronograma (tarea hito Atrasada) o de referencia, con el reloj de prueba fijo, cuando se calcula la salud,
+  entonces la señal de hitos es Atención. *(Enmendado el 2026-12-08 por `pmo-cronograma`.)*
+- **CA-12** Dado un proyecto con 50 % de presupuesto ejecutado y 30 % de avance **vigente** (del cronograma o,
+  sin cronograma, de referencia), cuando se calcula, entonces la señal de presupuesto es Atención (20 puntos);
+  con 60 % ejecutado es Crítico (30 puntos). *(Enmendado el 2026-12-08 por `pmo-cronograma`.)*
 - **CA-13** Dada una prueba «No pasa» de severidad Alta, cuando se calcula, entonces la salud es Crítico y la
   causa mostrada es «Calidad».
 - **CA-14** Dados cuatro PC aprobados (PC1 a PC4) y PC5 pendiente con fecha 2027-01-15, cuando se muestra
@@ -329,19 +338,25 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
 - **CA-15** Dado un beneficio con línea base 10, meta 20 y real 25, cuando se calcula, entonces el avance es
   100 %; con real 5 es 0 %; con meta vacía queda vacío.
 - **CA-16** Dado un formulario a medio llenar, cuando la app se cierra de forma inesperada y se vuelve a
-  abrir, entonces se recupera todo menos, como máximo, el último campo que se estaba editando.
+  abrir, entonces se recupera todo menos, como máximo, el último campo que se estaba editando. El formulario
+  ya no tiene hitos ni % de avance editables; un borrador antiguo con cambios en hitos o % los conserva como
+  valores de referencia. *(Enmendado el 2026-12-08 por `pmo-cronograma`.)*
 - **CA-17** Dada la carpeta del equipo no disponible, cuando la persona guarda un cambio, entonces el cambio
   queda en la app, el proyecto muestra «Pendiente de publicar», y cuando la carpeta vuelve a estar disponible
   la copia se publica y el estado pasa a «Publicado».
 - **CA-18** Dada una base local vacía y tres copias publicadas por esa persona en la carpeta del equipo,
-  cuando usa «Recuperar mis proyectos», entonces los tres proyectos aparecen en su app con los mismos datos;
-  si uno ya existía con el mismo ID, la app pregunta antes de reemplazarlo.
-- **CA-19** Dados los ejemplos en `fixtures/` de la copia publicada y del Excel exportado (versión 1), y una
-  base de la versión anterior, cuando corre la suite, entonces los ejemplos se leen sin errores y la base se
-  migra sin perder datos.
+  cuando usa «Recuperar mis proyectos», entonces los tres proyectos aparecen en su app con los mismos datos,
+  incluidos su cronograma y sus valores de referencia;
+  si uno ya existía con el mismo ID, la app pregunta antes de reemplazarlo. *(Enmendado el 2026-12-08 por
+  `pmo-cronograma`.)*
+- **CA-19** Dados los ejemplos en `fixtures/` de la copia publicada y del Excel exportado (versión 1 y la
+  versión nueva que trae `pmo-cronograma`), y una base de la versión anterior con hitos y % capturados, cuando
+  corre la suite, entonces los ejemplos se leen sin errores y la base se migra sin perder datos (los hitos y
+  el % pasan a referencia; CR-18 de `pmo-cronograma`). *(Enmendado el 2026-12-08 por `pmo-cronograma`.)*
 - **CA-20** *(verificación manual)* Dado cualquier estado de salud o nivel mostrado, cuando se inspecciona la
   pantalla, entonces lleva texto o ícono además del color, y todas las acciones de este spec se pueden hacer
-  solo con teclado.
+  solo con teclado. Incluye las pantallas de `pmo-cronograma` y la etiqueta «Referencia (capturado a mano)».
+  *(Enmendado el 2026-12-08 por `pmo-cronograma`.)*
 - **CA-21** Dado un proyecto Simple sin beneficio en dinero, con PC1 a PC6 aprobados y PC7 «no aplica»,
   cuando se muestra el proyecto, entonces el próximo Punto de Control dice «Todos los Puntos de Control
   aplicables aprobados».
@@ -350,6 +365,8 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
   anclas vacías, el nivel es «Sin clasificar».
 - **CA-23** Dado un proyecto sin presupuesto ejecutado capturado, cuando se calcula la salud, entonces la
   señal de presupuesto aparece como «no calculada: falta presupuesto ejecutado» y la salud usa las otras tres.
+  El avance que usa la señal es el **vigente**; si no hay cronograma ni % de referencia, la señal aparece como
+  «no calculada: falta el cronograma». *(Enmendado el 2026-12-08 por `pmo-cronograma`.)*
 - **CA-25** Dada una carpeta del equipo con copias publicadas `P-003` y `P-017` (en subcarpetas distintas), cuando se
   crea un proyecto nuevo, entonces la app propone `P-018`; en una carpeta vacía propone `P-001`.
 - **CA-26** Dadas dos copias publicadas con ID `P-005` de autores distintos, cuando la app de uno de ellos las
@@ -372,7 +389,9 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
   Hitos, RAID, Pruebas, Beneficios y Parámetros con los encabezados de la plantilla PULSE, más la hoja
   oculta `_meta`.
 - **CA-32** Dado un proyecto con datos en todas sus secciones, cuando se exporta a Excel, entonces cada valor
-  capturado aparece en la hoja y columna PULSE que le corresponde, y los datos en la app no cambian.
+  capturado aparece en la hoja y columna PULSE que le corresponde, y los datos en la app no cambian. Los hitos
+  y el % de avance que aparecen en el Excel son los **vigentes**, no captura. *(Enmendado el 2026-12-08 por
+  `pmo-cronograma`.)*
 - **CA-33** Dado un proyecto calculado con parámetros del equipo que cambian Impacto a 20 %, cuando se
   exporta a Excel, entonces la hoja Parámetros muestra Impacto 20 % y los rangos de Presupuesto y Duración
   con que se calculó, iguales a los de su copia publicada.
@@ -408,7 +427,8 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
 - **suposición tomada** *(validada 2026-12-02)* — En este ciclo, el % de avance del cronograma se captura a mano en los datos
   generales; cuando exista `pmo-cronograma`, se calcula desde ahí y deja de capturarse. *Base:* Decisión 1
   (los datos del proyecto juntos en la app) y duda 7 del paquete. *Riesgo:* el campo cambia de capturado a calculado en el
-  siguiente spec.
+  siguiente spec. **Cerrada el 2026-12-08 por la spec `pmo-cronograma`:** el % se calcula del cronograma; el
+  capturado se conserva como referencia.
 - **suposición tomada** *(validada 2026-12-02)* — «Recuperar mis proyectos» entra en este spec, no en `pmo-importacion`. *Base:* el
   principio 4b exige que ningún dato viva solo en un equipo desde la primera versión. *Riesgo:* bajo; suma
   una acción y el CA-18.
@@ -440,6 +460,7 @@ persona. Ningún recurso visual (fuentes, imágenes) se descarga de internet.
 | 2026-12-02 | Boceto de la pantalla del proyecto aprobado por el responsable: «Apruebo el boceto». Pregunta abierta cerrada; decisión de mayúsculas tomada. | Ya no hay puntos que bloqueen `plan`. |
 | 2026-12-04 | *Clarify* desde `analyze` (#3): el Excel lleva una 8.ª hoja visible Parámetros; CA-24 actualizado; CA-33 nuevo. Suposición sobre CA-19 (#8). | Respuesta del responsable: «8.ª hoja Parámetros». |
 | 2026-12-04 | Suposiciones de CA-19 (v0 vacía) y del veto (no cuenta como aprobado) validadas: «Sí, las 2». | Cierre de *clarify* desde `analyze`. |
+| 2026-12-08 | **Enmienda por la spec `pmo-cronograma`** (sección *Enmiendas a specs cerradas*): hitos y % de avance dejan de ser captura y se muestran los **vigentes** con su origen (punto 4 de *Qué podrá hacer*); la copia publicada lleva cronograma y referencia y sube de versión; el Excel lleva hitos y % vigentes; CA-11, CA-12, CA-16, CA-18, CA-19, CA-20, CA-23 y CA-32 enmendados en su texto; suposición del % de avance cerrada. Ningún otro criterio ni el alcance cambian. | Spec `pmo-cronograma` aprobada por el responsable el 2026-12-07 (tarea T301 de su plan); decisión del 2026-12-07: lo capturado se conserva como referencia. |
 
 ## Aclaraciones
 

@@ -208,6 +208,56 @@ describe('readPublishedIds', () => {
   });
 });
 
+describe('copias v2 (C-2, pmo-cronograma)', () => {
+  /** Una copia con `schemaVersion` 2 (la que publica el cronograma). */
+  function publishV2(relativeFolder: string, id: string, author: string): void {
+    const folder = path.join(team, relativeFolder, 'pmo-proyecto');
+    mkdirSync(folder, { recursive: true });
+    const meta = {
+      module: 'pmo-proyecto',
+      schemaVersion: 2,
+      projectId: id,
+      author,
+      publishedAt: '2026-12-08T10:00:00Z',
+    };
+    writeFileSync(path.join(folder, `${id}.json`), JSON.stringify({ meta, data: { general: general(id) } }));
+  }
+
+  it('una copia v2 ocupa su ID (por el nombre del archivo o por su identidad)', () => {
+    publishV2('ana', 'P-007', 'ana');
+
+    expect(ids.proposeId()).toEqual({ ok: true, value: 'P-008' });
+    expect(ids.isAvailable('P-007')).toEqual({ ok: true, value: false });
+  });
+
+  it('una copia v2 aparece en copies con su autor y cuenta en findIdConflicts', () => {
+    publishV2('ana', 'P-005', 'ana');
+    publish('luis', 'P-005', 'luis');
+
+    const result = readPublishedIds(team);
+
+    expect(result.copies.map((c) => c.copy.meta).sort((a, b) => a.author.localeCompare(b.author))).toEqual([
+      { projectId: 'P-005', author: 'ana' },
+      { projectId: 'P-005', author: 'luis' },
+    ]);
+    expect(result.problems).toEqual([]);
+    expect(ids.findIdConflicts()).toEqual({
+      ok: true,
+      value: [{ id: 'P-005', files: expect.any(Array) as string[], authors: ['ana', 'luis'] }],
+    });
+  });
+
+  it('una copia de versión 3 sigue sin leerse, pero ocupa su ID por el nombre', () => {
+    const folder = path.join(team, 'ana', 'pmo-proyecto');
+    mkdirSync(folder, { recursive: true });
+    const meta = { module: 'pmo-proyecto', schemaVersion: 3, projectId: 'P-009', author: 'ana' };
+    writeFileSync(path.join(folder, 'P-009.json'), JSON.stringify({ meta }));
+
+    expect(readPublishedIds(team).copies).toEqual([]);
+    expect(ids.isAvailable('P-009')).toEqual({ ok: true, value: false });
+  });
+});
+
 describe('isAvailable (CA-25)', () => {
   it('libre si no está en la app ni publicado (ni en el nombre de una copia ilegible)', () => {
     repo.create('P-001', general('Local'));

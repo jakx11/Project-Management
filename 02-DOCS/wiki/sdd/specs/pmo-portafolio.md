@@ -118,6 +118,13 @@ carpeta real del equipo, sin internet, con fecha en el registro de avance.
 - Pestaña Hitos y beneficios: calendario del portafolio con avance y línea de corte, hitos vencidos o próximos a
   30 días, y beneficios por tipo y por proyecto.
 - Pestaña Datos: archivos leídos, contadores y avisos de calidad.
+- *(Enmendado el 2026-12-08 por la spec `pmo-cronograma`.)* Hitos y % de avance de un proyecto de la app (pestañas
+  Portafolio, Proyecto, Hitos y beneficios; dispersión avance contra presupuesto) son los **vigentes** de su copia
+  publicada: los del cronograma o, sin cronograma, los de referencia. El estado de un hito del cronograma se
+  calcula con la fecha de corte del Tablero. El Tablero lee la copia publicada nueva y sigue leyendo la anterior.
+  Los libros heredados de portafolio (4c) se leen como hoy: su hoja Hitos y su columna % de avance son captura.
+  Los libros de cronograma (heredados o exportados) se reconocen y se listan en Datos como «Libro de
+  cronograma», sin error ni proyecto.
 - Una acción «Imprimir o guardar como PDF» entrega la pestaña visible, en horizontal, con los filtros y la fecha de corte activos.
 - Edge cases:
   - Sin proyectos: mensaje claro que dice cómo cargarlos.
@@ -136,7 +143,9 @@ carpeta real del equipo, sin internet, con fecha en el registro de avance.
 
 - Given una carpeta con un libro original y uno exportado por la app, When se abre el Tablero, Then aparecen los
   proyectos de ambos con sus cifras y la pestaña Datos lista los dos archivos.
-- Given los mismos proyectos, When se comparan con «Mis proyectos», Then salud, nivel y Puntos de Control coinciden.
+- Given los mismos proyectos y la fecha de corte del Tablero igual a hoy, When se comparan con «Mis proyectos»,
+  Then salud, nivel y Puntos de Control coinciden. *(Enmendado el 2026-12-08 por `pmo-cronograma`: «Mis
+  proyectos» calcula con hoy.)*
 - Given un archivo ilegible junto a archivos válidos, When se abre el Tablero, Then los válidos se muestran y el
   ilegible aparece como «no se pudo leer» con su motivo.
 - Given dos archivos con el mismo ID de proyecto, When se abre el Tablero, Then ambos se muestran con sufijo y hay
@@ -144,7 +153,8 @@ carpeta real del equipo, sin internet, con fecha en el registro de avance.
 - Given un proyecto con riesgo Alto vigente, When se filtra por salud Crítico, Then aparece en la tabla y en
   «Riesgos Altos vigentes».
 - Given una fecha de corte posterior a la fecha de un hito pendiente, When se cambia el corte, Then el hito pasa a
-  vencido y la salud se recalcula.
+  vencido y la salud se recalcula. Vale igual para un hito del cronograma (su fecha es el fin plan de la tarea) y
+  para uno de referencia. *(Enmendado el 2026-12-08 por `pmo-cronograma`.)*
 - Given un proyecto cerrado, When no se marca «Incluir cerrados», Then no aparece; al marcarlo, sí.
 - Given que la persona vuelve a la ventana o pasan 3 minutos, When cambió un libro en la carpeta, Then el Tablero
   refleja el cambio sin reabrir.
@@ -190,3 +200,9 @@ carpeta real del equipo, sin internet, con fecha en el registro de avance.
   (mismo autor en dos formatos, 200 proyectos en ≤ 5 s, PDF) y se citan 4c y 22 en *What it must respect*.
   **Confirmado por el responsable el 2026-12-05** («Confirmo y commitea»).
 - 2026-12-05 — El responsable decide que el Tablero **sí** lleva PDF de la pestaña visible. Se añade a *Behaviour* y se cierra la pregunta abierta; la maquetación se fija en el boceto.
+- 2026-12-08 — **Enmienda por la spec `pmo-cronograma`** (sección *Enmiendas a specs cerradas*; tarea T301 de su
+  plan): hitos y % de avance de los proyectos de la app son los vigentes de la copia publicada (estado del hito del
+  cronograma con la fecha de corte del Tablero); la copia nueva se lee y la anterior también; los libros heredados
+  de portafolio se leen como hoy; los libros de cronograma se reconocen en Datos como «Libro de cronograma». Dos
+  criterios enmendados en su texto (fecha de corte y hito pendiente; coincidencia con «Mis proyectos» con el corte
+  igual a hoy). Sin cambio de alcance. *Porqué:* spec `pmo-cronograma` aprobada por el responsable el 2026-12-07.

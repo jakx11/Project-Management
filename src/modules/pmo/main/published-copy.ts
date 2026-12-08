@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z, type ZodType } from 'zod';
 import { BENEFIT_TYPES } from '../domain/benefits';
 import { ANCHORS, MANUAL_FACTORS, PHASES, WEIGHTED_FACTORS, type TeamParams } from '../domain/types';
 import type { Project, SectionRows } from '../model';
@@ -173,6 +173,15 @@ export const publishedCopyV1Schema = z.strictObject({
 });
 
 export type PublishedCopyV1 = z.infer<typeof publishedCopyV1Schema>;
+/** La copia tal como la usan los lectores, sea cual sea su versión (hoy solo la v1). */
+export type PublishedCopy = PublishedCopyV1;
+
+/**
+ * Tabla única de versiones de la copia que la app lee (T305): publicador, recuperación, cargador del Tablero y
+ * `problemsOf` la usan, así una versión nueva entra en un solo sitio (T326 la amplía a `{1, 2}`). Los IDs ocupados
+ * (`ids.ts`) leen solo la identidad y tienen su propia tabla.
+ */
+export const COPY_SCHEMAS: Readonly<Record<number, ZodType<PublishedCopy>>> = { 1: publishedCopyV1Schema };
 export type CopyComputed = z.infer<typeof computedSchema>;
 
 export interface CopyContext {

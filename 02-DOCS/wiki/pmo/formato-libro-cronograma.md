@@ -353,6 +353,8 @@ coma; fechas `AAAA-MM-DD`; porcentajes con `%`. `{…}` marca un valor que se su
 | `TooManyTasks` *(nuevo)* | «No se puede importar: el proyecto tiene {n} tareas y el libro trae {m} nuevas; el tope es 250 por cronograma. No cambió nada.» | propuesta (CR-36) |
 | `TooManyKeyDates` *(nuevo)* | «No se puede importar: el proyecto tiene {n} fechas clave y el libro trae {m} nuevas; el tope es 12 por cronograma. No cambió nada.» | propuesta (CR-36) |
 | `TargetNotInApp` | «El proyecto {id} no está en la app.» | (aprobado) `ERROR_TEXTS` |
+| `DraftPending` *(nuevo)* | «Tienes cambios sin guardar en el cronograma. Guárdalos o descártalos y vuelve a importar.» | (aprobado, D-10 del 2026-12-07) |
+| `ConfirmationRequired` *(nuevo)* | «Confirma la importación para continuar.» (solo lo ve quien salta la confirmación de §8.4) | (aprobado, D-10 del 2026-12-07) |
 | `PreviewExpired` | «La vista previa caducó. Vuelve a elegir el archivo.» | (aprobado) |
 | `PreviewStale` | «Los datos cambiaron desde la vista previa. Vuelve a elegir el archivo para verla actualizada.» | (aprobado) |
 | `Unexpected` | «Algo falló y no se guardó nada. Vuelve a intentarlo.» (la vista previa sigue disponible, CR-44) | (aprobado) |
@@ -504,3 +506,6 @@ Base de CR-45 (criterio de reconocimiento, §1).
 
 - 2026-12-07 — Borrador G1 a partir de la spec `pmo-cronograma`, del paquete §3.2, §4.5 y §4.6 y de los topes y
   textos aprobados del lector y de la importación. **Pendiente de aprobación del responsable.**
+- 2026-12-08 — §8.1: se añaden los textos `DraftPending` y `ConfirmationRequired`, **aprobados por el responsable el
+  2026-12-07 como definitivos** (decisión D-10 del plan [pmo-cronograma](../sdd/plans/pmo-cronograma.md) §7; tarea
+  T302). Ningún otro texto cambia.

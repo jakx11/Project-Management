@@ -57,7 +57,9 @@ está el riesgo, así que esta spec la acota con vista previa y con deshacer.
 - Importar las copias publicadas `.json` de otras personas ni «tomar un proyecto publicado por otra persona para
   seguir editándolo»: decisión diferida.
 - Sincronización continua o automática con el Excel: es una acción puntual iniciada por la persona.
-- Importar el Cronograma, la Transferencia o el Cierre (llegan con sus propias specs).
+- Importar el Cronograma, la Transferencia o el Cierre (llegan con sus propias specs). *(Enmendado el 2026-12-08:
+  importar el Cronograma queda cubierto por la spec `pmo-cronograma`, con una entrada propia; el deshacer es
+  compartido con esta importación.)*
 
 ## Users & context
 
@@ -137,6 +139,12 @@ aprobado; y una prueba manual del responsable con un libro original real, con fe
     proyecto, y **beneficios cuyo nombre no existe** en el proyecto (los beneficios no tienen ID de elemento; se
     comparan por el nombre sin tildes, mayúsculas ni signos). Los que ya existen **no se tocan**, aunque su texto
     difiera.
+  - **Hitos y % de avance** *(enmendado el 2026-12-08 por la spec `pmo-cronograma`, decisión del responsable del
+    2026-12-07)*: la hoja Hitos y la columna «% avance del cronograma» se importan **solo como valores de
+    referencia y solo en proyectos sin cronograma**, con las reglas de siempre (solo vacíos; hitos por ID de
+    elemento). Si el proyecto destino **ya tiene cronograma**, la vista previa los lista como «no se importa: el
+    proyecto tiene cronograma» y no se aplican. La regla «Se agregará: hitos cuyo ID no existe» se aplica a los
+    hitos de referencia y solo en proyectos sin cronograma.
   - **Elementos del Excel sin ID de elemento:** al **crear** un proyecto reciben un ID nuevo de la app y se
     importan, con aviso; al **completar** un proyecto existente **no se importan** (no se pueden comparar con lo que
     ya hay) y la vista previa avisa cuántos quedaron fuera.
@@ -166,13 +174,16 @@ aprobado; y una prueba manual del responsable con un libro original real, con fe
 - Given un libro original con varios proyectos, When la persona elige «Importar desde Excel» al crear y marca dos,
   Then se crean esos dos con sus datos y aparecen en «Mis proyectos».
 - Given un libro exportado por la app, When se importa, Then el proyecto queda igual que el original (mismos datos
-  generales, clasificación, hitos, RAID, pruebas y beneficios).
+  generales, clasificación, hitos, RAID, pruebas y beneficios). *(Enmendado el 2026-12-08 por `pmo-cronograma`:
+  vale para hitos y % de referencia; el cronograma no viaja en este libro, viaja en el libro del cronograma.)*
 - Given un proyecto del libro con un ID que ya existe, When se elige importar, Then se muestra el conflicto y se
   puede actualizar el existente o asignar un ID nuevo; nunca se sobrescribe sin elegir.
 - Given un proyecto existente con campos vacíos y un Excel que los trae, When se aplica, Then solo se llenan esos
   campos y ningún otro valor cambia.
 - Given un proyecto existente con el hito H-01 y un Excel con H-01 (texto distinto) y H-02, When se aplica, Then se
-  agrega H-02, H-01 no cambia y la vista previa mostró H-01 como «distinto en el Excel».
+  agrega H-02, H-01 no cambia y la vista previa mostró H-01 como «distinto en el Excel». *(Enmendado el
+  2026-12-08 por `pmo-cronograma`: vale para hitos de referencia y solo en un proyecto sin cronograma; con
+  cronograma, H-01 y H-02 se listan como «no se importa: el proyecto tiene cronograma».)*
 - Given cualquier importación, When se muestra la vista previa, Then no se ha escrito nada en la base ni en
   ninguna carpeta hasta que la persona aplique.
 - Given una importación aplicada, When la persona elige «Deshacer importación», Then el proyecto vuelve a su estado
@@ -236,3 +247,10 @@ aprobado; y una prueba manual del responsable con un libro original real, con fe
   modifica la carpeta del equipo); (7) *How it proves it*: libros sintéticos más el exportado de `fixtures/` y la
   prueba manual con un libro real, en lugar de «libros reales en `fixtures/`», que no existen; (8) se cita la página
   del formato de lectura (principio 3b) y se añade `branch:` al frontmatter.
+- 2026-12-08 — **Enmienda por la spec `pmo-cronograma`** (sección *Enmiendas a specs cerradas*; tarea T301 de su
+  plan; decisión del responsable del 2026-12-07): hitos y «% avance del cronograma» del libro de portafolio se
+  importan solo como valores de referencia y solo en proyectos sin cronograma; con cronograma la vista previa los
+  lista como «no se importa: el proyecto tiene cronograma». Dos criterios enmendados en su texto (libro exportado
+  y H-01/H-02); *Non-goals* precisa que importar el Cronograma lo cubre `pmo-cronograma` con deshacer compartido.
+  La actualización de la página `pmo/importacion-excel.md` va con la implementación de esa regla. *Porqué:* spec
+  `pmo-cronograma` aprobada por el responsable el 2026-12-07.

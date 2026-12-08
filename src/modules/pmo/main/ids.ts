@@ -16,8 +16,12 @@ const copyIdentitySchema = z.object({
 });
 export type CopyIdentity = z.infer<typeof copyIdentitySchema>;
 
+/** La identidad es igual en la copia v1 y en la v2 (la del cronograma, C-2): las dos ocupan su ID. */
 export function readPublishedIds(teamFolder: string): TeamFolderContent<CopyIdentity> {
-  return readTeamFolder(teamFolder, { module: 'pmo-proyecto', schemas: { 1: copyIdentitySchema } });
+  return readTeamFolder(teamFolder, {
+    module: 'pmo-proyecto',
+    schemas: { 1: copyIdentitySchema, 2: copyIdentitySchema },
+  });
 }
 
 export interface IdConflict {

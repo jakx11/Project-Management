@@ -1,12 +1,13 @@
 import type ExcelJS from 'exceljs';
+import { findSheet, normalizeName } from '../portfolio/tolerant';
 
 // Lector de los libros PULSE (los que exporta la app y el original), pensado para el Tablero: las hojas se
 // encuentran por nombre normalizado y la fila del encabezado se busca entre las 20 primeras, no se supone en la
 // 1 (el libro original y el exportado llevan título y subtítulo encima). Las columnas se leen por nombre.
 
-/** Texto sin tildes, en minúsculas y sin espacios en los bordes: así se comparan nombres de hojas y columnas. */
-export const normalizeName = (text: string): string =>
-  text.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
+// `normalizeName` y `findSheet` viven en `portfolio/tolerant.ts` (T308: los comparte el lector del cronograma);
+// se reexportan aquí sin cambios.
+export { findSheet, normalizeName };
 
 /** Primera columna de toda hoja de datos: marca la fila del encabezado. */
 export const KEY_HEADER = 'ID proyecto';
@@ -17,12 +18,6 @@ export type CellValue = string | number | boolean | Date | null;
 export interface Table {
   headers: string[];
   rows: Record<string, CellValue>[];
-}
-
-/** La hoja con ese nombre (sin tildes ni mayúsculas), o `undefined`. */
-export function findSheet(workbook: ExcelJS.Workbook, name: string): ExcelJS.Worksheet | undefined {
-  const wanted = normalizeName(name);
-  return workbook.worksheets.find((ws) => normalizeName(ws.name) === wanted);
 }
 
 /** Valor de una celda como texto, número, fecha o `null` (resultado si fuera fórmula, texto si fuera enriquecida). */

@@ -6,7 +6,7 @@ import {
   readErrorReason,
   type TeamFolderProblem,
 } from '../../../shared/team-folder/read';
-import { COPY_MODULE, publishedCopyV1Schema } from '../main/published-copy';
+import { COPY_MODULE, COPY_SCHEMAS } from '../main/published-copy';
 import { mergeProjects } from './merge';
 import type { FileInfo, LoadResult, PortfolioProject } from './model';
 import { fromPublishedCopy, fromWorkbook, type Normalized } from './normalize';
@@ -196,7 +196,7 @@ async function readFresh(
     if (bytes.length > MAX_COPY_BYTES) return bad(readErrorReason({ code: 'ETOOBIG' }), false);
     const parsed = parseCopyText(new TextDecoder('utf-8').decode(bytes), candidate.path, {
       module: COPY_MODULE,
-      schemas: { 1: publishedCopyV1Schema },
+      schemas: COPY_SCHEMAS,
     });
     if ('reason' in parsed) return bad(parsed.reason, true);
     return {

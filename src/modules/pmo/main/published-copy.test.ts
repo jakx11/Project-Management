@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { publishedCopyV1Schema, SECTION_SCHEMAS } from './published-copy';
+import { COPY_SCHEMAS, publishedCopyV1Schema, SECTION_SCHEMAS } from './published-copy';
 import { validateSection } from './validation';
 
 const FIXTURE = path.resolve(
@@ -95,5 +95,17 @@ describe('validación de la sección Clasificación — lista de verificación',
     const withoutForced = { ...ok, techForced: undefined };
     expect(validateSection('classification', withoutForced).ok).toBe(false);
     expect(SECTION_SCHEMAS.classification.safeParse(ok).success).toBe(true);
+  });
+});
+
+// T305 (pmo-cronograma): una sola tabla de versiones de la copia para todos los lectores; T326 la amplía a {1, 2}.
+describe('COPY_SCHEMAS', () => {
+  it('por ahora solo la versión 1, con el esquema v1', () => {
+    expect(Object.keys(COPY_SCHEMAS)).toEqual(['1']);
+    expect(COPY_SCHEMAS[1]).toBe(publishedCopyV1Schema);
+  });
+
+  it('la tabla valida la copia de ejemplo v1 como el esquema v1', () => {
+    expect(COPY_SCHEMAS[1]?.safeParse(JSON.parse(readFileSync(FIXTURE, 'utf8'))).success).toBe(true);
   });
 });

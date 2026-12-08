@@ -9,7 +9,7 @@ import type { ControlPointNumber, CyberOtConformity, Decision } from '../domain/
 import type { MilestoneStatus, Severity, TestResult } from '../domain/health';
 import type { RaidStatus, RaidType } from '../domain/risk';
 import { checklistFromText, countMarked, techScoreFor } from '../domain/tech-checklist';
-import { cellValue, findHeaderRow, findSheet, normalizeName } from '../export/read';
+import { cellValue, findHeaderRow } from '../export/read';
 import type {
   BenefitRecord,
   ClassificationData,
@@ -36,6 +36,7 @@ import {
   type Raw,
 } from './cells';
 import type { ProjectContent, Ranges, RangesSource, WeightsSource } from './model';
+import { findSheet, normalizeName } from './tolerant';
 import {
   classificationInputOf,
   standardRanges,
@@ -625,8 +626,9 @@ function readParams(
 
 // --------------------------------------------------------------------------------------------- autor, rango
 
-/** Valor de la hoja `_meta` (hoja oculta de dos columnas, `clave` y `valor`) por su clave. */
-function readMeta(wb: ExcelJS.Workbook): Map<string, string> {
+/** Valor de la hoja `_meta` (hoja oculta de dos columnas, `clave` y `valor`) por su clave tolerante. La
+ * reutiliza el lector del cronograma (T308). */
+export function readMeta(wb: ExcelJS.Workbook): Map<string, string> {
   const meta = new Map<string, string>();
   const ws = findSheet(wb, '_meta');
   if (ws === undefined) return meta;
@@ -823,8 +825,9 @@ export async function scanZip(bytes: Uint8Array): Promise<ZipScan> {
   return { refused: null, bytesRead: total };
 }
 
-/** Comprobaciones antes de abrir el libro con `exceljs`: nombre, tamaño, firma y examen del zip. */
-async function precheck(bytes: Uint8Array, fileName: string): Promise<string | null> {
+/** Comprobaciones antes de abrir el libro con `exceljs`: nombre, tamaño, firma y examen del zip. Devuelve el
+ * motivo aprobado del rechazo o `null`. La reutiliza el lector del cronograma (T308). */
+export async function precheck(bytes: Uint8Array, fileName: string): Promise<string | null> {
   const byName = extensionReason(fileName);
   if (byName !== null) return byName;
   if (bytes.length === 0) return REASONS.empty;
@@ -1023,6 +1026,9 @@ function readLoaded(wb: ExcelJS.Workbook): ReadResult {
   };
 }
 
+/** Versiones de `_meta` del Excel del proyecto que se leen sin aviso (v2: cronograma; C-1). */
+const PROJECT_BOOK_VERSIONS: readonly string[] = ['1', '2'];
+
 /** Avisos de autor, de `_meta` y del rango de IDs del archivo. */
 function authorWarnings(
   meta: ReadonlyMap<string, string>,
@@ -1036,7 +1042,10 @@ function authorWarnings(
   }
   const type = meta.get('type');
   const version = meta.get('schemaversion');
-  if ((type !== undefined && type !== 'pmo-proyecto') || (version !== undefined && version !== '1')) {
+  if (
+    (type !== undefined && type !== 'pmo-proyecto') ||
+    (version !== undefined && !PROJECT_BOOK_VERSIONS.includes(version))
+  ) {
     out.push('La hoja «_meta» no es de este formato (versión o tipo distintos); se leyó igual.');
   }
   const declared = meta.get('projectid');

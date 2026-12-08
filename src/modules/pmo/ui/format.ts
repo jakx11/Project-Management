@@ -1,3 +1,4 @@
+import { localDay } from '../../../shared/day';
 import { formatDecimal } from '../domain/format';
 
 // Formato en pantalla (plan §0): miles con punto, decimales con coma, fechas ISO en tablas.
@@ -28,9 +29,9 @@ const two = (n: number): string => String(n).padStart(2, '0');
 export const daysBetween = (from: string, to: string): number =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
-/** Hoy en fecha local (no UTC: de noche en Colombia UTC ya es mañana). */
+/** Hoy en fecha local (no UTC: de noche en Colombia UTC ya es mañana); el mismo «hoy» que el principal (D-12). */
 export function todayIso(now: Date = new Date()): string {
-  return `${String(now.getFullYear())}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+  return localDay(now);
 }
 
 /** Instante ISO → `hoy 14:32` si es de hoy, si no `2026-12-02 14:32` (hora local). */

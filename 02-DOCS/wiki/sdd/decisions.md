@@ -523,3 +523,30 @@ con el libro real (P-1).
 
 Opciones: corregir ahora o aceptar los hallazgos. Se eligió corregir porque son cambios pequeños que evitan bloqueos
 al developer aislado en `implement`. El veredicto sigue en PASA.
+
+## 2026-12-08 — `pmo-cronograma`, bloque A (T301–T308): decisiones de implementación
+
+Tomadas por quien implementa, dentro del alcance de cada tarea; ninguna cambia comportamiento observable fuera de lo
+que la tarea pide.
+
+- **T308 · `findSheet` ya existía.** El plan decía que había que extraerla; en realidad vivía exportada en
+  `src/modules/pmo/export/read.ts` (junto a `normalizeName`) y el lector del Tablero ya la importaba de ahí. Para
+  cumplir el done-check literal (tres `export function` en `portfolio/*.ts`) y no duplicarla, `normalizeName` y
+  `findSheet` **se movieron sin cambios** a `src/modules/pmo/portfolio/tolerant.ts`; `export/read.ts` las reexporta
+  (sus pruebas y sus importadores no cambian). Se movieron las dos porque dejar `normalizeName` en `export/read.ts`
+  creaba un ciclo de importación. *Descartado:* una segunda `findSheet` en `portfolio/` (código duplicado) o dejar el
+  done-check en dos líneas. `precheck` y `readMeta` se quedan en `read-workbook.ts` (dependen de `LIMITS`, `REASONS`
+  y `rawCell`) y solo se exportan.
+- **T305 · El publicador valida con la tabla.** `publisher.ts` no lee la carpeta: valida la copia que va a escribir.
+  Ahora lo hace con `COPY_SCHEMAS[COPY_SCHEMA_VERSION]` (la versión que publica), no con la versión que diga la
+  copia, para que una copia de otra versión siga quedando «Pendiente de publicar». `PublishedCopy` es por ahora un
+  alias de `PublishedCopyV1`; T326 lo amplía. `normalize.ts` sigue tipado con `PublishedCopyV1` (sin cambio, T326).
+- **T306 · Forma de `parsePercentCell`.** Devuelve `{ value, mark? }` con `mark: 'clamped' | 'bad'` (tipo propio
+  `ParsedPercentCell`), no `Parsed<number>`, porque `Problem` del lector del Tablero no tiene «recortado a 100» y no se
+  quiso ampliar un tipo compartido. Un texto con «%» negativo («-5 %») es `bad`; un texto con «%» mayor que 100 entra
+  con 100 y `clamped`, igual que un número.
+- **T307 · Prueba por `handle`.** El «hoy» del principal se prueba por su efecto: con `TZ=America/Tegucigalpa` y
+  `now() = 2027-03-10T01:30:00Z`, un hito del 2027-03-09 no está vencido (señal Hitos «Saludable») y uno del 8 sí.
+- **T301 · Alcance de la enmienda.** Las tres specs cerradas llevan el texto enmendado en cada criterio citado y una
+  revisión fechada el 2026-12-08. La página `pmo/importacion-excel.md` **no** se tocó: se actualiza con la tarea que
+  implementa la regla de importación (la spec lo pide, el bloque A no).
