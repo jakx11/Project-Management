@@ -138,6 +138,56 @@ ALTER TABLE classification ADD COLUMN tech_forced INTEGER NOT NULL DEFAULT 0 CHE
 UPDATE classification SET tech_forced = 1 WHERE tech_complexity IS NOT NULL;
 `;
 
+// v3: cronograma del proyecto (plan pmo-cronograma §4.1 y §4.5). **Solo agrega tablas**: no toca ninguna de las
+// existentes ni mueve datos. Los hitos (`milestone`) y el % de avance (`project.schedule_progress_pct`) capturados
+// a mano siguen donde están y pasan a ser la *referencia* (CR-18). Nada calculado se guarda (estado, peso, avance).
+// Forma en la tabla, como en las demás; las reglas de negocio las valida el servicio.
+const V3 = `
+CREATE TABLE schedule (
+  project_id TEXT PRIMARY KEY REFERENCES project (id) ON DELETE CASCADE ON UPDATE CASCADE,
+  cutoff_date TEXT,
+  baseline_version TEXT,
+  baseline_date TEXT,
+  has_baseline INTEGER NOT NULL DEFAULT 0 CHECK (has_baseline IN (0, 1))
+) STRICT;
+
+CREATE TABLE schedule_task (
+  project_id TEXT NOT NULL REFERENCES project (id) ON DELETE CASCADE ON UPDATE CASCADE,
+  position INTEGER NOT NULL,
+  task_id TEXT NOT NULL CHECK (length(trim(task_id)) > 0),
+  phase INTEGER NOT NULL CHECK (phase BETWEEN 1 AND 7),
+  activity TEXT NOT NULL,
+  owner TEXT,
+  front TEXT,
+  is_milestone INTEGER NOT NULL DEFAULT 0 CHECK (is_milestone IN (0, 1)),
+  depends_on TEXT,
+  duration_days INTEGER CHECK (duration_days IS NULL OR duration_days >= 0),
+  planned_start TEXT,
+  planned_end TEXT,
+  actual_start TEXT,
+  actual_end TEXT,
+  baseline_start TEXT,
+  baseline_end TEXT,
+  progress_pct REAL CHECK (progress_pct IS NULL OR progress_pct BETWEEN 0 AND 100),
+  notes TEXT,
+  acceptance_criteria TEXT,
+  PRIMARY KEY (project_id, position)
+) STRICT;
+
+-- El ID de tarea es único por proyecto, sin contar espacios de los lados ni mayúsculas (CR-21).
+CREATE UNIQUE INDEX schedule_task_id_unique ON schedule_task (project_id, lower(trim(task_id)));
+
+CREATE TABLE schedule_key_date (
+  project_id TEXT NOT NULL REFERENCES project (id) ON DELETE CASCADE ON UPDATE CASCADE,
+  position INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  planned_date TEXT,
+  actual_date TEXT,
+  linked_task_id TEXT,
+  PRIMARY KEY (project_id, position)
+) STRICT;
+`;
+
 /** Migraciones del módulo PMO, en orden. v0 = base vacía (no hay versión anterior con datos). */
 export const pmoMigrations: readonly Migration[] = [
   { version: 1, description: 'esquema inicial del proyecto PMO', up: (db) => db.exec(V1) },
@@ -145,5 +195,10 @@ export const pmoMigrations: readonly Migration[] = [
     version: 2,
     description: 'lista de verificación de Complejidad tecnológica (los valores manuales pasan a «forzado»)',
     up: (db) => db.exec(V2),
+  },
+  {
+    version: 3,
+    description: 'cronograma del proyecto (tablas nuevas; hitos y % capturados quedan como referencia)',
+    up: (db) => db.exec(V3),
   },
 ];

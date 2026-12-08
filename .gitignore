@@ -11,6 +11,12 @@ coverage/
 .env.*
 !.env.example
 
+# Bases de datos locales: datos de personas. Solo el ejemplo sintético de pruebas se versiona.
+*.db
+*.db-wal
+*.db-shm
+!fixtures/base-v2/pulse.db
+
 # Sistema
 Thumbs.db
 .DS_Store

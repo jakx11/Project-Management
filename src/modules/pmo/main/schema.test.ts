@@ -9,6 +9,7 @@ import { ANNEX_A_PARAMS } from '../domain/types';
 import { toClassificationInput } from './params';
 import { createProjectRepository } from './repository';
 import { pmoMigrations } from './schema';
+import { dumpAll, seedBaseV2, V3_TABLES } from './test-base-v2';
 
 let dir: string;
 const open: DatabaseSync[] = [];
@@ -111,5 +112,211 @@ describe('migración 2 — lista de verificación de Complejidad tecnológica', 
       from: pmoMigrations.length,
       to: pmoMigrations.length,
     });
+  });
+});
+
+/** Una base en la versión 2 con datos de verdad (hitos, 40 %, PC, RAID, pruebas, beneficios, borradores). */
+function baseV2(file = 'pulse.db'): DatabaseSync {
+  const db = openDatabase(path.join(dir, file));
+  open.push(db);
+  const first = migrate(db, pmoMigrations.slice(0, 2));
+  if (!first.ok) throw new Error(first.message);
+  seedBaseV2(db);
+  return db;
+}
+
+const tableNames = (db: DatabaseSync): string[] =>
+  (
+    db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all() as {
+      name: string;
+    }[]
+  ).map((row) => row.name);
+
+const version = (db: DatabaseSync): unknown =>
+  (db.prepare('SELECT version FROM schema_version WHERE id = 1').get() as { version: number }).version;
+
+describe('migración 3 — cronograma del proyecto (CR-18)', () => {
+  it('CR-18: la app declara tres migraciones y la última es la del cronograma', () => {
+    expect(pmoMigrations).toHaveLength(3);
+    expect(pmoMigrations[2]).toMatchObject({ version: 3 });
+    expect(pmoMigrations[2]?.description).toContain('cronograma');
+  });
+
+  it('CR-18: una base v2 pasa a v3 con las tres tablas nuevas vacías y todo lo demás idéntico', () => {
+    const db = baseV2();
+    const before = dumpAll(db);
+    expect(version(db)).toBe(2);
+
+    expect(migrate(db, pmoMigrations)).toEqual({ ok: true, from: 2, to: 3 });
+
+    expect(version(db)).toBe(3);
+    for (const table of V3_TABLES) {
+      expect(tableNames(db)).toContain(table);
+      expect(db.prepare(`SELECT COUNT(*) AS n FROM "${table}"`).get()).toEqual({ n: 0 });
+    }
+    // Todas las tablas de la v2, esquema y filas, igual que antes (salvo el número de versión guardado).
+    const after = dumpAll(db, V3_TABLES);
+    expect(after.schema).toEqual(before.schema);
+    expect({ ...after.tables, schema_version: [] }).toEqual({ ...before.tables, schema_version: [] });
+    // Los hitos y el % capturados siguen ahí: ahora son la referencia (CR-18).
+    expect(db.prepare('SELECT COUNT(*) AS n FROM milestone').get()).toEqual({ n: 3 });
+    expect(db.prepare("SELECT schedule_progress_pct AS p FROM project WHERE id = 'P-001'").get()).toEqual({
+      p: 40,
+    });
+  });
+
+  it('CR-18: una base v2 vacía (sin proyectos) también migra', () => {
+    const db = openDatabase(path.join(dir, 'vacia.db'));
+    open.push(db);
+    expect(migrate(db, pmoMigrations.slice(0, 2)).ok).toBe(true);
+    expect(migrate(db, pmoMigrations)).toEqual({ ok: true, from: 2, to: 3 });
+    expect(tableNames(db)).toEqual(expect.arrayContaining([...V3_TABLES]));
+  });
+
+  it('CR-18: la forma de las tablas protege lo que el esquema ya puede proteger', () => {
+    const db = baseV2();
+    expect(migrate(db, pmoMigrations).ok).toBe(true);
+    db.prepare("INSERT INTO schedule (project_id, has_baseline) VALUES ('P-001', 1)").run();
+    const task = db.prepare(
+      `INSERT INTO schedule_task (project_id, position, task_id, phase, activity, is_milestone)
+       VALUES (?, ?, ?, ?, 'Actividad', 0)`,
+    );
+    task.run('P-001', 0, 'A.1', 1);
+    // Mismo ID recortado y sin mayúsculas en el mismo proyecto: lo rechaza el índice único.
+    expect(() => task.run('P-001', 1, ' a.1 ', 2)).toThrow();
+    // El mismo ID en otro proyecto sí.
+    expect(() => task.run('P-002', 0, 'A.1', 1)).not.toThrow();
+    // Fase fuera de 1-7, bandera fuera de 0/1, porcentaje fuera de 0-100, proyecto inexistente.
+    expect(() => task.run('P-001', 2, 'B.1', 8)).toThrow();
+    expect(() =>
+      db
+        .prepare(
+          `INSERT INTO schedule_task (project_id, position, task_id, phase, activity, is_milestone)
+           VALUES ('P-001', 3, 'C.1', 1, 'x', 2)`,
+        )
+        .run(),
+    ).toThrow();
+    expect(() =>
+      db
+        .prepare(
+          `INSERT INTO schedule_task (project_id, position, task_id, phase, activity, is_milestone, progress_pct)
+           VALUES ('P-001', 4, 'D.1', 1, 'x', 0, 101)`,
+        )
+        .run(),
+    ).toThrow();
+    expect(() => task.run('P-999', 0, 'A.1', 1)).toThrow();
+    expect(() =>
+      db.prepare("INSERT INTO schedule (project_id, has_baseline) VALUES ('P-002', 2)").run(),
+    ).toThrow();
+  });
+
+  it('CR-18: las tablas rechazan ID en blanco, duración negativa, porcentaje fuera de 0-100 y tipos que no son', () => {
+    const db = baseV2();
+    expect(migrate(db, pmoMigrations).ok).toBe(true);
+    let next = 0;
+    const insert = (id: string, column: string | null, value: unknown) => {
+      const extra = column === null ? '' : `, ${column}`;
+      const mark = column === null ? '' : ', ?';
+      return db
+        .prepare(
+          `INSERT INTO schedule_task (project_id, position, task_id, phase, activity, is_milestone${extra})
+           VALUES ('P-001', ?, ?, 1, 'x', 0${mark})`,
+        )
+        .run(...([(next += 1), id, ...(column === null ? [] : [value])] as never[]));
+    };
+    expect(() => insert('   ', null, null)).toThrow(); // ID en blanco
+    expect(() => insert('A.1', 'duration_days', -1)).toThrow();
+    expect(() => insert('A.2', 'duration_days', 0)).not.toThrow();
+    expect(() => insert('A.3', 'duration_days', 'tres')).toThrow(); // STRICT
+    expect(() => insert('B.1', 'progress_pct', -1)).toThrow();
+    expect(() => insert('B.2', 'progress_pct', 100.5)).toThrow();
+    expect(() => insert('B.3', 'progress_pct', 0)).not.toThrow();
+    expect(() => insert('B.4', 'progress_pct', 100)).not.toThrow();
+    expect(() => insert('B.5', 'progress_pct', null)).not.toThrow();
+    const withPhase = (phase: number, position: number) =>
+      db
+        .prepare(
+          `INSERT INTO schedule_task (project_id, position, task_id, phase, activity, is_milestone)
+           VALUES ('P-001', ?, ?, ?, 'x', 0)`,
+        )
+        .run(position, `F.${position}`, phase);
+    expect(() => withPhase(0, 800000000)).toThrow();
+    expect(() => withPhase(7, 800000001)).not.toThrow();
+    // El mismo par (proyecto, posición) no se repite.
+    db.prepare(
+      `INSERT INTO schedule_task (project_id, position, task_id, phase, activity, is_milestone)
+       VALUES ('P-001', 900000000, 'Z.1', 1, 'x', 0)`,
+    ).run();
+    expect(() =>
+      db
+        .prepare(
+          `INSERT INTO schedule_task (project_id, position, task_id, phase, activity, is_milestone)
+           VALUES ('P-001', 900000000, 'Z.2', 1, 'x', 0)`,
+        )
+        .run(),
+    ).toThrow();
+    // La actividad es obligatoria y las banderas por omisión son 0.
+    expect(() =>
+      db
+        .prepare(
+          "INSERT INTO schedule_task (project_id, position, task_id, phase) VALUES ('P-001', 900000001, 'Y.1', 1)",
+        )
+        .run(),
+    ).toThrow();
+    db.prepare("INSERT INTO schedule (project_id) VALUES ('P-002')").run();
+    expect(db.prepare("SELECT has_baseline FROM schedule WHERE project_id = 'P-002'").get()).toEqual({
+      has_baseline: 0,
+    });
+  });
+
+  it('CR-18: borrar el proyecto borra su cronograma (cascada)', () => {
+    const db = baseV2();
+    expect(migrate(db, pmoMigrations).ok).toBe(true);
+    db.prepare("INSERT INTO schedule (project_id, has_baseline) VALUES ('P-001', 0)").run();
+    db.prepare(
+      `INSERT INTO schedule_task (project_id, position, task_id, phase, activity, is_milestone)
+       VALUES ('P-001', 0, 'A.1', 1, 'x', 0)`,
+    ).run();
+    db.prepare(
+      "INSERT INTO schedule_key_date (project_id, position, name) VALUES ('P-001', 0, 'Salida a producción')",
+    ).run();
+    db.prepare("DELETE FROM project WHERE id = 'P-001'").run();
+    for (const table of V3_TABLES) {
+      expect(db.prepare(`SELECT COUNT(*) AS n FROM "${table}"`).get()).toEqual({ n: 0 });
+    }
+  });
+
+  it('CR-18: si la migración falla a medias, la base queda en v2 con todo igual', () => {
+    const db = baseV2();
+    const before = dumpAll(db);
+    const broken = [
+      ...pmoMigrations.slice(0, 2),
+      {
+        ...(pmoMigrations[2] as (typeof pmoMigrations)[number]),
+        up: (target: DatabaseSync) => {
+          pmoMigrations[2]?.up(target);
+          throw new Error('fallo forzado después de crear las tablas');
+        },
+      },
+    ];
+    const result = migrate(db, broken);
+    expect(result).toMatchObject({ ok: false, code: 'MigrationFailed', version: 3 });
+    expect(version(db)).toBe(2);
+    expect(dumpAll(db)).toEqual(before);
+  });
+
+  it('CR-18: la vuelta atrás de TI (borrar las tres tablas y fijar la versión 2) deja la base idéntica a la v2', () => {
+    const db = baseV2();
+    const before = dumpAll(db);
+    expect(migrate(db, pmoMigrations).ok).toBe(true);
+
+    db.exec('BEGIN');
+    for (const table of [...V3_TABLES].reverse()) db.exec(`DROP TABLE "${table}"`);
+    db.exec('UPDATE schema_version SET version = 2 WHERE id = 1');
+    db.exec('COMMIT');
+
+    expect(dumpAll(db)).toEqual(before);
+    // Y la base vuelve a migrar sin problema.
+    expect(migrate(db, pmoMigrations)).toEqual({ ok: true, from: 2, to: 3 });
   });
 });

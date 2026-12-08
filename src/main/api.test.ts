@@ -14,9 +14,13 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { publishedCopyV1Schema, type PublishedCopyV1 } from '../modules/pmo/main/published-copy';
 import { pmoMigrations } from '../modules/pmo/main/schema';
+import { dumpAll, seedBaseV2 } from '../modules/pmo/main/test-base-v2';
 import type { LoadResult } from '../modules/pmo/portfolio/model';
 import { buildWorkbook, sampleProject } from '../modules/pmo/portfolio/test-fixtures';
 import { ERROR_TEXTS } from '../modules/pmo/import/reasons';
+import { backupName } from '../shared/db/backup';
+import { openDatabase } from '../shared/db/connection';
+import { migrate } from '../shared/db/migrations';
 import { DATA_CHANGING_OPERATIONS, OPERATIONS, type IpcResult, type Operation } from '../shared/ipc/channels';
 import { todayIso } from '../modules/pmo/ui/format';
 import { createApp, MESSAGES, type App, type AppOptions } from './api';
@@ -1634,5 +1638,78 @@ describe('«hoy» local único en el proceso principal (D-12, pmo-cronograma §4
 
     await ok('projects.update', 'P-001', 'milestones', [milestone('2027-03-08')]);
     expect(await milestonesSignal()).toBe('Atención');
+  });
+});
+
+describe('CR-18: respaldo previo a migrar a la v3 (D-7)', () => {
+  const dbPath = () => path.join(userData, 'pulse.db');
+  const backups = () => readdirSync(userData).filter((f) => f.startsWith('pulse.antes-'));
+
+  /** Deja en la carpeta de datos una base v2 con datos, como la que dejó la versión anterior de la app. */
+  function writeBaseV2() {
+    app.close();
+    rmSync(dbPath(), { force: true });
+    rmSync(`${dbPath()}-wal`, { force: true });
+    rmSync(`${dbPath()}-shm`, { force: true });
+    const db = openDatabase(dbPath());
+    expect(migrate(db, pmoMigrations.slice(0, 2)).ok).toBe(true);
+    seedBaseV2(db);
+    const dump = dumpAll(db);
+    db.close();
+    return dump;
+  }
+
+  it('base v2 → existe el respaldo con el contenido del original y la base queda en v3', async () => {
+    const original = writeBaseV2();
+
+    app = start();
+
+    expect(await ok('setup.getState')).toMatchObject({ dbState: 'ok' });
+    expect(backups()).toEqual([backupName(new Date(clock))]);
+    const copy = new DatabaseSync(path.join(userData, backups()[0] as string), { readOnly: true });
+    expect(dumpAll(copy)).toEqual(original);
+    copy.close();
+    const db = new DatabaseSync(dbPath(), { readOnly: true });
+    expect(db.prepare('SELECT version FROM schema_version WHERE id = 1').get()).toEqual({ version: 3 });
+    db.close();
+    expect(await ok('projects.list')).toHaveLength(2);
+  });
+
+  it('base v3 (o recién creada) → no se crea respaldo', async () => {
+    app.close();
+    app = start();
+    expect(await ok('setup.getState')).toMatchObject({ dbState: 'ok' });
+    app.close();
+    app = start();
+    expect(await ok('setup.getState')).toMatchObject({ dbState: 'ok' });
+    expect(backups()).toEqual([]);
+  });
+
+  it('copia que falla → la base sigue en v2, causa «transient» y mensaje en español sin ruta', async () => {
+    const original = writeBaseV2();
+
+    app = start(undefined, {
+      copyFile: () => {
+        throw Object.assign(new Error(`EBUSY: resource busy or locked, copyfile '${dbPath()}'`), {
+          code: 'EBUSY',
+        });
+      },
+    });
+
+    const state = await ok<{ dbState: string; dbCause: string; dbError: string }>('setup.getState');
+    expect(state).toMatchObject({ dbState: 'MigrationFailed', dbCause: 'transient' });
+    expect(state.dbError).toMatch(/copia de seguridad/);
+    expect(state.dbError).not.toContain(userData);
+    expect(backups()).toEqual([]);
+    app.close();
+    const db = openDatabase(dbPath());
+    expect(db.prepare('SELECT version FROM schema_version WHERE id = 1').get()).toEqual({ version: 2 });
+    expect(dumpAll(db)).toEqual(original);
+    db.close();
+
+    // Reintentar sin el fallo: respalda y migra.
+    app = start();
+    expect(await ok('setup.getState')).toMatchObject({ dbState: 'ok' });
+    expect(backups()).toHaveLength(1);
   });
 });

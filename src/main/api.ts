@@ -23,6 +23,7 @@ import type { HealthStatus } from '../modules/pmo/domain/types';
 import type { LevelFilter } from '../modules/pmo/portfolio/aggregate-types';
 import type { LoadResult } from '../modules/pmo/portfolio/model';
 import { SECTIONS } from '../modules/pmo/model';
+import { backupBeforeMigration } from '../shared/db/backup';
 import { openDatabase } from '../shared/db/connection';
 import { causeOfError, migrate, type DbFailureCause, type Migration } from '../shared/db/migrations';
 import { subfolderProblem } from '../shared/ipc/subfolder';
@@ -67,6 +68,8 @@ export interface AppOptions {
   migrations?: readonly Migration[];
   /** Solo para pruebas: forzar que apartar un archivo falle (por defecto, `fs.renameSync`). */
   rename?: (from: string, to: string) => void;
+  /** Solo para pruebas: forzar que la copia previa a migrar falle (por defecto, copia sin pisar nada). */
+  copyFile?: (from: string, to: string) => void;
   /** Solo para pruebas: sustituir la carga del Portafolio (por defecto, `loadPortfolio` con caché propia). */
   loadPortfolio?: (root: string) => Promise<LoadResult>;
 }
@@ -293,8 +296,23 @@ export function createApp(options: AppOptions): App {
   /** Abre y actualiza `pulse.db`. Sin éxito, deja el motivo y la causa; nunca aparta ni borra nada. */
   function open(): void {
     try {
-      const db = openDatabase(path.join(options.userDataDir, 'pulse.db'));
-      const migrated = migrate(db, options.migrations ?? pmoMigrations);
+      const dbFile = path.join(options.userDataDir, 'pulse.db');
+      const db = openDatabase(dbFile);
+      const migrations = options.migrations ?? pmoMigrations;
+      // Una base anterior a la v3 se copia entera antes de tocarla (D-7). Si no se puede, no se migra.
+      const backup = backupBeforeMigration(db, {
+        dbFile,
+        at: new Date(now()),
+        latest: migrations.length,
+        ...(options.copyFile === undefined ? {} : { copy: options.copyFile }),
+      });
+      if (!backup.ok) {
+        db.close();
+        dbError = backup.message;
+        dbCause = 'transient';
+        return;
+      }
+      const migrated = migrate(db, migrations);
       if (migrated.ok) {
         ready = wire(db);
         dbError = null;

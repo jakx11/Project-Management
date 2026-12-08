@@ -196,3 +196,40 @@ en el sitio y restaurado byte a byte, comprobado con `cmp`).
 - **Pendiente en T333:** avisar o limpiar el criterio al quitar la marca de Hito; explicar «sin línea base»
   cuando ninguna tarea tiene fechas.
 - En git solo van el HTML y las capturas `*-1440.png` y `*-claro.png`; el resto se regenera desde el HTML.
+
+## Bloque B2 (T317–T319): migración v3 y respaldo previo — 2026-12-08
+
+**Estado: implementado, revisado y commiteado. Aprobación humana de nivel 2 (T318, T319) dada por el usuario por escrito en el chat el 2026-12-08: «Apruebo y commit».**
+
+- **T317** (pruebas rojas, `schema.test.ts`, 10 con «CR-18»): base v2 con datos (3 hitos, uno con fecha pasada, 40 %, PC,
+  RAID, pruebas, beneficios, borradores, preferencias) → versión 3, tres tablas vacías, volcado de todas las tablas v2
+  idéntico; migración que falla a medias → base en v2 igual; vuelta atrás de TI (borrar las tres tablas y `schema_version
+  = 2`) → volcado idéntico; restricciones de forma (ID en blanco, duración < 0, % fuera de 0–100, fase 1–7, STRICT,
+  índice único `lower(trim())`, cascada).
+- **T318**: migración 3 en `main/schema.ts` (aditiva: `schedule`, `schedule_task`, `schedule_key_date`; no toca nada
+  existente). Ejemplo versionado `fixtures/base-v2/pulse.db`; el test exige que sea exactamente lo que genera
+  `seedBaseV2` (regenerar: `PULSE_REGENERATE_FIXTURES=1 npx vitest run src/modules/pmo/main/base-v2.fixture.test.ts`).
+- **T319**: `shared/db/backup.ts` + `createApp.open()`: versión guardada 1–2 → copia `pulse.antes-v3-AAAA-MM-DD-HHMMSS.db`
+  en la carpeta de datos (checkpoint `TRUNCATE` comprobado, sin pisar nada); si falla → no se migra, `transient`, mensaje
+  sin ruta. Opción solo de pruebas `AppOptions.copyFile`.
+- **Cambios laterales:** `.gitattributes` (`*.db binary`); `.gitignore` (`*.db`, `-wal`, `-shm`, con excepción del
+  ejemplo); `shared/db/migrations.test.ts` (versión 3, 13 tablas: la misma afirmación con el número nuevo).
+- **Puertas:** `npx vitest run src/modules/pmo src/main src/shared src/renderer` ✅ (95 archivos, 2 094 pruebas, 1 omitida a
+  propósito) · `tsc --noEmit` ✅ · `eslint --max-warnings 0 .` ✅ · `prettier --check src e2e` ✅.
+- **Revisión nivel 2 (3 revisores de contexto nuevo):** seguridad 0 blocker / 0 should-fix / 2 nits · corrección 0 / 0 /
+  2 nits + 1 pregunta · pruebas 0 blocker / **1 should-fix** / 1 nit + 1 pregunta. Mutantes: 5 del implementador + 14 de
+  los revisores; los que sobrevivían se cubrieron con pruebas nuevas y ahora se detectan.
+  - **Corregido:** el test del ejemplo no fijaba su contenido (should-fix) → ahora se compara con una base generada por
+    `seedBaseV2`; restricciones de `schedule_task` sin prueba (nit) → probadas; `Number.isInteger` sin prueba → probada;
+    `.gitignore` (nit de seguridad).
+  - **Aceptado, sin cambio:** (a) el índice único usa `lower()`/`trim()` de SQLite (solo ASCII y solo espacios), más
+    débil que `taskKey` de JS: la validación de negocio (T313/T322) lo rechaza antes de escribir y la base nunca es más
+    estricta que JS; (b) el nombre del respaldo tiene resolución de un segundo: un reintento en el mismo segundo tras un
+    respaldo bueno con migración fallida muestra «no se pudo guardar la copia» y se corrige solo al segundo siguiente;
+    (c) si la migración falla de forma persistente cada arranque deja otra copia, sin tope de retención (caso estrecho:
+    copia OK y migración que no se completa).
+  - **Pregunta abierta (fuera del alcance de B2):** `src/main` no pide bloqueo de instancia única
+    (`requestSingleInstanceLock`); con dos instancias, otra podría escribir entre el checkpoint y la copia. Decidir si se
+    añade en otro bloque.
+- **Líneas cambiadas:** +691 −6 en 11 archivos antes de las correcciones de la revisión (producción: `schema.ts` +55,
+  `backup.ts` +84, `api.ts` +22 −2; el resto, pruebas, ejemplo y apoyo de pruebas).
