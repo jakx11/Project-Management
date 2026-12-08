@@ -185,3 +185,14 @@ en el sitio y restaurado byte a byte, comprobado con `cmp`).
   src/modules/pmo/schedule/perf.perf.ts` ✅ (3/3) · e2e: **no corrió** (no pedido).
 - **Líneas cambiadas:** código de producción +36 −14 (`compute.ts`, `dates.ts`, `edit.ts`, `validate.ts`, `plan.ts`,
   `types.ts`, `ImportDetail.tsx`); pruebas +216 −4. `schedule/` no está en git: medido contra la copia previa.
+
+## G2 (T331): boceto aprobado el 2026-12-08
+
+- **Aprobado por el usuario** con las recomendaciones del agente: 59 estados del boceto
+  (`progress/pmo-cronograma-boceto.md`, `img/pmo-cronograma-pantallas/pmo-cronograma-boceto.html`).
+- **Puntos abiertos resueltos con la recomendación:** 137 textos nuevos, «Atrasada» crítica, dos etiquetas de corte,
+  «completó P-014» frente a «el cronograma de P-014», dos botones primarios, importación sin pantalla de inicio,
+  mensajes de validación por añadir a la página G1.
+- **Pendiente en T333:** avisar o limpiar el criterio al quitar la marca de Hito; explicar «sin línea base»
+  cuando ninguna tarea tiene fechas.
+- En git solo van el HTML y las capturas `*-1440.png` y `*-claro.png`; el resto se regenera desde el HTML.
