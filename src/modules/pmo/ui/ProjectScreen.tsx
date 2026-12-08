@@ -6,7 +6,7 @@ import { PageHeader } from '../../../renderer/ui/PageHeader';
 import { HealthPill, Pill } from '../../../renderer/ui/Pill';
 import { UI_TEXTS } from '../import/reasons';
 import { splitTitle } from '../../../renderer/ui/title';
-import { GeneralForm } from './GeneralForm';
+import { GeneralTab } from './GeneralTab';
 import { Kpis } from './Kpis';
 import { daysBetween, longDate, todayIso, when } from './format';
 import { SectionView } from './sections';
@@ -19,6 +19,7 @@ const TABS: [string, string][] = [
   ['resumen', 'Resumen'],
   ['clasificacion', 'Clasificación'],
   ['pc', 'Puntos de Control'],
+  ['cronograma', 'Cronograma'],
   ['hitos', 'Hitos'],
   ['raid', 'RAID'],
   ['pruebas', 'Pruebas'],
@@ -210,7 +211,7 @@ export function ProjectScreen({
       {tab === 'resumen' ? (
         <Summary view={view} />
       ) : tab === 'datos' ? (
-        <GeneralForm client={client} view={view} onSaved={(v) => setLoad({ status: 'ready', view: v })} />
+        <GeneralTab client={client} view={view} onSaved={(v) => setLoad({ status: 'ready', view: v })} />
       ) : (
         <SectionView
           client={client}

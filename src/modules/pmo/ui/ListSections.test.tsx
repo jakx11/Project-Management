@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { ProjectView } from '../../../renderer/api';
 import { expectNoViolations } from '../../../renderer/test-utils';
-import type { BenefitRecord, MilestoneRecord, RaidRecord, TestRecord } from '../model';
-import { benefitToForm, milestoneToForm, raidToForm } from './row-forms';
+import type { BenefitRecord, RaidRecord, TestRecord } from '../model';
+import { benefitToForm, raidToForm } from './row-forms';
 import { sectionClient, showSection } from './section-test-utils';
 import { scadaProject, scadaView } from './test-fixtures';
 
@@ -21,165 +21,6 @@ const rate = (group: string, value: number) =>
     name: String(value),
   });
 
-// ───────────────────────────── Hitos ─────────────────────────────
-describe('T024 hitos (CA-11)', () => {
-  it('tabla con cabeceras fijas, hitos en orden de fecha y resumen', async () => {
-    showSection(sectionClient().client, 'hitos');
-    expect(headers()).toEqual(['ID', 'Hito', 'Responsable', 'Fecha', 'Estado']);
-    expect(bodyRows().map((r) => r.textContent?.slice(0, 4))).toEqual(['H-01', 'H-02', 'H-03', 'H-04']);
-    expect(screen.getByText('4 hitos · 2 completados · ninguno con fecha pasada')).toBeTruthy();
-    expect(within(bodyRows()[0] as HTMLElement).getByText('Completado')).toBeTruthy();
-    await expectNoViolations();
-  });
-
-  it('un hito no completado con fecha pasada lo dice con texto (CA-11)', () => {
-    const base = scadaProject();
-    const milestones: MilestoneRecord[] = base.milestones.map((m) =>
-      m.milestoneId === 'H-03' ? { ...m, date: '2026-11-20', status: 'Saludable' } : m,
-    );
-    showSection(sectionClient().client, 'hitos', scadaView({ milestones }));
-    expect(screen.getByText('Fecha pasada')).toBeTruthy();
-    expect(screen.getByText('4 hitos · 2 completados · 1 con fecha pasada')).toBeTruthy();
-  });
-
-  it('sin hitos: estado vacío con la acción', async () => {
-    showSection(sectionClient().client, 'hitos', scadaView({ milestones: [] }));
-    expect(screen.getByText(/Sin hitos todavía/)).toBeTruthy();
-    expect(screen.queryByRole('table')).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'Agregar hito' }).length).toBeGreaterThan(0);
-    await expectNoViolations();
-  });
-
-  it('la columna Fecha ordena al pulsarla', async () => {
-    const user = userEvent.setup();
-    showSection(sectionClient().client, 'hitos');
-    await user.click(screen.getByRole('button', { name: /Fecha/ }));
-    expect(bodyRows().map((r) => r.textContent?.slice(0, 4))).toEqual(['H-04', 'H-03', 'H-02', 'H-01']);
-  });
-
-  it('Agregar hito: propone el siguiente ID, pide el nombre y guarda la lista entera con valores nulos', async () => {
-    const user = userEvent.setup();
-    const { client, update } = sectionClient();
-    const onSaved = vi.fn();
-    showSection(client, 'hitos', scadaView(), onSaved);
-    await user.click(screen.getAllByRole('button', { name: 'Agregar hito' })[0] as HTMLElement);
-    expect(screen.getByRole('dialog', { name: 'Agregar hito' })).toBeTruthy();
-    expect(field('ID').value).toBe('H-05');
-    await user.click(within(dialog()).getByRole('button', { name: 'Guardar H-05' }));
-    expect(update).not.toHaveBeenCalled();
-    expect(within(dialog()).getByText('El nombre del hito es obligatorio.')).toBeTruthy();
-    expect(document.activeElement).toBe(field('Hito'));
-    expect(field('Hito').getAttribute('aria-invalid')).toBe('true');
-    await user.type(field('Hito'), 'SAT');
-    expect(within(dialog()).queryByText('El nombre del hito es obligatorio.')).toBeNull();
-    await user.click(within(dialog()).getByRole('button', { name: 'Guardar H-05' }));
-    expect(update).toHaveBeenCalledTimes(1);
-    const sent = update.mock.calls[0]?.[2] as MilestoneRecord[];
-    expect(update.mock.calls[0]?.[1]).toBe('milestones');
-    expect(sent).toHaveLength(5);
-    expect(sent[4]).toEqual({
-      milestoneId: 'H-05',
-      name: 'SAT',
-      owner: null,
-      date: null,
-      acceptanceCriteria: null,
-      status: null,
-    });
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(onSaved).toHaveBeenCalledTimes(1);
-  });
-
-  it('editar un hito cambia solo esa fila y muestra en vivo la señal de hitos', async () => {
-    const user = userEvent.setup();
-    const { client, update } = sectionClient();
-    showSection(client, 'hitos');
-    await user.click(screen.getByRole('button', { name: 'Montaje de RTU en Planta Umaña' }));
-    expect(screen.getByRole('dialog', { name: 'Editar H-04' })).toBeTruthy();
-    expect(within(dialog()).getByRole('status').textContent).toContain('Saludable');
-    await user.selectOptions(field('Estado'), 'En riesgo');
-    expect(within(dialog()).getByRole('status').textContent).toContain('Atención');
-    await user.click(within(dialog()).getByRole('button', { name: 'Guardar H-04' }));
-    const sent = update.mock.calls[0]?.[2] as MilestoneRecord[];
-    expect(sent.map((m) => m.status)).toEqual(['Completado', 'Completado', 'Saludable', 'En riesgo']);
-    expect(sent[3]?.name).toBe('Montaje de RTU en Planta Umaña');
-  });
-
-  it('cada cambio del editor es un borrador de la sección «milestones» con la fila que se edita', async () => {
-    const user = userEvent.setup();
-    const { client, saveDraft } = sectionClient();
-    showSection(client, 'hitos');
-    await user.click(screen.getByRole('button', { name: 'Montaje de RTU en Planta Umaña' }));
-    await user.type(field('Responsable'), ' B');
-    await user.tab();
-    await waitFor(() => expect(saveDraft).toHaveBeenCalled());
-    const [key, values] = saveDraft.mock.calls.at(-1) as [string, Record<string, string>];
-    expect(key).toBe('P-014:milestones');
-    expect(values.editing).toBe('3');
-    expect(values.owner).toBe('Kevin Matute B');
-    expect(within(dialog()).getByText(/Borrador guardado/)).toBeTruthy();
-  });
-
-  it('con un borrador de una sesión anterior avisa qué se estaba editando y deja seguir o descartar', async () => {
-    const user = userEvent.setup();
-    const row = scadaProject().milestones[3] as MilestoneRecord;
-    const { client, discardDraft } = sectionClient({
-      draft: { ...milestoneToForm(row), editing: '3', status: 'En riesgo' },
-    });
-    showSection(client, 'hitos');
-    const notice = (await screen.findByText(/Lo que escribiste quedó guardado como borrador/)).closest(
-      '.notice',
-    ) as HTMLElement;
-    expect(notice.textContent).toContain('H-04');
-    expect(notice.textContent).toContain('Estado');
-    await user.click(within(notice).getByRole('button', { name: 'Seguir editando' }));
-    expect(screen.getByRole('dialog', { name: 'Editar H-04' })).toBeTruthy();
-    expect(field('Estado').value).toBe('En riesgo');
-    await user.click(within(dialog()).getByRole('button', { name: 'Cerrar' }));
-    expect(screen.getByText(/Lo que escribiste quedó guardado como borrador/)).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Descartar' }));
-    expect(discardDraft).toHaveBeenCalledWith('P-014:milestones');
-    await waitFor(() => expect(screen.queryByText(/Lo que escribiste quedó guardado/)).toBeNull());
-  });
-
-  it('error del servicio bajo su campo, fallo de red visible y el editor con axe en 0', async () => {
-    const user = userEvent.setup();
-    const { client } = sectionClient({
-      update: () =>
-        Promise.resolve({
-          ok: false,
-          code: 'Validation',
-          message: 'No se guardó.',
-          issues: [
-            {
-              field: 'milestones[3].date',
-              message: 'Hitos, fila 4 — Fecha: no es una fecha válida (AAAA-MM-DD).',
-            },
-          ],
-        }),
-    });
-    showSection(client, 'hitos');
-    await user.click(screen.getByRole('button', { name: 'Montaje de RTU en Planta Umaña' }));
-    await user.type(field('Responsable'), 'x');
-    await user.click(within(dialog()).getByRole('button', { name: 'Guardar H-04' }));
-    expect(await within(dialog()).findByText(/fila 4 — Fecha/)).toBeTruthy();
-    expect(field('Fecha').getAttribute('aria-invalid')).toBe('true');
-    expect(document.activeElement).toBe(field('Fecha'));
-    await expectNoViolations();
-  });
-
-  it('fallo de red: se dice y el diálogo sigue abierto con lo escrito', async () => {
-    const user = userEvent.setup();
-    const { client } = sectionClient({ update: () => Promise.reject(new Error('sin red')) });
-    showSection(client, 'hitos');
-    await user.click(screen.getByRole('button', { name: 'Montaje de RTU en Planta Umaña' }));
-    await user.type(field('Responsable'), 'x');
-    await user.click(within(dialog()).getByRole('button', { name: 'Guardar H-04' }));
-    expect(await within(dialog()).findByText(/No se pudo guardar/)).toBeTruthy();
-    expect(field('Responsable').value).toBe('Kevin Matutex');
-  });
-});
-
-// ───────────────────────────── RAID ─────────────────────────────
 describe('T024 RAID (CA-09, CA-10)', () => {
   it('tabla con cabeceras fijas; abiertos primero por puntaje; el cerrado dice que no cuenta para la salud', async () => {
     showSection(sectionClient().client, 'raid');
@@ -509,15 +350,6 @@ describe('T024 beneficios (CA-15)', () => {
 describe('T034 ID de fila: obligatorio y único dentro de la sección', () => {
   const cases = [
     {
-      tab: 'hitos',
-      add: 'Agregar hito',
-      nameField: 'Hito',
-      name: 'SAT',
-      existing: 'Montaje de RTU en Planta Umaña',
-      taken: 'H-01',
-      save: 'Guardar H-04',
-    },
-    {
       tab: 'raid',
       add: 'Agregar fila',
       nameField: 'Descripción',
@@ -582,49 +414,5 @@ describe('T034 ID de fila: obligatorio y único dentro de la sección', () => {
     expect(within(dialog()).getByText('El ID PR-01 ya está en otra fila.')).toBeTruthy();
     expect(update).not.toHaveBeenCalled();
     await expectNoViolations();
-  });
-
-  it('el mismo ID en otra sección es válido: R-01 en un hito no choca con el RAID', async () => {
-    const user = userEvent.setup();
-    const { client, update } = sectionClient();
-    showSection(client, 'hitos');
-    await user.click(screen.getAllByRole('button', { name: 'Agregar hito' })[0] as HTMLElement);
-    await user.clear(field('ID'));
-    await user.type(field('ID'), 'R-01');
-    await user.type(field('Hito'), 'SAT');
-    await user.click(within(dialog()).getByRole('button', { name: 'Guardar R-01' }));
-    expect(update).toHaveBeenCalledTimes(1);
-  });
-
-  it('proyecto con ID viejos repetidos: se abre sin romper, y el servicio que rechaza lo dice sin perder lo escrito', async () => {
-    const user = userEvent.setup();
-    const base = scadaProject();
-    const milestones: MilestoneRecord[] = base.milestones.map((m, i) => ({
-      ...m,
-      milestoneId: i < 2 ? 'H-01' : m.milestoneId,
-    }));
-    const { client } = sectionClient({
-      update: () =>
-        Promise.resolve({
-          ok: false,
-          code: 'Validation',
-          message: 'No se guardó.',
-          issues: [
-            {
-              field: 'milestones[1].milestoneId',
-              message: 'Hitos, fila 2 — ID hito: el ID H-01 ya está en otra fila.',
-            },
-          ],
-        }),
-    });
-    showSection(client, 'hitos', scadaView({ milestones }));
-    expect(bodyRows()).toHaveLength(4);
-    await user.click(screen.getByRole('button', { name: 'Montaje de RTU en Planta Umaña' }));
-    await user.type(field('Responsable'), 'x');
-    await user.click(within(dialog()).getByRole('button', { name: 'Guardar H-04' }));
-    expect(
-      await within(dialog()).findByText(/fila 2 — ID hito: el ID H-01 ya está en otra fila/),
-    ).toBeTruthy();
-    expect(field('Responsable').value).toContain('x');
   });
 });

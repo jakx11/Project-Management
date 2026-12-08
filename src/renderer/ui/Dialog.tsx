@@ -7,12 +7,18 @@ export function Dialog({
   children,
   foot,
   wide = false,
+  className,
+  describedBy,
 }: {
   title: ReactNode;
   onClose: () => void;
   children: ReactNode;
   foot: ReactNode;
   wide?: boolean;
+  /** Clase extra del cuadro (p. ej. el editor ancho del cronograma). */
+  className?: string;
+  /** Id del texto que describe el diálogo (confirmaciones). */
+  describedBy?: string;
 }) {
   const titleId = useId();
   const box = useRef<HTMLDivElement>(null);
@@ -57,10 +63,11 @@ export function Dialog({
   return (
     <div className="scrim open" onKeyDown={onKeyDown}>
       <div
-        className="dialog"
+        className={className === undefined ? 'dialog' : `dialog ${className}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={describedBy}
         ref={box}
         style={wide ? { width: 'min(720px, 100%)' } : undefined}
       >

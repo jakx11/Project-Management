@@ -176,13 +176,14 @@ describe('T023: pantalla del proyecto con los datos SCADA del boceto (CA-20)', (
       'Resumen',
       'Clasificación',
       'Puntos de Control',
+      'Cronograma',
       'Hitos',
       'RAID',
       'Pruebas',
       'Beneficios',
     ]);
     expect(links[0]?.getAttribute('aria-current')).toBe('page');
-    expect(links[4]?.getAttribute('href')).toBe('#/p/P-014/raid');
+    expect(links[5]?.getAttribute('href')).toBe('#/p/P-014/raid');
   });
 
   it('cargando: esqueleto marcado como ocupado', () => {

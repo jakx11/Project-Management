@@ -16,6 +16,7 @@ export const TABS = [
   'resumen',
   'clasificacion',
   'pc',
+  'cronograma',
   'hitos',
   'raid',
   'pruebas',

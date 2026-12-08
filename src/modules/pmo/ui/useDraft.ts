@@ -189,6 +189,12 @@ export function useDraft<V extends FormValues>(
         if (typedSince[field] === sent[field]) (typedSince as FormValues)[field] = next[field];
       }
       latest.current = typedSince as V;
+      // Si lo «tecleado después» ya es lo guardado, no queda nada que guardar como borrador.
+      if (JSON.stringify(typedSince) === JSON.stringify(next)) {
+        if (timer.current !== null) window.clearTimeout(timer.current);
+        timer.current = null;
+        dirty.current = false;
+      }
       setValues(typedSince as V);
       setStamp(null);
       setRestored(false);

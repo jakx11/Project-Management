@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 // Íconos de línea y de estado de los bocetos aprobados (shell común). Todos decorativos: el significado va en texto.
 
-export type Glyph = 'ok' | 'warn' | 'crit' | 'wait' | 'plus' | 'neq' | 'fill';
+export type Glyph = 'ok' | 'warn' | 'crit' | 'wait' | 'plus' | 'neq' | 'fill' | 'prog' | 'dia' | 'up';
 
 const GLYPHS: Record<Glyph, ReactNode> = {
   ok: (
@@ -23,6 +23,15 @@ const GLYPHS: Record<Glyph, ReactNode> = {
   ),
   crit: <path d="M3 3l6 6M9 3 3 9" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />,
   wait: <circle cx="6" cy="6" r="3.8" fill="none" stroke="currentColor" strokeWidth="1.4" />,
+  // Cronograma (boceto pmo-cronograma): «En curso» (medio círculo), hito (rombo) y desviación de atraso (triángulo).
+  prog: (
+    <>
+      <circle cx="6" cy="6" r="3.8" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M6 2.2a3.8 3.8 0 0 1 0 7.6z" fill="currentColor" />
+    </>
+  ),
+  dia: <path d="M6 1.4 10.6 6 6 10.6 1.4 6z" fill="currentColor" />,
+  up: <path d="M6 2.4 10 9H2z" fill="currentColor" />,
   // Importación (boceto pmo-importacion, D6 y D9): «Nuevo» / «Se agregará», «Distinto en el Excel», «Se llenará».
   plus: <path d="M6 2.3v7.4M2.3 6h7.4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />,
   neq: (

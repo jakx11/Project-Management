@@ -2,8 +2,9 @@ import type { Client, ProjectView } from '../../../renderer/api';
 import { BenefitsForm } from './BenefitsForm';
 import { ClassificationForm } from './ClassificationForm';
 import { ControlPointsForm } from './ControlPointsForm';
-import { MilestonesForm } from './MilestonesForm';
+import { ProjectMilestones } from './ProjectMilestones';
 import { RaidForm } from './RaidForm';
+import { ScheduleTab } from './schedule/ScheduleTab';
 import { TestsForm } from './TestsForm';
 
 // Las secciones de captura de la pantalla del proyecto (T024): clasificación, Puntos de Control, hitos, RAID,
@@ -23,8 +24,10 @@ export function SectionView({ client, view, tab, today, onSaved }: SectionProps)
       return <ClassificationForm client={client} view={view} onSaved={onSaved} />;
     case 'pc':
       return <ControlPointsForm client={client} view={view} onSaved={onSaved} />;
+    case 'cronograma':
+      return <ScheduleTab client={client} view={view} today={today} onSaved={onSaved} />;
     case 'hitos':
-      return <MilestonesForm client={client} view={view} today={today} onSaved={onSaved} />;
+      return <ProjectMilestones client={client} view={view} onSaved={onSaved} />;
     case 'raid':
       return <RaidForm client={client} view={view} onSaved={onSaved} />;
     case 'pruebas':

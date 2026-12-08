@@ -3,7 +3,7 @@ import type { GeneralData, ProjectStatus } from '../model';
 import { parseNumber } from './format';
 
 // Datos generales como texto de formulario (CA-16: el borrador guarda lo que la persona escribió, también a medias).
-// Vacío = sin dato. Los números se escriben como en pantalla: `420.000`, `31,5`.
+// El % de avance ya no se captura (viene del cronograma): no es un campo del formulario ni del borrador. Vacío = sin dato. Los números se escriben como en pantalla: `420.000`, `31,5`.
 
 export const STATUSES: readonly ProjectStatus[] = ['Activo', 'En pausa', 'Cerrado'];
 
@@ -21,14 +21,13 @@ export const GENERAL_FIELDS = [
   'plannedEndDate',
   'approvedBudgetUsd',
   'executedBudgetUsd',
-  'scheduleProgressPct',
   'pendingDecision',
   'statusComment',
 ] as const;
 export type GeneralField = (typeof GENERAL_FIELDS)[number];
 export type GeneralForm = Record<GeneralField, string>;
 
-const NUMERIC = new Set<GeneralField>(['approvedBudgetUsd', 'executedBudgetUsd', 'scheduleProgressPct']);
+const NUMERIC = new Set<GeneralField>(['approvedBudgetUsd', 'executedBudgetUsd']);
 
 export const numText = (n: number | null): string =>
   n === null ? '' : n.toLocaleString('es-ES', { useGrouping: 'always', maximumFractionDigits: 2 });
@@ -47,10 +46,11 @@ export type GeneralResult =
 
 export const NUMBER_HINT = 'Escribe un número con coma decimal, por ejemplo 420.000 o 31,5.';
 
-export function formToGeneral(form: GeneralForm): GeneralResult {
+/** `progressPct`: el valor de referencia guardado; el formulario no lo toca (D-6). */
+export function formToGeneral(form: GeneralForm, progressPct: number | null): GeneralResult {
   const errors: Partial<Record<GeneralField, string>> = {};
   const text = (field: GeneralField): string | null => form[field].trim() || null;
-  const value: Record<string, unknown> = {};
+  const value: Record<string, unknown> = { scheduleProgressPct: progressPct };
   for (const field of GENERAL_FIELDS) {
     if (NUMERIC.has(field)) {
       const n = parseNumber(form[field]);

@@ -156,14 +156,6 @@ describe('S5, N2 y N6: orden, fila cerrada y vista previa', () => {
     expect(within(dialog()).getByRole('status').textContent).toContain('Cerrado: no cuenta para la salud');
   });
 
-  it('la señal de hitos en vivo no espera a que haya nombre', async () => {
-    const user = userEvent.setup();
-    showSection(sectionClient().client, 'hitos');
-    await user.click(screen.getAllByRole('button', { name: 'Agregar hito' })[0] as HTMLElement);
-    await user.selectOptions(field('Estado'), 'Crítico');
-    expect(within(dialog()).getByRole('status').textContent).toContain('Crítico');
-  });
-
   it('la señal de calidad en vivo no espera a que haya nombre', async () => {
     const user = userEvent.setup();
     showSection(sectionClient().client, 'pruebas');

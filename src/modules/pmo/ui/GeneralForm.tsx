@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Client, ProjectView } from '../../../renderer/api';
+import { hrefOf } from '../../../renderer/route';
 import { Pill } from '../../../renderer/ui/Pill';
 import { PHASES } from '../domain/types';
 import { NumberField, SaveBar, SelectField, TextAreaField, TextField } from './fields';
@@ -11,6 +12,8 @@ import {
   type GeneralField,
   type GeneralForm as GeneralValues,
 } from './general-form';
+import { fmt1 } from './format';
+import { NO_PROGRESS, ORIGIN_TEXT } from './origin';
 import { useDraft } from './useDraft';
 
 // Datos generales (boceto captura.html #datos, #datos-error; CA-16). Cada campo se guarda solo como borrador;
@@ -31,6 +34,7 @@ export function GeneralForm({
   const [failure, setFailure] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const v = draft.values;
+  const progress = view.computed.vigentes.progressPct;
 
   const text = (field: GeneralField) => ({
     value: v[field],
@@ -48,7 +52,7 @@ export function GeneralForm({
     if (busy) return;
     setFailure(null);
     const sent = v;
-    const converted = formToGeneral(v);
+    const converted = formToGeneral(v, view.general.scheduleProgressPct);
     if (!converted.ok) {
       setErrors(converted.errors);
       return;
@@ -128,7 +132,35 @@ export function GeneralForm({
           {...text('approvedBudgetUsd')}
         />
         <NumberField id="d-eje" label="Presupuesto ejecutado" unit="USD" {...text('executedBudgetUsd')} />
-        <NumberField id="d-av" label="Avance del cronograma" unit="%" {...text('scheduleProgressPct')} />
+        <div className="field">
+          <span className="label-l">Avance del cronograma</span>
+          <span className="ro" style={{ padding: '8px 0' }}>
+            {progress === null ? (
+              <span className="muted">Sin dato · {NO_PROGRESS}</span>
+            ) : (
+              <>
+                <b className="num">{Number.isInteger(progress) ? String(progress) : fmt1(progress)} %</b> ·{' '}
+                {ORIGIN_TEXT[view.computed.vigentes.progressSource ?? 'referencia']}
+                {view.computed.vigentes.progressSource === 'cronograma' ? (
+                  <>
+                    {' '}
+                    ·{' '}
+                    <a className="link" href={hrefOf.project(view.id, 'cronograma')}>
+                      Ver el cronograma
+                    </a>
+                  </>
+                ) : null}
+              </>
+            )}
+          </span>
+          <span className="hint">
+            Se calcula del cronograma; no se captura.
+            {view.computed.vigentes.progressSource === 'cronograma' &&
+            view.general.scheduleProgressPct !== null
+              ? ` El ${Number.isInteger(view.general.scheduleProgressPct) ? String(view.general.scheduleProgressPct) : fmt1(view.general.scheduleProgressPct)} % capturado antes queda como referencia.`
+              : ''}
+          </span>
+        </div>
       </div>
 
       <p className="grp-h mt">Seguimiento</p>

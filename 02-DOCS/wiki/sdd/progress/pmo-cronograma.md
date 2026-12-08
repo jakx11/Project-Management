@@ -271,3 +271,46 @@ datos donde el plan las pide); panel de tres solo en T340 y T343. Detalle y moti
   `pmo-fase-b-pantallas-antes/`; verificar `npm ci`/empaquetado con el override de `tar`; 11 avisos `uuid` (moderados)
   vía exceljs.
 - Después: E1 (T340–T353; panel solo T340 y T343), E2 (T354), F (T355–T359), G (T360–T365).
+
+## Bloque D (T332–T339): pestaña Cronograma y pantalla del proyecto — 2026-12-08
+- **Hecho (sin commit, a la espera de «Apruebo y commit»):**
+  - T332–T337: pestaña «Cronograma» (entre Puntos de Control y Hitos) en `src/modules/pmo/ui/schedule/`: Tabla con editor
+    por diálogo (validación en vivo, tope de 250 tareas, confirmación de la primera tarea con referencia, Quitar con
+    efectos nombrados, renombrar arrastra `dependsOn`/`linkedTaskId`), Resumen, Fechas clave (tope de 12), Gantt de solo
+    lectura con teclado, línea base en un paso (D-3), fecha de corte, borrador por fila en edición (CR-48), PDF e impresión
+    (`@media print`). El borrador del cronograma no lleva hitos ni `scheduleProgressPct`.
+  - T338: Hitos de la pantalla del proyecto en solo lectura (`ProjectMilestones`, `MilestoneRows`, `ReferenceBlock`):
+    vigentes con su origen («Del cronograma» / «Referencia (capturado a mano)»), bloque de referencia (CR-13, CR-17,
+    CR-19). Datos generales ya no captura el %: muestra el vigente con su origen (`GeneralTab` + `GeneralForm`;
+    `formToGeneral(form, progressPct)` manda el valor guardado). Resumen muestra el avance vigente y el de referencia.
+    Borrador antiguo (D-6): `old-draft.tsx` ofrece «Guardar como referencia» o «Descartar»; `GeneralTab` lo resuelve
+    **antes** de montar el formulario, así el borrador nuevo nunca lleva `scheduleProgressPct` (pregunta heredada de C).
+    Se borró `MilestonesForm.tsx` y sus pruebas de edición.
+  - T339: `ScheduleKeyboard.test.tsx` (recorrido con teclado, foco devuelto, axe en 0 por vista y diálogo).
+- **Puertas:** vitest `src/modules/pmo src/main src/shared src/renderer` ✅ (106 archivos, 2 243 pruebas, 1 omitida) ·
+  `tsc --noEmit` ✅ · `eslint --max-warnings 0 .` ✅ · `prettier --check src e2e` ✅.
+- **Proceso:** `npx @ericrisco/rsc risk` no devolvió nada (se cuelga): nivel 1 decidido a mano. **Un revisor para todo el
+  bloque** (regla de bloque, decisiones 2026-12-08), con lentes de corrección y D-6, no uno por tarea. Rojo primero: las
+  pruebas se escribieron antes del código (módulo ausente), pero no se ejecutaron en rojo una a una; la prueba del
+  hallazgo medio tampoco se vio fallar antes de la corrección (el revisor sí la reprodujo con una temporal).
+- **Revisión (1 ronda):** 0 altos, 1 medio, 4 bajos.
+  - **Corregido:** `useDraft.markSaved` dejaba el temporizador del borrador vivo tras guardar con `override` (línea base):
+    reescribía un borrador idéntico a lo guardado; ahora lo cancela si lo tecleado después ya es lo guardado (+ prueba en
+    `BaselineDialog.test.tsx`). `KeyDates` buscaba la tarea ligada sin `taskKey` (mayúsculas/espacios).
+  - **Aceptado, sin cambio:** guardar con una fila pendiente restaurada la descarta sin aviso; Gantt/Resumen/Tabla con IDs
+    repetidos de datos viejos mezclan claves; el PDF imprime el borrador (corte sin guardar) pero el archivo se nombra con
+    el corte guardado; si `drafts.get` falla de forma transitoria, `GeneralTab` muestra el formulario y su autoguardado
+    pisaría el borrador antiguo; «Guardar como referencia» de general guarda también los otros campos del borrador; con
+    `editing` viejo en hitos un índice obsoleto sobrescribe otra fila; pruebas de teclado del Gantt no comprueban el foco en
+    la fila destino y la de «el foco se dibuja» es de texto sobre el CSS; PrintTable siempre en el DOM (peso con 250 tareas);
+    el diseño de impresión (hoja apaisada) no se vio en una impresión real; botones de Excel e importación (E1/E2) aún no
+    están en la pestaña.
+
+### Traspaso del bloque D → E1 (T340–T353)
+- Plan: `02-DOCS/wiki/sdd/plans/pmo-cronograma.md`; constitución v2.1.1; sesión nueva, misma rama/worktree.
+- La pestaña ya existe: E1 añade a `ScheduleTab` los botones de Excel (exportar) e importar (hoy `scheduleImport.*` son
+  stubs hasta T348). `useSchedulePdf`/`PrintButton` en `SchedulePrint.tsx` son el patrón del botón con «Preparando…».
+- Para el panel de T340/T343: el cronograma sale de `scheduleOf(draft)`; `view.computed.vigentes` ya trae hitos y % con
+  origen; los textos viven en `ui/origin.ts` y en el boceto (pantallas 53–58).
+- **Abiertos:** los de C, más probar el PDF en una impresión real y decidir si el aviso «guardar con fila pendiente» merece
+  arreglo (aceptado hoy).

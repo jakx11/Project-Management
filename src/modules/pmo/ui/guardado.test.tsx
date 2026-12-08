@@ -117,10 +117,8 @@ describe('bloque 8: «Guardado exitosamente» en cada sección', () => {
     expect(bar?.contains(savedStatus())).toBe(true);
   });
 
-  // Cada lista abre su editor por una vía distinta: filas guardadas (hitos, RAID) o fila nueva (pruebas, beneficios).
+  // Cada lista abre su editor por una vía distinta: filas guardadas (RAID) o fila nueva (pruebas, beneficios).
   const openers: Record<string, (user: ReturnType<typeof userEvent.setup>) => Promise<void>> = {
-    hitos: (user) =>
-      user.click(document.querySelector<HTMLElement>('table.data button.rowlink') as HTMLElement),
     raid: (user) =>
       user.click(document.querySelector<HTMLElement>('table.data button.rowlink') as HTMLElement),
     pruebas: async (user) => {
@@ -133,7 +131,7 @@ describe('bloque 8: «Guardado exitosamente» en cada sección', () => {
     },
   };
 
-  it.each(['hitos', 'raid', 'pruebas', 'beneficios'])(
+  it.each(['raid', 'pruebas', 'beneficios'])(
     '%s: tras guardar una fila, mensaje visible sobre la lista hasta abrir otra fila',
     async (tab) => {
       const user = userEvent.setup();

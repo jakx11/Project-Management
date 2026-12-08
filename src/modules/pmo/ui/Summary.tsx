@@ -7,6 +7,7 @@ import type { ControlPoint } from '../domain/control-points';
 import { ANCHOR_LABELS, ANCHORS, type Level } from '../domain/types';
 import type { ControlPointRecord } from '../model';
 import { fmt1, fmt2, fmtInt } from './format';
+import { NO_PROGRESS, ORIGIN_TEXT } from './origin';
 
 // Resumen del proyecto (boceto pmo-proyecto.html): matriz de Puntos de Control con la línea de vida PULSE, y los
 // paneles Nivel de gobierno, Salud y Datos generales. Todo lo mostrado se deriva al leer (plan §2).
@@ -327,6 +328,7 @@ function HealthPanel({ view }: { view: ProjectView }) {
 
 function GeneralPanel({ view }: { view: ProjectView }) {
   const g = view.general;
+  const { vigentes } = view.computed;
   const c = view.computed.classification;
   const text = (v: string | null, label: string) => (v === null || v === '' ? <Dash label={label} /> : v);
   const rows: [string, ReactNode][] = [
@@ -380,15 +382,27 @@ function GeneralPanel({ view }: { view: ProjectView }) {
     ],
     [
       'Avance del cronograma',
-      g.scheduleProgressPct === null ? (
-        <Dash label="Sin dato" />
+      vigentes.progressPct === null ? (
+        <>
+          <Dash label="Sin dato" />
+          <span className="cr-kvsrc">{NO_PROGRESS}</span>
+        </>
       ) : (
         <>
-          <span className="num">{fmt1(g.scheduleProgressPct)}</span> <small>%</small>
+          <span className="num">{fmt1(vigentes.progressPct)}</span> <small>%</small>
+          <span className="cr-kvsrc">{ORIGIN_TEXT[vigentes.progressSource ?? 'referencia']}</span>
         </>
       ),
     ],
   ];
+  if (vigentes.progressSource === 'cronograma' && g.scheduleProgressPct !== null)
+    rows.push([
+      'Avance de referencia',
+      <>
+        <span className="num">{fmt1(g.scheduleProgressPct)}</span> <small>%</small>
+        <span className="cr-kvsrc">{ORIGIN_TEXT.referencia} · no cuenta</span>
+      </>,
+    ]);
   return (
     <section className="panel" aria-labelledby="h-datos">
       <div className="panel-h">
