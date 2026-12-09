@@ -69,6 +69,7 @@
     "electron-winstaller@5.4.4": true
   },
   "overrides": {
-    "tar": "^8.1.5"
+    "tar": "^8.1.5",
+    "unzipper": "^0.12.5"
   }
 }
