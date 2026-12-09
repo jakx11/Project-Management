@@ -616,3 +616,9 @@ los bloques C, D, E1, E2, F y G completos. Decididas por el responsable (vía ra
   T321, T327 y T347. Panel de tres refutadores solo en T340 y T343 (nivel 2, con aprobación escrita antes del commit).
   Mutantes de la lente de pruebas solo en el panel de nivel 2. Cada sesión de bloque deja su traspaso y pide la
   aprobación antes del commit.
+
+## 2026-12-09 · pmo-cronograma, presupuesto del digest por IPC (CR-46)
+Con 200 proyectos, el `scheduleDigest` que viaja al renderer pesa unos 240 bytes por hito: 638 KiB con 13 hitos por
+proyecto y 1,19 MiB con 25. **Se acepta** el límite de 1 MiB de T358 tal como está, válido hasta unos 21 hitos por
+proyecto, y se documenta. No se recorta el digest (`owner` y `acceptanceCriteria` los usan las alertas de hitos del
+Tablero) ni se sube el presupuesto. Si un uso real lo supera, se reabre aquí. Decidió el usuario en el chat.

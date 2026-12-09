@@ -287,6 +287,25 @@ cambiarlo movería lo que ve el Tablero y su página de formato (T126, aprobada)
 **Corrección menor al plan — prefijo de pruebas (§2).** `PR-NN` (como la app) en lugar de `T-NN`.
 *Recomendación:* aprobar `PR-NN`.
 
+## Cambios por pmo-cronograma — fusionado 2026-12-09
+
+Fusión de §5 de [cambios-excel-proyecto-y-copia](cambios-excel-proyecto-y-copia.md) (spec [pmo-cronograma](../sdd/specs/pmo-cronograma.md), CR-31, CR-34). Con cronograma en el
+proyecto, **hitos y % del libro no se importan**; sin él, entran como valores **de referencia**.
+
+| Sección | Antes | Ahora |
+|---|---|---|
+| *1. «Vacío» por campo*, `scheduleProgressPct` | se llena si la app lo tiene `null` | **solo** si el proyecto no tiene cronograma; llena el % de referencia |
+| *1.*, Hitos (elemento entero) | se agrega por ID | **solo** si no tiene cronograma; se agrega como hito de referencia |
+| *2. Identidad*, Hitos | por `milestoneId` | igual, aplicado a los hitos de referencia y solo sin cronograma |
+| *6. Avisos*, `dropped` | — | con cronograma, los textos aprobados: «No se importó la sección Hitos: el proyecto tiene cronograma.» y «No se importó % avance del cronograma: el proyecto tiene cronograma.» |
+| *6. Errores*, `ScheduleBook` | un libro de cronograma daba «No es un libro PULSE: no tiene la hoja «Proyectos».» | «Este es un libro de cronograma, no de proyectos. Impórtalo desde la pestaña Cronograma del proyecto con «Importar cronograma desde Excel».» |
+| *7. Casos borde*, EDGE-2 | mismo libro dos veces = nada | igual; con cronograma, los avisos salen cada vez sin cambiar el estado |
+| Modo **crear** | hitos y % se importan | igual: un proyecto nuevo no tiene cronograma, así que entran como referencia |
+| Columnas «Origen» y «Origen del % de avance» | — | se ignoran: todo hito o % importado es de referencia |
+
+El cronograma **no** viaja en el libro del proyecto: viaja en el libro del cronograma
+([formato-excel-cronograma](formato-excel-cronograma.md)). El deshacer es uno solo para las dos importaciones (CR-34).
+
 ## Revisiones
 
 - 2026-12-06 — Borrador (T201) a partir del plan §3.2, §4.2 y §4.3 y de la spec enmendada; campos verificados en el
@@ -294,3 +313,5 @@ cambiarlo movería lo que ve el Tablero y su página de formato (T126, aprobada)
 - 2026-12-06 — G1 aprobada por el responsable (T202).
 - 2026-12-06 — Adición aprobada en G2 (T229): código `TargetNotInApp` («El proyecto {id} no está en la app.»), que
   añadió el bloque C para el modo completar con un proyecto que no está en la app.
+- 2026-12-09 — Fusión de los cambios de la spec `pmo-cronograma` (hitos y % solo sin cronograma, `ScheduleBook`; T361,
+  CR-31). Fuente aprobada: [cambios-excel-proyecto-y-copia](cambios-excel-proyecto-y-copia.md) §5.

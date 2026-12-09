@@ -229,7 +229,8 @@ export async function seedScada(page: Page): Promise<void> {
   must('elegir carpeta', await pulse<Ok>(page, 'setup.chooseTeamFolder'));
   const scada = scadaProject();
   must('crear proyecto', await pulse<Ok>(page, 'projects.create', SCADA_ID, scada.general));
-  for (const section of ['classification', 'controlPoints', 'milestones', 'raid'] as const) {
+  // Los hitos ya no se escriben a mano (D-6): son de solo lectura y salen del cronograma; el SCADA nace sin ellos.
+  for (const section of ['classification', 'controlPoints', 'raid'] as const) {
     must(`guardar ${section}`, await pulse<Ok>(page, 'projects.update', SCADA_ID, section, scada[section]));
   }
   // La interfaz lee el estado al abrir: se recarga para que vea la carpeta y el proyecto (como al reabrir la app).

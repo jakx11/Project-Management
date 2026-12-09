@@ -818,3 +818,52 @@ Para el responsable (R) o para quien implementa (I); la **propuesta** de cada fi
 - **Comportamiento de exceljs medido:** una celda con formato de fecha llega como `Date` UTC; sin formato, como
   número de serie; una fórmula sin resultado guardado, como `{ formula }` (el lector la ve vacía); un error, como
   `{ error }`. Sí se verificó con un libro de prueba, no con libros reales.
+
+
+## Cambios por pmo-cronograma — fusionado 2026-12-09
+
+Fusión de §4 de [cambios-excel-proyecto-y-copia](cambios-excel-proyecto-y-copia.md) (spec [pmo-cronograma](../sdd/specs/pmo-cronograma.md), CR-14, CR-45, CR-46, CR-47). Código:
+`src/modules/pmo/portfolio/` (`read-workbook.ts`, `normalize.ts`, `aggregate.ts`).
+
+### Libro de cronograma
+Un `.xlsx` que pasa los topes de seguridad (§1 y §10.1: tamaño, partes, filas, hojas, cifrado), **no** tiene hoja
+«Proyectos» y tiene una hoja «Cronograma» (clave tolerante) **o** una `_meta` con `type` = `pmo-cronograma`, es un
+**libro de cronograma** (heredado, el libro 25, o exportado por la app). El Tablero lo reconoce y **no** lo lee como
+proyecto. Un libro con «Proyectos» y también «Cronograma» se lee como libro de portafolio. Un libro que no pasa los
+topes (por ejemplo con imágenes) sigue en «no se pudo leer» (Q-5; ver R12 del progreso de la spec).
+
+| Sección | Cambio |
+|---|---|
+| *1. Qué lee el Tablero* | más el **libro de cronograma**: se reconoce y no aporta proyectos |
+| *2. Hojas*, «Proyectos · Si falta» | antes del rechazo se aplica el criterio de arriba; si es libro de cronograma, no hay rechazo |
+| *5. `_meta`* | `pmo-proyecto` versión 1 o 2 → sin aviso; `pmo-cronograma` → libro de cronograma; otro tipo o versión → el aviso de siempre |
+| *7. Lo que se recalcula* | más: **hitos y % vigentes** de una copia v2 con tareas, con la **fecha de corte del Tablero**; copia v2 sin tareas, v1 y libros: valores de referencia / captura |
+| *8. `PortfolioProject`* | más `schedule` (vacío en libros y copias v1); `milestones` y `general.scheduleProgressPct` son los vigentes; `vigentesSource` `{ cutoff, milestones, progress }` lo pone `resolveVigentes` |
+| *8. `FileInfo`* | más **`kind: 'proyectos' \| 'cronograma'`**; un libro de cronograma tiene `projectCount` 0 |
+| *8. `ProjectContent`* | más **`scheduleDigest`**: resumen del cronograma (`null` en libros y copias v1; `digest(data.schedule)` en copias v2, aunque no tengan tareas). Viaja por la IPC; presupuesto de 1 MiB (200 proyectos, hasta ~21 hitos por proyecto; decisión 2026-12-09, sin recorte) |
+| *10.1 No se pudo leer* | el motivo «No es un libro PULSE: no tiene la hoja «Proyectos»» ya no sale para un libro de cronograma |
+| *10.2 Avisos* | un libro de cronograma no da avisos (ni «autor no identificado») y no suma al contador de avisos |
+| *11.1 Diferencias* | más: libro exportado v2 trae «Origen» y «Origen del % de avance» al final y `_meta` versión 2 |
+| *12. Casos de prueba* | más: libro 25 heredado y libro de cronograma exportado (CR-45); proyecto v2 sin aviso de `_meta`; copia v2 con y sin tareas; copia v1 (CR-47); 200 copias × 250 tareas en ≤ 5 s (CR-46) |
+| *13. «Libros de otras herramientas»* | lo reemplaza este criterio |
+
+### Pestaña Datos
+Un libro de cronograma sale en la lista de **archivos leídos** (el contador «Archivos leídos» lo incluye, según el
+boceto aprobado; la spec decía lo contrario y se siguió el boceto). Archivo: nombre y, debajo, «Libro de
+cronograma: no se muestra en el Tablero.»; Formato «Libro de cronograma (.xlsx)»; Autor: `_meta` › `author` o «Sin
+autor»; Proyectos y Rango de ID: «—» (`role="img"`, «Sin dato»).
+
+### Hitos y % que ve el Tablero
+| Origen | Hitos | % de avance |
+|---|---|---|
+| Copia v2 con al menos una tarea | tareas Hito = Sí; estado con la fecha de corte del Tablero | avance global |
+| Copia v2 sin tareas | `milestones[]` de referencia | `scheduleProgressPct` de referencia; vacío → «no calculada: falta el cronograma» |
+| Copia v1 | `milestones[]` (referencia) | `scheduleProgressPct` (referencia) |
+| Libro de portafolio original / libro de proyecto v1 o v2 | hoja Hitos, como viene | columna 12, como viene |
+
+La salud, el nivel y los Puntos de Control se calculan como hoy.
+
+## Revisiones
+
+- 2026-12-09 — Fusión de los cambios de la spec `pmo-cronograma` (libro de cronograma, `FileInfo.kind`, `scheduleDigest`,
+  hitos y % vigentes; T361, CR-45). Fuente aprobada: [cambios-excel-proyecto-y-copia](cambios-excel-proyecto-y-copia.md) §4.

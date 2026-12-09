@@ -528,3 +528,32 @@ Al medir el libro original aparecieron diferencias de **nombre y posición** con
    Listo para el kickoff».
 4. **Filas con formato:** el original trae las filas vacías ya con borde hasta su capacidad (40 u 300). El
    exportado da formato solo a las filas con datos: una fila que el equipo agregue a mano no tendrá borde.
+
+
+## Cambios por pmo-cronograma (versión 2 del libro) — fusionado 2026-12-09
+
+Fusión de §1 de [cambios-excel-proyecto-y-copia](cambios-excel-proyecto-y-copia.md) (spec [pmo-cronograma](../sdd/specs/pmo-cronograma.md), CR-29, CR-31). Lo que dice esta página
+sigue valiendo para todo lo demás; estas filas la enmiendan. Lo escribe `src/modules/pmo/export/` (`sheets.ts`,
+`format.ts`, `style.ts`).
+
+| Sección de esta página | Antes (v1) | Ahora (v2) |
+|---|---|---|
+| *Columnas nuevas* | Patrocinador, Ubicación, Lista de complejidad tecnológica, Ancla afectada | se suman «Origen del % de avance» (Proyectos, columna 21) y «Origen» (Hitos, columna 9), al final de su hoja |
+| *2. Proyectos*, «% avance del cronograma» | captura | **valor vigente**: con cronograma, el avance global calculado (`0 %`); sin cronograma, el de referencia; vacío si no hay ninguno |
+| *2. Proyectos*, «Origen del % de avance» | — | «Del cronograma» · «Referencia (capturado a mano)» · vacío si el % está vacío |
+| *5. Hitos*, filas | una por hito capturado | una por **hito vigente**: con cronograma, tareas con Hito = Sí (ID, actividad, responsable, fin plan, criterio de aceptación, estado calculado con la fecha de corte del cronograma); sin cronograma, los de referencia. Con tareas pero ningún hito, la hoja va sin filas |
+| *5. Hitos*, «Origen» | — | «Del cronograma» o «Referencia (capturado a mano)» |
+| *Hoja oculta `_meta`* | `schemaVersion` 1 | `schemaVersion` 2 (el Tablero y la importación leen 1 y 2 sin aviso) |
+| *Anchos y tipo de columna* | «% avance del cronograma» dato; Hitos (columnas 3 a 8) dato | «% avance» **calculada**; Hitos **calculada** con cronograma, dato sin él; columnas nuevas de ancho 24, calculadas |
+| *Listas desplegables y validaciones* | % avance decimal 0-1; Hitos › Estado en lista | se quita la validación del % (ya no se captura); Estado sin lista con cronograma |
+| *Formato condicional*, Hitos › Estado | 5 reglas | igual |
+
+**Efecto en los lectores.** El Tablero ([formato-lectura-portafolio](formato-lectura-portafolio.md)) toma hitos y %
+como vienen y ignora las columnas «Origen». «Importar desde Excel» ([importacion-excel](importacion-excel.md)) los
+trae como **referencia**, nunca como tareas, y solo si el proyecto no tiene cronograma (CR-31). El libro v1 se sigue
+leyendo (CR-47).
+
+## Revisiones
+
+- 2026-12-09 — Fusión de los cambios de la spec `pmo-cronograma` (versión 2 del libro; T361, CR-29, CR-31). Fuente aprobada:
+  [cambios-excel-proyecto-y-copia](cambios-excel-proyecto-y-copia.md) §1.

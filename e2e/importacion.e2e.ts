@@ -408,9 +408,7 @@ describe('e2e: importación desde Excel (T236)', () => {
     });
     const { session, page, expectOffline } = await start(team, [file, file, file]);
     try {
-      // La app ya tiene P-001 con otro nombre, sin gerente ni dueño, y su H-01 con otro nombre.
-      const [h01] = book.milestones;
-      if (h01 === undefined) throw new Error('sampleProject sin H-01');
+      // La app ya tiene P-001 con otro nombre, sin gerente ni dueño y sin hitos (los hitos ya no se capturan a mano: D-6).
       const general = {
         ...book.general,
         name: 'Proyecto en la app',
@@ -418,10 +416,6 @@ describe('e2e: importación desde Excel (T236)', () => {
         businessOwner: null,
       };
       expect((await pulse<Response<unknown>>(page, 'projects.create', 'P-001', general)).ok).toBe(true);
-      const milestones = [{ ...h01, name: 'Arranque en la app' }];
-      expect(
-        (await pulse<Response<unknown>>(page, 'projects.update', 'P-001', 'milestones', milestones)).ok,
-      ).toBe(true);
       const before = (await pulse<Response<ProjectData>>(page, 'projects.get', 'P-001')).value as ProjectData;
       const initial = (await boardRows(page)).find((t) => t.startsWith('P-001')) ?? '';
       expect(initial).toMatch(/Proyecto en la app/);
@@ -435,11 +429,9 @@ describe('e2e: importación desde Excel (T236)', () => {
       const detail = page.locator('#imp-detalle');
       const text = await detail.innerText();
       expect(text).toMatch(/Se llenará[\s\S]*Gerente de proyecto[\s\S]*Gerente Uno/);
-      expect(text).toMatch(/Se agregará[\s\S]*H-02/);
-      // AC5: H-01 distinto, con los dos valores; el nombre del proyecto tampoco se aplica.
+      expect(text).toMatch(/Se agregará[\s\S]*H-01[\s\S]*H-02/);
+      // AC5: el nombre distinto, con los dos valores; tampoco se aplica.
       expect(text).toMatch(/Distinto en el Excel/);
-      expect(text).toContain('En la app: Arranque en la app');
-      expect(text).toContain('En el Excel: Arranque');
       expect(text).toContain('En la app: Proyecto en la app');
       expect(await page.getByRole('region', { name: UI_TEXTS.summaryRegion }).innerText()).toMatch(
         /Completar P-001/,
@@ -457,7 +449,7 @@ describe('e2e: importación desde Excel (T236)', () => {
       expect(after.general.name).toBe('Proyecto en la app');
       expect(after.general.projectManager).toBe('Gerente Uno');
       expect(after.milestones.map((m) => [m.milestoneId, m.name])).toEqual([
-        ['H-01', 'Arranque en la app'],
+        ['H-01', 'Arranque'],
         ['H-02', 'Entrega parcial'],
       ]);
       expect((await boardRows(page)).find((t) => t.startsWith('P-001'))).toMatch(/Gerente Uno/);

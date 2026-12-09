@@ -90,8 +90,8 @@ describe('e2e: mensaje de guardado en la app real (bloque 8)', () => {
       await savePc.click();
       await expectInViewport(page, page.getByText(SAVED));
 
-      // Una fila de cada lista
-      for (const tab of ['hitos', 'raid']) {
+      // Una fila de la lista (los hitos ya no se capturan: D-6, son de solo lectura)
+      for (const tab of ['raid']) {
         await go(page, `#/p/${SCADA_ID}/${tab}`);
         await page.locator('table.data button.rowlink').first().click();
         await page
