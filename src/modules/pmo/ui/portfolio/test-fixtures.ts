@@ -65,6 +65,7 @@ export function portfolioProject(id: string, patch: Patch = {}): PortfolioProjec
     raid: [],
     tests: [],
     benefits: [],
+    scheduleDigest: null,
     warnings: [],
     ...rest,
   };
@@ -93,6 +94,7 @@ export function loadResult(projects: PortfolioProject[], patch: Partial<LoadResu
     author: 'Autor Uno',
     updatedAt: '2026-12-06T10:00:00.000Z',
     format: 'xlsx' as const,
+    kind: 'proyectos' as const,
     projectCount: projects.filter((p) => p.source.file === file).length,
     idRange: null,
   }));

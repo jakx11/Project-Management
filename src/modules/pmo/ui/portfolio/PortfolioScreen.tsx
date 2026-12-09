@@ -20,7 +20,7 @@ import {
 } from './portfolio-state';
 import type { TabKey, TabProps } from './tab-types';
 import { TABS } from './tabs';
-import { usePortfolio } from './usePortfolio';
+import { usePortfolio, useResolvedProjects } from './usePortfolio';
 import './portfolio-common.css';
 import './PortfolioScreen.css';
 
@@ -49,18 +49,17 @@ export function PortfolioScreen({
   const view = viewOf({ data, failure });
   const stale = data !== null && failure !== null;
   const { filters, includeClosed, cutoff } = controls;
+  const projects = useResolvedProjects(data, cutoff);
 
   const summary = useMemo(
-    () => (data === null ? null : summarize(data.projects, { cutoff, filters, includeClosed })),
-    [data, cutoff, filters, includeClosed],
+    () => (data === null ? null : summarize(projects, { cutoff, filters, includeClosed })),
+    [data, projects, cutoff, filters, includeClosed],
   );
   // Todas las filas, sin filtros ni corte de cerrados: de ahí salen las opciones y el selector de proyecto.
   const everything = useMemo(
     () =>
-      data === null
-        ? []
-        : summarize(data.projects, { cutoff, filters: NO_FILTERS, includeClosed: true }).rows,
-    [data, cutoff],
+      data === null ? [] : summarize(projects, { cutoff, filters: NO_FILTERS, includeClosed: true }).rows,
+    [data, projects, cutoff],
   );
   const options = useMemo(() => (data === null ? null : filterOptions(everything, data)), [data, everything]);
   const projectOptions = useMemo<ProjectOption[]>(
@@ -154,7 +153,7 @@ export function PortfolioScreen({
       ? null
       : {
           summary,
-          projects: data.projects,
+          projects,
           load: data,
           cutoff,
           filters,

@@ -403,3 +403,41 @@ datos donde el plan las pide); panel de tres solo en T340 y T343. Detalle y moti
 - La interfaz de importar/exportar del cronograma ya está en la pestaña; F toca el Tablero (`loader.ts`,
   `FileInfo.kind = 'cronograma'`, T355), «Mis proyectos» y Recuperar.
 - **Abiertos:** los de C/D/E1, más ver la pestaña en Electron real (importar con libro real, PDF/Excel).
+
+## Bloque F (T355–T359): el Tablero con el cronograma — 2026-12-09
+- **Hecho (sin commit, a la espera de «Apruebo y commit»):**
+  - T355: `FileInfo.kind: 'proyectos' | 'cronograma'` (`model.ts`, `normalize.ts`); el lector ya reconocía el libro de
+    cronograma desde T353 (`scheduleBook`), así que T355 fue el campo, el cargador y las pruebas CR-45 (libro 25 heredado
+    y exportado → ni proyecto, ni ilegible, ni aviso; «Proyectos» + «Cronograma» → portafolio; con imagen → «no se pudo
+    leer», Q-5). Una carpeta con solo un libro de cronograma lista el archivo (no cae en «sin lectura»).
+  - T356: `ProjectContent.scheduleDigest` (`null` en libros y copias v1; `digest(data.schedule)` en v2, aunque no tenga
+    tareas). Constructores: `read-workbook.ts`, `normalize.ts` (+ pruebas y `import/test-generator.ts`).
+  - T357: `resolveVigentes(projects, cutoff)` en `aggregate.ts`, llamada desde `computeAll` (todos los agregados) y
+    memorizada en `useResolvedProjects` (`usePortfolio.ts`) para `PortfolioScreen`/`ProjectTab`. `vigentesSource`
+    `{cutoff, milestones, progress}` evita resolver dos veces con el mismo corte. Golden con corte = hoy: con
+    cronograma, solo referencia y sin nada, igual que `projects.get`.
+  - T358: `perf.perf.ts`, 200 copias v2 × 250 tareas (13 hitos cada una): carga en frío + vigentes + agregados 1 466 ms
+    (≤ 5 s; meta 3,5 s ✅), esquema 1 764–2 069 ms (≤ 2,5 s), digest por IPC 638 KiB (≤ 1 MiB). **Con 25 hitos por
+    proyecto (1 de cada 10 tareas) el digest llega a 1,19 MiB: pasa el presupuesto**; cada hito pesa ~240 B (cabe ~21
+    hitos por proyecto con 200 proyectos). Decidir si importa o se recorta el digest.
+  - T359: `DataTab`: Formato «Libro de cronograma (.xlsx)», frase «Libro de cronograma: no se muestra en el Tablero.»,
+    Proyectos y Rango «—» (`role="img"`, «Sin dato»), axe 0.
+- **Desviaciones:** `useResolvedProjects` recibe el corte porque este vive en el estado de la pantalla, no en
+  `usePortfolio`. «Contador de Datos solo cuenta `kind = proyectos`»: se siguió el boceto aprobado (el contador
+  «Archivos leídos» incluye los libros de cronograma, 4 de 4) y el contador de avisos no cambia; ambigüedad del plan.
+  La prueba de golden 4c rechazó «2,5 s» en un título de prueba (se reescribió).
+- **R12 (CR-45 frente a Q-5) sigue abierto:** se siguió el done-check de T355 (libro con imagen → «no se pudo leer»).
+  Si el libro 25 real trae logo, falla CR-45; decide el responsable con el libro real (P-1).
+- **Puertas:** vitest `src/modules/pmo src/main src/shared src/renderer` ✅ (117 archivos, 2 613 pruebas, 2 omitidas) ·
+  `tsc --noEmit` ✅ · `eslint --max-warnings 0 .` ✅ · `prettier --check src e2e` ✅ · `npm run perf -- …/portfolio/perf.perf.ts` ✅.
+- **Proceso:** `rsc risk` no se ejecutó: nivel 1 a mano. Rojo ejecutado en T355 (4 fallos), T356 (4), T357 (4; golden
+  con mutante: 2), T359 (1). Un revisor (corrección y seguridad/datos): 0 altos, 0 medios, 1 bajo. 5 mutantes suyos
+  detectados. **Aceptado, sin cambio:** el atajo de `resolveVigentes` confía en `vigentesSource` (solo lo pone esa
+  función); `useResolvedProjects` solo cubierto de forma indirecta.
+
+### Traspaso del bloque F → G (T360–T365)
+- Plan: `02-DOCS/wiki/sdd/plans/pmo-cronograma.md`; constitución v2.1.1; sesión nueva, misma rama/worktree.
+- G: e2e (T360, incluye ver el Tablero restaurado tras deshacer y la fila de Datos), fusión de formatos (T361: reflejar
+  `FileInfo.kind` y el digest), capturas (T362), etc. El Tablero ya lee el cronograma; `PortfolioProject.vigentesSource`
+  existe solo tras `resolveVigentes`.
+- **Abiertos:** los de C/D/E1/E2, R12, el presupuesto del digest con muchos hitos y la medida real de arranque (T365).

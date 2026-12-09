@@ -1347,3 +1347,31 @@ describe('lector: zips hostiles', () => {
     expect(warnings).toContain('…');
   });
 });
+
+describe('readWorkbook — libro de cronograma frente a los topes (CR-45, T355)', () => {
+  it('CR-45: un libro 25 heredado y uno exportado dan scheduleBook, sin proyectos ni avisos', async () => {
+    const legacy = await readWorkbook(await buildScheduleBook(), 'a.xlsx');
+    const exported = await readWorkbook(
+      await buildScheduleBook({ meta: { type: 'pmo-cronograma', schemaVersion: '1' } }),
+      'b.xlsx',
+    );
+    for (const r of [legacy, exported])
+      expect(r).toMatchObject({ projects: [], warnings: [], idRange: null });
+    expect(legacy).toHaveProperty('scheduleBook');
+    expect(exported).toHaveProperty('scheduleBook');
+  });
+
+  it('CR-45: con «Proyectos» y «Cronograma» se lee como portafolio (sin scheduleBook)', async () => {
+    const r = await readWorkbook(await buildScheduleBook({ extraSheets: ['Proyectos'] }), 'c.xlsx');
+    expect(r).not.toHaveProperty('scheduleBook');
+    expect(r).not.toHaveProperty('unreadable');
+  });
+
+  it('CR-45 (Q-5): un libro de cronograma con imagen sigue «no se pudo leer»', async () => {
+    const JSZip = (await import('jszip')).default;
+    const zip = await JSZip.loadAsync(await buildScheduleBook());
+    zip.file('xl/media/image1.png', Buffer.from('x'));
+    const r = await readWorkbook(await zip.generateAsync({ type: 'nodebuffer' }), 'd.xlsx');
+    expect(r).toHaveProperty('unreadable', expect.stringContaining('imágenes') as unknown);
+  });
+});

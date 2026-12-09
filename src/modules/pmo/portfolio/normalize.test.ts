@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { benefitProgress } from '../domain/benefits';
 import { classify } from '../domain/classify';
@@ -6,6 +8,9 @@ import { health } from '../domain/health';
 import { ANNEX_A_PARAMS, type TeamParams } from '../domain/types';
 import { buildPublishedCopy, publishedCopyV2Schema, type PublishedCopyV2 } from '../main/published-copy';
 import type { ClassificationData, Project } from '../model';
+import { COPY_SCHEMAS, type PublishedCopyV1 } from '../main/published-copy';
+import { digest } from '../schedule/vigentes';
+import { schedule as scheduleOf, task } from '../schedule/test-fixtures';
 import { emptySchedule } from '../schedule/types';
 import { fileLabel, fromPublishedCopy, fromWorkbook } from './normalize';
 import type { PortfolioProject } from './model';
@@ -96,12 +101,14 @@ const modelOf = ({
   warnings: _warnings,
   weightsSource: _weightsSource,
   rangesSource: _rangesSource,
+  scheduleDigest: _scheduleDigest,
   ...rest
 }: PortfolioProject) => {
   void _source;
   void _warnings;
   void _weightsSource;
   void _rangesSource;
+  void _scheduleDigest;
   return rest;
 };
 
@@ -161,6 +168,7 @@ describe('fromPublishedCopy', () => {
       author: 'ana.prueba',
       updatedAt: '2027-03-01T10:00:00.000Z',
       format: 'json',
+      kind: 'proyectos',
       projectCount: 1,
       idRange: null,
     });
@@ -242,6 +250,7 @@ describe('fromWorkbook', () => {
       author: 'Nombre Apellido',
       updatedAt: MODIFIED,
       format: 'xlsx',
+      kind: 'proyectos',
       projectCount: 2,
       idRange: ['P-1', 'P-99'],
     });
@@ -261,6 +270,82 @@ describe('fromWorkbook', () => {
     });
     expect(projects[0]?.source).toMatchObject({ author: null, label: 'Equipo Uno' });
     expect(info).toMatchObject({ author: null, label: 'Equipo Uno', idRange: null });
+  });
+});
+
+describe('scheduleDigest (CR-14, CR-16, CR-47; T356)', () => {
+  const withTasks = (): PublishedCopyV2 => {
+    const copy = copyOf(fullProject());
+    return {
+      ...copy,
+      data: {
+        ...copy.data,
+        schedule: scheduleOf([
+          task({ id: 'T1', isMilestone: true, plannedEnd: '2027-03-15', progressPct: 40 }),
+          task({ id: 'T2', plannedEnd: '2027-04-01', progressPct: 100 }),
+        ]),
+      },
+    };
+  };
+
+  it('CR-16 / CR-14: una copia v2 con tareas trae el digest con el % y las tareas hito', () => {
+    const copy = withTasks();
+    const [p] = fromPublishedCopy(copy, 'a/P-001.json').projects;
+    expect(p?.scheduleDigest).toEqual(digest(copy.data.schedule));
+    expect(p?.scheduleDigest?.taskCount).toBe(2);
+    expect(p?.scheduleDigest?.globalPct).not.toBeNull();
+    expect(p?.scheduleDigest?.milestones.map((m) => m.id)).toEqual(['T1']);
+  });
+
+  it('una copia v2 sin tareas trae un digest vacío (taskCount 0), no null', () => {
+    const [p] = fromPublishedCopy(copyOf(fullProject()), 'a/P-001.json').projects;
+    expect(p?.scheduleDigest).toMatchObject({ taskCount: 0, milestones: [] });
+  });
+
+  it('CR-47: una copia v1 trae scheduleDigest null (sus hitos y % quedan como referencia)', () => {
+    const v1 = JSON.parse(
+      readFileSync(
+        path.resolve(__dirname, '../../../../fixtures/copia-publicada-v1/ana/pmo-proyecto/P-001.json'),
+        'utf8',
+      ),
+    ) as PublishedCopyV1;
+    const parsed = COPY_SCHEMAS[1]?.safeParse(v1);
+    if (parsed?.success !== true) throw new Error('la copia v1 de ejemplo no se lee');
+    expect(parsed.data.meta.schemaVersion).toBe(1);
+    const [p] = fromPublishedCopy(parsed.data, 'a/P-001.json').projects;
+    expect(p?.scheduleDigest).toBeNull();
+  });
+
+  it('un libro (original o exportado) trae scheduleDigest null', async () => {
+    expect((await fromBook('original', sampleProject('P-001'))).scheduleDigest).toBeNull();
+    expect((await fromBook('app', sampleProject('P-001'))).scheduleDigest).toBeNull();
+  });
+});
+
+describe('fromWorkbook — libro de cronograma (CR-45, T355)', () => {
+  it('CR-45: kind «cronograma», sin proyectos y sin rango; el autor y la fecha salen del libro', () => {
+    const { projects, info } = fromWorkbook(
+      {
+        projects: [],
+        author: 'Ana',
+        idRange: null,
+        generatedAt: '2027-03-02T09:30:00.000Z',
+        warnings: [],
+        scheduleBook: { author: 'Ana', generatedAt: '2027-03-02T09:30:00.000Z' },
+      },
+      { file: '25.xlsx', modifiedAt: MODIFIED },
+    );
+    expect(projects).toEqual([]);
+    expect(info).toEqual({
+      file: '25.xlsx',
+      label: 'Ana',
+      author: 'Ana',
+      updatedAt: '2027-03-02T09:30:00.000Z',
+      format: 'xlsx',
+      kind: 'cronograma',
+      projectCount: 0,
+      idRange: null,
+    });
   });
 });
 

@@ -7,6 +7,7 @@ import { ALL_APPROVED_MESSAGE, controlPoints, nextControlPoint } from '../domain
 import { health, type HealthInput } from '../domain/health';
 import { riskLevel } from '../domain/risk';
 import { levelRank, PHASES, type HealthStatus, type Level } from '../domain/types';
+import { resolve } from '../schedule/vigentes';
 import {
   NO_MANAGER,
   NO_TYPE,
@@ -359,8 +360,30 @@ function buildHeadline(all: ProjectRow[], filters: Filters, cutoff: string): Hea
 
 // --- Selección común ---------------------------------------------------------------------------------------------
 
+/**
+ * Hitos y % de avance vigentes de cada proyecto al corte del Tablero (CR-14 a CR-16): con cronograma valen los suyos;
+ * sin él, los capturados a mano (referencia). Reemplaza `milestones` y `general.scheduleProgressPct` y anota su origen
+ * en `vigentesSource`. Pura: no muta la entrada; un proyecto ya resuelto con el mismo corte vuelve tal cual.
+ */
+export function resolveVigentes(projects: PortfolioProject[], cutoff: string): PortfolioProject[] {
+  return projects.map((p) => {
+    if (p.vigentesSource?.cutoff === cutoff) return p;
+    const v = resolve(
+      p.scheduleDigest,
+      { milestones: p.milestones, progressPct: p.general.scheduleProgressPct },
+      cutoff,
+    );
+    return {
+      ...p,
+      general: { ...p.general, scheduleProgressPct: v.progressPct },
+      milestones: v.milestones,
+      vigentesSource: { cutoff, milestones: v.milestonesSource, progress: v.progressSource },
+    };
+  });
+}
+
 const computeAll = (projects: PortfolioProject[], cutoff: string): Computed[] =>
-  projects.map((p) => computeProject(p, cutoff));
+  resolveVigentes(projects, cutoff).map((p) => computeProject(p, cutoff));
 
 /** Los proyectos que se ven: cerrados fuera salvo `includeClosed`, y los filtros combinados con Y. */
 const visibleOf = (computed: Computed[], opts: AggregateOptions): Computed[] =>

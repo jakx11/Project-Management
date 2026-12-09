@@ -10,6 +10,7 @@ import type {
   RaidRecord,
   TestRecord,
 } from '../model';
+import type { ScheduleDigest, VigenteSource } from '../schedule/vigentes';
 
 /** Límites superiores (incluidos) de los puntajes 1 a 4 de Presupuesto (USD) y de Duración (meses). */
 export interface Ranges {
@@ -53,6 +54,16 @@ export interface ProjectContent {
   raid: RaidRecord[];
   tests: TestRecord[];
   benefits: BenefitRecord[];
+  /**
+   * Lo que el cronograma aporta a hitos y % (T356; el Tablero no recibe las tareas). `null` en libros y en copias v1
+   * (sus hitos y % son la referencia); en una copia v2, el digest de su cronograma, aunque no tenga tareas.
+   */
+  scheduleDigest: ScheduleDigest | null;
+  /**
+   * Solo en un proyecto ya resuelto (`resolveVigentes`): con qué corte y de dónde salieron sus hitos y su % (el
+   * cronograma, o la referencia capturada a mano). Quien lo trae no se vuelve a resolver con el mismo corte.
+   */
+  vigentesSource?: { cutoff: string; milestones: VigenteSource; progress: VigenteSource | null };
   /** Avisos de calidad de este proyecto. */
   warnings: string[];
 }
@@ -63,8 +74,12 @@ export interface PortfolioProject extends ProjectContent {
   source: ProjectSource;
 }
 
+/** Qué trae un archivo de la carpeta: proyectos, o un libro de cronograma (se reconoce y no se muestra; CR-45). */
+export type FileKind = 'proyectos' | 'cronograma';
+
 export interface FileInfo {
   file: string;
+  kind: FileKind;
   label: string;
   author: string | null;
   updatedAt: string;

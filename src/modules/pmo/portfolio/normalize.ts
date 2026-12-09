@@ -1,6 +1,7 @@
 import { WEIGHTED_FACTORS } from '../domain/types';
 import type { PublishedCopy } from '../main/published-copy';
 import type { ClassificationData } from '../model';
+import { digest } from '../schedule/vigentes';
 import type { FileInfo, PortfolioProject, ProjectContent, Ranges } from './model';
 import type { WorkbookRead } from './read-workbook';
 import { standardRanges, standardWeights, validLimits, validWeights } from './team-params';
@@ -45,7 +46,12 @@ export function fromWorkbook(read: WorkbookRead, meta: FileMeta): Normalized {
   }));
   return {
     projects,
-    info: { ...source, projectCount: projects.length, idRange: read.idRange },
+    info: {
+      ...source,
+      kind: read.scheduleBook === undefined ? 'proyectos' : 'cronograma',
+      projectCount: projects.length,
+      idRange: read.idRange,
+    },
   };
 }
 
@@ -103,7 +109,9 @@ export function fromPublishedCopy(copy: PublishedCopy, file: string): Normalized
     raid: data.raid,
     tests: data.tests,
     benefits: data.benefits,
+    // Una v1 no tiene cronograma (`upgradeV1` lo deja vacío): sus hitos y % son la referencia (CR-47).
+    scheduleDigest: meta.schemaVersion === 1 ? null : digest(data.schedule),
     warnings,
   };
-  return { projects: [project], info: { ...source, projectCount: 1, idRange: null } };
+  return { projects: [project], info: { ...source, kind: 'proyectos', projectCount: 1, idRange: null } };
 }

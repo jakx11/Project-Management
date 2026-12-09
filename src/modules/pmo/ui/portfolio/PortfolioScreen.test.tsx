@@ -350,6 +350,33 @@ describe('T115: pestañas, filtros y avisos', () => {
     expect(within(tab(/^Portafolio/)).queryByLabelText(/\d/)).toBeNull();
   });
 
+  it('CR-14: con cronograma, el hito vencido del cronograma (no el de referencia) llega a la pestaña Hitos', async () => {
+    const withSchedule = portfolioProject('P-010', {
+      scheduleDigest: {
+        taskCount: 2,
+        globalPct: 10,
+        milestones: [
+          {
+            id: 'H1',
+            activity: 'Entrega',
+            owner: null,
+            plannedStart: null,
+            plannedEnd: '2026-11-20',
+            actualStart: null,
+            effectivePct: 0,
+            acceptanceCriteria: null,
+          },
+        ],
+      },
+    });
+    show(clientWith(() => ok(loadResult([withSchedule]))));
+    await screen.findByRole('tablist');
+    expect(within(tab(/^Hitos y beneficios/)).getByLabelText('1 hito vencido').textContent).toBe('1');
+    await userEvent.click(tab(/^Proyecto/));
+    const panel = screen.getByRole('tabpanel');
+    expect(within(panel).getByText('Entrega')).toBeTruthy();
+  });
+
   it('la barra de filtros cambia por pestaña: completa, selector de proyecto y ninguna en Datos', async () => {
     show(clientWith(() => ok(good())));
     await screen.findByRole('tablist');

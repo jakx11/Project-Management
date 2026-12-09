@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Client } from '../../../../renderer/api';
-import type { LoadResult } from '../../portfolio/model';
+import { resolveVigentes } from '../../portfolio/aggregate';
+import type { LoadResult, PortfolioProject } from '../../portfolio/model';
 
 /** Cada cuánto se vuelve a leer la carpeta mientras el Tablero está abierto (plan §4). */
 export const REFRESH_MS = 3 * 60 * 1000;
@@ -72,4 +73,12 @@ export function usePortfolio(client: Client): PortfolioSnapshot & { refresh: () 
   }, [refresh]);
 
   return { ...snapshot, refresh };
+}
+
+/**
+ * Los proyectos de la lectura con sus hitos y su % vigentes al corte (CR-14 a CR-16), memorizados: se recalculan solo
+ * al cambiar la lectura o el corte, no en cada pintado. El corte es del Tablero (su control), por eso se pasa aquí.
+ */
+export function useResolvedProjects(data: LoadResult | null, cutoff: string): PortfolioProject[] {
+  return useMemo(() => (data === null ? [] : resolveVigentes(data.projects, cutoff)), [data, cutoff]);
 }

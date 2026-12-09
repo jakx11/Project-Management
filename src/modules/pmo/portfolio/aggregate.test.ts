@@ -6,6 +6,7 @@ import {
   lifecycleCounts,
   milestoneAlerts,
   nextControlPoints,
+  resolveVigentes,
   riskMatrix,
   scatterPoints,
   summarize,
@@ -13,6 +14,7 @@ import {
 } from './aggregate';
 import { NO_FILTERS, type Filters, type SummaryOptions } from './aggregate-types';
 import type { PortfolioProject } from './model';
+import type { ScheduleDigest } from '../schedule/vigentes';
 import { standardRanges, standardWeights } from './team-params';
 
 // Proyectos construidos con el modelo real; el dominio no se simula. Todo es inventado.
@@ -80,6 +82,7 @@ function proj(id: string, patch: Patch = {}): PortfolioProject {
     raid: [],
     tests: [],
     benefits: [],
+    scheduleDigest: null,
     warnings: [],
     ...rest,
   };
@@ -1286,5 +1289,91 @@ describe('pureza de los agregados de T111', () => {
     const first = all();
     expect(all()).toEqual(first);
     expect(list).toEqual(snapshot);
+  });
+});
+
+// T357 (CR-14, CR-15, CR-16): hitos y % vigentes al entrar en los agregados, con el corte del Tablero.
+describe('resolveVigentes y agregados (CR-14, CR-16)', () => {
+  const digestOf = (over: Partial<ScheduleDigest> = {}): ScheduleDigest => ({
+    taskCount: 3,
+    globalPct: 5,
+    milestones: [
+      {
+        id: 'H1',
+        activity: 'Entrega del piloto',
+        owner: 'Dueño Uno',
+        plannedStart: '2027-03-01',
+        plannedEnd: '2027-03-15',
+        actualStart: null,
+        effectivePct: 40,
+        acceptanceCriteria: 'Piloto aceptado',
+      },
+    ],
+    ...over,
+  });
+  const withSchedule = proj('S', {
+    scheduleDigest: digestOf(),
+    milestones: [milestone('REF', '2027-01-10', 'Saludable')], // referencia: se ignora con cronograma
+  });
+
+  it('CR-14: corte 2027-03-10 → hito no vencido; 2027-03-20 → vencido y salud recalculada', () => {
+    const before = summarize([withSchedule], opts({ cutoff: '2027-03-10' }));
+    expect(before.rows[0]?.overdueMilestones).toBe(0);
+    expect(before.kpis.overdueMilestones.count).toBe(0);
+    const after = summarize([withSchedule], opts({ cutoff: '2027-03-20' }));
+    expect(after.rows[0]?.overdueMilestones).toBe(1);
+    expect(after.kpis.overdueMilestones.count).toBe(1);
+    expect(after.rows[0]?.health).toBe('Atención');
+    // El hito de referencia (vencido desde enero) no cuenta: manda el cronograma.
+    const alerts = milestoneAlerts([withSchedule], opts({ cutoff: '2027-03-20' }));
+    expect(alerts.overdue.map((a) => a.milestoneId)).toEqual(['H1']);
+    const calendar = calendarEntries([withSchedule], opts({ cutoff: '2027-03-20' }));
+    expect(calendar.entries[0]?.milestones.map((m) => m.milestoneId)).toEqual(['H1']);
+  });
+
+  it('CR-16: el % del cronograma (5) entra en la salud: Atención con 20 puntos, no el de referencia (30)', () => {
+    const row = summarize([withSchedule], opts({ cutoff: '2027-03-10' })).rows[0];
+    expect(row?.progressPct).toBe(5);
+    expect(row?.signals.find((x) => x.reason.includes('20,0 puntos'))?.status).toBe('Atención');
+    // Sin cronograma (digest nulo), vale el de referencia.
+    const ref = summarize([proj('R')], opts({ cutoff: '2027-03-10' })).rows[0];
+    expect(ref?.progressPct).toBe(30);
+  });
+
+  it('un cronograma sin tareas (taskCount 0) deja los de referencia', () => {
+    const empty = proj('E', {
+      scheduleDigest: digestOf({ taskCount: 0, globalPct: null, milestones: [] }),
+      milestones: [milestone('REF', '2027-01-10', 'Saludable')],
+    });
+    const row = summarize([empty], opts({ cutoff: '2027-03-10' })).rows[0];
+    expect(row?.progressPct).toBe(30);
+    expect(row?.overdueMilestones).toBe(1);
+  });
+
+  it('resolveVigentes: reemplaza hitos y % y dice su origen; no muta y es idempotente por corte', () => {
+    const before = JSON.stringify(withSchedule);
+    const [r] = resolveVigentes([withSchedule], '2027-03-20');
+    expect(JSON.stringify(withSchedule)).toBe(before);
+    expect(r?.general.scheduleProgressPct).toBe(5);
+    expect(r?.milestones.map((m) => [m.milestoneId, m.status])).toEqual([['H1', 'Atención']]);
+    expect(r?.vigentesSource).toEqual({
+      cutoff: '2027-03-20',
+      milestones: 'cronograma',
+      progress: 'cronograma',
+    });
+    const [again] = resolveVigentes(r ? [r] : [], '2027-03-20');
+    expect(again).toBe(r);
+    const [other] = resolveVigentes(r ? [r] : [], '2027-03-10');
+    expect(other?.milestones.map((m) => m.status)).toEqual(['Saludable']);
+  });
+
+  it('sin cronograma: origen «referencia» y los valores tal cual', () => {
+    const [r] = resolveVigentes([proj('R')], '2027-03-10');
+    expect(r?.general.scheduleProgressPct).toBe(30);
+    expect(r?.vigentesSource).toEqual({
+      cutoff: '2027-03-10',
+      milestones: 'referencia',
+      progress: 'referencia',
+    });
   });
 });

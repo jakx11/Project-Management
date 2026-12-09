@@ -919,6 +919,7 @@ function readLoaded(wb: ExcelJS.Workbook): ReadResult {
       raid: [],
       tests: [],
       benefits: [],
+      scheduleDigest: null,
       warnings: [],
     });
   }

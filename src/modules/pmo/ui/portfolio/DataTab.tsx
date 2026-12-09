@@ -25,6 +25,10 @@ const FORMAT_LABEL: Record<FileInfo['format'], string> = {
   json: 'Copia publicada (.json)',
 };
 
+const SCHEDULE_BOOK_LABEL = 'Libro de cronograma (.xlsx)';
+/** Debajo del nombre de un libro de cronograma (spec pmo-cronograma, *El Tablero y los libros del cronograma*). */
+const SCHEDULE_BOOK_NOTE = 'Libro de cronograma: no se muestra en el Tablero.';
+
 const HEALTH_TONE = { Saludable: 'good', Atención: 'warn', Crítico: 'crit' } as const;
 const TONE_GLYPH = { good: 'ok', warn: 'warn', crit: 'crit' } as const;
 
@@ -63,6 +67,13 @@ function KeyChip({ projectKey, row }: { projectKey: string; row: ProjectRow | un
   );
 }
 
+/** «—» que un lector de pantalla dice como «Sin dato». */
+const NoData = () => (
+  <span className="dash" role="img" aria-label="Sin dato">
+    —
+  </span>
+);
+
 function FilesTable({ load, cutoff, headingId }: { load: LoadResult; cutoff: string; headingId: string }) {
   const superseded = supersededFiles(load);
   return (
@@ -85,10 +96,12 @@ function FilesTable({ load, cutoff, headingId }: { load: LoadResult; cutoff: str
             const stamp = stampOf(f.updatedAt);
             const days = stamp === null ? null : staleDays(stamp, cutoff);
             const keeper = superseded.get(f.file);
+            const scheduleBook = f.kind === 'cronograma';
             return (
               <tr key={f.file}>
                 <td>
                   <span className="nm">{safeFileName(f.file)}</span>
+                  {scheduleBook ? <span className="sub1">{SCHEDULE_BOOK_NOTE}</span> : null}
                   {keeper === undefined ? null : (
                     <span className="sub1">
                       Mismo autor y mismos proyectos que «{keeper}»: se cuenta una vez, con la lectura más
@@ -97,7 +110,9 @@ function FilesTable({ load, cutoff, headingId }: { load: LoadResult; cutoff: str
                   )}
                 </td>
                 <td>
-                  <span className="dtab-fmt">{FORMAT_LABEL[f.format]}</span>
+                  <span className="dtab-fmt">
+                    {scheduleBook ? SCHEDULE_BOOK_LABEL : FORMAT_LABEL[f.format]}
+                  </span>
                 </td>
                 <td>{f.author ?? <span className="soon">Sin autor</span>}</td>
                 <td className="nowrap">
@@ -117,9 +132,9 @@ function FilesTable({ load, cutoff, headingId }: { load: LoadResult; cutoff: str
                     </>
                   )}
                 </td>
-                <td className="r">{f.projectCount}</td>
+                <td className="r">{scheduleBook ? <NoData /> : f.projectCount}</td>
                 <td className="nowrap mono">
-                  {f.idRange === null ? '—' : `${f.idRange[0]} – ${f.idRange[1]}`}
+                  {scheduleBook ? <NoData /> : f.idRange === null ? '—' : `${f.idRange[0]} – ${f.idRange[1]}`}
                 </td>
               </tr>
             );

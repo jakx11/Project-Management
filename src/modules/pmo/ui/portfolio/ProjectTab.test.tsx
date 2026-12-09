@@ -74,6 +74,7 @@ function toPortfolio(p: Project): PortfolioProject {
     raid: p.raid,
     tests: p.tests,
     benefits: p.benefits,
+    scheduleDigest: null,
     warnings: [],
   };
 }

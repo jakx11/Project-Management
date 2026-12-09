@@ -8,6 +8,8 @@ import { classify } from '../domain/classify';
 import { ALL_APPROVED_MESSAGE } from '../domain/control-points';
 import { ANNEX_A_PARAMS, type Rating } from '../domain/types';
 import type { Project } from '../model';
+import { schedule as scheduleOf, task } from '../schedule/test-fixtures';
+import { digest } from '../schedule/vigentes';
 import { kpiFigures } from '../ui/Kpis';
 import { scadaProject, TODAY } from '../ui/test-fixtures';
 import { NO_FILTERS, type SummaryOptions } from './aggregate-types';
@@ -173,6 +175,7 @@ function toPortfolio(p: Project): PortfolioProject {
     raid: p.raid,
     tests: p.tests,
     benefits: p.benefits,
+    scheduleDigest: digest(p.schedule),
     warnings: [],
   };
 }
@@ -469,6 +472,55 @@ describe('coherencia — el Tablero da las cifras de «Mis proyectos» para el m
     );
     expect(summary.kpis.benefits.projects).toBe(kpi.benefits === null ? 0 : 1);
     expect(summary.topRisks).toHaveLength(kpi.highRisks);
+  });
+});
+
+describe('coherencia con cronograma — el Tablero ampliado da lo mismo que «Mis proyectos» (CR-14, CR-16; T357)', () => {
+  const withSchedule = withGeneral(
+    { scheduleProgressPct: 90, phase: 'Ejecución' },
+    {
+      milestones: [],
+      schedule: scheduleOf([
+        task({
+          id: 'T1',
+          isMilestone: true,
+          plannedStart: '2026-10-01',
+          plannedEnd: '2026-11-20',
+          progressPct: 10,
+        }),
+        task({ id: 'T2', plannedStart: '2026-10-01', plannedEnd: '2027-01-10', progressPct: 20 }),
+      ]),
+    },
+  );
+  const onlyReference = withGeneral({ scheduleProgressPct: 20 }, { milestones: scadaProject().milestones });
+  const nothing = withGeneral({ scheduleProgressPct: null }, { milestones: [] });
+  const CASES2: [string, Project][] = [
+    ['con cronograma (manda el cronograma sobre la referencia)', withSchedule],
+    ['solo referencia capturada a mano', onlyReference],
+    ['sin cronograma ni referencia', nothing],
+  ];
+
+  it.each(CASES2)('CR-14 y CR-16, corte = hoy: %s', (_name, project) => {
+    const view = misProyectos(project);
+    const row = summarize([toPortfolio(project)], opts()).rows[0];
+    if (row === undefined) throw new Error('el Tablero no listó el proyecto');
+    const { vigentes, health: h } = view.computed;
+    expect(row.progressPct).toBe(vigentes.progressPct);
+    expect(row.health).toBe(h.status);
+    expect(row.healthCause).toBe(h.cause ?? null);
+    expect(row.signals).toEqual(
+      h.signals.map((x) => ({ name: x.name, status: x.computed ? x.status : null, reason: x.reason })),
+    );
+    expect(row.overdueMilestones).toBe(
+      vigentes.milestones.filter((m) => m.status !== 'Completado' && m.date !== null && m.date < TODAY)
+        .length,
+    );
+  });
+
+  it('el cronograma cambia de verdad el resultado: el hito vencido del cronograma cuenta', () => {
+    const row = summarize([toPortfolio(withSchedule)], opts()).rows[0];
+    expect(row?.progressPct).not.toBe(90);
+    expect(row?.overdueMilestones).toBe(1);
   });
 });
 

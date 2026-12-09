@@ -10,6 +10,7 @@ import {
   lifecycleCounts,
   milestoneAlerts,
   nextControlPoints,
+  resolveVigentes,
   riskMatrix,
   scatterPoints,
   summarize,
@@ -185,4 +186,94 @@ describe('esquema v2: 200 copias de 250 tareas (T326, R5, CR-46)', () => {
     expect(read.copies).toHaveLength(200);
     expect(ms).toBeLessThanOrEqual(SCHEMA_BUDGET_MS);
   });
+});
+
+// T358 (pmo-cronograma, CR-46): el Tablero completo con 200 copias v2 de 250 tareas (una de cada veinte, hito: 13 por proyecto), en una
+// carpeta temporal REAL: carga en frío (lectura, esquema, normalizado con digest, fusión) más hitos y % vigentes y los
+// agregados, en 5 s o menos (meta 3,5 s); el tramo de esquema en 2,5 s; y lo que el cronograma añade a lo que viaja
+// por IPC (`scheduleDigest` de cada proyecto) en 1 MB o menos. Cada hito del digest pesa unos 240 bytes: con 1 hito
+// de cada 10 tareas (25 por proyecto) el digest llegó a 1,19 MiB (medido 2026-12-09), por encima del presupuesto.
+describe('Tablero con 200 copias v2 de 250 tareas (T358, CR-46)', () => {
+  const COLD_BUDGET_MS = 5_000;
+  const COLD_GOAL_MS = 3_500;
+  const SCHEMA_BUDGET_MS = 2_500;
+  const IPC_EXTRA_BYTES = 1_048_576;
+  let dir2: string;
+
+  beforeAll(() => {
+    dir2 = mkdtempSync(path.join(tmpdir(), 'pulse-perf-t358-'));
+    const template = JSON.parse(
+      readFileSync(path.join(ROOT, 'fixtures/copia-publicada-v2/ana/pmo-proyecto/P-001.json'), 'utf8'),
+    ) as {
+      meta: { projectId: string; author: string };
+      data: { schedule: { tasks: Record<string, unknown>[] } };
+    };
+    const base = template.data.schedule.tasks[0] as Record<string, unknown>;
+    template.data.schedule.tasks = Array.from({ length: 250 }, (_, i) => ({
+      ...base,
+      id: `T-${String(i + 1).padStart(3, '0')}`,
+      phase: (i % 7) + 1,
+      activity: `Actividad ${String(i + 1)} del cronograma de ejemplo`,
+      dependsOn: null,
+      isMilestone: i % 20 === 0,
+      acceptanceCriteria: i % 20 === 0 ? `Criterio de aceptación del hito ${String(i + 1)}` : null,
+      plannedStart: '2027-02-01',
+      plannedEnd: '2027-03-15',
+      progressPct: i % 101,
+    }));
+    for (let c = 0; c < 200; c++) {
+      const pid = id(c + 1);
+      const author = `copia.${String(c)}`;
+      const folder = path.join(dir2, author, 'pmo-proyecto');
+      mkdirSync(folder, { recursive: true });
+      template.meta.projectId = pid;
+      template.meta.author = author;
+      writeFileSync(path.join(folder, `${pid}.json`), JSON.stringify(template));
+    }
+  }, 120_000);
+
+  afterAll(() => {
+    rmSync(dir2, { recursive: true, force: true });
+  });
+
+  it('carga en frío hasta los agregados ≤ 5 s, esquema ≤ 2 500 ms y carga útil extra por IPC ≤ 1 MB', async () => {
+    const opts = { cutoff: '2027-03-20', filters: NO_FILTERS, includeClosed: true };
+
+    const s0 = performance.now();
+    const schema = readTeamFolder(dir2, { module: COPY_MODULE, schemas: COPY_SCHEMAS });
+    const schemaMs = performance.now() - s0;
+    expect(schema.copies).toHaveLength(200);
+
+    const t0 = performance.now();
+    const loaded = await loadPortfolio(dir2, { state: createLoaderState() });
+    const t1 = performance.now();
+    const projects = resolveVigentes(loaded.projects, opts.cutoff);
+    summarize(projects, opts);
+    scatterPoints(projects, opts);
+    lifecycleCounts(projects, opts);
+    nextControlPoints(projects, opts);
+    topRisks(projects, opts);
+    riskMatrix(projects, opts);
+    calendarEntries(projects, opts);
+    milestoneAlerts(projects, opts);
+    benefitsByType(projects, opts);
+    benefitsByProject(projects, opts);
+    const t2 = performance.now();
+
+    const extra = Buffer.byteLength(JSON.stringify(loaded.projects.map((p) => p.scheduleDigest)));
+    const total = Buffer.byteLength(JSON.stringify(loaded));
+    const cold = t2 - t0;
+    process.stdout.write(
+      `[T358] 200 copias v2 × 250 tareas · esquema ${schemaMs.toFixed(0)} ms · carga ${(t1 - t0).toFixed(0)} ms + vigentes y agregados ${(t2 - t1).toFixed(0)} ms = ${cold.toFixed(0)} ms (meta ${String(COLD_GOAL_MS)}) · digest por IPC ${(extra / 1024).toFixed(0)} KiB de ${(total / 1_048_576).toFixed(2)} MiB
+`,
+    );
+
+    expect(loaded.problems).toEqual([]);
+    expect(loaded.projects).toHaveLength(200);
+    expect(loaded.projects.every((p) => p.scheduleDigest?.taskCount === 250)).toBe(true);
+    expect(projects[0]?.milestones).toHaveLength(13);
+    expect(schemaMs).toBeLessThanOrEqual(SCHEMA_BUDGET_MS);
+    expect(cold).toBeLessThanOrEqual(COLD_BUDGET_MS);
+    expect(extra).toBeLessThanOrEqual(IPC_EXTRA_BYTES);
+  }, 60_000);
 });

@@ -10,11 +10,13 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import JSZip from 'jszip';
 import { MAX_COPY_BYTES } from '../../../shared/team-folder/read';
 import type { PublishedCopyV1 } from '../main/published-copy';
 import { createLoaderState, loadPortfolio, type LoaderIo } from './loader';
 import { LIMITS } from './read-workbook';
 import type { ScanCandidate, ScanResult } from './scan';
+import { buildScheduleBook } from '../schedule-import/test-book';
 import { buildWorkbook, sampleProject } from './test-fixtures';
 
 // Carga con caché y carga única en vuelo (T108; plan §2 `cache`, §4). Las pruebas unitarias inyectan el escáner y el
@@ -591,5 +593,71 @@ describe('loadPortfolio — carpeta temporal real (AC1, AC3)', () => {
   it('una carpeta inexistente da un resultado vacío', async () => {
     const r = await loadPortfolio(path.join(base, 'no-existe'), { state: createLoaderState() });
     expect(r).toEqual({ projects: [], files: [], problems: [], warnings: [] });
+  });
+});
+
+// CR-45 (T355; cambios-excel-proyecto-y-copia §4.4): un libro de cronograma en la carpeta del equipo se reconoce y no
+// se importa: ni proyecto, ni «no se pudo leer», ni aviso.
+describe('loadPortfolio — libro de cronograma en la carpeta (CR-45)', () => {
+  const exportedSchedule = () => buildScheduleBook({ meta: { type: 'pmo-cronograma', schemaVersion: '1' } });
+
+  it('CR-45: un libro 25 heredado y uno exportado dan archivos kind «cronograma», sin proyecto, problema ni aviso', async () => {
+    const f = fake({
+      [`${ROOT}/ana.xlsx`]: original,
+      [`${ROOT}/25-heredado.xlsx`]: await buildScheduleBook(),
+      [`${ROOT}/25-exportado.xlsx`]: await exportedSchedule(),
+    });
+    const r = await loadPortfolio(ROOT, deps(f));
+    expect(ids(r)).toEqual(['P-201', 'P-202']);
+    expect(r.problems).toEqual([]);
+    expect(r.warnings).toEqual([]);
+    const byFile = Object.fromEntries(r.files.map((x) => [x.file, x]));
+    expect(byFile['25-heredado.xlsx']).toMatchObject({ kind: 'cronograma', projectCount: 0, idRange: null });
+    expect(byFile['25-exportado.xlsx']).toMatchObject({
+      kind: 'cronograma',
+      projectCount: 0,
+      idRange: null,
+      author: 'Autor de prueba',
+    });
+    expect(byFile['ana.xlsx']).toMatchObject({ kind: 'proyectos', projectCount: 2 });
+  });
+
+  it('CR-45: una carpeta con solo un libro de cronograma no es «sin lectura»: el archivo se lista', async () => {
+    const f = fake({ [`${ROOT}/25.xlsx`]: await buildScheduleBook() });
+    const r = await loadPortfolio(ROOT, deps(f));
+    expect(r.projects).toEqual([]);
+    expect(r.problems).toEqual([]);
+    expect(r.files).toEqual([expect.objectContaining({ file: '25.xlsx', kind: 'cronograma' })]);
+  });
+
+  it('CR-45: las copias JSON y los libros de proyectos llevan kind «proyectos»', async () => {
+    const f = fake({
+      [`${ROOT}/marta.xlsx`]: exported,
+      [`${ROOT}/ana/pmo-proyecto/P-001.json`]: new TextEncoder().encode(JSON.stringify(COPY)),
+    });
+    const r = await loadPortfolio(ROOT, deps(f));
+    expect(r.files.map((x) => x.kind)).toEqual(['proyectos', 'proyectos']);
+  });
+
+  it('CR-45: un libro con «Proyectos» y «Cronograma» se lee como portafolio', async () => {
+    const both = await buildScheduleBook({ extraSheets: ['Proyectos'] });
+    const f = fake({ [`${ROOT}/mixto.xlsx`]: both });
+    const r = await loadPortfolio(ROOT, deps(f));
+    expect(r.files).toEqual([expect.objectContaining({ file: 'mixto.xlsx', kind: 'proyectos' })]);
+  });
+
+  it('CR-45 (Q-5): un libro de cronograma con imagen sigue como «no se pudo leer»', async () => {
+    const zip = await JSZip.loadAsync(await buildScheduleBook());
+    zip.file('xl/media/image1.png', Buffer.from('x'));
+    const withImage = await zip.generateAsync({ type: 'nodebuffer' });
+    const f = fake({ [`${ROOT}/25-logo.xlsx`]: withImage });
+    const r = await loadPortfolio(ROOT, deps(f));
+    expect(r.files).toEqual([]);
+    expect(r.problems).toEqual([
+      expect.objectContaining({
+        file: '25-logo.xlsx',
+        reason: expect.stringContaining('imágenes') as unknown,
+      }),
+    ]);
   });
 });

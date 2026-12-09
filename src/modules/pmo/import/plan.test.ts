@@ -135,6 +135,7 @@ function bookProject(id: string, over: Partial<ProjectContent> = {}): ProjectCon
     weightsSource: 'estándar',
     ranges: { budget: [50_000, 150_000, 500_000, 2_000_000], duration: [2, 4, 8, 14] },
     rangesSource: 'estándar',
+    scheduleDigest: null,
     warnings: [],
     ...over,
   };

@@ -48,6 +48,7 @@ const show = (load: LoadResult, patch: Partial<TabProps> = {}) => {
 };
 
 const file = (patch: Partial<FileInfo> & Pick<FileInfo, 'file'>): FileInfo => ({
+  kind: 'proyectos',
   label: patch.file,
   author: 'Autor Uno',
   updatedAt: '2026-12-05T08:55:00',
@@ -404,5 +405,84 @@ describe('T118: accesibilidad', () => {
     show(duplicated());
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
     expect(screen.getAllByRole('heading', { level: 2 }).length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+// T359 (CR-45; cambios-excel-proyecto-y-copia §4.4, boceto aprobado pantalla «Datos»): un libro de cronograma en la
+// carpeta se lista como archivo leído, con su frase, sin contarse como ilegible ni como aviso.
+describe('T359: libro de cronograma en Datos (CR-45)', () => {
+  const SUB = 'Libro de cronograma: no se muestra en el Tablero.';
+  const withScheduleBooks = (): LoadResult => {
+    const load = twoFiles();
+    return {
+      ...load,
+      files: [
+        ...load.files,
+        file({
+          file: 'P-014-cronograma.xlsx',
+          kind: 'cronograma',
+          author: 'yankel.hernandez',
+          updatedAt: '2026-12-05T08:00:00',
+          projectCount: 0,
+          idRange: null,
+        }),
+        file({
+          file: 'Cronograma_Telemetria_AMI.xlsx',
+          kind: 'cronograma',
+          author: null,
+          updatedAt: '2026-11-21T08:00:00',
+          projectCount: 0,
+          idRange: null,
+        }),
+      ],
+    };
+  };
+  const row = (name: string) => {
+    const table = screen.getByRole('table', { name: 'Archivos leídos' });
+    const found = within(table)
+      .getAllByRole('row')
+      .find((r) => r.textContent.includes(name));
+    if (found === undefined) throw new Error(`falta la fila ${name}`);
+    return found;
+  };
+
+  it('CR-45: la fila sale en archivos leídos con Formato «Libro de cronograma (.xlsx)», su frase, Proyectos «—» y Rango «—»', () => {
+    show(withScheduleBooks());
+    const r = row('P-014-cronograma.xlsx');
+    const cells = within(r).getAllByRole('cell');
+    expect(cells[0]?.textContent).toContain(SUB);
+    expect(cells[1]?.textContent).toBe('Libro de cronograma (.xlsx)');
+    expect(cells[2]?.textContent).toBe('yankel.hernandez');
+    expect(within(cells[4] as HTMLElement).getByRole('img', { name: 'Sin dato' }).textContent).toBe('—');
+    expect(within(cells[5] as HTMLElement).getByRole('img', { name: 'Sin dato' }).textContent).toBe('—');
+    // El heredado no trae autor: «Sin autor», sin aviso.
+    expect(within(row('Cronograma_Telemetria_AMI.xlsx')).getByText('Sin autor')).toBeTruthy();
+    // Un libro de proyectos no lleva la frase.
+    expect(row('PULSE_Quintero.xlsx').textContent).not.toContain(SUB);
+    expect(row('PULSE_Quintero.xlsx').textContent).toContain('Libro Excel (.xlsx)');
+  });
+
+  it('CR-45: no cuenta como ilegible ni como aviso; el contador de avisos de Datos no cambia', () => {
+    const base = twoFiles();
+    const withBooks = withScheduleBooks();
+    expect(dataNoticeCount(withBooks)).toBe(dataNoticeCount(base));
+    show(withBooks);
+    const counts = screen.getByRole('list', { name: 'Contadores de la lectura' });
+    const text = (label: string) => within(counts).getByText(label).closest('li')?.textContent ?? '';
+    expect(text('No se pudo leer')).toContain('0');
+    expect(text('No se pudo leer')).toContain('todos se leyeron');
+    expect(text('Avisos de calidad')).toContain('0');
+    expect(text('Proyectos')).toContain('2');
+    expect(screen.queryByRole('region', { name: 'No se pudo leer' })).toBeNull();
+  });
+
+  it('CR-45: la fila de un libro de cronograma no se confunde con «mismo autor y mismos proyectos»', () => {
+    show(withScheduleBooks());
+    expect(row('P-014-cronograma.xlsx').textContent).not.toContain('se cuenta una vez');
+  });
+
+  it('CR-45: axe en 0 violaciones con libros de cronograma', async () => {
+    const { container } = show(withScheduleBooks());
+    await expectNoViolations(container);
   });
 });
