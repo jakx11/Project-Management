@@ -370,3 +370,36 @@ datos donde el plan las pide); panel de tres solo en T340 y T343. Detalle y moti
   cuenta (`truncated`); confirmaciones `projectIdMismatch`/`firstTaskWithReference` con los textos de
   `schedule-import/reasons.ts` (`confirmProjectIdMismatch`, `confirmFirstTaskWithReference`).
 - **Abiertos:** los de C/D, más T343 por aprobar, la nota de §5.3 en el formato y los estilos de Hitos de T352 (T361).
+
+## Bloque E2 (T354): importar y exportar el cronograma en la pestaña — 2026-12-09
+- **Hecho (sin commit, a la espera de «Apruebo y commit»):** `ScheduleExcel.tsx` (`useScheduleExcel`, botón «Exportar
+  cronograma a Excel» con «Preparando…», inhabilitado sin tareas, aviso «Cronograma exportado exitosamente», errores
+  técnicos con texto general) y `ScheduleImport.tsx` (`useScheduleImport`, `ImportButton`, vista previa con los cinco
+  grupos abiertos y `truncated` sumado a la cuenta, `ConfirmDialog` con `confirmProjectIdMismatch` y
+  `confirmFirstTaskWithReference` (las dos juntas, una sola confirmación), «Importando…», resultado con foco al
+  encabezado, «Deshacer importación» con `UndoDialog` compartido, `DraftPending` y demás rechazos con `safe`/`looksTechnical`).
+  `ScheduleTab` monta ambos; la pantalla de importar reemplaza el cuerpo (`div hidden`, el borrador sigue vivo).
+  Tras aplicar o deshacer se relee el proyecto (`reload` → `markSaved` + `onSaved`).
+- **Desviaciones:** el plan dice `ScheduleImport({ client, projectId, onApplied })`; se dividió en hook + botón +
+  pantallas porque el botón vive en la barra y la vista previa reemplaza el cuerpo. El botón se llama «Exportar
+  cronograma a Excel» (boceto aprobado), no «Exportar a Excel» (choca con el del proyecto). La oferta de deshacer
+  también aparece como aviso en la pestaña (no solo en el resultado); `savedTick` la reevalúa tras cada guardado (CR-34).
+- **Pruebas:** `ScheduleImport.test.tsx` 39 pruebas (36 en rojo antes del código), CR-32, CR-40, CR-19, CR-34,
+  `DraftPending`, teclado, axe 0. `schedule-test-utils.tsx` ganó espías de exportExcel/inspect/apply/status/undo/get.
+- **Revisión (un revisor, lentes corrección y seguridad/datos):** 0 altos, 2 medios, 4 bajos. **Corregido:** si `reload`
+  falla tras importar, guardar queda bloqueado con aviso (pisaba lo importado); `draft.flush()` antes de leer el libro
+  (lo tecleado sin persistir ahora llega como borrador y da `DraftPending`); el foco vuelve al botón al cerrar. Pruebas
+  añadidas. **Aceptado, sin cambio:** `apply` en vuelo con la pestaña desmontada no relee el proyecto (al volver se
+  recarga y se ofrece deshacer); el diálogo de deshacer reaparece si la oferta vuelve a true; un fallo de `inspect` desde
+  una vista previa caducada la deja sin marca de caducada (otro apply da PreviewExpired, sin daño); «Elegir otro
+  archivo» desmonta la vista previa mientras lee (el foco salta al encabezado al volver).
+- **Proceso:** `rsc risk` no se ejecutó (se cuelga): nivel 1 a mano. No se vio en una ventana real de Electron.
+- **Puertas:** vitest `src/modules/pmo src/main src/shared src/renderer` ✅ (117 archivos, 2 587 pruebas, 2 omitidas) ·
+  `tsc --noEmit` ✅ · `eslint --max-warnings 0 .` ✅ · `prettier --check src e2e` ✅.
+- **Aprobación:** el usuario aprobó el bloque y el commit en el chat («apruebo»).
+
+### Traspaso del bloque E2 → F (T355–T359)
+- Plan: `02-DOCS/wiki/sdd/plans/pmo-cronograma.md`; constitución v2.1.1; sesión nueva, misma rama/worktree.
+- La interfaz de importar/exportar del cronograma ya está en la pestaña; F toca el Tablero (`loader.ts`,
+  `FileInfo.kind = 'cronograma'`, T355), «Mis proyectos» y Recuperar.
+- **Abiertos:** los de C/D/E1, más ver la pestaña en Electron real (importar con libro real, PDF/Excel).
