@@ -13,6 +13,8 @@ import {
 } from '../domain/types';
 import { DEFAULT_SOURCE, sameParams, type ParamsSource } from '../main/params';
 import type { Project } from '../model';
+import { cutoffOf } from '../schedule/compute';
+import { of as vigentesOf, type VigenteSource } from '../schedule/vigentes';
 import {
   LISTS_SHEET,
   LISTS_TITLE,
@@ -69,10 +71,32 @@ const percent = (pct: number | null): Cell => (pct === null ? null : { fraction:
 
 const UNCLASSIFIED = 'Sin clasificar';
 
+const ORIGIN_TEXT: Record<VigenteSource, string> = {
+  cronograma: 'Del cronograma',
+  referencia: 'Referencia (capturado a mano)',
+};
+
 export function buildSheets(project: Project, context: ExportContext): SheetContent[] {
   const { general: g, classification: c } = project;
   const ident: Cell[] = [project.id, g.name];
   const params = project.paramsSnapshot ?? context.currentParams;
+
+  // Hitos y % vigentes: los del cronograma si lo hay y, si no, los de referencia (capturados a mano). El estado de
+  // un hito es el de su tarea con el corte del cronograma; vacío, la fecha de exportación.
+  const vigentes = vigentesOf(
+    project.schedule,
+    { milestones: project.milestones, progressPct: g.scheduleProgressPct },
+    cutoffOf(project.schedule, context.generatedAt.slice(0, 10)),
+  );
+  // Con cronograma, por fin plan y, a igual fecha, por ID (los sin fecha al final); la referencia, como se capturó.
+  const milestones =
+    vigentes.milestonesSource === 'cronograma'
+      ? [...vigentes.milestones].sort(
+          (a, b) =>
+            (a.date ?? '9999-12-31').localeCompare(b.date ?? '9999-12-31') ||
+            (a.milestoneId ?? '').localeCompare(b.milestoneId ?? ''),
+        )
+      : vigentes.milestones;
 
   const result = classify(
     {
@@ -107,7 +131,7 @@ export function buildSheets(project: Project, context: ExportContext): SheetCont
         date(g.plannedEndDate),
         usd(g.approvedBudgetUsd),
         usd(g.executedBudgetUsd),
-        percent(g.scheduleProgressPct),
+        percent(vigentes.progressPct),
         next === null ? null : next.kind === 'next' ? next.name : ALL_APPROVED_MESSAGE,
         next?.kind === 'next' ? date(next.plannedDate) : null,
         g.pendingDecision,
@@ -116,6 +140,7 @@ export function buildSheets(project: Project, context: ExportContext): SheetCont
         level ?? UNCLASSIFIED,
         g.sponsor,
         g.location,
+        vigentes.progressSource === null ? null : ORIGIN_TEXT[vigentes.progressSource],
       ],
     ],
 
@@ -167,7 +192,7 @@ export function buildSheets(project: Project, context: ExportContext): SheetCont
       ];
     }),
 
-    Hitos: project.milestones.map((m) => [
+    Hitos: milestones.map((m) => [
       ...ident,
       m.milestoneId,
       m.name,
@@ -175,6 +200,7 @@ export function buildSheets(project: Project, context: ExportContext): SheetCont
       date(m.date),
       m.acceptanceCriteria,
       m.status,
+      ORIGIN_TEXT[m.source],
     ]),
 
     RAID: project.raid.map((r) => {

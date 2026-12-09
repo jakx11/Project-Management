@@ -71,6 +71,7 @@ const CODES: ImportErrorCode[] = [
   'FileTooBig',
   'Unreadable',
   'NoProjects',
+  'ScheduleBook',
   'TargetNotInBook',
   'TargetNotInApp',
   'PreviewExpired',
@@ -139,9 +140,19 @@ describe('AC11 — textos sin ruta, sin error crudo y en español', () => {
 describe('AC8, AC11, AC12 — los textos coinciden con la página aprobada', () => {
   it('cada código de error dice lo mismo que la tabla de la página', () => {
     const rows = pageErrors();
-    expect([...rows.keys()].sort()).toEqual([...CODES].sort());
+    // `ScheduleBook` viene de la página de cambios aprobada (pmo-cronograma §5); se fusiona aquí en T361.
+    const merged = CODES.filter((c) => c !== 'ScheduleBook');
+    expect([...rows.keys()].sort()).toEqual([...merged].sort());
     expect(Object.keys(ERROR_TEXTS).sort()).toEqual([...CODES].sort());
-    for (const code of CODES) expect(ERROR_TEXTS[code], code).toBe(rows.get(code));
+    for (const code of merged) expect(ERROR_TEXTS[code], code).toBe(rows.get(code));
+  });
+
+  it('T353: ScheduleBook dice lo mismo que la página de cambios aprobada (§5)', () => {
+    const changes = readFileSync(
+      path.join(process.cwd(), '02-DOCS/wiki/pmo/cambios-excel-proyecto-y-copia.md'),
+      'utf8',
+    );
+    expect(changes).toContain(`«${ERROR_TEXTS.ScheduleBook}»`);
   });
 
   it('los marcadores se sustituyen y el motivo del lector no duplica el punto final', () => {

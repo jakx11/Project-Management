@@ -7,10 +7,21 @@ import { openDatabase } from '../../../shared/db/connection';
 import { migrate } from '../../../shared/db/migrations';
 import { ANNEX_A_PARAMS, type TeamParams } from '../domain/types';
 import { publishedCopyV1Schema, upgradeV1, type PublishedCopy } from '../main/published-copy';
+import type { Task } from '../schedule/types';
 import { createProjectRepository } from '../main/repository';
 import { pmoMigrations } from '../main/schema';
 import type { Project } from '../model';
-import { FIRST_DATA_ROW, HEADER_ROW, META_SHEET, PARAMS_SHEET, SHEET_HEADERS, SHEET_ORDER } from './format';
+import {
+  FIRST_DATA_ROW,
+  HEADER_ROW,
+  META_SHEET,
+  PARAMS_SHEET,
+  SHEET_HEADERS,
+  SHEET_ORDER,
+  V2_NEW_COLUMNS,
+} from './format';
+import { readWorkbook } from '../portfolio/read-workbook';
+import { COPY_V2, EXCEL_FIXTURE_V2, PROJECT_V2 } from './test-fixtures';
 import { extras } from './ws-extras';
 import { exportProjectToXlsx, type ExportContext } from './xlsx';
 
@@ -90,7 +101,7 @@ describe('exportProjectToXlsx — estructura (CA-24, parte automática)', () => 
 
     expect(rowValues(sheet(wb, META_SHEET), 1, 2)).toEqual(['clave', 'valor']);
     expect([2, 3, 4, 5, 6].map((r) => rowValues(sheet(wb, META_SHEET), r, 2))).toEqual([
-      ['schemaVersion', 1],
+      ['schemaVersion', 2],
       ['type', 'pmo-proyecto'],
       ['projectId', 'P-001'],
       ['author', 'ana.perez'],
@@ -115,7 +126,7 @@ describe('exportProjectToXlsx — valores (CA-32)', () => {
     const ws = sheet(await exportAndRead(), 'Proyectos');
     const g = project.general;
 
-    expect(rowValues(ws, FIRST_DATA_ROW, 20)).toEqual([
+    expect(rowValues(ws, FIRST_DATA_ROW, 21)).toEqual([
       'P-001',
       g.name,
       g.businessOwner,
@@ -136,6 +147,8 @@ describe('exportProjectToXlsx — valores (CA-32)', () => {
       'Estratégico',
       g.sponsor,
       g.location,
+      // Columna 21: sin cronograma el % es el de referencia (capturado a mano).
+      'Referencia (capturado a mano)',
     ]);
     expect(ws.getCell('H5').numFmt).toBe('yyyy-mm-dd');
     expect(ws.getCell('J5').numFmt).toBe('#,##0.00');
@@ -258,7 +271,7 @@ describe('exportProjectToXlsx — valores (CA-32)', () => {
     const name = project.general.name;
 
     expect(sheet(wb, 'Hitos').rowCount).toBe(HEADER_ROW + project.milestones.length);
-    expect(rowValues(sheet(wb, 'Hitos'), FIRST_DATA_ROW, 8)).toEqual([
+    expect(rowValues(sheet(wb, 'Hitos'), FIRST_DATA_ROW, 9)).toEqual([
       'P-001',
       name,
       m.milestoneId,
@@ -267,6 +280,7 @@ describe('exportProjectToXlsx — valores (CA-32)', () => {
       m.date === null ? null : day(m.date),
       m.acceptanceCriteria,
       m.status,
+      'Referencia (capturado a mano)',
     ]);
 
     expect(sheet(wb, 'RAID').rowCount).toBe(HEADER_ROW + project.raid.length);
@@ -531,26 +545,219 @@ describe('exportProjectToXlsx — errores', () => {
   });
 });
 
-describe('ejemplo de fixtures (CA-19)', () => {
-  it('CA-19: el Excel v1 de fixtures se lee sin errores y tiene el formato de la página', async () => {
+describe('exportProjectToXlsx — hitos y % vigentes con su origen (CR-29, CR-47)', () => {
+  const task = (patch: Partial<Task> & Pick<Task, 'id'>): Task => ({
+    phase: 3,
+    activity: `Actividad ${patch.id}`,
+    owner: null,
+    front: null,
+    isMilestone: false,
+    dependsOn: null,
+    durationDays: 0,
+    plannedStart: null,
+    plannedEnd: null,
+    actualStart: null,
+    actualEnd: null,
+    baselineStart: null,
+    baselineEnd: null,
+    progressPct: null,
+    notes: null,
+    acceptanceCriteria: null,
+    ...patch,
+  });
+  // % global exacto = (4×30 + 3×30 + 3×30) ÷ 10 = 30. H-02 va primero en la tabla pero termina después.
+  const scheduled: Project = {
+    ...project,
+    general: { ...project.general, scheduleProgressPct: 77 },
+    schedule: {
+      cutoffDate: '2027-03-01',
+      baseline: null,
+      keyDates: [],
+      tasks: [
+        task({ id: 'T-01', durationDays: 4, progressPct: 30 }),
+        task({
+          id: 'H-02',
+          isMilestone: true,
+          owner: 'Luis Mora',
+          durationDays: 3,
+          progressPct: 30,
+          plannedEnd: '2027-06-01',
+          acceptanceCriteria: 'Pruebas firmadas',
+        }),
+        task({
+          id: 'H-01',
+          isMilestone: true,
+          owner: 'Ana Pérez',
+          durationDays: 3,
+          progressPct: 30,
+          plannedEnd: '2027-02-10',
+          acceptanceCriteria: 'Acta firmada',
+        }),
+      ],
+    },
+  };
+
+  it('CR-29: dos tareas hito dan dos filas en Hitos, con su criterio de aceptación y «Del cronograma»', async () => {
+    const ws = sheet(await exportAndRead(scheduled), 'Hitos');
+
+    expect(ws.rowCount).toBe(HEADER_ROW + 2);
+    // Por fin plan; el estado es el de la tarea al corte del cronograma (2027-03-01).
+    expect(rowValues(ws, FIRST_DATA_ROW, 9)).toEqual([
+      'P-001',
+      project.general.name,
+      'H-01',
+      'Actividad H-01',
+      'Ana Pérez',
+      day('2027-02-10'),
+      'Acta firmada',
+      'Atención',
+      'Del cronograma',
+    ]);
+    expect(rowValues(ws, FIRST_DATA_ROW + 1, 9)).toEqual([
+      'P-001',
+      project.general.name,
+      'H-02',
+      'Actividad H-02',
+      'Luis Mora',
+      day('2027-06-01'),
+      'Pruebas firmadas',
+      'Saludable',
+      'Del cronograma',
+    ]);
+    // Los hitos de referencia (capturados a mano) no salen cuando hay cronograma.
+    expect(project.milestones.length).toBeGreaterThan(0);
+  });
+
+  it('CR-29: con cronograma, % avance es el global exacto (30) y su origen «Del cronograma»', async () => {
+    const ws = sheet(await exportAndRead(scheduled), 'Proyectos');
+
+    expect(ws.getCell('L5').value).toBeCloseTo(0.3, 10);
+    expect(ws.getCell('L5').numFmt).toBe('0 %');
+    expect(ws.getCell('U5').value).toBe('Del cronograma');
+    expect(ws.getCell('U4').value).toBe('Origen del % de avance');
+  });
+
+  it('CR-29: con tareas pero ninguna hito, Hitos va sin filas (la referencia no cuenta)', async () => {
+    const noMilestones: Project = {
+      ...scheduled,
+      schedule: { ...scheduled.schedule, tasks: scheduled.schedule.tasks.filter((t) => !t.isMilestone) },
+    };
+
+    const ws = sheet(await exportAndRead(noMilestones), 'Hitos');
+
+    expect(ws.rowCount).toBe(HEADER_ROW);
+  });
+
+  it('CR-29: sin cronograma, los hitos son los de referencia con «Referencia (capturado a mano)»', async () => {
+    const ws = sheet(await exportAndRead(project), 'Hitos');
+
+    expect(ws.rowCount).toBe(HEADER_ROW + project.milestones.length);
+    for (let r = FIRST_DATA_ROW; r < FIRST_DATA_ROW + project.milestones.length; r++)
+      expect(ws.getCell(r, 9).value).toBe('Referencia (capturado a mano)');
+    expect(sheet(await exportAndRead(project), 'Proyectos').getCell('U5').value).toBe(
+      'Referencia (capturado a mano)',
+    );
+  });
+
+  it('sin cronograma ni % de referencia: % y origen vacíos, nunca 0', async () => {
+    const none: Project = { ...project, general: { ...project.general, scheduleProgressPct: null } };
+
+    const ws = sheet(await exportAndRead(none), 'Proyectos');
+
+    expect(ws.getCell('L5').value).toBeNull();
+    expect(ws.getCell('U5').value).toBeNull();
+  });
+
+  it('sin fecha de corte, el estado se calcula con la fecha de exportación', async () => {
+    const noCutoff: Project = { ...scheduled, schedule: { ...scheduled.schedule, cutoffDate: null } };
+
+    // Exportado el 2027-07-01 (después de ambos fines plan): los dos hitos están atrasados.
+    const ws = sheet(
+      await exportAndRead(noCutoff, { ...context, generatedAt: '2027-07-01T09:30:00.000Z' }),
+      'Hitos',
+    );
+
+    expect([5, 6].map((r) => ws.getCell(r, 8).value)).toEqual(['Atención', 'Atención']);
+  });
+
+  it('un hito del cronograma que empieza con = + - @ queda como texto, nunca como fórmula', async () => {
+    const odd: Project = {
+      ...scheduled,
+      schedule: {
+        ...scheduled.schedule,
+        tasks: scheduled.schedule.tasks.map((t) =>
+          t.id === 'H-01' ? { ...t, activity: '=1+1', owner: '@x', acceptanceCriteria: '-2+3' } : t,
+        ),
+      },
+    };
+
+    const ws = sheet(await exportAndRead(odd), 'Hitos');
+
+    for (const [address, text] of [
+      ['D5', '=1+1'],
+      ['E5', '@x'],
+      ['G5', '-2+3'],
+    ] as const) {
+      expect(ws.getCell(address).value).toBe(text);
+      expect(ws.getCell(address).type).toBe(3);
+    }
+  });
+
+  it('la hoja de datos generales ya no valida la captura del %', async () => {
+    const ws = sheet(await exportAndRead(scheduled), 'Proyectos');
+
+    expect(ws.getCell('L5').dataValidation).toBeUndefined();
+  });
+});
+
+describe('ejemplo de fixtures (CA-19, CR-47)', () => {
+  /** Encabezados que tenía el formato v1: los de hoy sin las columnas que sumó la v2. */
+  const v1Headers = (name: string): string[] =>
+    SHEET_HEADERS[name as keyof typeof SHEET_HEADERS].filter((h) => V2_NEW_COLUMNS[name] !== h);
+
+  it('CA-19: el Excel v1 de fixtures se lee sin errores y tiene el formato v1 de la página', async () => {
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.readFile(EXCEL_FIXTURE);
 
     expect(wb.worksheets.map((ws) => ws.name)).toEqual([...SHEET_ORDER, META_SHEET]);
-    for (const [name, headers] of Object.entries(SHEET_HEADERS))
-      expect(rowValues(sheet(wb, name), HEADER_ROW, headers.length)).toEqual(headers);
+    for (const name of Object.keys(SHEET_HEADERS))
+      expect(rowValues(sheet(wb, name), HEADER_ROW, v1Headers(name).length)).toEqual(v1Headers(name));
     expect(rowValues(sheet(wb, META_SHEET), 2, 2)).toEqual(['schemaVersion', 1]);
     expect(rowValues(sheet(wb, META_SHEET), 3, 2)).toEqual(['type', 'pmo-proyecto']);
     expect(sheet(wb, 'Proyectos').getCell('A5').value).toBe('P-001');
   });
 
-  it('CA-19: el Excel de fixtures es lo que el exportador genera hoy con la copia de ejemplo (sin deriva)', async () => {
+  it('CR-47: el Excel v2 de fixtures se lee sin errores, con el formato v2 y el cronograma de la copia v2', async () => {
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.readFile(EXCEL_FIXTURE_V2);
+
+    expect(wb.worksheets.map((ws) => ws.name)).toEqual([...SHEET_ORDER, META_SHEET]);
+    for (const [name, headers] of Object.entries(SHEET_HEADERS))
+      expect(rowValues(sheet(wb, name), HEADER_ROW, headers.length)).toEqual(headers);
+    expect(rowValues(sheet(wb, META_SHEET), 2, 2)).toEqual(['schemaVersion', 2]);
+    expect(sheet(wb, 'Hitos').getCell('C5').value).toBe('H-01');
+    expect(sheet(wb, 'Hitos').getCell('I5').value).toBe('Del cronograma');
+  });
+
+  it.each([
+    ['v1', EXCEL_FIXTURE],
+    ['v2', EXCEL_FIXTURE_V2],
+  ])('CR-47: el lector del Tablero lee el ejemplo %s sin aviso de _meta', async (_version, file) => {
+    const result = await readWorkbook(new Uint8Array(readFileSync(file)), 'P-001.xlsx');
+
+    if ('unreadable' in result) throw new Error(result.unreadable);
+    expect(result.projects.map((p) => p.sourceId)).toEqual(['P-001']);
+    expect(result.warnings.filter((w) => w.includes('_meta'))).toEqual([]);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it('CA-19: el Excel de fixtures es lo que el exportador genera hoy con la copia v2 de ejemplo (sin deriva)', async () => {
     const fixture = new ExcelJS.Workbook();
-    await fixture.xlsx.readFile(EXCEL_FIXTURE);
-    const fresh = await exportAndRead(project, {
-      currentParams: COPY.paramsUsed,
+    await fixture.xlsx.readFile(EXCEL_FIXTURE_V2);
+    const fresh = await exportAndRead(PROJECT_V2, {
+      currentParams: COPY_V2.paramsUsed,
       paramsSource: 'por defecto (Anexo A)',
-      author: COPY.meta.author,
+      author: COPY_V2.meta.author,
       generatedAt: '2027-03-02T09:30:00.000Z',
     });
 

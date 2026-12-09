@@ -30,7 +30,9 @@ import { pmoMigrations } from '../main/schema';
 import { SECTIONS, type Project } from '../model';
 import { createProjectService, makeBuildCopy, type ProjectService } from '../main/service';
 import { buildWorkbook, importBooks, sampleProject, type SyntheticProject } from '../portfolio/test-fixtures';
+import { buildScheduleBook } from '../schedule-import/test-book';
 import { readBook } from './read-book';
+import { createUndoStore } from './undo-store';
 import { createImportService, type ImportService, type ImportServiceDeps } from './service';
 import { sameProjectData } from './test-compare';
 import type { ImportOutcome, ImportPreview } from './types';
@@ -312,6 +314,25 @@ describe('ImportService.inspect (T217)', () => {
     const before = dumpDatabase();
     expect(await importer.inspect({ target: null })).toEqual({ ok: false, code: 'NoProjects' });
     expect(dumpDatabase()).toEqual(before);
+  });
+
+  it('CR-31: un libro de cronograma (heredado o exportado) en «Importar desde Excel» → ScheduleBook con su texto', async () => {
+    const text =
+      'Este es un libro de cronograma, no de proyectos. Impórtalo desde la pestaña Cronograma del proyecto con «Importar cronograma desde Excel».';
+    const before = dumpDatabase();
+    for (const meta of [undefined, { type: 'pmo-cronograma', schemaVersion: '1' }] as const) {
+      choose('cronograma.xlsx', await buildScheduleBook(meta === undefined ? {} : { meta }));
+      expect(await importer.inspect({ target: null })).toEqual({
+        ok: false,
+        code: 'ScheduleBook',
+        message: text,
+      });
+    }
+    expect(dumpDatabase()).toEqual(before);
+    // También al completar un proyecto de la app.
+    appProject('P-001');
+    choose('cronograma.xlsx', await buildScheduleBook());
+    expect(await importer.inspect({ target: 'P-001' })).toMatchObject({ ok: false, code: 'ScheduleBook' });
   });
 
   it('modo completar: solo se ofrece el proyecto del libro con el ID del objetivo', async () => {
@@ -1179,6 +1200,50 @@ describe('ImportService.undo (T220)', () => {
     expect(repo.get('P-010')?.publicationStatus).toBe('Publicado');
     writeImportFails = false;
     expect(undo()).toEqual({ ok: true, value: { restored: [], removed: ['P-010'], pending: [] } });
+  });
+});
+
+describe('ImportService con el UndoStore compartido (T340)', () => {
+  it('CR-34: un registro de source «cronograma» se ofrece y se deshace con ImportService.undo como uno de portafolio', () => {
+    appProjectWithData('P-001');
+    const store = createUndoStore();
+    const shared = createImportService({ ...deps, undo: store });
+    store.set({
+      source: 'cronograma',
+      revisionAfter: rev + 1,
+      entries: [{ kind: 'completed', id: 'P-001', before: {} }],
+    });
+    rev++;
+    expect(shared.status()).toEqual({
+      ok: true,
+      value: { undo: { created: [], completed: ['P-001'], source: 'cronograma' } },
+    });
+    expect(shared.undo()).toMatchObject({ ok: true, value: { restored: ['P-001'], removed: [] } });
+    expect(store.get()).toBeNull();
+    expect(shared.status()).toEqual({ ok: true, value: { undo: null } });
+  });
+
+  it('CR-34: aplicar una importación de portafolio reemplaza el registro del cronograma en el mismo almacén', async () => {
+    const store = createUndoStore();
+    const shared = createImportService({ ...deps, undo: store });
+    store.set({
+      source: 'cronograma',
+      revisionAfter: rev,
+      entries: [{ kind: 'completed', id: 'P-001', before: {} }],
+    });
+    const token = preview(
+      await (async () => {
+        choose('nuevo.xlsx', await original([sampleProject('P-010')]));
+        return shared.inspect({ target: null });
+      })(),
+    ).token;
+    const outcome = shared.apply({
+      token,
+      selections: [{ sourceId: 'P-010', action: 'create' }],
+      continueOnFailure: false,
+    });
+    expect(outcome.ok).toBe(true);
+    expect(store.get()?.source).toBe('portafolio');
   });
 });
 

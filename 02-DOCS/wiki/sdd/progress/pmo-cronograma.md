@@ -28,6 +28,7 @@ Solo cuenta lo que el responsable escribió. Cada línea cita dónde quedó.
   `formato-libro-cronograma.md` §8.1 con revisión (T302, hecho el 2026-12-08).
 - 2026-12-07 — `analyze` PASA (tareas T301 a T365); correcciones M-1, M-3, L-1, L-2, L-5 aplicadas; M-2 queda como
   riesgo R12, a decidir antes del bloque F.
+- 2026-12-08 — T340 y T343 (nivel 2, bloque E1) aprobadas por el usuario en el chat; commit del bloque E1 aprobado.
 - Pendiente: **G2** (boceto) antes de cualquier interfaz; aprobación humana escrita de cada tarea tier 2 (T317–T319,
   T340, T342–T343) tras sus 3 revisores.
 
@@ -314,3 +315,58 @@ datos donde el plan las pide); panel de tres solo en T340 y T343. Detalle y moti
   origen; los textos viven en `ui/origin.ts` y en el boceto (pantallas 53–58).
 - **Abiertos:** los de C, más probar el PDF en una impresión real y decidir si el aviso «guardar con fila pendiente» merece
   arreglo (aceptado hoy).
+
+## Bloque E1 (T340–T353): importar y exportar el Excel del cronograma, por debajo de la interfaz — 2026-12-08
+- **Hecho (sin commit, a la espera de «Apruebo y commit»):**
+  - T340: ranura genérica `createImportSession<C>()` y `UndoStore` compartido (`import/undo-store.ts`, `UndoRecord.source`);
+    `ImportService` lo usa y `import.status` devuelve `source`. T341–T343: constructor sintético del libro 25
+    (`schedule-import/test-book.ts`), pruebas del lector (61 + 6 de endurecimiento) y `readScheduleBook`
+    (`read-book.ts`, cobertura de líneas 99,5 %). Arreglo previo: coma decimal en `percentPoints` («50,5» y «50,5 %»).
+  - T344: textos del cronograma (`schedule-import/reasons.ts`, G1 §8 literales). T345–T347: `planScheduleImport`
+    (`plan.ts`), propiedad «importar sin pisar» (200 casos, semilla 20261208) y `createScheduleImportService`
+    (`service.ts`); vista previa de 250 tareas + 12 fechas clave en 120 ms, aplicar 43 ms (límite 2 s).
+  - T348: `scheduleImport.inspect/apply` en `api.ts` (misma ranura genérica, **mismo** `UndoStore`); deshacer cruzado por
+    `import.undo`. T349–T351: exportador (`export/schedule-xlsx.ts`, ejemplo `fixtures/excel-cronograma-v1/`),
+    `schedule.exportExcel` y ida y vuelta por la app real (CR-30, CR-42). T352: Excel del proyecto v2 (`sheets.ts`,
+    `_meta` v2, ejemplo `fixtures/excel-exportado-v2/`). T353: enmienda de `pmo-importacion` (hitos y % solo como
+    referencia y solo sin cronograma; libro de cronograma → código `ScheduleBook`; `readWorkbook` lo reconoce con
+    `scheduleBook` en `WorkbookRead`, sin tocar `loader.ts`: eso es T355).
+- **Puertas:** vitest `src/modules/pmo src/main src/shared src/renderer` ✅ (116 archivos, 2 547 pruebas, 2 omitidas: la
+  regeneración de fixtures y la heredada) · `tsc --noEmit` ✅ · `eslint --max-warnings 0 .` ✅ · `prettier --check src e2e` ✅.
+  (`npm run perf` de T347 lo midió el implementador; no se repitió tras la revisión.)
+- **Proceso:** `npx @ericrisco/rsc risk` no devolvió nada (se cuelga): T340 y T343 son nivel 2 por el plan; el resto,
+  nivel 1 a mano. Los implementadores fueron subagentes `developer` (TDD con rojo ejecutado, salvo lo indicado abajo).
+- **Aprobaciones:** T340 **aprobada por escrito por el usuario** en el chat de esta sesión («apruebo T340»).
+  **T343 aprobada por escrito** («Apruebo T343 y commit»), tras el panel y la ronda 1.
+- **Panel de tres (T340):** 0 hallazgos bloqueantes; nits: sin prueba del cableado `undo: undoStore` en `api.ts`
+  (cubierto por la prueba de T348).
+- **Panel de tres (T343), ronda 1:** 2 should-fix de seguridad/corrección, corregidos: regex cuadrático
+  `withoutLastParenthesis` sobre texto del libro (un libro de 6,5 KB congelaba 15 s; ahora largo máx. 200, prueba roja
+  → verde) y texto «50,5» sin «%» leído como 505 (prueba roja → verde). Mutantes del revisor de pruebas (Hito/Fase en
+  bordes, encabezado con solo «ID», 100 exacto) quedan fijados con pruebas nuevas en `read-book.hardening.test.ts`;
+  esas pasaban ya con el código, solo cubren el hueco. No se repitió el panel (una ronda).
+- **Revisión del bloque (un revisor, lentes seguridad/datos y corrección, T344–T353):** 0 bloqueantes, 0 should-fix,
+  2 nits. **Corregido:** `bookProjectId` llegaba al renderer sin recorte (ahora `bookText`, ≤200, prueba añadida; no se vio
+  roja antes). **Aceptado, sin cambio:** Hito vacío del libro se compara como «No» y puede salir «Distinto» contra un
+  «Sí» de la app (lo manda la spec: «Hito nunca vacío»); proyecto con versión de línea base y libro sin versión pero con
+  fechas base: no se importan y sin aviso (no cubierto por §5.3: anotar en el formato); `import.undo` no mira
+  `DraftPending` (coherente con el deshacer compartido).
+- **Decisiones donde la página dice «Por confirmar»:** `schemaVersion` conocida solo `'1'`; hoja Proyecto: rótulos en las
+  12 primeras columnas (la página dice 6; hay 11 rótulos en la tabla de una fila); Nivel de gobierno no se compara (el plan
+  no recibe los parámetros del equipo); un ciclo quita la dependencia de todas las tareas del ciclo; `apply` también
+  devuelve `DraftPending` (fuera de la lista de §3.2); `readWorkbook` devuelve `projects: []` con `scheduleBook` opcional;
+  `ScheduleBook` se excluye de la comparación literal con `importacion-excel.md` hasta T361 (una afirmación de
+  `reasons.test.ts` cambió por mandato de la página de cambios §5). T352: tres estilos de Hitos por origen y la validación
+  de Estado quedaron para T361. `percentPoints`: «1,234 %» se lee ahora como 1,234 % (coma decimal), no como 1234.
+- **No hecho en E1:** cargador del Tablero (`loader.ts`, `FileInfo.kind`), T355 completa.
+
+### Traspaso del bloque E1 → E2 (T354)
+- Plan: `02-DOCS/wiki/sdd/plans/pmo-cronograma.md` fila T354 y su «Interfaces»; boceto aprobado
+  `progress/img/pmo-cronograma-pantallas/pmo-cronograma-boceto.html` (pantallas 31–35); constitución v2.1.1.
+- La API del renderer ya está lista: `Client.scheduleImport.inspect/apply`, `Client.import.status/undo` (`source`),
+  `Client.schedule.exportExcel`. E2 monta en `ScheduleTab` el botón «Exportar a Excel» (patrón `useSchedulePdf`/
+  `PrintButton`, «Preparando…») y «Importar cronograma desde Excel» con la vista previa de cinco grupos.
+- Para la vista previa: `ScheduleImportPreview.bookProjectId` ya llega recortado; mostrar los grupos truncados con su
+  cuenta (`truncated`); confirmaciones `projectIdMismatch`/`firstTaskWithReference` con los textos de
+  `schedule-import/reasons.ts` (`confirmProjectIdMismatch`, `confirmFirstTaskWithReference`).
+- **Abiertos:** los de C/D, más T343 por aprobar, la nota de §5.3 en el formato y los estilos de Hitos de T352 (T361).

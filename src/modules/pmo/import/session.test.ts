@@ -124,3 +124,25 @@ describe('ImportSession — ranura y token (T216)', () => {
     expect(session.get(token)?.revision).toBe(3);
   });
 });
+
+describe('ImportSession genérica (T340, plan pmo-cronograma §3.5)', () => {
+  it('CR-34: dos ranuras con contenido de otro tipo no se pisan; cada token solo abre la suya', () => {
+    let n = 0;
+    const deps = { now: () => 1_000_000, newToken: () => `tok-${String(++n)}-0123456789abcdef` };
+    const portfolio = createImportSession<ProjectContent[]>(deps);
+    const schedule = createImportSession<{ projectId: string }>(deps);
+    const a = portfolio.open(input);
+    const b = schedule.open({
+      mode: { complete: 'P-001' },
+      fileName: 'c.xlsx',
+      content: { projectId: 'P-001' },
+      revision: 7,
+    });
+    expect(portfolio.get(a)?.content).toEqual(content);
+    expect(schedule.get(b)?.content).toEqual({ projectId: 'P-001' });
+    expect(schedule.get(a)).toBeNull();
+    expect(portfolio.get(b)).toBeNull();
+    schedule.clear();
+    expect(portfolio.get(a)).not.toBeNull();
+  });
+});

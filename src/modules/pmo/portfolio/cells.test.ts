@@ -7,6 +7,7 @@ import {
   parseNumber,
   parsePercent,
   parsePercentCell,
+  percentPoints,
   parseRating,
   parseText,
   parseUsd,
@@ -157,6 +158,19 @@ describe('parsePercentCell', () => {
     expect(parsePercentCell('0.5%', false)).toEqual({ value: 0.5 });
     expect(parsePercentCell('150 %', false)).toEqual({ value: 100, mark: 'clamped' });
     expect(parsePercentCell('-5 %', false)).toEqual({ value: null, mark: 'bad' });
+  });
+
+  it('coma decimal en un texto con «%» (es-ES): «50,5 %» son 50,5 puntos', () => {
+    expect(parsePercentCell('50,5 %', false)).toEqual({ value: 50.5 });
+    expect(parsePercentCell('50,5%', true)).toEqual({ value: 50.5 });
+    expect(parsePercentCell('0,5 %', false)).toEqual({ value: 0.5 });
+    expect(parsePercentCell('150,5 %', false)).toEqual({ value: 100, mark: 'clamped' });
+  });
+
+  it('percentPoints da el valor sin recortar (para avisar «era 120 %»)', () => {
+    expect(percentPoints(1.2, true)).toBe(120);
+    expect(percentPoints('150,5 %', false)).toBe(150.5);
+    expect(percentPoints('mucho', false)).toBeNull();
   });
 
   it('vacío es vacío sin marca; lo no numérico es vacío con marca bad', () => {

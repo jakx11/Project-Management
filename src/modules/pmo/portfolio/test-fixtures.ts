@@ -194,7 +194,7 @@ function startSheet(
 }
 
 const withoutApp = (headers: readonly string[]): string[] =>
-  headers.filter((h) => h !== 'Patrocinador' && h !== 'Ubicación');
+  headers.filter((h) => h !== 'Patrocinador' && h !== 'Ubicación' && h !== 'Origen del % de avance');
 
 /** Proyectos del original: «Nivel de gobierno» (17) y «Tipo de proyecto» (18) al revés que en la app. */
 const originalProjectHeaders = (): string[] => {
@@ -337,7 +337,11 @@ function writeOriginal(spec: WorkbookSpec, wb: ExcelJS.Workbook): void {
     }
   }
 
-  const milestones = sheet('Hitos', SHEET_HEADERS.Hitos);
+  // El libro original no tiene la columna «Origen» (la sumó la v2 del Excel exportado).
+  const milestones = sheet(
+    'Hitos',
+    SHEET_HEADERS.Hitos.filter((h) => h !== 'Origen'),
+  );
   if (milestones !== null) {
     let r = milestones.first;
     for (const p of spec.projects)

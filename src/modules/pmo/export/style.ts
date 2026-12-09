@@ -104,7 +104,8 @@ export const COLUMN_STYLE: Record<DataSheet, Record<string, ColumnStyle>> = {
     'Fecha fin planificada': { width: 13 },
     'Presupuesto aprobado (USD)': { width: 15 },
     'Presupuesto ejecutado (USD)': { width: 15 },
-    '% avance del cronograma': { width: 12 },
+    // Valor vigente (spec pmo-cronograma): con cronograma sale de él, así que ya no es de captura.
+    '% avance del cronograma': { width: 12, calc: true },
     'Próximo Punto de Control': { width: 24 },
     'Fecha del Punto de Control': { width: 13 },
     'Decisión pendiente': { width: 44, wrap: true },
@@ -113,6 +114,7 @@ export const COLUMN_STYLE: Record<DataSheet, Record<string, ColumnStyle>> = {
     'Nivel de gobierno': { width: 14, calc: true },
     Patrocinador: { width: 22 },
     Ubicación: { width: 22 },
+    'Origen del % de avance': { width: 24, calc: true },
   },
   Clasificación: {
     'ID proyecto': { width: 11 },
@@ -159,6 +161,7 @@ export const COLUMN_STYLE: Record<DataSheet, Record<string, ColumnStyle>> = {
     Fecha: { width: 13 },
     'Criterio de aceptación': { width: 46, wrap: true },
     Estado: { width: 13 },
+    Origen: { width: 24, calc: true },
   },
   RAID: {
     'ID proyecto': { width: 11 },
@@ -300,13 +303,6 @@ export const VALIDATIONS: readonly ValidationRule[] = [
     rule: 'lista',
     source: 'Listas!$N$4:$N$15',
     message: 'Elige un tipo de la lista. Solo ordena el portafolio: no cambia el nivel de gobierno.',
-  },
-  {
-    sheet: 'Proyectos',
-    column: '% avance del cronograma',
-    rule: 'decimal 0-1',
-    source: '—',
-    message: 'Escribe un porcentaje entre 0% y 100%.',
   },
   {
     sheet: 'Clasificación',

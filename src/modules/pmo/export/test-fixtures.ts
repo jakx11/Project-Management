@@ -2,7 +2,13 @@ import ExcelJS from 'exceljs';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { ANNEX_A_PARAMS } from '../domain/types';
-import { publishedCopyV1Schema, upgradeV1, type PublishedCopy } from '../main/published-copy';
+import {
+  publishedCopyV1Schema,
+  publishedCopyV2Schema,
+  upgradeV1,
+  type PublishedCopy,
+  type PublishedCopyV2,
+} from '../main/published-copy';
 import type { Project } from '../model';
 import { exportProjectToXlsx, type ExportContext } from './xlsx';
 
@@ -10,6 +16,7 @@ import { exportProjectToXlsx, type ExportContext } from './xlsx';
 
 export const ROOT = path.resolve(__dirname, '../../../..');
 export const EXCEL_FIXTURE = path.join(ROOT, 'fixtures/excel-exportado-v1/P-001.xlsx');
+export const EXCEL_FIXTURE_V2 = path.join(ROOT, 'fixtures/excel-exportado-v2/P-001.xlsx');
 
 export const COPY: PublishedCopy = upgradeV1(
   publishedCopyV1Schema.parse(
@@ -19,12 +26,31 @@ export const COPY: PublishedCopy = upgradeV1(
   ),
 );
 
+/** La copia publicada v2 de ejemplo: trae cronograma (una tarea hito) y valores de referencia. */
+export const COPY_V2: PublishedCopyV2 = publishedCopyV2Schema.parse(
+  JSON.parse(
+    readFileSync(path.join(ROOT, 'fixtures/copia-publicada-v2/ana/pmo-proyecto/P-001.json'), 'utf8'),
+  ),
+);
+
 export const PROJECT: Project = {
   id: 'P-001',
   ...COPY.data,
   publicationStatus: 'Publicado',
   lastPublishedAt: COPY.meta.publishedAt,
   paramsSnapshot: COPY.paramsUsed,
+  lastLevel: 'Estratégico',
+  createdAt: '2027-01-04T10:00:00.000Z',
+  updatedAt: '2027-03-01T10:00:00.000Z',
+};
+
+/** El proyecto de la copia v2: con cronograma, así sus hitos y su % salen de él. */
+export const PROJECT_V2: Project = {
+  id: 'P-001',
+  ...COPY_V2.data,
+  publicationStatus: 'Publicado',
+  lastPublishedAt: COPY_V2.meta.publishedAt,
+  paramsSnapshot: COPY_V2.paramsUsed,
   lastLevel: 'Estratégico',
   createdAt: '2027-01-04T10:00:00.000Z',
   updatedAt: '2027-03-01T10:00:00.000Z',

@@ -21,16 +21,20 @@ import {
 // Aplica el estilo de `style.ts` a las hojas ya escritas (valores y formatos de número). Sin fórmulas.
 
 const DEFAULT_COLUMN_WIDTH = 9;
-const argb = (rgb: string): { argb: string } => ({ argb: `FF${rgb}` });
-const fontOf = (spec: FontSpec, color?: string): Partial<ExcelJS.Font> => ({
+export const argb = (rgb: string): { argb: string } => ({ argb: `FF${rgb}` });
+export const fontOf = (spec: FontSpec, color?: string): Partial<ExcelJS.Font> => ({
   name: spec.name,
   size: spec.size,
   bold: spec.bold === true,
   italic: spec.italic === true,
   ...(color === undefined ? {} : { color: argb(color) }),
 });
-const fillOf = (rgb: string): ExcelJS.Fill => ({ type: 'pattern', pattern: 'solid', fgColor: argb(rgb) });
-const border = (): Partial<ExcelJS.Borders> => {
+export const fillOf = (rgb: string): ExcelJS.Fill => ({
+  type: 'pattern',
+  pattern: 'solid',
+  fgColor: argb(rgb),
+});
+export const border = (): Partial<ExcelJS.Borders> => {
   const side = { style: BORDER_STYLE, color: argb(COLORS.border) } as const;
   return { top: side, left: side, bottom: side, right: side };
 };
@@ -61,7 +65,7 @@ function look(ws: ExcelJS.Worksheet, key: keyof typeof SHEET_LOOK): void {
       : [{ state: 'normal', showGridLines: l.gridlines }];
 }
 
-function headerCell(cell: ExcelJS.Cell): void {
+export function headerCell(cell: ExcelJS.Cell): void {
   cell.fill = fillOf(COLORS.header);
   cell.font = fontOf(FONTS.header, COLORS.headerText);
   cell.alignment = { vertical: 'middle', wrapText: true };

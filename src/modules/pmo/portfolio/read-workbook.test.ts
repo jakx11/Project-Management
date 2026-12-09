@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { ControlPointRecord } from '../model';
 import { classify } from '../domain/classify';
 import { ANNEX_A_PARAMS, WEIGHTED_FACTORS, type TeamParams } from '../domain/types';
+import { buildScheduleBook } from '../schedule-import/test-book';
 import { readWorkbook, scanZip, type RawProject, type WorkbookRead } from './read-workbook';
 import {
   bigSheetWorkbook,
@@ -217,6 +218,55 @@ const sheetOf = (wb: ExcelJS.Workbook, name: string): ExcelJS.Worksheet => {
   if (ws === undefined) throw new Error(`falta la hoja ${name}`);
   return ws;
 };
+
+describe('readWorkbook — libro de cronograma (CR-31, T353; cambios-excel-proyecto-y-copia §4.1)', () => {
+  it('exportado por la app (`_meta` pmo-cronograma): devuelve autor y fecha, sin rechazo', async () => {
+    const bytes = await buildScheduleBook({ meta: { type: 'pmo-cronograma', schemaVersion: '1' } });
+    expect(await readWorkbook(bytes, 'cronograma.xlsx')).toMatchObject({
+      projects: [],
+      warnings: [],
+      scheduleBook: { author: 'Autor de prueba', generatedAt: '2027-03-02T09:30:00.000Z' },
+    });
+  });
+
+  it('heredado (hoja «Cronograma», sin `_meta`): libro de cronograma con autor y fecha vacíos', async () => {
+    const bytes = await buildScheduleBook();
+    expect(await readWorkbook(bytes, 'cronograma.xlsx')).toMatchObject({
+      projects: [],
+      scheduleBook: { author: null, generatedAt: null },
+    });
+  });
+
+  it('solo `_meta` pmo-cronograma, sin hoja «Cronograma»: también es libro de cronograma', async () => {
+    const bytes = await buildScheduleBook({
+      meta: { type: 'pmo-cronograma', schemaVersion: '1' },
+      omitSheets: ['Cronograma'],
+    });
+    expect(await readWorkbook(bytes, 'c.xlsx')).toHaveProperty('scheduleBook');
+  });
+
+  it('con hoja «Proyectos» no es libro de cronograma: se lee como libro de proyectos', async () => {
+    const bytes = await buildScheduleBook({ extraSheets: ['Proyectos'] });
+    const result = await readWorkbook(bytes, 'c.xlsx');
+    expect(result).not.toHaveProperty('scheduleBook');
+    expect(result).toHaveProperty('projects');
+  });
+
+  it('los topes van antes: demasiadas filas en «Cronograma» sigue siendo rechazo', async () => {
+    const bytes = await buildScheduleBook({
+      tasks: Array.from({ length: 2100 }, (_, i) => ({ id: `T${String(i + 1)}`, phase: 1, activity: 'x' })),
+    });
+    expect(await readWorkbook(bytes, 'c.xlsx')).toEqual({
+      unreadable: 'Una hoja tiene demasiadas filas para ser un libro PULSE (más de 2 000).',
+    });
+  });
+
+  it('un libro sin «Proyectos» ni «Cronograma» sigue con el motivo de siempre', async () => {
+    expect(await readWorkbook(await workbookWithSheets('Hitos'), 'x.xlsx')).toEqual({
+      unreadable: 'No es un libro PULSE: no tiene la hoja «Proyectos».',
+    });
+  });
+});
 
 describe('readWorkbook — hojas obligatorias y opcionales (casos 8 a 10)', () => {
   it('sin la hoja Proyectos rechaza el libro con su motivo', async () => {

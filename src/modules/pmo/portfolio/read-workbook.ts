@@ -61,6 +61,11 @@ export interface WorkbookRead {
   generatedAt: string | null;
   /** Avisos de calidad del archivo. */
   warnings: string[];
+  /**
+   * Solo en un libro de cronograma (heredado o exportado; CR-31): se reconoce y no aporta proyectos (`projects` va
+   * vacío y sin avisos). Lo usa el Tablero (T355) y `import.inspect` (código `ScheduleBook`).
+   */
+  scheduleBook?: { author: string | null; generatedAt: string | null };
 }
 
 export type ReadResult = WorkbookRead | { unreadable: string };
@@ -83,7 +88,8 @@ export const LIMITS = {
   sheets: 50,
 } as const;
 
-const REASONS = {
+/** Motivos aprobados de rechazo del libro; los reutiliza el lector del cronograma (T343). */
+export const REASONS = {
   damaged: 'El archivo está dañado y no se puede abrir como libro de Excel (.xlsx).',
   empty: 'El archivo está vacío.',
   otherContent: 'El archivo no es un libro de Excel: su contenido es de otro tipo.',
@@ -296,8 +302,9 @@ const BENEFIT_COLUMNS: readonly ColumnDef[] = [
 
 // ------------------------------------------------------------------------------------------------- celdas
 
-/** Valor crudo de una celda: de una fórmula solo el resultado guardado; un error de Excel es `ERROR_CELL`. */
-function rawCell(ws: ExcelJS.Worksheet, row: number, column: number): Raw {
+/** Valor crudo de una celda: de una fórmula solo el resultado guardado; un error de Excel es `ERROR_CELL`. La
+ * reutiliza el lector del cronograma (T343). */
+export function rawCell(ws: ExcelJS.Worksheet, row: number, column: number): Raw {
   const cell = ws.getRow(row).getCell(column);
   const value = cell.value;
   if (typeof value === 'object' && value !== null && !(value instanceof Date)) {
@@ -853,9 +860,25 @@ export async function readWorkbook(bytes: Uint8Array, fileName: string): Promise
 
 function readLoaded(wb: ExcelJS.Workbook): ReadResult {
   if (wb.worksheets.length === 0) return { unreadable: REASONS.empty };
-  if (findSheet(wb, 'Proyectos') === undefined) return { unreadable: REASONS.noProjectsSheet };
   for (const name of READ_SHEETS) {
     if ((findSheet(wb, name)?.rowCount ?? 0) > LIMITS.rows) return { unreadable: REASONS.tooManyRows };
+  }
+  if (findSheet(wb, 'Proyectos') === undefined) {
+    // Antes del rechazo: un libro de cronograma no es un libro roto (cambios-excel-proyecto-y-copia §4.1).
+    const meta = readMeta(wb);
+    if (findSheet(wb, 'Cronograma') !== undefined || meta.get('type') === 'pmo-cronograma') {
+      const author = meta.get('author') ?? null;
+      const generatedAt = isoOrNull(meta.get('generatedat'));
+      return {
+        projects: [],
+        author,
+        idRange: null,
+        generatedAt,
+        warnings: [],
+        scheduleBook: { author, generatedAt },
+      };
+    }
+    return { unreadable: REASONS.noProjectsSheet };
   }
   const warnings: string[] = [];
   const ctx: Context = { warnings, issues: new Issues() };

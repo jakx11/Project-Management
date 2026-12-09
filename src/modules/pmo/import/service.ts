@@ -10,6 +10,7 @@ import { draftBlockedCount, isNothingToImport, planImport, summaryOf } from './p
 import type { ReadBookResult } from './read-book';
 import { bookText, errorText, FAILED_WRITE, failedNotAllowed, FILE_UNREADABLE } from './reasons';
 import { createImportSession } from './session';
+import { createUndoStore, type UndoStore } from './undo-store';
 import type {
   AppView,
   ImportMode,
@@ -21,7 +22,6 @@ import type {
   ImportWrite,
   ProjectId,
   Selection,
-  UndoRecord,
 } from './types';
 
 // Servicio de importación del proceso principal (T217–T221; plan pmo-importacion §3.1, §3.4 y §4). Orquesta la vista
@@ -48,6 +48,8 @@ export interface ImportServiceDeps {
   now(): number;
   /** `crypto.randomUUID`. */
   newToken(): string;
+  /** Registro de deshacer compartido con la importación del cronograma (T340); sin él, uno propio. */
+  undo?: UndoStore;
 }
 
 export interface ImportService {
@@ -101,7 +103,7 @@ const fail = (code: Exclude<ImportOutcome<never>, { ok: true }>['code'], message
 export function createImportService(deps: ImportServiceDeps): ImportService {
   const { repo } = deps;
   const session = createImportSession({ now: deps.now, newToken: deps.newToken });
-  let undoRecord: UndoRecord | null = null;
+  const undoStore = deps.undo ?? createUndoStore();
 
   /** Publica tras confirmar la escritura; un fallo inesperado deja «Pendiente de publicar» (`retryPending`). */
   const publishAfterWrite = (id: ProjectId): Publication => {
@@ -147,6 +149,7 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
         const read = await readWorkbook(file.bytes, fileName);
         if ('unreadable' in read)
           return fail('Unreadable', errorText('Unreadable', { reason: read.unreadable }));
+        if (read.scheduleBook !== undefined) return fail('ScheduleBook', errorText('ScheduleBook'));
         if (read.projects.length === 0) return fail('NoProjects');
         if (target !== null && !read.projects.some((p) => p.sourceId.trim() === target))
           return fail('TargetNotInBook', errorText('TargetNotInBook', { id: target }));
@@ -257,14 +260,15 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
       // Lo escrito ya está confirmado: el registro de deshacer y el cierre de la ranura van ANTES de publicar y armar
       // el resultado, para que un fallo ahí no deje datos escritos sin deshacer ni una ranura reutilizable.
       // `handle` sube la revisión en cuanto este manejador devuelve: el registro nace con el valor de después.
-      undoRecord = {
+      undoStore.set({
+        source: 'portafolio',
         revisionAfter: revisionBefore + 1,
         entries: written.map((r) =>
           r.write.kind === 'create'
             ? { kind: 'created', id: r.write.id }
             : { kind: 'completed', id: r.write.id, before: r.write.before },
         ),
-      };
+      });
       session.clear();
 
       const entry = (r: Ready, publication: Publication): ImportResult['applied'][number] => ({
@@ -287,11 +291,11 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
     },
 
     undo() {
-      const record = undoRecord;
+      const record = undoStore.get();
       if (record === null) return fail('NothingToUndo');
       // Otro cambio de datos desde la importación: restaurar pisaría lo que vino después.
       if (record.revisionAfter !== deps.revision()) {
-        undoRecord = null;
+        undoStore.clear();
         return fail('UndoStale');
       }
       const created = record.entries.filter((e) => e.kind === 'created').map((e) => e.id);
@@ -330,14 +334,14 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
       }
 
       // (3) Republicar lo restaurado.
-      undoRecord = null;
+      undoStore.clear();
       const restored = completed.map((e) => e.id);
       const pending = restored.filter((id) => publishAfterWrite(id) === 'Pendiente de publicar');
       return { ok: true, value: { restored, removed: created, pending } };
     },
 
     status() {
-      const record = undoRecord;
+      const record = undoStore.get();
       if (record === null || record.revisionAfter !== deps.revision())
         return { ok: true, value: { undo: null } };
       return {
@@ -346,7 +350,7 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
           undo: {
             created: record.entries.filter((e) => e.kind === 'created').map((e) => e.id),
             completed: record.entries.filter((e) => e.kind === 'completed').map((e) => e.id),
-            source: 'portafolio',
+            source: record.source,
           },
         },
       };

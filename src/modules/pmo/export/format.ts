@@ -28,6 +28,7 @@ export const SHEET_HEADERS = {
     'Nivel de gobierno',
     'Patrocinador',
     'Ubicación',
+    'Origen del % de avance',
   ],
   Clasificación: [
     'ID proyecto',
@@ -74,6 +75,7 @@ export const SHEET_HEADERS = {
     'Fecha',
     'Criterio de aceptación',
     'Estado',
+    'Origen',
   ],
   RAID: [
     'ID proyecto',
@@ -286,5 +288,11 @@ export const LIST_COLUMNS: readonly { header: string; values: readonly string[] 
 ];
 
 export const META_HEADERS = ['clave', 'valor'] as const;
-export const META_SCHEMA_VERSION = 1;
+export const META_SCHEMA_VERSION = 2;
 export const META_TYPE = 'pmo-proyecto';
+
+/** Columnas que sumó la v2 (spec pmo-cronograma): una por hoja, al final de su hoja. */
+export const V2_NEW_COLUMNS: Readonly<Record<string, string>> = {
+  Proyectos: 'Origen del % de avance',
+  Hitos: 'Origen',
+};

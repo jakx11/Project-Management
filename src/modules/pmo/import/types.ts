@@ -123,16 +123,18 @@ export interface ImportResult {
 }
 
 /** La única ranura en memoria entre `inspect` y `apply` (caduca a los 15 min). */
-export interface ImportSession {
+export interface ImportSession<C = ProjectContent[]> {
   token: string;
   mode: ImportMode;
   fileName: string;
-  content: ProjectContent[];
+  content: C;
   revision: number;
   expiresAt: number;
 }
 
 export interface UndoRecord {
+  /** Qué importación lo dejó (T340): el almacén es uno para toda la app. */
+  source: 'portafolio' | 'cronograma';
   revisionAfter: number;
   entries: (
     { kind: 'created'; id: ProjectId } | { kind: 'completed'; id: ProjectId; before: Partial<SectionRows> }
@@ -145,6 +147,7 @@ export type ImportErrorCode =
   | 'FileTooBig'
   | 'Unreadable'
   | 'NoProjects'
+  | 'ScheduleBook'
   | 'TargetNotInBook'
   | 'TargetNotInApp'
   | 'PreviewExpired'

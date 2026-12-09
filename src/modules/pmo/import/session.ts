@@ -2,7 +2,8 @@ import { timingSafeEqual } from 'node:crypto';
 import type { ProjectContent } from '../portfolio/model';
 import type { ImportMode, ImportSession } from './types';
 
-// Ranura de la importación (T216; plan pmo-importacion §2, §3.1 y §4.4). Una sola, en memoria del proceso principal:
+// Ranura de la importación, genérica en su contenido (T340: la del libro de portafolio y la del libro 25 son dos
+// instancias). (T216; plan pmo-importacion §2, §3.1 y §4.4). Una sola, en memoria del proceso principal:
 // el contenido ya leído del libro, la revisión de datos de ese momento y un token aleatorio. Entre `inspect` y `apply`
 // el renderer solo lleva el token, nunca el contenido (principios 16 y 4c). Caduca a los 15 min desde que se abre, se
 // reemplaza con cada `inspect` y se borra con `clear()` (el servicio lo llama cuando un `apply` aplicó algo). Leerla
@@ -17,11 +18,11 @@ export interface ImportSessionDeps {
   newToken(): string;
 }
 
-export interface ImportSessionStore {
+export interface ImportSessionStore<C = ProjectContent[]> {
   /** Abre la ranura (reemplaza la anterior) y responde solo el token. */
-  open(input: { mode: ImportMode; fileName: string; content: ProjectContent[]; revision: number }): string;
+  open(input: { mode: ImportMode; fileName: string; content: C; revision: number }): string;
   /** La ranura de ese token, o `null` si no existe o caducó (→ `PreviewExpired`). No la consume. */
-  get(token: string): Readonly<ImportSession> | null;
+  get(token: string): Readonly<ImportSession<C>> | null;
   clear(): void;
 }
 
@@ -41,8 +42,8 @@ function sameToken(a: string, b: string): boolean {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-export function createImportSession(deps: ImportSessionDeps): ImportSessionStore {
-  let slot: { session: Readonly<ImportSession>; openedAt: number } | null = null;
+export function createImportSession<C = ProjectContent[]>(deps: ImportSessionDeps): ImportSessionStore<C> {
+  let slot: { session: Readonly<ImportSession<C>>; openedAt: number } | null = null;
 
   return {
     open({ mode, fileName, content, revision }) {

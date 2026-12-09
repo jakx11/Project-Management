@@ -17,6 +17,12 @@ import { pmoMigrations } from '../modules/pmo/main/schema';
 import { dumpAll, seedBaseV2 } from '../modules/pmo/main/test-base-v2';
 import type { LoadResult } from '../modules/pmo/portfolio/model';
 import { buildWorkbook, sampleProject } from '../modules/pmo/portfolio/test-fixtures';
+import {
+  buildScheduleBook,
+  manyTasks,
+  SAMPLE_KEY_DATES,
+  SAMPLE_TASKS,
+} from '../modules/pmo/schedule-import/test-book';
 import { ERROR_TEXTS } from '../modules/pmo/import/reasons';
 import { backupName } from '../shared/db/backup';
 import { openDatabase } from '../shared/db/connection';
@@ -1973,18 +1979,315 @@ describe('T328: tope del borrador del cronograma y operaciones nuevas', () => {
     for (const code of ['ProjectsBook', 'NewerScheduleBook', 'TooManyTasks', 'TooManyKeyDates'])
       expect(MESSAGES[code], code).toMatch(/[a-záéíóúñ]{4,}/i);
   });
+});
 
-  it('las operaciones del bloque E aún no conectadas responden Unexpected sin cambiar nada', async () => {
-    const before = await app.handle('projects.list', []);
-    for (const [operation, args] of [
-      ['scheduleImport.inspect', [{ projectId: 'P-001' }]],
-      ['scheduleImport.apply', [{ token: 't', confirmed: true }]],
-      ['schedule.exportExcel', ['P-001']],
-    ] as const)
-      expect(await app.handle(operation, [...args]), operation).toMatchObject({
-        ok: false,
-        code: 'Unexpected',
-      });
-    expect(await app.handle('projects.list', [])).toEqual(before);
+describe('T348: importar el cronograma por window.pulse (CR-34, CR-35, CR-36)', () => {
+  interface Preview {
+    token: string;
+    file: string;
+    projectId: string;
+    adds: { label: string }[];
+    confirmations: string[];
+  }
+  interface Result {
+    applied: boolean;
+    tasksAdded: number;
+    keyDatesAdded: number;
+    undoAvailable: boolean;
+  }
+  type Failure = { code: string; message: string };
+
+  const scheduleOf = async (id = 'P-001') =>
+    (await ok<{ schedule: { tasks: { id: string }[]; keyDates: unknown[] } }>('projects.get', id)).schedule;
+  const publishedTasks = (): number =>
+    (
+      JSON.parse(readFileSync(path.join(team, 'pmo-proyecto', 'P-001.json'), 'utf8')) as {
+        data: { schedule: { tasks: unknown[] } };
+      }
+    ).data.schedule.tasks.length;
+  const errorOf = async (operation: Operation, ...args: unknown[]): Promise<Failure> => {
+    const result = await app.handle(operation, args);
+    if (result.ok) throw new Error(`${operation} debía fallar: ${JSON.stringify(result)}`);
+    return { code: result.code, message: result.message };
+  };
+  const chooseScheduleBook = async (
+    spec: Parameters<typeof buildScheduleBook>[0] = { tasks: SAMPLE_TASKS, keyDates: SAMPLE_KEY_DATES },
+    name = 'cronograma.xlsx',
+  ): Promise<string> => {
+    const books = path.join(dir, 'libros');
+    mkdirSync(books, { recursive: true });
+    const file = path.join(books, name);
+    writeFileSync(file, await buildScheduleBook(spec));
+    workbookChoice = file;
+    return file;
+  };
+  const inspect = () => ok<Preview>('scheduleImport.inspect', { projectId: 'P-001' });
+  const apply = (token: string) => ok<Result>('scheduleImport.apply', { token, confirmed: true });
+
+  beforeEach(async () => {
+    await ok('setup.chooseTeamFolder');
+    await ok('projects.create', 'P-001', COPY.data.general);
+  });
+
+  it('CR-34: inspect → apply → import.status (source cronograma) → import.undo restaura el cronograma y la copia', async () => {
+    await chooseScheduleBook();
+    const preview = await inspect();
+    expect(preview.file).toBe('cronograma.xlsx');
+    expect(preview.adds.length).toBeGreaterThan(0);
+    expect(await scheduleOf()).toMatchObject({ tasks: [], keyDates: [] }); // la vista previa no escribe (CR-32)
+
+    const result = await apply(preview.token);
+    expect(result).toMatchObject({ applied: true, undoAvailable: true });
+    expect(result.tasksAdded).toBe(SAMPLE_TASKS.length);
+    expect((await scheduleOf()).tasks).toHaveLength(SAMPLE_TASKS.length);
+    expect(publishedTasks()).toBe(SAMPLE_TASKS.length);
+
+    expect(await ok('import.status')).toEqual({
+      undo: { created: [], completed: ['P-001'], source: 'cronograma' },
+    });
+    expect(await ok('import.undo')).toMatchObject({ restored: ['P-001'], removed: [] });
+    expect((await scheduleOf()).tasks).toEqual([]);
+    expect(publishedTasks()).toBe(0);
+    expect(await ok('import.status')).toEqual({ undo: null });
+  });
+
+  it('CR-34: un projects.update de la sección schedule entre apply y undo → UndoStale y status null', async () => {
+    await chooseScheduleBook();
+    await apply((await inspect()).token);
+    const current = await scheduleOf();
+    await ok('projects.update', 'P-001', 'schedule', { ...current, cutoffDate: '2027-02-20' });
+
+    expect(await ok('import.status')).toEqual({ undo: null });
+    expect(await errorOf('import.undo')).toEqual({ code: 'UndoStale', message: ERROR_TEXTS.UndoStale });
+    expect((await scheduleOf()).tasks).toHaveLength(SAMPLE_TASKS.length);
+  });
+
+  it('CR-34: una importación de portafolio posterior reemplaza el registro de deshacer (un solo registro en la app)', async () => {
+    await chooseScheduleBook();
+    await apply((await inspect()).token);
+    expect(await ok('import.status')).toMatchObject({ undo: { source: 'cronograma' } });
+
+    const books = path.join(dir, 'libros');
+    const file = path.join(books, 'portafolio.xlsx');
+    writeFileSync(
+      file,
+      await buildWorkbook({
+        layout: 'original',
+        projects: [sampleProject('P-010')],
+        author: 'Responsable Uno',
+        idRange: [1, 99],
+      }),
+    );
+    workbookChoice = file;
+    const preview = await ok<{ token: string }>('import.inspect', { target: null });
+    await ok('import.apply', {
+      token: preview.token,
+      selections: [{ sourceId: 'P-010', action: 'create' }],
+      continueOnFailure: false,
+    });
+
+    expect(await ok('import.status')).toEqual({
+      undo: { created: ['P-010'], completed: [], source: 'portafolio' },
+    });
+    expect(await ok('import.undo')).toMatchObject({ removed: ['P-010'] });
+    expect((await scheduleOf()).tasks).toHaveLength(SAMPLE_TASKS.length); // el de cronograma ya no se podía deshacer
+  });
+
+  it('un apply que no aplica nada (Nada que importar) no sube la revisión ni deja registro de deshacer', async () => {
+    await chooseScheduleBook();
+    await apply((await inspect()).token);
+    await ok('import.undo');
+    await apply((await inspect()).token);
+    // Mismo libro otra vez: nada que importar.
+    const again = await inspect();
+    const result = await apply(again.token);
+    expect(result).toMatchObject({ applied: false, undoAvailable: false });
+    expect(await ok('import.status')).toMatchObject({ undo: { source: 'cronograma' } }); // el de la segunda importación sigue
+  });
+
+  it.each([
+    ['una extensión .xlsm', 'libro.xlsm', 'NotXlsx'],
+    ['una extensión .xls', 'libro.xls', 'NotXlsx'],
+  ])('CR-35: %s → texto sin ruta y nada cambia', async (_name, file, code) => {
+    const books = path.join(dir, 'libros');
+    mkdirSync(books, { recursive: true });
+    workbookChoice = path.join(books, file);
+    writeFileSync(workbookChoice, 'x');
+    const failure = await errorOf('scheduleImport.inspect', { projectId: 'P-001' });
+    expect(failure.code).toBe(code);
+    expect(failure.message).not.toContain(dir);
+    expect(failure.message).toBe(ERROR_TEXTS.NotXlsx);
+    expect((await scheduleOf()).tasks).toEqual([]);
+  });
+
+  it('CR-35: un libro dañado → Unreadable sin la ruta', async () => {
+    const books = path.join(dir, 'libros');
+    mkdirSync(books, { recursive: true });
+    workbookChoice = path.join(books, 'danado.xlsx');
+    writeFileSync(workbookChoice, 'esto no es un zip');
+    const failure = await errorOf('scheduleImport.inspect', { projectId: 'P-001' });
+    expect(failure.code).toBe('Unreadable');
+    expect(failure.message).not.toContain(dir);
+    expect(failure.message).not.toContain('danado');
+    expect((await scheduleOf()).tasks).toEqual([]);
+  });
+
+  it('CR-35: un archivo de más de 10 MB → FileTooBig sin ruta', async () => {
+    const books = path.join(dir, 'libros');
+    mkdirSync(books, { recursive: true });
+    workbookChoice = path.join(books, 'grande.xlsx');
+    writeFileSync(workbookChoice, Buffer.alloc(10 * 1024 * 1024 + 1));
+    const failure = await errorOf('scheduleImport.inspect', { projectId: 'P-001' });
+    expect(failure).toEqual({ code: 'FileTooBig', message: ERROR_TEXTS.FileTooBig });
+  });
+
+  it('CR-35: un libro sin hoja Cronograma → Unreadable con su motivo y sin ruta', async () => {
+    await chooseScheduleBook({ omitSheets: ['Cronograma'] }, 'sin-cronograma.xlsx');
+    const failure = await errorOf('scheduleImport.inspect', { projectId: 'P-001' });
+    expect(failure.code).toBe('Unreadable');
+    expect(failure.message).toContain('Cronograma');
+    expect(failure.message).not.toContain(dir);
+    expect((await scheduleOf()).tasks).toEqual([]);
+  });
+
+  it('CR-35: un libro de proyectos → ProjectsBook con el texto de la página y sin cambiar nada', async () => {
+    const file = path.join(dir, 'libros');
+    mkdirSync(file, { recursive: true });
+    workbookChoice = path.join(file, 'proyectos.xlsx');
+    writeFileSync(
+      workbookChoice,
+      await buildWorkbook({
+        layout: 'original',
+        projects: [sampleProject('P-010')],
+        author: 'Responsable Uno',
+        idRange: [1, 99],
+      }),
+    );
+    expect(await errorOf('scheduleImport.inspect', { projectId: 'P-001' })).toEqual({
+      code: 'ProjectsBook',
+      message: MESSAGES.ProjectsBook,
+    });
+  });
+
+  it('CR-36: 200 tareas y un libro con 60 nuevas → TooManyTasks con las cifras, sin cambiar nada', async () => {
+    await chooseScheduleBook({ tasks: manyTasks(200, 'A') }, 'a.xlsx');
+    await apply((await inspect()).token);
+    expect((await scheduleOf()).tasks).toHaveLength(200);
+
+    await chooseScheduleBook({ tasks: manyTasks(60, 'B') }, 'b.xlsx');
+    const failure = await errorOf('scheduleImport.inspect', { projectId: 'P-001' });
+    expect(failure.code).toBe('TooManyTasks');
+    expect(failure.message).toContain('200');
+    expect(failure.message).toContain('60');
+    expect(failure.message).toContain('250');
+    expect((await scheduleOf()).tasks).toHaveLength(200);
+  });
+
+  it('un borrador abierto del cronograma → DraftPending antes de abrir el cuadro de archivos', async () => {
+    await ok('drafts.save', 'P-001:schedule', { text: 'a medias' });
+    workbookAsks = 0;
+    expect(await errorOf('scheduleImport.inspect', { projectId: 'P-001' })).toEqual({
+      code: 'DraftPending',
+      message: MESSAGES.DraftPending,
+    });
+    expect(workbookAsks).toBe(0);
+  });
+
+  it('cancelar el cuadro → { canceled: true } y no abre ranura; el token inventado → PreviewExpired', async () => {
+    workbookChoice = null;
+    expect(await ok('scheduleImport.inspect', { projectId: 'P-001' })).toEqual({ canceled: true });
+    expect(await errorOf('scheduleImport.apply', { token: 'inventado', confirmed: true })).toEqual({
+      code: 'PreviewExpired',
+      message: ERROR_TEXTS.PreviewExpired,
+    });
+  });
+
+  it('un projects.update entre inspect y apply → PreviewStale y no se escribe nada', async () => {
+    await chooseScheduleBook();
+    const preview = await inspect();
+    await ok('projects.update', 'P-001', 'general', { ...COPY.data.general, name: 'Cambiado' });
+    expect(await errorOf('scheduleImport.apply', { token: preview.token, confirmed: true })).toEqual({
+      code: 'PreviewStale',
+      message: ERROR_TEXTS.PreviewStale,
+    });
+    expect((await scheduleOf()).tasks).toEqual([]);
+  });
+
+  it('el renderer nunca recibe la ruta ni el contenido del libro: la vista previa solo lleva el nombre', async () => {
+    const file = await chooseScheduleBook();
+    const preview = await inspect();
+    expect(JSON.stringify(preview)).not.toContain(path.dirname(file));
+    expect(JSON.stringify(await ok('import.status'))).not.toContain(dir);
+  });
+});
+
+describe('T350: schedule.exportExcel (CR-30)', () => {
+  const exportExcel = (id = 'P-001') => app.handle('schedule.exportExcel', [id]);
+  let startFolders: (string | undefined)[];
+  let names: string[];
+
+  beforeEach(async () => {
+    startFolders = [];
+    names = [];
+    app.close();
+    app = start(undefined, {
+      dialogs: {
+        chooseFolder: () => Promise.resolve(folderChoice),
+        chooseSavePath: (name, startFolder) => {
+          names.push(name);
+          startFolders.push(startFolder);
+          return Promise.resolve(saveChoice);
+        },
+        choosePdfPath: () => Promise.resolve(null),
+        chooseWorkbook: () => Promise.resolve(null),
+      },
+    });
+    await ok('setup.chooseTeamFolder');
+    await ok('projects.create', 'P-001', COPY.data.general);
+    saveChoice = path.join(dir, 'P-001-cronograma.xlsx');
+  });
+
+  it('exportExcel cronograma: guarda {ID}-cronograma.xlsx con «Guardar como» en la carpeta del equipo', async () => {
+    expect(await exportExcel()).toEqual({ ok: true, value: { saved: true } });
+    expect(names).toEqual(['P-001-cronograma.xlsx']);
+    expect(startFolders).toEqual([team]);
+    expect(existsSync(saveChoice as string)).toBe(true);
+  });
+
+  it('exportExcel cronograma: cancelar → { saved: false } y no escribe nada', async () => {
+    saveChoice = null;
+    expect(await exportExcel()).toEqual({ ok: true, value: { saved: false } });
+  });
+
+  it('exportExcel cronograma: un proyecto que no existe → NotFound y no abre el cuadro', async () => {
+    expect(await exportExcel('P-999')).toMatchObject({ ok: false, code: 'NotFound' });
+    expect(names).toEqual([]);
+  });
+
+  it('exportExcel cronograma: destino bloqueado → CannotWrite con el texto aprobado y sin ruta', async () => {
+    saveChoice = path.join(dir, 'no-existe', 'x.xlsx');
+    const result = (await exportExcel()) as { ok: false; code: string; message: string };
+    expect(result).toMatchObject({ ok: false, code: 'CannotWrite', message: MESSAGES.CannotWrite });
+    expect(result.message).not.toContain(dir);
+  });
+
+  it('exportExcel cronograma: no cambia la base ni la revisión de datos (una vista previa abierta sigue vigente)', async () => {
+    const before = await app.handle('projects.get', ['P-001']);
+    await exportExcel();
+    expect(await app.handle('projects.get', ['P-001'])).toEqual(before);
+    // Si la exportación hubiera subido la revisión, este inspect → apply daría PreviewStale.
+    const books = path.join(dir, 'libros');
+    mkdirSync(books, { recursive: true });
+    const file = path.join(books, 'c.xlsx');
+    writeFileSync(file, await buildScheduleBook({ tasks: SAMPLE_TASKS }));
+    workbookChoice = file;
+    app.close();
+    app = start();
+    await ok('setup.chooseTeamFolder');
+    const preview = await ok<{ token: string }>('scheduleImport.inspect', { projectId: 'P-001' });
+    await exportExcel();
+    expect(await ok('scheduleImport.apply', { token: preview.token, confirmed: true })).toMatchObject({
+      applied: true,
+    });
   });
 });

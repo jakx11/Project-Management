@@ -115,15 +115,26 @@ export interface ParsedPercentCell {
  */
 export function parsePercentCell(raw: Raw, percentFormatted: boolean): ParsedPercentCell {
   if (isBlank(raw)) return { value: null };
-  let pct: number | null;
-  if (typeof raw === 'string' && raw.trim().endsWith('%')) {
-    pct = numericText(raw.trim().slice(0, -1), false);
-  } else {
-    const n = numeric(raw, true);
-    pct = n === 'bad' || n === null ? null : percentFormatted || n <= 1 ? round9(n * 100) : n;
-  }
+  const pct = percentPoints(raw, percentFormatted);
   if (pct === null || pct < 0) return { value: null, mark: 'bad' };
   return pct > 100 ? { value: 100, mark: 'clamped' } : { value: pct };
+}
+
+/**
+ * Puntos de % (0 a más de 100) de una celda no vacía del libro del cronograma, sin recortar, o `null` si no son
+ * un número. Un texto con «%» admite coma decimal es-ES («50,5 %»): una sola coma con dígitos a los dos lados es
+ * el decimal, no un separador de miles.
+ */
+export function percentPoints(raw: Raw, percentFormatted: boolean): number | null {
+  if (typeof raw === 'string' && raw.trim().endsWith('%')) {
+    const body = raw.trim().slice(0, -1).trim();
+    const decimalComma = /^\d+,\d+$/.test(body) ? body.replace(',', '.') : body;
+    return numericText(decimalComma, false);
+  }
+  // Texto «50,5» sin «%»: la coma con dígitos a los dos lados es el decimal es-ES (no un separador de miles).
+  const source = typeof raw === 'string' && /^\d+,\d+$/.test(raw.trim()) ? raw.trim().replace(',', '.') : raw;
+  const n = numeric(source, true);
+  return n === 'bad' || n === null ? null : percentFormatted || n <= 1 ? round9(n * 100) : n;
 }
 
 const iso = (y: number, m: number, d: number): string =>

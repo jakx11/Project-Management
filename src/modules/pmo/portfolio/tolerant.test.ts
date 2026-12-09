@@ -49,7 +49,8 @@ describe('readMeta', () => {
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(Buffer.from(bytes) as never);
     const meta = readMeta(wb);
-    expect(meta.get('schemaversion')).toBe('1');
+    // El exportador escribe la v2 (spec pmo-cronograma); el lector acepta la 1 y la 2 sin aviso.
+    expect(meta.get('schemaversion')).toBe('2');
     expect(meta.get('type')).toBe('pmo-proyecto');
     expect(readMeta(workbook('Proyectos')).size).toBe(0);
   });

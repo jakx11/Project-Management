@@ -121,6 +121,8 @@ export const ERROR_TEXTS: Record<ImportErrorCode, string> = {
   FileTooBig: 'El archivo pesa más de 10 MB, el máximo que se acepta.',
   Unreadable: 'No se pudo leer el libro: {motivo del lector}.',
   NoProjects: 'El libro no trae proyectos que se puedan importar.',
+  ScheduleBook:
+    'Este es un libro de cronograma, no de proyectos. Impórtalo desde la pestaña Cronograma del proyecto con «Importar cronograma desde Excel».',
   TargetNotInBook: 'El libro no trae el proyecto {id}.',
   // Añadido a la página G1 con la aprobación de G2 (T229); viene de la ronda de corrección 1 del bloque C.
   TargetNotInApp: 'El proyecto {id} no está en la app.',

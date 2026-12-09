@@ -6,10 +6,12 @@ import {
   HEADER_ROW,
   LISTS_SHEET,
   LIST_COLUMNS,
+  META_SCHEMA_VERSION,
   PARAMS_HEADERS,
   SHEET_HEADERS,
   SHEET_ORDER,
   SHEET_TEXTS,
+  V2_NEW_COLUMNS,
 } from './format';
 import { COLORS, COLUMN_STYLE, CONDITIONAL, FONTS, ROW_HEIGHTS, SHEET_LOOK, VALIDATIONS } from './style';
 
@@ -64,6 +66,16 @@ function pageTable(heading: string, titles: string): string[][] {
   return rows;
 }
 
+// La página `formato-excel-pulse.md` describe el formato v1; la v2 (spec pmo-cronograma) la define la página de
+// cambios `cambios-excel-proyecto-y-copia.md` §1, aprobada, y su fusión en la primera es T361. Mientras tanto, esta
+// prueba compara la página v1 con el código SIN el delta de la v2, y el delta con la página de cambios.
+const CHANGES = readFileSync(
+  path.resolve(__dirname, '../../../../02-DOCS/wiki/pmo/cambios-excel-proyecto-y-copia.md'),
+  'utf8',
+);
+const withoutV2 = (sheet: string, columns: readonly string[]): string[] =>
+  columns.filter((c) => V2_NEW_COLUMNS[sheet] !== c);
+
 const clean = (cell: string): string => cell.replace(/^`|`$/g, '');
 const fontText = (f: { name: string; size: number; bold?: boolean; italic?: boolean }): string =>
   `${f.name} ${String(f.size)}${f.bold === true ? ' negrita' : ''}${f.italic === true ? ' cursiva' : ''}`;
@@ -81,7 +93,7 @@ describe('formato del Excel = página de T030 (CA-24, principio 24)', () => {
   it.each([...pageSheets().columns.entries()])(
     'la hoja %s tiene los encabezados de la página, en orden',
     (sheet, columns) => {
-      expect(SHEET_HEADERS[sheet as keyof typeof SHEET_HEADERS]).toEqual(columns);
+      expect(withoutV2(sheet, SHEET_HEADERS[sheet as keyof typeof SHEET_HEADERS])).toEqual(columns);
     },
   );
 
@@ -152,18 +164,24 @@ describe('estilo del Excel = página (colores, fuentes, congelado, anchos, pesta
   it('anchos, tipo (dato o calculada) y ajuste de texto de cada columna', () => {
     const rows = pageTable('Anchos y tipo de columna', '| Hoja | Columna | Ancho | Tipo | Ajuste de texto |');
     const fromCode = Object.entries(COLUMN_STYLE).flatMap(([sheet, columns]) =>
-      Object.entries(columns).map(([column, s]) => [
-        sheet,
-        column,
-        String(s.width),
-        s.calc === true ? 'calculada' : 'dato',
-        s.wrap === true ? 'sí' : 'no',
-      ]),
+      Object.entries(columns)
+        .filter(([column]) => V2_NEW_COLUMNS[sheet] !== column)
+        .map(([column, s]) => [
+          sheet,
+          column,
+          String(s.width),
+          // v2: el % de avance del cronograma es calculado; la página v1 aún dice «dato».
+          s.calc === true && !(sheet === 'Proyectos' && column === '% avance del cronograma')
+            ? 'calculada'
+            : 'dato',
+          s.wrap === true ? 'sí' : 'no',
+        ]),
     );
     expect(rows).toEqual(fromCode);
     // y cada columna del formato tiene su fila (ninguna se queda sin estilo)
     for (const [sheet, headers] of Object.entries(SHEET_HEADERS))
       expect(Object.keys(COLUMN_STYLE[sheet as keyof typeof COLUMN_STYLE])).toEqual([...headers]);
+    expect(Object.keys(COLUMN_STYLE.Proyectos)).toContain('% avance del cronograma');
   });
 
   it('formato condicional', () => {
@@ -176,7 +194,10 @@ describe('estilo del Excel = página (colores, fuentes, congelado, anchos, pesta
       'Listas desplegables y validaciones',
       '| Hoja | Columna | Regla | Origen | Mensaje |',
     );
-    expect(rows.map((r) => r.map(clean))).toEqual(
+    // v2: la validación de captura del % se quita (página de cambios §1.1); la página v1 aún la trae.
+    const kept = rows.filter((r) => !(r[0] === 'Proyectos' && r[1] === '% avance del cronograma'));
+    expect(kept.length).toBe(rows.length - 1);
+    expect(kept.map((r) => r.map(clean))).toEqual(
       VALIDATIONS.map((v) => [v.sheet, v.column, v.rule, v.source, v.message]),
     );
   });
@@ -192,5 +213,24 @@ describe('estilo del Excel = página (colores, fuentes, congelado, anchos, pesta
   it('título y subtítulo de cada hoja de datos están en la página', () => {
     const rows = pageTable('Títulos', '| Hoja | Título | Subtítulo |');
     expect(rows).toEqual(Object.entries(SHEET_TEXTS).map(([sheet, t]) => [sheet, t.title, t.subtitle]));
+  });
+});
+
+describe('formato v2 del Excel = página de cambios §1 (pmo-cronograma)', () => {
+  it('las dos columnas nuevas, `_meta` v2, el % sin validación y su ancho están en la página de cambios', () => {
+    expect(META_SCHEMA_VERSION).toBe(2);
+    expect(CHANGES).toContain('*Hoja oculta `_meta`*, `schemaVersion` | `1` | `2` |');
+    expect(SHEET_HEADERS.Proyectos.at(-1)).toBe('Origen del % de avance');
+    expect(SHEET_HEADERS.Hitos.at(-1)).toBe('Origen');
+    expect(CHANGES).toContain('«Origen del % de avance» (Proyectos) y «Origen» (Hitos), al final de su hoja');
+    expect(CHANGES).toContain('«Origen del % de avance» 24, calculada; «Origen» 24, calculada');
+    expect(COLUMN_STYLE.Proyectos['Origen del % de avance']).toEqual({ width: 24, calc: true });
+    expect(COLUMN_STYLE.Hitos['Origen']).toEqual({ width: 24, calc: true });
+    expect(CHANGES).toContain('ancho 12, **calculada**');
+    expect(COLUMN_STYLE.Proyectos['% avance del cronograma']).toEqual({ width: 12, calc: true });
+    expect(CHANGES).toContain('**se quita**');
+    expect(VALIDATIONS.some((v) => v.column === '% avance del cronograma')).toBe(false);
+    expect(CHANGES).toContain('«Del cronograma»');
+    expect(CHANGES).toContain('«Referencia (capturado a mano)»');
   });
 });

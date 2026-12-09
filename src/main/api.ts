@@ -5,6 +5,7 @@ import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import { WEIGHTED_FACTORS, type TeamParams } from '../modules/pmo/domain/types';
+import { exportScheduleToXlsx } from '../modules/pmo/export/schedule-xlsx';
 import { exportProjectToXlsx } from '../modules/pmo/export/xlsx';
 import { createIdService, PROJECT_ID_PATTERN, readPublishedIds } from '../modules/pmo/main/ids';
 import { readTeamParams, saveTeamParams } from '../modules/pmo/main/params';
@@ -17,6 +18,8 @@ import { createProjectService, makeBuildCopy, type ProjectService } from '../mod
 import { readBook } from '../modules/pmo/import/read-book';
 import { ERROR_TEXTS } from '../modules/pmo/import/reasons';
 import { createImportService, type ImportService } from '../modules/pmo/import/service';
+import { createImportSession } from '../modules/pmo/import/session';
+import { createUndoStore } from '../modules/pmo/import/undo-store';
 import type { ImportOutcome } from '../modules/pmo/import/types';
 import { createLoaderState, loadPortfolio } from '../modules/pmo/portfolio/loader';
 import type { HealthStatus } from '../modules/pmo/domain/types';
@@ -24,6 +27,13 @@ import type { LevelFilter } from '../modules/pmo/portfolio/aggregate-types';
 import type { LoadResult } from '../modules/pmo/portfolio/model';
 import { SECTIONS } from '../modules/pmo/model';
 import { cutoffOf } from '../modules/pmo/schedule/compute';
+import { scheduleErrorText } from '../modules/pmo/schedule-import/reasons';
+import {
+  createScheduleImportService,
+  type ScheduleImportOutcome,
+  type ScheduleImportService,
+  type ScheduleSlot,
+} from '../modules/pmo/schedule-import/service';
 import { SCHEDULE_VIEWS } from '../modules/pmo/schedule-import/types';
 import { backupBeforeMigration } from '../shared/db/backup';
 import { openDatabase } from '../shared/db/connection';
@@ -296,6 +306,8 @@ interface Ready {
   publisher: Publisher;
   /** Por base (plan pmo-importacion §3.4): la ranura y el deshacer mueren con ella. */
   importer: ImportService;
+  /** Importación del cronograma (T348): su ranura es propia; el registro de deshacer es el de `importer`. */
+  scheduleImporter: ScheduleImportService;
 }
 
 export function createApp(options: AppOptions): App {
@@ -384,6 +396,8 @@ export function createApp(options: AppOptions): App {
       author,
       today,
     });
+    // UN registro de deshacer para toda la app (T340): lo comparten la importación de portafolio y la del cronograma.
+    const undoStore = createUndoStore();
     const importer = createImportService({
       repo,
       ids,
@@ -396,8 +410,19 @@ export function createApp(options: AppOptions): App {
       revision: () => dataRevision,
       now: () => Date.parse(now()),
       newToken: randomUUID,
+      undo: undoStore,
     });
-    return { db, repo, service, publisher, importer };
+    const scheduleImporter = createScheduleImportService({
+      repo,
+      refresh: (id) => service.refresh(id),
+      readBook,
+      chooseWorkbook: () => dialogs.chooseWorkbook(),
+      session: createImportSession<ScheduleSlot>({ now: () => Date.parse(now()), newToken: randomUUID }),
+      undo: undoStore,
+      revision: () => dataRevision,
+      today,
+    });
+    return { db, repo, service, publisher, importer, scheduleImporter };
   }
 
   /** Caché, carga en vuelo y última lectura buena del Tablero: viven mientras viva la app (plan §4). */
@@ -448,6 +473,12 @@ export function createApp(options: AppOptions): App {
   /** Respuesta de la importación: el texto armado por el servicio (lleva el ID o el motivo) o el de la página G1. */
   const fromImport = (outcome: ImportOutcome<unknown>): Result =>
     outcome.ok ? success(outcome.value) : failure(outcome.code, outcome.message ?? ERROR_TEXTS[outcome.code]);
+
+  /** Igual para el cronograma: el texto armado por el servicio (con cifras) o el de la tabla de la página G1. */
+  const fromScheduleImport = (outcome: ScheduleImportOutcome<unknown>): Result =>
+    outcome.ok
+      ? success(outcome.value)
+      : failure(outcome.code, outcome.message ?? scheduleErrorText(outcome.code));
 
   /**
    * ¿Esta respuesta cambió datos de proyectos? Solo las operaciones de `DATA_CHANGING_OPERATIONS` con `ok`; un
@@ -594,11 +625,27 @@ export function createApp(options: AppOptions): App {
       }
       return success({ saved: true });
     },
-    // Aún sin conectar: la importación del cronograma (T348) y su Excel (T354) llegan en el bloque E. Mientras tanto
-    // responden `Unexpected` y no tocan nada; ninguna pantalla las llama todavía.
-    'scheduleImport.inspect': () => failure('Unexpected'),
-    'scheduleImport.apply': () => failure('Unexpected'),
-    'schedule.exportExcel': () => failure('Unexpected'),
+    // Excel del cronograma (T350): libro aparte `{ID}-cronograma.xlsx`; no cambia la base ni la revisión de datos.
+    'schedule.exportExcel': async (r, [id]: [string]) => {
+      const project = r.repo.get(id);
+      if (project === null) return failure('NotFound');
+      const destination = await dialogs.chooseSavePath(`${id}-cronograma.xlsx`, exportStartFolder(r));
+      if (destination === null) return success({ saved: false });
+      const read = readTeamParams(teamFolderOf(r));
+      const exported = await exportScheduleToXlsx(
+        project,
+        { currentParams: read.params, paramsSource: read.source, author, generatedAt: now(), today: today() },
+        destination,
+      );
+      // Destino abierto en otro programa o sin permiso: el texto aprobado, sin ruta.
+      return exported.ok ? success({ saved: true }) : failure('CannotWrite');
+    },
+    // Importar el cronograma (T348). `apply` es síncrono, como `import.apply`: `handle` sube la revisión solo si
+    // `value.applied`. El renderer lleva solo el token; nunca ve la ruta ni el libro.
+    'scheduleImport.inspect': async (r, [args]: [{ projectId: string }]) =>
+      fromScheduleImport(await r.scheduleImporter.inspect(args)),
+    'scheduleImport.apply': (r, [args]: [{ token: string; confirmed: boolean }]) =>
+      fromScheduleImport(r.scheduleImporter.apply(args)),
   };
 
   /**

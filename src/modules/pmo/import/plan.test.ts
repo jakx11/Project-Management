@@ -1,10 +1,14 @@
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import type { ControlPointNumber } from '../domain/control-points';
 import { ANNEX_A_PARAMS, WEIGHTED_FACTORS } from '../domain/types';
 import { validateSection } from '../main/validation';
 import type { BookSection as Section, ControlPointRecord, Project, SectionRows } from '../model';
 import type { ProjectContent } from '../portfolio/model';
 import { readWorkbook } from '../portfolio/read-workbook';
-import { emptySchedule } from '../schedule/types';
+import { exportProjectToXlsx } from '../export/xlsx';
+import { emptySchedule, type Task } from '../schedule/types';
 import {
   importBooks,
   sampleProject,
@@ -960,5 +964,151 @@ describe('AC4 — generador con semilla (T208)', () => {
     expect(cases.some((c) => c.book.general.approvedBudgetUsd === -5)).toBe(true);
     expect(cases.some((c) => c.app.general.status === null)).toBe(true);
     expect(cases.every((c) => c.app.controlPoints.length === 7)).toBe(true);
+  });
+});
+
+describe('CR-31 — con cronograma, hitos y % de avance no se importan; sin él entran como referencia (T353)', () => {
+  const task: Task = {
+    id: 'T-01',
+    phase: 3,
+    activity: 'Actividad',
+    owner: null,
+    front: null,
+    isMilestone: false,
+    dependsOn: null,
+    durationDays: 4,
+    plannedStart: null,
+    plannedEnd: null,
+    actualStart: null,
+    actualEnd: null,
+    baselineStart: null,
+    baselineEnd: null,
+    progressPct: 30,
+    notes: null,
+    acceptanceCriteria: null,
+  };
+  const scheduled = { ...emptySchedule(), tasks: [task] };
+  const DROPPED_MILESTONES = 'No se importó la sección Hitos: el proyecto tiene cronograma.';
+  const DROPPED_PROGRESS = 'No se importó % avance del cronograma: el proyecto tiene cronograma.';
+  const dropped = (p: ImportPlan): string[] =>
+    p.preview.notices.filter((n) => n.kind === 'dropped').map((n) => n.text);
+
+  /** Un proyecto de la app, vacío de hitos y de %, para que lo que entre se vea. */
+  const bare = (id: string, schedule = emptySchedule()): Project => {
+    const base = blankProject(id);
+    return { ...base, schedule };
+  };
+
+  it('crear: un libro con dos hitos y 30 % da dos hitos y 30 % de referencia, sin tareas', () => {
+    const book = bookProject('P-050');
+    expect(book.milestones).toHaveLength(2);
+    expect(book.general.scheduleProgressPct).toBe(30);
+    const p = only(plan([book], view([])));
+    expect(p.create?.milestones.map((m) => m.milestoneId)).toEqual(['H-01', 'H-02']);
+    expect(p.create?.general.scheduleProgressPct).toBe(30);
+    expect(p.create?.schedule.tasks).toEqual([]);
+    expect(dropped(p)).toEqual([]);
+  });
+
+  it('crear con ID nuevo sobre un proyecto con cronograma: el proyecto nuevo no tiene cronograma, entran de referencia', () => {
+    const app = view([bare('P-050', scheduled)]);
+    const p = only(plan([bookProject('P-050')], app));
+    expect(p.choices).toContain('newId');
+    expect(p.create?.milestones).toHaveLength(2);
+    expect(p.create?.general.scheduleProgressPct).toBe(30);
+  });
+
+  it('completar un proyecto con cronograma: no se importan hitos ni %, con los dos avisos aprobados', () => {
+    const app = view([bare('P-050', scheduled)]);
+    const p = only(plan([bookProject('P-050')], app, { complete: 'P-050' }));
+    expect(dropped(p)).toEqual(expect.arrayContaining([DROPPED_MILESTONES, DROPPED_PROGRESS]));
+    expect(p.complete?.sections.milestones).toBeUndefined();
+    expect(p.complete?.sections.general?.scheduleProgressPct ?? null).toBeNull();
+    expect(p.preview.adds.filter((l) => l.section === 'milestones')).toEqual([]);
+    expect(p.preview.fills.filter((l) => l.label === '% avance del cronograma')).toEqual([]);
+    expect(p.preview.differs.filter((d) => d.section === 'milestones')).toEqual([]);
+  });
+
+  it('completar con cronograma y un % distinto ya capturado: tampoco sale como «distinto»', () => {
+    const base = bare('P-050', scheduled);
+    const app = view([{ ...base, general: { ...base.general, scheduleProgressPct: 80 } }]);
+    const p = only(plan([bookProject('P-050')], app, { complete: 'P-050' }));
+    expect(p.preview.differs.filter((d) => d.label === '% avance del cronograma')).toEqual([]);
+    expect(dropped(p)).toContain(DROPPED_PROGRESS);
+  });
+
+  it('completar con cronograma y un libro sin hitos ni %: no hay nada que avisar', () => {
+    const noRef = bookProject('P-050');
+    noRef.milestones = [];
+    noRef.general = { ...noRef.general, scheduleProgressPct: null };
+    const app = view([bare('P-050', scheduled)]);
+    const p = only(plan([noRef], app, { complete: 'P-050' }));
+    expect(dropped(p)).not.toContain(DROPPED_MILESTONES);
+    expect(dropped(p)).not.toContain(DROPPED_PROGRESS);
+  });
+
+  it('completar SIN cronograma: hitos y % entran como referencia, sin esos avisos', () => {
+    const app = view([bare('P-050')]);
+    const p = only(plan([bookProject('P-050')], app, { complete: 'P-050' }));
+    expect(p.complete?.sections.milestones?.map((m) => m.milestoneId)).toEqual(['H-01', 'H-02']);
+    expect(p.complete?.sections.general?.scheduleProgressPct).toBe(30);
+    expect(dropped(p)).toEqual([]);
+  });
+
+  it('EDGE-2: con cronograma, el mismo libro da los avisos cada vez sin cambiar el estado', () => {
+    const app = view([bare('P-050', scheduled)]);
+    const first = only(plan([bookProject('P-050')], app, { complete: 'P-050' }));
+    const after = applyAll(app, [first]);
+    const again = only(plan([bookProject('P-050')], after, { complete: 'P-050' }));
+    expect(dropped(again)).toEqual(expect.arrayContaining([DROPPED_MILESTONES, DROPPED_PROGRESS]));
+    // Lo demás ya se llenó; hitos y % no entraron, así que el estado es «Sin cambios».
+    expect(again.state).toBe('upToDate');
+    expect(after.projects[0]?.milestones).toEqual([]);
+    expect(after.projects[0]?.general.scheduleProgressPct).toBeNull();
+  });
+
+  it('CR-31, de punta a punta: el Excel exportado con dos hitos del cronograma y 30 % se importa como referencia', async () => {
+    const hito = (id: string, end: string): Task => ({
+      ...task,
+      id,
+      isMilestone: true,
+      durationDays: 3,
+      progressPct: 30,
+      plannedEnd: end,
+      activity: `Actividad ${id}`,
+    });
+    const source: Project = {
+      ...appProject('P-050'),
+      milestones: [],
+      general: { ...appProject('P-050').general, scheduleProgressPct: 77 },
+      schedule: {
+        ...emptySchedule(),
+        cutoffDate: '2027-03-01',
+        tasks: [{ ...task, durationDays: 4 }, hito('H-02', '2027-06-01'), hito('H-01', '2027-02-10')],
+      },
+    };
+    const dir = mkdtempSync(path.join(tmpdir(), 'pulse-cr31-'));
+    try {
+      const dest = path.join(dir, 'P-050.xlsx');
+      const exported = await exportProjectToXlsx(
+        source,
+        {
+          currentParams: ANNEX_A_PARAMS,
+          paramsSource: 'equipo',
+          author: 'ana.perez',
+          generatedAt: '2027-03-02T09:30:00.000Z',
+        },
+        dest,
+      );
+      expect(exported).toEqual({ ok: true, value: dest });
+      const read = await readWorkbook(new Uint8Array(readFileSync(dest)), 'P-050.xlsx');
+      if (!('projects' in read)) throw new Error('se esperaba un libro de proyectos');
+      const p = only(plan(read.projects, view([])));
+      expect(p.create?.milestones.map((m) => m.milestoneId)).toEqual(['H-01', 'H-02']);
+      expect(p.create?.general.scheduleProgressPct).toBe(30);
+      expect(p.create?.schedule.tasks).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

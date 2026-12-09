@@ -29,6 +29,8 @@ import {
   formatValue,
   invalidReason,
   noticeDraft,
+  noticeDroppedItem,
+  noticeDroppedSection,
   noticeIdsCreated,
   noticeIdsSkipped,
   noticeRanges,
@@ -133,9 +135,10 @@ const diff = (section: Section, label: string, app: unknown, book: unknown, fiel
   book: formatValue(book, unitOf(field)),
 });
 
-function mergeGeneral(m: Merge, book: GeneralData): void {
+function mergeGeneral(m: Merge, book: GeneralData, scheduled: boolean): void {
   const g = m.rows.general as unknown as Record<string, unknown>;
   for (const field of GENERAL_FIELDS) {
+    if (scheduled && field === 'scheduleProgressPct') continue;
     const incoming = bookValue(book[field]);
     if (incoming === null) continue;
     if (isEmptyGeneral(field, g[field])) g[field] = incoming;
@@ -283,10 +286,22 @@ function mergeBenefits(m: Merge, book: readonly BenefitRecord[], creating: boole
 /** Fusiona el libro sobre `base` (el proyecto de la app, o uno vacío al crear): solo llena vacíos y agrega. */
 function merge(base: SectionRows, book: ProjectContent, creating: boolean): Merge {
   const m: Merge = { rows: clone(base), differs: [], notices: [] };
-  mergeGeneral(m, book.general);
+  // Con cronograma, hitos y % son del cronograma: no se importan, y se avisa (CR-31). Sin él entran de referencia.
+  const scheduled = base.schedule.tasks.length > 0;
+  mergeGeneral(m, book.general, scheduled);
+  if (scheduled) {
+    const reason = 'el proyecto tiene cronograma';
+    if (book.milestones.length > 0)
+      m.notices.push({ kind: 'dropped', text: noticeDroppedSection('milestones', reason) });
+    if (!isBlank(book.general.scheduleProgressPct))
+      m.notices.push({ kind: 'dropped', text: noticeDroppedItem(fieldLabel('scheduleProgressPct'), reason) });
+  }
   mergeClassification(m, book.classification);
   mergeControlPoints(m, book.controlPoints);
-  for (const section of ID_SECTIONS) mergeIdList(m, section, book[section], creating);
+  for (const section of ID_SECTIONS) {
+    if (scheduled && section === 'milestones') continue;
+    mergeIdList(m, section, book[section], creating);
+  }
   mergeBenefits(m, book.benefits, creating);
   return m;
 }

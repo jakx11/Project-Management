@@ -20,7 +20,7 @@ const FORMAT = {
 
 const toDate = (iso: string): Date => new Date(`${iso}T00:00:00.000Z`);
 
-function writeCell(cell: ExcelJS.Cell, value: Cell): void {
+export function writeCell(cell: ExcelJS.Cell, value: Cell): void {
   if (value === null || typeof value === 'string' || typeof value === 'number') {
     cell.value = value;
   } else if ('date' in value) {

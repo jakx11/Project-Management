@@ -75,7 +75,12 @@ const NEW_COLUMNS = new Set([
   'Ubicación',
   'Lista de complejidad tecnológica',
   'Ancla afectada',
+  // v2 (spec pmo-cronograma): el origen de los valores vigentes, calculado, al final de su hoja.
+  'Origen del % de avance',
+  'Origen',
 ]);
+/** Columnas nuevas de la v2: calculadas (relleno y texto grises), no de dato. */
+const V2_CALCULATED = new Set(['Origen del % de avance', 'Origen']);
 const origName = (n: string): string => ORIGINAL_NAME[n] ?? n;
 const originalColumn = (sheet: string, name: string) =>
   ORIGINAL.hojas[sheet]?.columns.find((c) => c.name === origName(name));
@@ -213,9 +218,16 @@ describe('estilo — columnas: ancho, calculadas, ajuste de texto, alineación',
         (h) => !NEW_COLUMNS.has(h),
       );
       expect(c).toBeGreaterThan(lastOriginal + 1);
+      const calculated = V2_CALCULATED.has(name);
       expect(withoutFormat(styleOf(cell))).toEqual({
-        fill: null,
-        font: { name: 'Calibri', size: 10, bold: false, italic: false, color: '403E3E' },
+        fill: calculated ? 'F8F7F5' : null,
+        font: {
+          name: 'Calibri',
+          size: 10,
+          bold: false,
+          italic: false,
+          color: calculated ? '5C5A59' : '403E3E',
+        },
         horizontal: null,
         vertical: 'top',
         wrap: false,
@@ -226,7 +238,17 @@ describe('estilo — columnas: ancho, calculadas, ajuste de texto, alineación',
     }
     // exceljs no escribe el ancho 9 (es su ancho por omisión): la hoja lo declara como ancho por omisión
     expect(ws.getColumn(c).width ?? ws.properties.defaultColWidth).toBe(orig.width);
-    expect(withoutFormat(styleOf(cell))).toEqual(withoutFormat(orig.data));
+    // v2: «% avance del cronograma» es el valor vigente (calculado), ya no un dato de captura.
+    const v2Calculated = sheet === 'Proyectos' && name === '% avance del cronograma';
+    expect(withoutFormat(styleOf(cell))).toEqual(
+      v2Calculated
+        ? {
+            ...withoutFormat(orig.data),
+            fill: 'F8F7F5',
+            font: { ...orig.data.font, color: '5C5A59' },
+          }
+        : withoutFormat(orig.data),
+    );
   });
 
   it('las columnas nuevas van al final y no mueven las originales (por posición y por nombre)', () => {
@@ -327,9 +349,20 @@ describe('estilo — formato condicional', () => {
 });
 
 describe('estilo — listas desplegables y validaciones', () => {
+  // v2: «% avance del cronograma» pierde la validación de captura (ya no se captura en la hoja).
+  const REMOVED_IN_V2 = new Set(['Proyectos|% avance del cronograma']);
   const cases = DATA_SHEETS.flatMap((sheet) =>
-    (ORIGINAL.hojas[sheet]?.dv ?? []).map((dv) => ({ sheet, dv })),
+    (ORIGINAL.hojas[sheet]?.dv ?? [])
+      .filter((dv) => !REMOVED_IN_V2.has(`${sheet}|${dv.column}`))
+      .map((dv) => ({ sheet, dv })),
   );
+
+  it('v2: «% avance del cronograma» ya no tiene validación de captura en ninguna fila', () => {
+    const ws = sheetOf(wb, 'Proyectos');
+    const col = letter(columnOf('Proyectos', '% avance del cronograma'));
+    for (const row of [FIRST_DATA_ROW, FIRST_DATA_ROW + 1, 44])
+      expect(ws.getCell(`${col}${String(row)}`).dataValidation).toBeUndefined();
+  });
 
   it.each(cases.map((c) => [c.sheet, c.dv.column, c.dv.type, c]))(
     '%s · %s (%s)',
