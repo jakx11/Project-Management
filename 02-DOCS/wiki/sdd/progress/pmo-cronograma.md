@@ -465,3 +465,60 @@ datos donde el plan las pide); panel de tres solo en T340 y T343. Detalle y moti
 - `npm audit --omit=dev`: **1 alta**, `unzipper` ≤ 0.12.3 (Zip Slip, GHSA-2756-j7rr-9464), que entra por `exceljs`; el arreglo propuesto es `exceljs@1.7.0` (cambio rompedor). Más 2 moderadas (`glob`, `uuid`, misma cadena). T364 pide «sin altas»: **decide el responsable** (actualizar/anular la dependencia o aceptar el riesgo: la app solo lee libros en memoria, no extrae a disco).
 - `npm run perf`: la primera corrida falló por poco (esquema 2 522 ms contra 2 500; importación 6,1 s contra 5 s) con el equipo cargado; la segunda, 8 de 8 en verde.
 - Cobertura (`vitest --coverage`): la corrida con instrumentación agota el tiempo en 2 pruebas de libros zip (zipBomb, 20 s) y no dio cifras útiles; sin resolver. T364 sigue sin hacerse.
+
+### Cierre T364 (`verify`) — 2026-12-09
+**Veredicto: listo para aprobar, con una excepción pendiente de tu decisión (la vulnerabilidad alta de `unzipper`).**
+- Prueba manual T363: pasa (responsable, 2026-12-09).
+- Puertas: vitest `src/modules/pmo src/main src/shared src/renderer` 117 archivos, 2 614 pruebas ✅ · `tsc` ✅ · `eslint --max-warnings 0 .` ✅ · `prettier --check src e2e` ✅ · `npm run e2e` 14 archivos, 45 pruebas ✅ · `npm run perf` 8 de 8 ✅ (en una corrida con el equipo cargado falló por 22 ms y por 1,1 s; ver «Previo de T364»).
+- Cobertura (v8, corrida de las carpetas del cronograma con tiempo ampliado): `schedule/` 99,4 % · `schedule-import/` 97,6 % · `export/` 98,0 % · `migrations.ts` 95,6 % · `publisher.ts` 94,6 % · `published-copy.ts` 95,2 % (todo ≥ 80 %). La corrida completa con cobertura agota el tiempo en 2 pruebas de libros zip (20 s) por la instrumentación; con `--testTimeout=120000` pasan.
+- Fixtures de todas las versiones: `fixtures/` trae `base-v2`, `copia-publicada-v1/v2`, `excel-exportado-v1/v2`, `excel-cronograma-v1`, `excel-original-estilo`; las leen sus pruebas (suite verde).
+- Plan de vuelta atrás: el respaldo `pulse.antes-v3-*.db` lo comprueba `e2e/arranque.e2e.ts` (T365: es la v2 intacta).
+- **`npm audit --omit=dev`: 1 alta** (`unzipper` ≤ 0.12.3 vía `exceljs`). Se probó el override a `^0.12.5` y **rompe el build** de la app (importa `@aws-sdk/client-s3`, que no está), así que se revirtió (`413d89e`). Opciones: aceptar el riesgo (la app solo lee libros en memoria; `unzipper` solo lo usa el lector por streaming de `exceljs`, que no se usa), o pasar `@aws-sdk/client-s3` como externo en el build y probar. **Decide el responsable.**
+- Abiertos: R12 (ver arriba); contador «Archivos leídos» incluye libros de cronograma; diferencia 1 del boceto (vista previa de la importación dentro de la pestaña).
+- **Matriz CR → tareas** (la del plan; cada tarea está hecha y su prueba pasa en las puertas de arriba; no se ejecutó una prueba por criterio de forma aislada):
+
+| CR | Tareas |
+|---|---|
+| CR-01, CR-02, CR-03, CR-04, CR-05 | T310, T311 |
+| CR-06 | T310, T311, T332 |
+| CR-07, CR-08 | T309, T310, T311 |
+| CR-09 | T309, T310, T311, T334 |
+| CR-10 | T310, T311, T334 |
+| CR-11 | T310, T311, T330, T334 |
+| CR-12 | T310, T311, T324, T334 |
+| CR-13 | T301, T312, T323, T324, T330, T338 |
+| CR-14 | T307, T312, T356, T357 |
+| CR-15 | T312, T324, T357 |
+| CR-16 | T301, T307, T324, T356, T357 |
+| CR-17 | T301, T312, T323, T324, T330, T338 |
+| CR-18 | T317, T318, T319, T363, T365 |
+| CR-19 | T323, T324, T333, T338, T345, T354 |
+| CR-20 | T314, T336 |
+| CR-21, CR-22 | T313, T322, T333 |
+| CR-23 | T311, T315, T335 |
+| CR-24 | T314, T333 |
+| CR-25 | T311, T333 |
+| CR-26 | T315, T330, T335 |
+| CR-27 | T328, T329, T330, T337, T360 |
+| CR-28 | T304, T305, T320, T321, T325, T327 |
+| CR-29 | T301, T352, T361 |
+| CR-30 | T328, T349, T350, T351 |
+| CR-31 | T301, T303, T320, T353, T361 |
+| CR-32 | T328, T330, T347, T354 |
+| CR-33 | T345, T346, T347 |
+| CR-34 | T321, T328, T340, T348, T354, T360 |
+| CR-35 | T308, T328, T341, T342, T343, T344, T348, T363 |
+| CR-36 | T344, T345, T346, T348 |
+| CR-37 | T306, T341, T342, T343, T344, T345, T346, T363 |
+| CR-38, CR-39 | T341, T344, T345, T346 |
+| CR-40 | T302, T328, T344, T345, T346, T347, T354 |
+| CR-41 | T341, T342, T343 |
+| CR-42 | T345, T346, T347, T351 |
+| CR-43 | T321, T347 |
+| CR-44 | T302, T347 |
+| CR-45 | T301, T330, T355, T359, T361 |
+| CR-46 | T316, T326, T358 |
+| CR-47 | T301, T303, T304, T305, T325, T327, T352, T356 |
+| CR-48 | T328, T332, T360 |
+| CR-49 | T330, T331, T339, T354, T362 |
+| CR-50 | T360, T363 |

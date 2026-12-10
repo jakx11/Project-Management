@@ -1,8 +1,6 @@
 # Prueba manual del responsable — pmo-cronograma (T363)
 
-**Estado:** `pendiente — la hace el responsable antes de instalar en los 7 equipos (§4.7 del plan)`. Este archivo trae
-los pasos; el veredicto «pasa» y la fecha los escribe el responsable. Sin ese veredicto, T364 (cierre) no puede darse
-por hecho.
+**Estado:** `hecha el 2026-12-09 — veredicto: pasa` (dicho por el responsable en la conversación; anotado por Claude).
 
 **Qué necesitas:** una **copia** de tu carpeta de datos de la app (no la original), el libro 25 real (el que traiga
 tu equipo; si tiene logo o imágenes, mejor: es la duda P-1/R12) y un equipo **sin internet** (modo avión o cable
@@ -19,6 +17,7 @@ fuera).
 | 7 | Con el equipo sin internet, repite 3 a 6. | Todo funciona igual. | CR-50 | |
 | 8 | Pon el libro 25 real en la carpeta del equipo y abre el Tablero → Datos. | El libro sale como «Libro de cronograma» (no como ilegible), sin aviso. Anota qué pasa si trae logo (R12: CR-45 frente a Q-5). | CR-45 | |
 
-**Respuestas a P-1..P-9 que resolvió el libro real:** _(las escribe el responsable)_
+**Respuestas a P-1..P-9 que resolvió el libro real:** el responsable dijo que fue «correcto», sin detalle por pregunta.
+**Libro 25 real:** la app lo leyó (reconocido como libro de cronograma). Queda por confirmar si ese libro traía logo o imágenes: si las traía, CR-45 se cumple y la regla del lector «con imagen → no se pudo leer» (Q-5) no se aplicó al real; R12 se cierra a favor de CR-45 en ese caso.
 
-**Veredicto del responsable:** _pendiente_ — fecha: _pendiente_
+**Veredicto del responsable:** pasa — fecha: 2026-12-09 (los 8 pasos, según el responsable).
