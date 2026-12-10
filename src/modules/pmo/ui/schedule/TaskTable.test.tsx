@@ -184,7 +184,9 @@ describe('T333: tabla de tareas y editor de fila', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(tableRows()).toHaveLength(2);
     expect(within(rowOf('9')).getByRole('img', { name: 'Sin dependencia' })).toBeTruthy();
-    expect(saveMessage()).toContain('Borrador sin guardar · 3 cambios sin guardar');
+    // El prefijo («Borrador sin guardar» o «Borrador guardado HH:MM») depende de si ya corrió el autoguardado
+    // (400 ms): se afirma lo que no depende del reloj.
+    expect(saveMessage()).toMatch(/^Borrador (sin guardar|guardado \d{2}:\d{2}) · 3 cambios sin guardar/);
   });
 
   it('quitar una tarea sin dependientes ni ligas pide confirmación corta sin lista de efectos', async () => {

@@ -113,7 +113,12 @@ export function ScheduleTab({
   });
   const put = (next: ScheduleDraft) => {
     latest.current = next;
-    draft.replace(next);
+    // Sin editor abierto y sin cambios reales frente a lo guardado no hay nada que recuperar: no se deja un
+    // borrador fantasma (bloquearía importar sin que la barra tenga qué descartar). Con un editor abierto el
+    // borrador sí viaja, para recuperar lo tecleado tras un cierre forzado (CR-48).
+    if (next.editing === null && countScheduleChanges(scheduleOf(next), base) === 0)
+      draft.discard().catch(() => undefined); // si falla, el borrador queda y la barra ofrece descartarlo
+    else draft.replace(next);
   };
   const change = (next: ScheduleData) => {
     setSaved(false);

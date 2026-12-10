@@ -3,17 +3,10 @@ import { StateIcon } from '../../../../renderer/ui/icons';
 import { Pill } from '../../../../renderer/ui/Pill';
 import type { ProjectRow } from '../../portfolio/aggregate-types';
 import type { FileInfo, LoadResult, PortfolioProject } from '../../portfolio/model';
-import {
-  STALE_AFTER_DAYS,
-  daysAgo,
-  safeFileName,
-  safeReason,
-  staleDays,
-  stampOf,
-  supersededFiles,
-} from './DataTabModel';
+import { STALE_AFTER_DAYS, daysAgo, safeFileName, staleDays, stampOf, supersededFiles } from './DataTabModel';
 import { dataNotices, duplicateIds, plural } from './portfolio-state';
 import type { TabProps } from './tab-types';
+import { UnreadableFilesTable } from './UnreadableFilesTable';
 import './DataTab.css';
 
 // Pestaña Datos del Tablero (T118; boceto aprobado 2026-12-06; AC1, AC3, AC4). Solo lectura: dice qué archivos se
@@ -267,30 +260,7 @@ export function DataTab({ load, summary, cutoff }: TabProps) {
             title="No se pudo leer"
             meta={plural(load.problems.length, 'archivo', 'archivos')}
           >
-            <div className="tablewrap free">
-              <table className="data" aria-labelledby={`${uid}-bad`}>
-                <thead>
-                  <tr>
-                    <th scope="col">Archivo</th>
-                    <th scope="col">Estado</th>
-                    <th scope="col">Motivo</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {load.problems.map((p, i) => (
-                    <tr key={`${p.file}-${String(i)}`} data-notice="">
-                      <td>
-                        <span className="nm">{safeFileName(p.file)}</span>
-                      </td>
-                      <td>
-                        <Pill tone="neutral">No se pudo leer</Pill>
-                      </td>
-                      <td>{safeReason(p.reason)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <UnreadableFilesTable problems={load.problems} headingId={`${uid}-bad`} />
           </Panel>
         </div>
       )}

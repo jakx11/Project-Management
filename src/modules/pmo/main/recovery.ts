@@ -91,7 +91,13 @@ export function createRecovery({ repo, author, teamFolder }: RecoveryDeps): Reco
         if (local.has(id) && !replaceConflicts.includes(id)) continue;
         try {
           // `restore` es una transacción: si falla, ese proyecto queda como estaba y se sigue con los demás.
-          const result = repo.restore(id, own.copy.data, own.copy.paramsUsed, own.copy.meta.publishedAt);
+          const result = repo.restore(
+            id,
+            own.copy.data,
+            own.copy.paramsUsed,
+            own.copy.meta.publishedAt,
+            own.copy.computed.level,
+          );
           if (result.ok) restored += 1;
         } catch {
           continue;

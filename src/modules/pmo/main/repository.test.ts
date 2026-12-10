@@ -716,6 +716,22 @@ describe('repositorio — cronograma (T321, CR-21, CR-28)', () => {
     expect(repo.get('P-001')?.schedule).toEqual(scheduleOf(2));
   });
 
+  it('restaurar guarda el nivel de la copia como último nivel (CA-27)', () => {
+    const { repo } = openRepo();
+    const data = { ...sections, general } as SectionRows;
+
+    for (const level of ['Simple', 'Estándar', 'Estratégico']) {
+      repo.restore('P-001', data, ANNEX_A_PARAMS, '2027-02-01T10:00:00Z', level);
+      expect(repo.get('P-001')?.lastLevel).toBe(level);
+    }
+
+    repo.restore('P-001', data, ANNEX_A_PARAMS, '2027-02-01T10:00:00Z', 'Nivel inventado');
+    expect(repo.get('P-001')?.lastLevel).toBeNull();
+
+    repo.restore('P-001', data, ANNEX_A_PARAMS, '2027-02-01T10:00:00Z', null);
+    expect(repo.get('P-001')?.lastLevel).toBeNull();
+  });
+
   it('la importación crea con cronograma vacío y completar con `before` lo devuelve tal cual', () => {
     const { repo } = openRepo();
     const full = { ...sections, general } as SectionRows;

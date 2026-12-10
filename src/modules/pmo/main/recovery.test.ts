@@ -241,6 +241,14 @@ describe('recovery.apply (CA-18)', () => {
     expect(recovery.apply(['P-002'], [])).toEqual({ ok: true, value: 0 });
   });
 
+  it('CA-27: al recuperar, el nivel de la copia queda como último nivel del proyecto', () => {
+    const { file, copy } = publishAs('ana', 'P-001', 'ana.perez', 'Uno');
+    writeFileSync(file, JSON.stringify({ ...copy, computed: { ...copy.computed, level: 'Estratégico' } }));
+
+    expect(recovery.apply(['P-001'], [])).toEqual({ ok: true, value: 1 });
+    expect(repo.get('P-001')?.lastLevel).toBe('Estratégico');
+  });
+
   it('si restaurar un proyecto falla, sigue con los demás y no lanza', () => {
     publishAs('ana', 'P-001', 'ana.perez', 'Uno');
     publishAs('ana', 'P-002', 'ana.perez', 'Dos');

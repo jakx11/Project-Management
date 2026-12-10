@@ -630,3 +630,22 @@ cifras siguen en la barra inferior («Se agregarán», «Se llenarán», «disti
 pasó revisión, la prueba manual (T363) pasó con el libro real, y rehacerla es trabajo de interfaz sin riesgo para
 los datos. Si el responsable quiere las fichas o la pantalla propia, es una tarea nueva sobre `ScheduleImport.tsx`.
 Decidió la sesión del bloque G por encargo del responsable («resuelve», 2026-12-10); revocable.
+
+## 2026-12-10 · Alcance de la v1.0 y lo que queda fuera
+- **v1.0 = la app completa sin el módulo de plantas nuevas.** La última spec de la v1.0 es `pmo-transferencia-cierre`
+  (la 3.ª de las 4 del Núcleo PMO decididas el 2026-12-02; nunca se escribió).
+- **Plantas nuevas:** quizá v2.0. El responsable usará la v1.0 y después decide.
+- **Tutorial:** no entra en la v1.0; queda para después.
+Decidió el responsable en el chat (rama lateral), 2026-12-10.
+
+## 2026-12-10 · Revisión de cierre de `spec-pmo-proyecto`: decisiones del responsable
+- **Tope de duración de tarea: 36 500 días** (unos 100 años). Fuera de ese tope la tarea no se acepta (CR-22, texto
+  ya actualizado). Opciones: sin tope (riesgo de fechas imposibles y desbordes) o un tope más bajo (podría rechazar
+  datos reales). Aprobado por el responsable.
+- **Rojo «Crítico» del tema oscuro: `#f58a80` → `#f79288`.** Opciones: aclarar el rojo o dar fondo sólido a la
+  píldora. Elegido aclarar: cambio casi invisible que vale sobre cualquier fondo.
+- **Píldoras de estado con tinte opaco sobre `surface`.** Con tinte transparente, sobre filas elegidas o con el ratón
+  encima quedaban en 4,34-4,43:1 (< 4,5). Opciones: tinte opaco o aclarar los 4 colores de estado en los dos temas.
+  Elegido el tinte opaco: no cambia el aspecto en filas normales. Lo vigilan `src/renderer/contraste.test.ts` y
+  `e2e/contraste.ts`.
+
