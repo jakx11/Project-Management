@@ -474,7 +474,7 @@ datos donde el plan las pide); panel de tres solo en T340 y T343. Detalle y moti
 - Fixtures de todas las versiones: `fixtures/` trae `base-v2`, `copia-publicada-v1/v2`, `excel-exportado-v1/v2`, `excel-cronograma-v1`, `excel-original-estilo`; las leen sus pruebas (suite verde).
 - Plan de vuelta atrás: el respaldo `pulse.antes-v3-*.db` lo comprueba `e2e/arranque.e2e.ts` (T365: es la v2 intacta).
 - **`npm audit --omit=dev`: 1 alta** (`unzipper` ≤ 0.12.3 vía `exceljs`). Se probó el override a `^0.12.5` y **rompe el build** de la app (importa `@aws-sdk/client-s3`, que no está), así que se revirtió (`413d89e`). Opciones: aceptar el riesgo (la app solo lee libros en memoria; `unzipper` solo lo usa el lector por streaming de `exceljs`, que no se usa), o pasar `@aws-sdk/client-s3` como externo en el build y probar. **Decide el responsable.**
-- Abiertos: R12 (ver arriba); contador «Archivos leídos» incluye libros de cronograma; diferencia 1 del boceto (vista previa de la importación dentro de la pestaña).
+- Abiertos: ninguno de R12 (cerrado el 2026-12-10: el libro 25 real traía logo y se leyó, CR-45 se cumple); contador «Archivos leídos» incluye libros de cronograma; diferencia 1 del boceto (vista previa de la importación dentro de la pestaña).
 - **Matriz CR → tareas** (la del plan; cada tarea está hecha y su prueba pasa en las puertas de arriba; no se ejecutó una prueba por criterio de forma aislada):
 
 | CR | Tareas |

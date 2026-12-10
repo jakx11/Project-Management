@@ -622,3 +622,11 @@ Con 200 proyectos, el `scheduleDigest` que viaja al renderer pesa unos 240 bytes
 proyecto y 1,19 MiB con 25. **Se acepta** el límite de 1 MiB de T358 tal como está, válido hasta unos 21 hitos por
 proyecto, y se documenta. No se recorta el digest (`owner` y `acceptanceCriteria` los usan las alertas de hitos del
 Tablero) ni se sube el presupuesto. Si un uso real lo supera, se reabre aquí. Decidió el usuario en el chat.
+
+## 2026-12-10 · pmo-cronograma, vista previa de la importación (T362, diferencia 1 con el boceto)
+La vista previa de «Importar cronograma desde Excel» queda **dentro de la pestaña Cronograma** (con la cabecera y las
+pestañas del proyecto), no en una pantalla propia como en el boceto 32, y sin las fichas de cifras de arriba; las
+cifras siguen en la barra inferior («Se agregarán», «Se llenarán», «distintos», «no se importan»). Motivo: funciona,
+pasó revisión, la prueba manual (T363) pasó con el libro real, y rehacerla es trabajo de interfaz sin riesgo para
+los datos. Si el responsable quiere las fichas o la pantalla propia, es una tarea nueva sobre `ScheduleImport.tsx`.
+Decidió la sesión del bloque G por encargo del responsable («resuelve», 2026-12-10); revocable.

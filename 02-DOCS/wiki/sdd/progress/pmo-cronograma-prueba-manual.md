@@ -18,6 +18,6 @@ fuera).
 | 8 | Pon el libro 25 real en la carpeta del equipo y abre el Tablero → Datos. | El libro sale como «Libro de cronograma» (no como ilegible), sin aviso. Anota qué pasa si trae logo (R12: CR-45 frente a Q-5). | CR-45 | |
 
 **Respuestas a P-1..P-9 que resolvió el libro real:** el responsable dijo que fue «correcto», sin detalle por pregunta.
-**Libro 25 real:** la app lo leyó (reconocido como libro de cronograma). Queda por confirmar si ese libro traía logo o imágenes: si las traía, CR-45 se cumple y la regla del lector «con imagen → no se pudo leer» (Q-5) no se aplicó al real; R12 se cierra a favor de CR-45 en ese caso.
+**Libro 25 real:** traía logo y la app lo leyó como libro de cronograma (confirmado por el responsable el 2026-12-10). **R12 cerrado:** CR-45 se cumple con el libro real; la regla del lector «con imagen → no se pudo leer» (Q-5) no bloqueó a este libro. Queda como nota que un libro con imágenes mucho más pesadas sí podría rechazarse por los topes de tamaño.
 
 **Veredicto del responsable:** pasa — fecha: 2026-12-09 (los 8 pasos, según el responsable).
