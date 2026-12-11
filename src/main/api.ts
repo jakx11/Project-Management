@@ -191,8 +191,8 @@ type PdfRequest = z.infer<typeof pdfRequest>;
 
 const projectId = z.string().regex(PROJECT_ID_PATTERN);
 const section = z.enum(SECTIONS as readonly [string, ...string[]]);
-/** Borrador de un formulario: `<ID o «nuevo»>:<sección>` (CA-16). */
-const formKey = z.string().regex(new RegExp(`^(P-\\d{3}|nuevo):(${SECTIONS.join('|')})$`));
+/** Borrador de un formulario: `<ID>:<sección>` (CA-16). «Nuevo proyecto» no guarda borrador (decisión 2026-12-10). */
+const formKey = z.string().regex(new RegExp(`^P-\\d{3}:(${SECTIONS.join('|')})$`));
 const fieldValues = z.record(z.string(), z.unknown());
 /** Lo que la interfaz manda para una sección: un objeto o una lista de filas. El servicio valida el detalle. */
 const rows = z.union([fieldValues, z.array(z.unknown())]);

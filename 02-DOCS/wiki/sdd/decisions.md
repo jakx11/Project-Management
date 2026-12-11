@@ -649,3 +649,21 @@ Decidió el responsable en el chat (rama lateral), 2026-12-10.
   Elegido el tinte opaco: no cambia el aspecto en filas normales. Lo vigilan `src/renderer/contraste.test.ts` y
   `e2e/contraste.ts`.
 
+## 2026-12-10 · Pendientes del cierre de `spec-pmo-proyecto`: decisiones del responsable
+- **T116, T117, T121 y T122 (pestañas Portafolio, Proyecto, Riesgos e Hitos y beneficios del Tablero):** sin
+  decisiones fuera de la spec. Se construyeron tal como dicen la spec y el boceto.
+- **P1 · CA-16 y el diálogo «Nuevo proyecto»:** el diálogo **no** guarda borrador. Es corto y el proyecto no existe
+  hasta guardarlo, así que perderlo cuesta poco. Se retira la clave reservada `nuevo:general`. Opción descartada:
+  conectar el autoguardado al diálogo.
+- **P2 · ¿un libro de cronograma es «lectura válida» del Tablero?:** **no**. Solo una lectura con proyectos legibles
+  reemplaza la última lectura buena; un libro de proyectos dañado ya no deja el Tablero en 0 proyectos. Opción
+  descartada: contar el libro de cronograma (un solo archivo roto vaciaba el Tablero).
+- **Puntos abiertos de pmo-proyecto:** se arreglan (d) copia fantasma al reasignar ID y (f) lo recuperado pasa las
+  reglas de negocio. Se **aceptan** tal como están, por no perder datos y ser raros o intencionados:
+  (a) el cierre de ventana usa un canal síncrono (las pruebas cubren que no se pierde lo tecleado);
+  (b) errores de SQLite sin código se ofrecen como «Reintentar» aunque reintentar no los resuelva;
+  (c) sin subcarpeta elegida solo funciona «Recuperar» (estricto a propósito);
+  (e) algunos textos nuevos no están en el boceto y hay capturas de T028 desactualizadas (solo documentación).
+- **Preguntas sin verificar de la revisión de cierre:** se verifican todas y se corrigen solo las confirmadas.
+Decidió el responsable en el chat, 2026-12-10.
+

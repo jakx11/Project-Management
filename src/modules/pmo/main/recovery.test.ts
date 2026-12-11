@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
@@ -7,7 +7,7 @@ import { openDatabase } from '../../../shared/db/connection';
 import { migrate } from '../../../shared/db/migrations';
 import type { Project } from '../model';
 import { buildPublishedCopy, type PublishedCopyV1 } from './published-copy';
-import { createRecovery, type Recovery } from './recovery';
+import { createRecovery, findOwnSubfolder, type Recovery } from './recovery';
 import { createProjectRepository, draftKey, type ProjectRepository } from './repository';
 import { pmoMigrations } from './schema';
 
@@ -266,5 +266,127 @@ describe('recovery.apply (CA-18)', () => {
 
     expect(failing.apply(['P-001', 'P-002'], [])).toEqual({ ok: true, value: 1 });
     expect(repo.listIds()).toEqual(['P-002']);
+  });
+});
+
+describe('findOwnSubfolder (T032, pendiente (d) del cierre)', () => {
+  it('copias propias legibles solo en la subcarpeta: esa subcarpeta', () => {
+    publishAs('ana', 'P-001', 'ana.perez', 'Uno');
+    publishAs('luis', 'P-002', 'luis.mora', 'De Luis');
+
+    expect(findOwnSubfolder(team, 'ana.perez')).toBe('ana');
+  });
+
+  it('copias propias en la raíz y una copia ilegible en otra carpeta: no se adivina (null), no la raíz', () => {
+    // Una copia vieja propia en la raíz se lee; las vigentes de «ana» no (OneDrive sin descargar, a medio
+    // sincronizar). Elegir la raíz publicaría ahí y «Reasignar ID» dejaría la copia del ID viejo en «ana»,
+    // visible para el Tablero de los demás (copia fantasma).
+    publishAs('', 'P-001', 'ana.perez', 'Vieja en la raíz');
+    mkdirSync(path.join(team, 'ana', 'pmo-proyecto'), { recursive: true });
+    writeFileSync(path.join(team, 'ana', 'pmo-proyecto', 'P-001.json'), '');
+
+    expect(findOwnSubfolder(team, 'ana.perez')).toBeNull();
+  });
+
+  it('cualquier copia ilegible impide adivinar: no se sabe de quién es ni dónde publicaba', () => {
+    publishAs('ana', 'P-001', 'ana.perez', 'Uno');
+    mkdirSync(path.join(team, 'luis', 'pmo-proyecto'), { recursive: true });
+    writeFileSync(path.join(team, 'luis', 'pmo-proyecto', 'P-007.json'), '{');
+
+    expect(findOwnSubfolder(team, 'ana.perez')).toBeNull();
+  });
+});
+
+describe('recovery: la copia recuperada cumple las mismas reglas que un guardado (pendiente (f) del cierre)', () => {
+  const general = base.data.general;
+  it.each([
+    [
+      'fecha fin antes que la de inicio',
+      { ...general, startDate: '2027-05-01', plannedEndDate: '2027-04-01' },
+      'La fecha fin planificada no puede ser anterior a la fecha de inicio.',
+    ],
+    [
+      'fecha que no existe',
+      { ...general, startDate: '2027-02-30' },
+      'Fecha de inicio: no es una fecha válida',
+    ],
+    [
+      'presupuesto negativo',
+      { ...general, approvedBudgetUsd: -1 },
+      'Presupuesto aprobado (USD): no puede ser negativo.',
+    ],
+    [
+      '% de avance fuera de 0 a 100',
+      { ...general, scheduleProgressPct: 150 },
+      '% avance del cronograma: va de 0 a 100.',
+    ],
+    ['nombre en blanco', { ...general, name: '   ' }, 'El nombre del proyecto es obligatorio.'],
+  ])(
+    '%s: no se recupera, se lista con el campo que falla y la copia queda intacta',
+    (_label, bad, message) => {
+      const { file, copy } = publishAs('ana', 'P-001', 'ana.perez', 'Uno');
+      publishAs('ana', 'P-002', 'ana.perez', 'Dos');
+      const text = JSON.stringify({ ...copy, data: { ...copy.data, general: bad } });
+      writeFileSync(file, text);
+
+      const scan = recovery.scan();
+      expect(scan.ok && scan.value.found.map((f) => f.id)).toEqual(['P-002']);
+      const problem = scan.ok ? scan.value.invalid.find((p) => p.file === file) : undefined;
+      expect(problem?.reason).toContain('No se puede recuperar P-001');
+      expect(problem?.reason).toContain(message);
+
+      expect(recovery.apply(['P-001', 'P-002'], [])).toEqual({ ok: true, value: 1 });
+      expect(repo.listIds()).toEqual(['P-002']);
+      expect(existsSync(file) && readFileSync(file, 'utf8')).toBe(text);
+    },
+  );
+
+  it('una copia inválida no reemplaza el proyecto que ya está en la app, aunque se pida', () => {
+    const { file, copy } = publishAs('ana', 'P-001', 'ana.perez', 'Copia');
+    writeFileSync(
+      file,
+      JSON.stringify({
+        ...copy,
+        data: { ...copy.data, general: { ...copy.data.general, approvedBudgetUsd: -5 } },
+      }),
+    );
+    repo.create('P-001', { ...base.data.general, name: 'Local' });
+
+    expect(recovery.apply(['P-001'], ['P-001'])).toEqual({ ok: true, value: 0 });
+    expect(repo.get('P-001')?.general.name).toBe('Local');
+  });
+
+  it('también valida las otras secciones: un hito con fecha inexistente no se recupera', () => {
+    const { file, copy } = publishAs('ana', 'P-001', 'ana.perez', 'Uno');
+    const [first] = copy.data.milestones;
+    if (first === undefined) throw new Error('fixture sin hitos');
+    const text = JSON.stringify({
+      ...copy,
+      data: { ...copy.data, milestones: [{ ...first, date: '2027-02-30' }] },
+    });
+    writeFileSync(file, text);
+
+    const scan = recovery.scan();
+    expect(scan.ok && scan.value.found.map((f) => f.id)).toEqual([]);
+    const problem = scan.ok ? scan.value.invalid.find((p) => p.file === file) : undefined;
+    expect(problem?.reason).toContain('No se puede recuperar P-001');
+    expect(recovery.apply(['P-001'], [])).toEqual({ ok: true, value: 0 });
+    expect(readFileSync(file, 'utf8')).toBe(text);
+  });
+
+  it('filas viejas con ID repetido o vacío siguen exentas: se recuperan como estaban', () => {
+    const { file, copy } = publishAs('ana', 'P-001', 'ana.perez', 'Uno');
+    const [first] = copy.data.milestones;
+    if (first === undefined) throw new Error('fixture sin hitos');
+    writeFileSync(
+      file,
+      JSON.stringify({
+        ...copy,
+        data: { ...copy.data, milestones: [first, first, { ...first, milestoneId: '' }] },
+      }),
+    );
+
+    expect(recovery.apply(['P-001'], [])).toEqual({ ok: true, value: 1 });
+    expect(repo.get('P-001')?.milestones.map((m) => m.milestoneId)).toEqual(['H-01', 'H-01', '']);
   });
 });

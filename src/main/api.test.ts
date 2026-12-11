@@ -157,8 +157,15 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     'projects.get': [[], ['../P-001'], [7]],
     'projects.update': [['P-001'], ['P-001', 'otra', []], ['x', 'general', {}]],
     'projects.reassignId': [['P-001'], ['P-001', 'P-1']],
-    'drafts.save': [['P-001:general'], ['C:/x', {}], ['P-001:general', 'texto'], ['P-001:general', []]],
-    'drafts.get': [[], ['P-001:otra']],
+    'drafts.save': [
+      ['P-001:general'],
+      ['C:/x', {}],
+      ['P-001:general', 'texto'],
+      ['P-001:general', []],
+      // El diálogo «Nuevo proyecto» no guarda borrador (decisión del responsable, 2026-12-10).
+      ['nuevo:general', {}],
+    ],
+    'drafts.get': [[], ['P-001:otra'], ['nuevo:general']],
     'drafts.discard': [[], [{}]],
     'params.get': [['x']],
     'params.save': [[], [{}], [{ weights: {}, budgetRanges: [1, 2, 3, 4], durationRanges: [1, 2, 3, 4] }]],
@@ -977,13 +984,11 @@ describe('recorrido completo por window.pulse', () => {
   it('el tema y los borradores persisten al reabrir la app', async () => {
     await ok('setup.setTheme', 'light');
     await ok('drafts.save', 'P-001:general', { name: 'a medio escribir' });
-    await ok('drafts.save', 'nuevo:general', { name: 'proyecto nuevo' });
     app.close();
     app = start();
 
     expect(await ok('setup.getState')).toMatchObject({ theme: 'light' });
     expect(await ok('drafts.get', 'P-001:general')).toEqual({ name: 'a medio escribir' });
-    expect(await ok('drafts.get', 'nuevo:general')).toEqual({ name: 'proyecto nuevo' });
     await ok('drafts.discard', 'P-001:general');
     expect(await ok('drafts.get', 'P-001:general')).toBeNull();
   });

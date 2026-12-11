@@ -1,8 +1,10 @@
 import {
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   symlinkSync,
   utimesSync,
   writeFileSync,
@@ -590,6 +592,28 @@ describe('loadPortfolio — carpeta temporal real (AC1, AC3)', () => {
     expect(ids(r)).toEqual(['P-201', 'P-202']);
   });
 
+  it('solo lectura (constitución 4c): cargar el portafolio no crea, borra ni modifica nada en la carpeta del equipo', async () => {
+    const root = path.join(base, 'solo-lectura');
+    mkdirSync(root);
+    put(root, 'ana/Herramienta de Proyectos/01_PULSE_Datos_Ana.xlsx', original);
+    put(root, 'marta/P-301.xlsx', exported);
+    put(root, 'luis/pmo-proyecto/P-001.json', JSON.stringify(COPY));
+    put(root, 'pedro/dañado.xlsx', new Uint8Array(0));
+    const snapshot = (): string[] =>
+      (readdirSync(root, { recursive: true, encoding: 'utf8' }) as string[]).sort().map((rel) => {
+        const s = statSync(path.join(root, rel));
+        return `${rel}|${s.isDirectory() ? 'dir' : String(s.size)}|${String(s.mtimeMs)}`;
+      });
+    const before = snapshot();
+
+    const state = createLoaderState();
+    const first = await loadPortfolio(root, { state });
+    await loadPortfolio(root, { state });
+
+    expect(first.projects.length).toBeGreaterThan(0);
+    expect(snapshot()).toEqual(before);
+  });
+
   it('una carpeta inexistente da un resultado vacío', async () => {
     const r = await loadPortfolio(path.join(base, 'no-existe'), { state: createLoaderState() });
     expect(r).toEqual({ projects: [], files: [], problems: [], warnings: [] });
@@ -628,6 +652,45 @@ describe('loadPortfolio — libro de cronograma en la carpeta (CR-45)', () => {
     expect(r.projects).toEqual([]);
     expect(r.problems).toEqual([]);
     expect(r.files).toEqual([expect.objectContaining({ file: '25.xlsx', kind: 'cronograma' })]);
+  });
+
+  // Decisión del responsable (2026-12-10): un libro de cronograma no cuenta como lectura válida del Tablero.
+  it('un libro de proyectos dañado + uno de cronograma conserva la última lectura buena y lista el dañado', async () => {
+    const f = fake({ [`${ROOT}/ana.xlsx`]: original, [`${ROOT}/25.xlsx`]: await buildScheduleBook() });
+    const good = await loadPortfolio(ROOT, deps(f));
+    expect(ids(good)).toEqual(['P-201', 'P-202']);
+
+    f.set(`${ROOT}/ana.xlsx`, new Uint8Array(0), 9000); // ahora llega dañado
+    const r = await loadPortfolio(ROOT, deps(f));
+    expect(ids(r)).toEqual(['P-201', 'P-202']);
+    expect(r.problems).toEqual([{ file: 'ana.xlsx', reason: 'El archivo está vacío.' }]);
+    expect(r.warnings.at(-1)).toContain('última lectura correcta');
+
+    // y la última lectura buena sigue siendo la de antes: otra carga fallida la vuelve a conservar
+    const again = await loadPortfolio(ROOT, deps(f));
+    expect(ids(again)).toEqual(['P-201', 'P-202']);
+  });
+
+  it('cronograma + dañado sin lectura previa: sin proyectos, el dañado listado y sin aviso de «última lectura»', async () => {
+    const f = fake({
+      [`${ROOT}/ana.xlsx`]: new Uint8Array(0),
+      [`${ROOT}/25.xlsx`]: await buildScheduleBook(),
+    });
+    const r = await loadPortfolio(ROOT, deps(f));
+    expect(r.projects).toEqual([]);
+    expect(r.problems).toEqual([{ file: 'ana.xlsx', reason: 'El archivo está vacío.' }]);
+    expect(r.warnings).toEqual([]);
+  });
+
+  it('solo un cronograma sano, sin problemas, tras una lectura buena: el Tablero se vacía sin aviso de «última lectura»', async () => {
+    const f = fake({ [`${ROOT}/ana.xlsx`]: original, [`${ROOT}/25.xlsx`]: await buildScheduleBook() });
+    expect(ids(await loadPortfolio(ROOT, deps(f)))).toEqual(['P-201', 'P-202']);
+
+    f.remove(`${ROOT}/ana.xlsx`); // el libro de proyectos se retiró a propósito
+    const r = await loadPortfolio(ROOT, deps(f));
+    expect(r.projects).toEqual([]);
+    expect(r.problems).toEqual([]);
+    expect(r.warnings).toEqual([]);
   });
 
   it('CR-45: las copias JSON y los libros de proyectos llevan kind «proyectos»', async () => {

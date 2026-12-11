@@ -71,6 +71,30 @@ navegador porque repiten estilos.
 **Puertas tras las correcciones:** `tsc`, `eslint --max-warnings 0` y `prettier --check` limpios; `vitest run`
 completo 2 632 pasan, 2 omitidas; e2e completas 46 de 46 en 14 archivos (Electron real).
 
+## Pendientes resueltos tras el cierre (2026-12-11)
+
+Decisiones del responsable en `decisions.md` (2026-12-10). Sin commit al escribir esto.
+
+| Punto | Cómo quedó | Prueba |
+|---|---|---|
+| P2 | Un libro de cronograma no es lectura válida: con un libro de proyectos dañado se conserva la última lectura buena | `loader.test.ts` (dañado + cronograma, sin lectura previa, solo cronograma sano) |
+| P1 | Retirada la clave `nuevo:general`; excepción anotada en la spec | `src/main/api.test.ts` |
+| (d) | `findOwnSubfolder` no elige la raíz si hay algo ilegible: pide elegir subcarpeta | `recovery.test.ts` |
+| (f) | Lo recuperado pasa las reglas del guardado en todas las secciones; si no, no se recupera y la copia queda intacta | `recovery.test.ts` (5 casos de generales, hito con fecha inexistente, no reemplaza lo local) |
+| Solo lectura | El Tablero no escribe en la carpeta del equipo | `loader.test.ts` |
+| Parámetros | Dos aserciones esperan en vez de suponer; 6 corridas en paralelo sin fallo | `ParamsScreen.test.tsx` |
+| T124 | Firmada por el responsable | `progress/pmo-portafolio.md` |
+
+Refutadas contra la spec: deshacer una importación de cronograma desde «Importar desde Excel» (un solo deshacer
+para la app) y Hito vacío como «No». Confirmadas sin arreglo, a decisión del responsable: publicar puede pisar la
+copia de otra persona en la misma carpeta; cambiar de subcarpeta deja una copia duplicada; `recovery.apply` oculta
+los fallos al restaurar; el nivel se compara con el puntaje redondeado; un libro a más de 4 carpetas se omite sin
+aviso.
+
+Revisión de nivel 2 del diff (corrección, pruebas, seguridad): 0 bloqueantes; los 3 huecos de prueba señalados se
+cerraron, cada uno comprobado contra su mutante. Puertas: `tsc`, eslint y prettier limpios; `vitest run` completo
+2 647 pasan; e2e 46 de 46.
+
 ## Menores (tope de 3)
 
 1. **proyecto (CA-18):** `recovery.apply` se traga el error de un proyecto, y la pantalla lista todos los elegidos como recuperados (`src/modules/pmo/main/recovery.ts:96`).

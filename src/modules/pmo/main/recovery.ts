@@ -1,11 +1,15 @@
 import path from 'node:path';
 import { subfolderProblem } from '../../../shared/ipc/subfolder';
 import { readTeamFolder, type TeamFolderProblem } from '../../../shared/team-folder/read';
+import { SECTIONS } from '../model';
 import { COPY_MODULE, COPY_SCHEMAS, type PublishedCopy } from './published-copy';
 import type { ProjectRepository } from './repository';
+import { validateSection } from './validation';
 
 // Recuperación (T016, CA-18): reconstruye la base local desde las copias publicadas por la persona. `data` es
 // la fuente; `computed` se ignora. Un proyecto que ya existe en la app no se reemplaza sin permiso explícito.
+// Lo recuperado cumple las mismas reglas que un guardado (`validateSection`): una copia que no las cumple no se
+// recupera, sale en `invalid` con el campo que falla y el archivo publicado queda como estaba.
 
 export interface ProjectRef {
   id: string;
@@ -40,7 +44,10 @@ interface OwnCopy {
 }
 
 export function createRecovery({ repo, author, teamFolder }: RecoveryDeps): Recovery {
-  /** Copias propias y válidas, una por ID (la más reciente si hay varias). */
+  /**
+   * Copias propias y válidas, una por ID (la más reciente si hay varias). Si la más reciente no cumple las reglas,
+   * ese ID no se recupera: tomar una copia más vieja traería datos atrasados sin que la persona lo sepa.
+   */
   const readOwn = (): { own: Map<string, OwnCopy>; invalid: TeamFolderProblem[] } | null => {
     const folder = teamFolder();
     if (folder === null) return null;
@@ -53,7 +60,14 @@ export function createRecovery({ repo, author, teamFolder }: RecoveryDeps): Reco
       if (current === undefined || found.copy.meta.publishedAt > current.copy.meta.publishedAt)
         own.set(id, found);
     }
-    return { own, invalid: content.problems };
+    const invalid = [...content.problems];
+    for (const [id, found] of own) {
+      const reason = ruleProblem(found.copy);
+      if (reason === null) continue;
+      own.delete(id);
+      invalid.push({ file: found.file, reason });
+    }
+    return { own, invalid };
   };
 
   return {
@@ -109,13 +123,30 @@ export function createRecovery({ repo, author, teamFolder }: RecoveryDeps): Reco
 }
 
 /**
+ * Reglas de negocio de un guardado (fechas reales, fin ≥ inicio, montos ≥ 0, % de 0 a 100, nombre no vacío),
+ * sección por sección. Lo guardado es la propia copia (`stored`): sus filas viejas quedan exentas de la regla de ID
+ * y de los topes de texto nuevos, igual que al abrir un proyecto con datos viejos. `null` si cumple.
+ */
+function ruleProblem(copy: PublishedCopy): string | null {
+  const messages = SECTIONS.flatMap((section) => {
+    const validated = validateSection(section, copy.data[section], copy.data[section]);
+    return validated.ok ? [] : validated.issues.map((issue) => issue.message);
+  });
+  if (messages.length === 0) return null;
+  return `No se puede recuperar ${copy.meta.projectId} porque su copia no cumple las reglas de la app: ${messages.join(' ')} La copia publicada queda como estaba.`;
+}
+
+/**
  * Subcarpeta propia (T021) en la que `author` publicó sus copias, leída de la carpeta del equipo (T032): `''` si
- * publicaba en la raíz. `null` si no se puede saber: no hay copias suyas, están en más de un sitio, o en un sitio que
- * no es una subcarpeta de T021 (p. ej. anidada). Ante la duda no se adivina: quien llama pide elegirla.
+ * publicaba en la raíz. `null` si no se puede saber: no hay copias suyas, están en más de un sitio, en un sitio que
+ * no es una subcarpeta de T021 (p. ej. anidada), o hay algo que no se pudo leer (una copia ilegible puede ser suya y
+ * estar en otro sitio: elegir mal deja copias fantasma al reasignar un ID). Ante la duda no se adivina: quien llama
+ * pide elegirla.
  */
 export function findOwnSubfolder(folder: string, author: string): string | null {
   const root = path.resolve(folder);
   const content = readTeamFolder(root, { module: COPY_MODULE, schemas: COPY_SCHEMAS });
+  if (content.problems.length > 0) return null;
   const places = new Set(
     content.copies
       .filter(({ copy }) => copy.meta.author === author)

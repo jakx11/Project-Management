@@ -270,7 +270,7 @@ clasificar · **EDGE-2** se recuerdan tema y última pestaña, los filtros se re
 
 - [x] T114 (boceto aprobado por escrito el 2026-12-06) · [x] T115 · [x] T116 · [x] T117 · [x] T118 · [x] T119 · [x] T120
 - [x] T121 · [x] T122 · [x] T123
-- [ ] T124 (pendiente: prueba manual con la carpeta real, sin internet, y firma del responsable)
+- [x] T124 (prueba manual con la carpeta real y sin internet: firmada por el responsable el 2026-12-10)
 - [ ] T125 (verify hecho el 2026-12-06: **PASA CON RESERVAS**; se cierra cuando T124 esté firmada y se resuelvan las reservas del informe)
 
 **T101 — Interfaces**
