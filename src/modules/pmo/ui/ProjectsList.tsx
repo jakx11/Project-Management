@@ -47,7 +47,13 @@ const COLUMNS: { key: SortKey; label: string }[] = [
 type Load =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; projects: ProjectSummary[]; conflicts: string[] };
+  | {
+      status: 'ready';
+      projects: ProjectSummary[];
+      conflicts: string[];
+      /** IDs con una sola copia, de otra persona: la del proyecto no se publicó para no pisarla (hallazgo (a)). */
+      blocked: string[];
+    };
 
 export function ProjectsList({
   client,
@@ -72,7 +78,8 @@ export function ProjectsList({
       if (!list.ok) return { status: 'error', message: list.message };
       const clashes = problems.ok ? problems.value.flatMap((p) => p.duplicateId ?? []) : [];
       const conflicts = [...new Set(clashes)].filter((id) => list.value.some((project) => project.id === id));
-      return { status: 'ready', projects: list.value, conflicts };
+      const blocked = conflicts.filter((id) => clashes.filter((c) => c === id).length === 1);
+      return { status: 'ready', projects: list.value, conflicts, blocked };
     } catch {
       return { status: 'error', message: 'No se pudo leer la lista de proyectos. Vuelve a intentarlo.' };
     }
@@ -188,10 +195,17 @@ export function ProjectsList({
         ? load.conflicts.map((id) => (
             <div className="notice section-gap" key={id}>
               <Pill tone="crit">ID repetido</Pill>
-              <p>
-                <span className="mono">{id}</span> está publicado más de una vez en la carpeta del equipo.
-                Hasta que lo cambies, el portafolio no sabe cuál es cuál.
-              </p>
+              {load.blocked.includes(id) ? (
+                <p>
+                  <span className="mono">{id}</span> ya lo usa una copia publicada de otra persona. Tu
+                  proyecto queda pendiente de publicar hasta que reasignes su ID.
+                </p>
+              ) : (
+                <p>
+                  <span className="mono">{id}</span> está publicado más de una vez en la carpeta del equipo.
+                  Hasta que lo cambies, el portafolio no sabe cuál es cuál.
+                </p>
+              )}
               <div className="act">
                 <button className="btn" type="button" onClick={() => setReassigning(id)}>
                   Reasignar ID

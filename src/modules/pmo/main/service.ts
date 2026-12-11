@@ -215,7 +215,10 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
       if (project === null) return { ok: false, code: 'NotFound' };
       // Nota T013→T018: solo se reasigna si una copia del choque es de esta persona, o si su proyecto aún no se
       // publicó. Un choque entre copias de otras personas no se resuelve cambiando el ID de este proyecto.
-      if (!conflict.authors.includes(deps.author) && project.lastPublishedAt !== null)
+      // Excepción (hallazgo (a), 2026-12-11): una sola copia, de otra persona, es el choque con este proyecto, cuya
+      // copia no se escribió para no pisarla; se resuelve reasignando su ID.
+      const blocked = conflict.files.length === 1;
+      if (!blocked && !conflict.authors.includes(deps.author) && project.lastPublishedAt !== null)
         return { ok: false, code: 'NotOwnConflict' };
       const reassigned = ids.reassignId(oldId, newId);
       if (!reassigned.ok) return { ok: false, code: reassigned.code };

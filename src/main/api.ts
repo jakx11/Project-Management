@@ -380,6 +380,7 @@ export function createApp(options: AppOptions): App {
       },
       buildCopy: makeBuildCopy({ currentParams, author, appVersion: options.appVersion, now, today }),
       now,
+      author,
     });
     const ids = createIdService({
       repo,
@@ -387,6 +388,7 @@ export function createApp(options: AppOptions): App {
         const folder = teamFolder();
         return folder === null ? null : readPublishedIds(folder);
       },
+      author,
     });
     const service = createProjectService({
       repo,
@@ -435,8 +437,15 @@ export function createApp(options: AppOptions): App {
     return folder !== null && isDirectory(folder) ? folder : null;
   };
 
-  /** Copias ilegibles, de otro módulo o de otra versión, e IDs repetidos (principio 11). */
-  const problemsOf = (folder: string): (TeamFolderProblem & { duplicateId?: string })[] => {
+  /**
+   * Copias ilegibles, de otro módulo o de otra versión, e IDs repetidos (principio 11). También es un choque una
+   * sola copia de otra persona con el ID de un proyecto de la app: su copia no se publicó para no pisarla
+   * (hallazgo (a), decisión 2026-12-11).
+   */
+  const problemsOf = (
+    folder: string,
+    localIds: readonly string[],
+  ): (TeamFolderProblem & { duplicateId?: string })[] => {
     const content = readTeamFolder(folder, { module: COPY_MODULE, schemas: COPY_SCHEMAS });
     const byId = new Map<string, { files: string[]; authors: Set<string> }>();
     for (const { file, copy } of content.copies) {
@@ -454,7 +463,16 @@ export function createApp(options: AppOptions): App {
           duplicateId: id,
         })),
       );
-    return [...content.problems, ...duplicates].sort((a, b) =>
+    const blocked = [...byId.entries()]
+      .filter(([id, e]) => e.files.length === 1 && !e.authors.has(author) && localIds.includes(id))
+      .flatMap(([id, e]) =>
+        e.files.map((file) => ({
+          file,
+          reason: `El ID ${id} ya lo usa una copia publicada de ${[...e.authors].join(', ')}. Tu proyecto ${id} queda pendiente de publicar para no reemplazarla: reasigna su ID.`,
+          duplicateId: id,
+        })),
+      );
+    return [...content.problems, ...duplicates, ...blocked].sort((a, b) =>
       a.file < b.file ? -1 : a.file > b.file ? 1 : 0,
     );
   };
@@ -512,9 +530,16 @@ export function createApp(options: AppOptions): App {
     },
     'setup.setSubfolder': (r, [name]: [string]) => {
       if (r.repo.getPreference('teamFolder') === null) return failure('NoTeamFolder');
+      // Hallazgo (b), decisión 2026-12-11: las copias ya publicadas se mueven a la subcarpeta nueva. Si no se sabe
+      // dónde estaban (subcarpeta que falta tras reconstruir, T032), no se mueven: publicarlas en otro sitio
+      // dejaría un choque consigo mismas; solo se publica lo pendiente, como antes.
+      const previous =
+        r.repo.getPreference(SUBFOLDER_MISSING) === '1' ? undefined : r.repo.getPreference('subfolder');
       r.repo.setPreference('subfolder', name);
       r.repo.setPreference(SUBFOLDER_MISSING, '');
-      r.publisher.retryPending();
+      if (previous === undefined) r.publisher.retryPending();
+      else
+        r.publisher.moveFrom({ teamFolder: r.repo.getPreference('teamFolder') ?? '', subfolder: previous });
       return success(null);
     },
     'projects.list': (r) => success(r.service.list()),
@@ -590,7 +615,7 @@ export function createApp(options: AppOptions): App {
     },
     'teamFolder.problems': (r) => {
       const folder = teamFolderOf(r);
-      return folder === null ? failure('NoTeamFolder') : success(problemsOf(folder));
+      return folder === null ? failure('NoTeamFolder') : success(problemsOf(folder, r.repo.listIds()));
     },
     // Importación (plan pmo-importacion §3.1). `apply`, `undo` y `status` son síncronos: entre que el servicio arma
     // el registro de deshacer y `handle` sube la revisión no se intercala ninguna otra operación.

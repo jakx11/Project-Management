@@ -395,6 +395,33 @@ describe('T022: ID repetido en la carpeta del equipo (CA-26)', () => {
     expect((await within(dialog).findByRole('alert')).textContent).toContain('otras personas');
   });
 
+  it('hallazgo (a): una sola copia, de otra persona, con el ID del proyecto dice que quedó pendiente y qué hacer', async () => {
+    const client = fakeClient({
+      setup: { getState: () => ok(READY) },
+      projects: { list: () => ok([summary({ id: 'P-005', name: 'Reemplazo de relés' })]) },
+      teamFolder: {
+        problems: () =>
+          ok([
+            {
+              file: 'C:\\Equipo\\pmo-proyecto\\P-005.json',
+              reason: 'El ID P-005 ya lo usa una copia publicada de luis.mora.',
+              duplicateId: 'P-005',
+            },
+          ]),
+      },
+    });
+    renderApp(client, '#/');
+
+    expect(await screen.findByText('ID repetido')).toBeTruthy();
+    expect(
+      screen.getByText(
+        /ya lo usa una copia publicada de otra persona\. Tu proyecto queda pendiente de publicar/,
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reasignar ID' })).toBeTruthy();
+    await expectNoViolations();
+  });
+
   it('un choque de un ID que no es de la app no se ofrece reasignar', async () => {
     const client = fakeClient({
       setup: { getState: () => ok(READY) },

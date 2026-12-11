@@ -721,6 +721,42 @@ describe('projects.reassignId (CA-26, nota T013→T018)', () => {
     expect(existsSync(path.join(copiesDir(), 'P-002.json'))).toBe(false);
   });
 
+  it('hallazgo (a): mi proyecto ya publicado y una sola copia, de otra persona, en mi sitio: se reasigna', () => {
+    // Mi copia ya no está (OneDrive trajo la de luis.mora al mismo sitio): solo queda la suya, con mi ID.
+    created('P-001');
+    expect(repo.get('P-001')?.lastPublishedAt).not.toBeNull();
+    const theirs = JSON.stringify({
+      ...COPY,
+      meta: { ...COPY.meta, projectId: 'P-001', author: 'luis.mora' },
+    });
+    writeFileSync(path.join(copiesDir(), 'P-001.json'), theirs);
+    const withAuthor = createProjectService({
+      repo,
+      ids: createIdService({ repo, readCopies: () => readPublishedIds(team), author: 'ana.perez' }),
+      publisher: createPublisher({
+        repo,
+        destination: () => ({ teamFolder: team, subfolder: 'ana' }),
+        now: () => NOW,
+        author: 'ana.perez',
+        buildCopy: makeBuildCopy({
+          currentParams: () => ANNEX_A_PARAMS,
+          author: 'ana.perez',
+          appVersion: '0.1.0',
+          now: () => NOW,
+          today: () => clock,
+        }),
+      }),
+      teamParams: () => teamParams,
+      author: 'ana.perez',
+      today: () => clock,
+    });
+
+    expect(withAuthor.reassignId('P-001', 'P-002')).toEqual({ ok: true, value: null });
+    expect(repo.listIds()).toEqual(['P-002']);
+    expect(readFileSync(path.join(copiesDir(), 'P-001.json'), 'utf8')).toBe(theirs);
+    expect(readCopy('P-002').meta.author).toBe('ana.perez');
+  });
+
   it('sin choque → NoConflict', () => {
     created('P-001');
     expect(service.reassignId('P-001', 'P-002')).toEqual({ ok: false, code: 'NoConflict' });

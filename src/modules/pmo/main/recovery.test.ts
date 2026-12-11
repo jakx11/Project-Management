@@ -125,7 +125,7 @@ describe('recovery.apply (CA-18)', () => {
     };
     writeFileSync(file, JSON.stringify(withList));
 
-    expect(recovery.apply(['P-001'], [])).toEqual({ ok: true, value: 1 });
+    expect(recovery.apply(['P-001'], [])).toEqual({ ok: true, value: { restored: ['P-001'], failed: [] } });
 
     const project = repo.get('P-001');
     expect(project?.classification.techChecklist).toEqual([false, true, false, true, true, false]);
@@ -150,7 +150,7 @@ describe('recovery.apply (CA-18)', () => {
   it('una copia vieja (sin los campos nuevos) se recupera en modo forzado, con el mismo valor manual', () => {
     publishAs('ana', 'P-001', 'ana.perez', 'Vieja');
 
-    expect(recovery.apply(['P-001'], [])).toEqual({ ok: true, value: 1 });
+    expect(recovery.apply(['P-001'], [])).toEqual({ ok: true, value: { restored: ['P-001'], failed: [] } });
 
     const c = repo.get('P-001')?.classification;
     expect(c?.techForced).toBe(true);
@@ -165,7 +165,10 @@ describe('recovery.apply (CA-18)', () => {
       publishAs('ana', 'P-003', 'ana.perez', 'Tres'),
     ];
 
-    expect(recovery.apply(['P-001', 'P-002', 'P-003'], [])).toEqual({ ok: true, value: 3 });
+    expect(recovery.apply(['P-001', 'P-002', 'P-003'], [])).toEqual({
+      ok: true,
+      value: { restored: ['P-001', 'P-002', 'P-003'], failed: [] },
+    });
 
     for (const { copy } of copies) {
       const project = repo.get(copy.meta.projectId);
@@ -192,7 +195,11 @@ describe('recovery.apply (CA-18)', () => {
     publishAs('ana', 'P-002', 'ana.perez', 'Dos');
     repo.create('P-001', { ...base.data.general, name: 'Local' });
 
-    expect(recovery.apply(['P-001', 'P-002'], [])).toEqual({ ok: true, value: 1 });
+    // El conflicto sin permiso se mantuvo a propósito: no es un fallo.
+    expect(recovery.apply(['P-001', 'P-002'], [])).toEqual({
+      ok: true,
+      value: { restored: ['P-002'], failed: [] },
+    });
     expect(repo.get('P-001')?.general.name).toBe('Local');
     expect(repo.get('P-002')?.general.name).toBe('Dos');
   });
@@ -203,7 +210,10 @@ describe('recovery.apply (CA-18)', () => {
     repo.updateSection('P-001', 'tests', []);
     repo.saveDraft(draftKey('P-001', 'general'), { name: 'borrador local' });
 
-    expect(recovery.apply(['P-001'], ['P-001'])).toEqual({ ok: true, value: 1 });
+    expect(recovery.apply(['P-001'], ['P-001'])).toEqual({
+      ok: true,
+      value: { restored: ['P-001'], failed: [] },
+    });
     expect(repo.get('P-001')?.general.name).toBe('Copia');
     expect(repo.get('P-001')?.tests).toEqual(base.data.tests);
     expect(repo.getDraft(draftKey('P-001', 'general'))).toBeNull();
@@ -212,7 +222,12 @@ describe('recovery.apply (CA-18)', () => {
   it('ignora IDs que no son copias propias válidas', () => {
     publishAs('luis', 'P-004', 'luis.mora', 'De Luis');
 
-    expect(recovery.apply(['P-004', 'P-404'], ['P-004'])).toEqual({ ok: true, value: 0 });
+    // Se informan como fallidos (no se recuperaron), con el motivo y sin rutas.
+    const result = recovery.apply(['P-004', 'P-404'], ['P-004']);
+    expect(result.ok && result.value.restored).toEqual([]);
+    expect(result.ok && result.value.failed.map((f) => f.id)).toEqual(['P-004', 'P-404']);
+    expect(result.ok && result.value.failed[1]?.reason).toContain('No se encontró una copia tuya de P-404');
+    expect(JSON.stringify(result)).not.toContain(team);
     expect(repo.listIds()).toEqual([]);
   });
 
@@ -225,7 +240,7 @@ describe('recovery.apply (CA-18)', () => {
   it('CA-19: el ejemplo de fixtures se recupera sin errores', () => {
     cpSync(path.dirname(path.dirname(FIXTURE)), path.join(team, 'ana'), { recursive: true });
 
-    expect(recovery.apply(['P-001'], [])).toEqual({ ok: true, value: 1 });
+    expect(recovery.apply(['P-001'], [])).toEqual({ ok: true, value: { restored: ['P-001'], failed: [] } });
     expect(repo.get('P-001')?.raid).toEqual(base.data.raid);
   });
 
@@ -238,14 +253,16 @@ describe('recovery.apply (CA-18)', () => {
     const scan = recovery.scan();
     expect(scan.ok && scan.value.found).toEqual([]);
     expect(scan.ok && scan.value.invalid.map((p) => p.file)).toEqual([file]);
-    expect(recovery.apply(['P-002'], [])).toEqual({ ok: true, value: 0 });
+    const result = recovery.apply(['P-002'], []);
+    expect(result.ok && result.value.restored).toEqual([]);
+    expect(result.ok && result.value.failed.map((f) => f.id)).toEqual(['P-002']);
   });
 
   it('CA-27: al recuperar, el nivel de la copia queda como último nivel del proyecto', () => {
     const { file, copy } = publishAs('ana', 'P-001', 'ana.perez', 'Uno');
     writeFileSync(file, JSON.stringify({ ...copy, computed: { ...copy.computed, level: 'Estratégico' } }));
 
-    expect(recovery.apply(['P-001'], [])).toEqual({ ok: true, value: 1 });
+    expect(recovery.apply(['P-001'], [])).toEqual({ ok: true, value: { restored: ['P-001'], failed: [] } });
     expect(repo.get('P-001')?.lastLevel).toBe('Estratégico');
   });
 
@@ -264,7 +281,23 @@ describe('recovery.apply (CA-18)', () => {
       teamFolder: () => teamFolder,
     });
 
-    expect(failing.apply(['P-001', 'P-002'], [])).toEqual({ ok: true, value: 1 });
+    const result = failing.apply(['P-001', 'P-002'], []);
+
+    // Hallazgo (c): el fallo se informa (con motivo en español, sin texto técnico) y no cuenta como recuperado.
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        restored: ['P-002'],
+        failed: [
+          {
+            id: 'P-001',
+            reason:
+              'No se pudo guardar P-001 en la base de datos de la app. Lo que ya estaba en tu app no cambió. Vuelve a intentarlo.',
+          },
+        ],
+      },
+    });
+    expect(JSON.stringify(result)).not.toContain('disco lleno');
     expect(repo.listIds()).toEqual(['P-002']);
   });
 });
@@ -335,7 +368,11 @@ describe('recovery: la copia recuperada cumple las mismas reglas que un guardado
       expect(problem?.reason).toContain('No se puede recuperar P-001');
       expect(problem?.reason).toContain(message);
 
-      expect(recovery.apply(['P-001', 'P-002'], [])).toEqual({ ok: true, value: 1 });
+      const result = recovery.apply(['P-001', 'P-002'], []);
+      expect(result.ok && result.value.restored).toEqual(['P-002']);
+      // El motivo del fallo es el mismo que se lista en `invalid`: dice qué campo falla, sin la ruta.
+      expect(result.ok && result.value.failed).toEqual([{ id: 'P-001', reason: problem?.reason }]);
+      expect(problem?.reason).not.toContain(team);
       expect(repo.listIds()).toEqual(['P-002']);
       expect(existsSync(file) && readFileSync(file, 'utf8')).toBe(text);
     },
@@ -352,7 +389,9 @@ describe('recovery: la copia recuperada cumple las mismas reglas que un guardado
     );
     repo.create('P-001', { ...base.data.general, name: 'Local' });
 
-    expect(recovery.apply(['P-001'], ['P-001'])).toEqual({ ok: true, value: 0 });
+    const result = recovery.apply(['P-001'], ['P-001']);
+    expect(result.ok && result.value.restored).toEqual([]);
+    expect(result.ok && result.value.failed.map((f) => f.id)).toEqual(['P-001']);
     expect(repo.get('P-001')?.general.name).toBe('Local');
   });
 
@@ -370,7 +409,10 @@ describe('recovery: la copia recuperada cumple las mismas reglas que un guardado
     expect(scan.ok && scan.value.found.map((f) => f.id)).toEqual([]);
     const problem = scan.ok ? scan.value.invalid.find((p) => p.file === file) : undefined;
     expect(problem?.reason).toContain('No se puede recuperar P-001');
-    expect(recovery.apply(['P-001'], [])).toEqual({ ok: true, value: 0 });
+    expect(recovery.apply(['P-001'], [])).toEqual({
+      ok: true,
+      value: { restored: [], failed: [{ id: 'P-001', reason: problem?.reason }] },
+    });
     expect(readFileSync(file, 'utf8')).toBe(text);
   });
 
@@ -386,7 +428,7 @@ describe('recovery: la copia recuperada cumple las mismas reglas que un guardado
       }),
     );
 
-    expect(recovery.apply(['P-001'], [])).toEqual({ ok: true, value: 1 });
+    expect(recovery.apply(['P-001'], [])).toEqual({ ok: true, value: { restored: ['P-001'], failed: [] } });
     expect(repo.get('P-001')?.milestones.map((m) => m.milestoneId)).toEqual(['H-01', 'H-01', '']);
   });
 });

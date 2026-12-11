@@ -667,3 +667,43 @@ Decidió el responsable en el chat (rama lateral), 2026-12-10.
 - **Preguntas sin verificar de la revisión de cierre:** se verifican todas y se corrigen solo las confirmadas.
 Decidió el responsable en el chat, 2026-12-10.
 
+## 2026-12-11 · Preguntas confirmadas del cierre: decisiones del responsable
+- **Publicar no pisa la copia de otro autor.** Si en el destino hay una copia del mismo ID de otra persona, no se
+  escribe: el proyecto queda «Pendiente» y se muestra el choque de ID. Opción descartada: reemplazar como antes
+  (podía borrar el trabajo publicado de un colega).
+- **Cambiar de subcarpeta mueve las copias.** La app vuelve a publicar en la nueva subcarpeta y, solo si eso salió
+  bien, retira de la anterior las copias propias de esos IDs; nunca borra copias de otros. Opción descartada: dejar
+  la copia vieja (choque de ID consigo mismo y copia fantasma al reasignar).
+- **Recuperar informa los fallos.** La pantalla separa los proyectos recuperados de los que fallaron, con el motivo.
+  Opción descartada: seguir contando como recuperado lo que falló.
+- **Redondeo del nivel:** se compara el puntaje ya redondeado a 2 decimales con los umbrales (como hoy); anotado en la
+  spec. Solo cambia algo con pesos decimales.
+- **Libro a más de 4 carpetas de profundidad:** se lista como «No se pudo leer» con su motivo; sigue sin leerse.
+- **Carpeta:** se borró `diag.png` (mostraba el usuario de Windows) y se versionaron las capturas del cronograma y
+  del «antes» de la fase B.
+Decidió el responsable en el chat («todo como recomiendas»), 2026-12-11.
+
+
+## 2026-12-11 · Cómo se implementaron las 3 decisiones anteriores (decisiones de implementación)
+- **¿De quién es la copia que ya está?** Solo se mira `meta.author` del archivo. Si no se puede leer (sin descargar
+  de OneDrive, sin permiso, > 5 MB) no se escribe encima: queda «Pendiente» y se reintenta. Si se lee pero no dice su
+  autor (dañado a mano), publicar lo reemplaza, como dice la spec; pero **borrarlo** (reasignar ID, retirar de la
+  subcarpeta anterior) no: no se puede probar que sea propio.
+- **El choque «bloqueado»** (una sola copia, de otra persona, con el ID de un proyecto de la app) sale en
+  `teamFolder.problems` con `duplicateId` y en `findIdConflicts`, y se resuelve con «Reasignar ID» aunque el proyecto
+  se hubiera publicado antes. Mis proyectos reusa el aviso «ID repetido» con un texto propio.
+- **Mover copias:** lo que falta retirar de la subcarpeta anterior se guarda en la preferencia
+  `publishMovesPending` (tabla `preference` existente; sin cambio de esquema) para que sobreviva a cerrar la app;
+  `retryPending` y `unpublish` lo terminan. Nunca se retira de un sitio que resulta ser el mismo (otra mayúscula en
+  Windows, o mismo archivo en disco). Si la subcarpeta anterior no se conoce (`subfolderMissing` tras reconstruir,
+  T032), no se mueve nada: solo se publica lo pendiente, como antes.
+- **Recuperar:** un ID elegido que ya no tiene copia propia válida al aplicar también cuenta como fallo, con su
+  motivo; un conflicto sin permiso para reemplazar no es fallo (se mantuvo a propósito).
+- **Tras la revisión de corrección:** cada retiro pendiente guarda su carpeta del equipo de origen y solo se ejecuta
+  en esa carpeta; lo de otra carpeta queda dormido y no deja el proyecto pendiente. Se purga lo de IDs que ya no están
+  en la app. Si solo falta retirar, el reintento no reescribe la copia nueva (no cambia la fecha ni genera tráfico).
+  Una copia anterior que no se puede probar propia (ilegible o sin autor) no se borra; se deja de
+  esperar tras 5 intentos (margen para que OneDrive la descargue) y el proyecto queda «Publicado»; el archivo sigue
+  visible como problema de la carpeta. Cualquier publicación del proyecto quita primero su marca de «solo retirar»:
+  una edición siempre se escribe antes de solo retirar (CA-17).
+Decidió el implementador dentro del encargo del responsable; revocable.

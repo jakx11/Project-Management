@@ -26,9 +26,22 @@ export interface ScanResult {
 
 export type RecoveryResult<T> = { ok: true; value: T } | { ok: false; code: 'NoTeamFolder' };
 
+/** Un proyecto elegido que no se recuperó, con el motivo en español (sin rutas ni texto técnico). */
+export interface RecoveryFailure {
+  id: string;
+  reason: string;
+}
+
+/** Qué pasó con lo elegido: lo recuperado y lo que falló. Un conflicto sin permiso para reemplazar no está en
+ * ninguna de las dos listas: se mantuvo a propósito. */
+export interface ApplyResult {
+  restored: string[];
+  failed: RecoveryFailure[];
+}
+
 export interface Recovery {
   scan(): RecoveryResult<ScanResult>;
-  apply(ids: readonly string[], replaceConflicts: readonly string[]): RecoveryResult<number>;
+  apply(ids: readonly string[], replaceConflicts: readonly string[]): RecoveryResult<ApplyResult>;
 }
 
 export interface RecoveryDeps {
@@ -48,7 +61,12 @@ export function createRecovery({ repo, author, teamFolder }: RecoveryDeps): Reco
    * Copias propias y válidas, una por ID (la más reciente si hay varias). Si la más reciente no cumple las reglas,
    * ese ID no se recupera: tomar una copia más vieja traería datos atrasados sin que la persona lo sepa.
    */
-  const readOwn = (): { own: Map<string, OwnCopy>; invalid: TeamFolderProblem[] } | null => {
+  const readOwn = (): {
+    own: Map<string, OwnCopy>;
+    invalid: TeamFolderProblem[];
+    /** Motivo de cada ID propio cuya copia más reciente no cumple las reglas. */
+    rejected: Map<string, string>;
+  } | null => {
     const folder = teamFolder();
     if (folder === null) return null;
     const content = readTeamFolder(folder, { module: COPY_MODULE, schemas: COPY_SCHEMAS });
@@ -61,13 +79,15 @@ export function createRecovery({ repo, author, teamFolder }: RecoveryDeps): Reco
         own.set(id, found);
     }
     const invalid = [...content.problems];
+    const rejected = new Map<string, string>();
     for (const [id, found] of own) {
       const reason = ruleProblem(found.copy);
       if (reason === null) continue;
       own.delete(id);
       invalid.push({ file: found.file, reason });
+      rejected.set(id, reason);
     }
-    return { own, invalid };
+    return { own, invalid, rejected };
   };
 
   return {
@@ -98,29 +118,42 @@ export function createRecovery({ repo, author, teamFolder }: RecoveryDeps): Reco
       const read = readOwn();
       if (read === null) return { ok: false, code: 'NoTeamFolder' };
       const local = new Set(repo.listIds());
-      let restored = 0;
+      const restored: string[] = [];
+      const failed: RecoveryFailure[] = [];
       for (const id of new Set(ids)) {
         const own = read.own.get(id);
-        if (own === undefined) continue;
+        if (own === undefined) {
+          failed.push({ id, reason: read.rejected.get(id) ?? notFound(id) });
+          continue;
+        }
         if (local.has(id) && !replaceConflicts.includes(id)) continue;
+        let saved: boolean;
         try {
           // `restore` es una transacción: si falla, ese proyecto queda como estaba y se sigue con los demás.
-          const result = repo.restore(
+          saved = repo.restore(
             id,
             own.copy.data,
             own.copy.paramsUsed,
             own.copy.meta.publishedAt,
             own.copy.computed.level,
-          );
-          if (result.ok) restored += 1;
+          ).ok;
         } catch {
-          continue;
+          // El error crudo no sale: trae rutas y texto técnico. El motivo va en español.
+          saved = false;
         }
+        if (saved) restored.push(id);
+        else failed.push({ id, reason: notSaved(id) });
       }
-      return { ok: true, value: restored };
+      return { ok: true, value: { restored, failed } };
     },
   };
 }
+
+const notFound = (id: string): string =>
+  `No se encontró una copia tuya de ${id} en la carpeta del equipo. Pulsa «Buscar otra vez»: puede que OneDrive aún no la haya descargado o que se haya movido.`;
+
+const notSaved = (id: string): string =>
+  `No se pudo guardar ${id} en la base de datos de la app. Lo que ya estaba en tu app no cambió. Vuelve a intentarlo.`;
 
 /**
  * Reglas de negocio de un guardado (fechas reales, fin ≥ inicio, montos ≥ 0, % de 0 a 100, nombre no vacío),

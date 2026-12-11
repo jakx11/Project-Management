@@ -131,6 +131,22 @@ describe('findIdConflicts (CA-26)', () => {
 
     expect(ids.findIdConflicts()).toEqual({ ok: false, code: 'NoTeamFolder' });
   });
+
+  it('hallazgo (a): con el autor, una sola copia de otra persona con el ID de un proyecto de la app es un choque', () => {
+    const withAuthor = createIdService({ repo, readCopies: () => readPublishedIds(team), author: 'ana' });
+    repo.create('P-005', general('Mío'));
+    const luisFile = publish('', 'P-005', 'luis');
+    publish('', 'P-006', 'luis'); // no está en la app: no es un choque
+    publish('ana', 'P-007', 'ana'); // copia propia única: tampoco
+    repo.create('P-007', general('Mío también'));
+
+    expect(withAuthor.findIdConflicts()).toEqual({
+      ok: true,
+      value: [{ id: 'P-005', files: [luisFile], authors: ['luis'] }],
+    });
+    // Sin el autor (como antes) no se puede saber: no se marca.
+    expect(ids.findIdConflicts()).toEqual({ ok: true, value: [] });
+  });
 });
 
 describe('reassignId (CA-26)', () => {

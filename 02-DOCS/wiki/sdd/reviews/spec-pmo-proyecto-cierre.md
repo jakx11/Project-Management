@@ -95,6 +95,27 @@ Revisión de nivel 2 del diff (corrección, pruebas, seguridad): 0 bloqueantes; 
 cerraron, cada uno comprobado contra su mutante. Puertas: `tsc`, eslint y prettier limpios; `vitest run` completo
 2 647 pasan; e2e 46 de 46.
 
+## Preguntas confirmadas, resueltas (2026-12-11)
+
+Decisiones del responsable («todo como recomiendas») en `decisions.md`, 2026-12-11, con las decisiones de
+implementación anotadas debajo.
+
+| Punto | Cómo quedó |
+|---|---|
+| Publicar sobre copia ajena | No se escribe: el proyecto queda «Pendiente» y Mis proyectos muestra el choque con «Reasignar ID»; reasignar no borra la copia del colega |
+| Cambiar de subcarpeta | Se vuelve a publicar en la nueva y, tras escribir bien, se retiran solo las copias propias de la anterior; lo pendiente se recuerda con su carpeta del equipo y sobrevive a cerrar la app |
+| Copia vieja ilegible o sin autor | Nunca se borra; tras 5 intentos se deja de esperar y el proyecto queda «Publicado» |
+| Recuperar | La pantalla separa «No se recuperaron», con el motivo en español |
+| Redondeo del nivel | Se compara el puntaje redondeado a 2 decimales (anotado en la spec) |
+| Libro a más de 4 carpetas | Se lista como «No se pudo leer» (solo el nivel inmediato; más hondo sigue omitido) |
+| Carpeta | `diag.png` borrado; capturas del cronograma y de la fase B versionadas |
+
+Revisión de nivel 2 en 3 rondas (tope del método): ronda 1 con panel completo (0 bloqueantes; 1 a corregir de
+corrección y 3 huecos de prueba, todos cerrados con su mutante); ronda 2 sobre lo nuevo (cerró la ronda 1 y halló
+que una edición tras un retiro fallido no se publicaba); ronda 3 (arreglado con prueba roja→verde y revisado). Puertas finales: `tsc`, eslint y prettier limpios; `vitest run` 2 686 pasan, 2 omitidas; e2e 46 de 46.
+Queda abierto, aceptado: cambiar la carpeta del equipo no mueve copias; una entrada pendiente de otra carpeta del
+equipo queda dormida hasta volver a ella.
+
 ## Menores (tope de 3)
 
 1. **proyecto (CA-18):** `recovery.apply` se traga el error de un proyecto, y la pantalla lista todos los elegidos como recuperados (`src/modules/pmo/main/recovery.ts:96`).

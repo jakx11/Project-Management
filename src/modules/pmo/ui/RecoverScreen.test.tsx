@@ -60,7 +60,10 @@ const PROBLEMS: FolderProblem[] = [
   },
 ];
 
-const scanning = (scan: ScanResult = SCAN, apply = vi.fn(() => ok(2))) =>
+const applied = (restored: string[], failed: { id: string; reason: string }[] = []) =>
+  ok({ restored, failed });
+
+const scanning = (scan: ScanResult = SCAN, apply = vi.fn(() => applied(['P-005', 'P-014']))) =>
   fakeClient({
     setup: { getState: () => ok(READY) },
     projects: { list: () => ok(LOCAL) },
@@ -91,7 +94,7 @@ describe('T026: Recuperar mis proyectos (CA-18)', () => {
   });
 
   it('recupera lo elegido y muestra el resultado con enlace a Mis proyectos', async () => {
-    const apply = vi.fn(() => ok(2));
+    const apply = vi.fn(() => applied(['P-005', 'P-014']));
     await open(scanning(SCAN, apply));
     const user = userEvent.setup();
 
@@ -105,6 +108,52 @@ describe('T026: Recuperar mis proyectos (CA-18)', () => {
     expect(within(done).getByRole('link', { name: 'Ir a Mis proyectos' }).getAttribute('href')).toBe('#/');
     expect(screen.queryByRole('button', { name: /^Recuperar \d/ })).toBeNull();
     await expectNoViolations();
+  });
+
+  it('hallazgo (c): los que fallan salen aparte, con su motivo, y no se cuentan como recuperados', async () => {
+    const reason =
+      'No se pudo guardar P-014 en la base de datos de la app. Lo que ya estaba en tu app no cambió. Vuelve a intentarlo.';
+    await open(
+      scanning(
+        SCAN,
+        vi.fn(() => applied(['P-005'], [{ id: 'P-014', reason }])),
+      ),
+    );
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: 'Recuperar 2 proyectos' }));
+
+    const done = await screen.findByRole('status');
+    expect(done.textContent).toContain('1 proyecto está otra vez en tu app: P-005.');
+    expect(done.textContent).not.toContain('P-014');
+    const failed = screen.getByRole('region', { name: 'No se recuperaron' });
+    expect(within(failed).getByText('P-014')).toBeTruthy();
+    expect(within(failed).getByText(reason)).toBeTruthy();
+    await expectNoViolations();
+  });
+
+  it('si ninguno se recupera, no dice «Recuperados»: solo los que fallaron', async () => {
+    const reason = 'No se encontró una copia tuya de P-005 en la carpeta del equipo.';
+    await open(
+      scanning(
+        SCAN,
+        vi.fn(() =>
+          applied(
+            [],
+            [
+              { id: 'P-005', reason },
+              { id: 'P-014', reason: 'Otro motivo.' },
+            ],
+          ),
+        ),
+      ),
+    );
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Recuperar 2 proyectos' }));
+
+    const failed = await screen.findByRole('region', { name: 'No se recuperaron' });
+    expect(failed.textContent).toContain('2 proyectos no se recuperaron');
+    expect(screen.queryByText('Recuperados')).toBeNull();
   });
 
   it('marcar un proyecto que ya existe pregunta antes de reemplazarlo; «Mantener» lo deja como estaba', async () => {
@@ -138,7 +187,7 @@ describe('T026: Recuperar mis proyectos (CA-18)', () => {
   });
 
   it('«Reemplazar» marca el proyecto y lo manda en la lista de reemplazos', async () => {
-    const apply = vi.fn(() => ok(3));
+    const apply = vi.fn(() => applied(['P-005', 'P-011', 'P-014']));
     await open(scanning(SCAN, apply));
     const user = userEvent.setup();
 
@@ -152,7 +201,7 @@ describe('T026: Recuperar mis proyectos (CA-18)', () => {
   });
 
   it('desmarcar un reemplazo lo quita de la lista de reemplazos', async () => {
-    const apply = vi.fn(() => ok(2));
+    const apply = vi.fn(() => applied(['P-005', 'P-014']));
     await open(scanning(SCAN, apply));
     const user = userEvent.setup();
     await user.click(screen.getByRole('checkbox', { name: 'Recuperar P-011' }));
@@ -196,7 +245,7 @@ describe('T026: Recuperar mis proyectos (CA-18)', () => {
       setup: { getState: () => ok(READY) },
       projects: { list: () => ok([]) },
       teamFolder: { problems: () => err('NoTeamFolder', 'La carpeta del equipo no está disponible.') },
-      recovery: { scan: () => ok(SCAN), apply: () => ok(1) },
+      recovery: { scan: () => ok(SCAN), apply: () => applied(['P-005']) },
     });
     await open(client);
     const section = screen.getByRole('region', { name: 'Archivos que no se pueden usar' });
@@ -257,7 +306,7 @@ describe('T026: Recuperar mis proyectos (CA-18)', () => {
         setup: { getState: () => ok(READY) },
         projects: { list: () => ok(LOCAL) },
         teamFolder: { problems: () => ok([]) },
-        recovery: { scan: scan as never, apply: () => ok(1) },
+        recovery: { scan: scan as never, apply: () => applied(['P-005']) },
       }),
       '#/recuperar',
     );
@@ -308,7 +357,7 @@ describe('T026: Recuperar mis proyectos (CA-18)', () => {
         setup: { getState: () => ok(READY) },
         projects: { list: () => ok(LOCAL) },
         teamFolder: { problems: () => ok(PROBLEMS) },
-        recovery: { scan, apply: () => ok(1) },
+        recovery: { scan, apply: () => applied(['P-005']) },
       }),
       '#/recuperar',
     );
@@ -344,7 +393,11 @@ describe('T026: migración fallida → «Recuperar mis proyectos»', () => {
         setup: { getState },
         projects: { list: () => ok([]) },
         teamFolder: { problems: () => ok([]) },
-        recovery: { scan: () => ok({ ...SCAN, conflicts: [] }), apply: () => ok(3), rebuild },
+        recovery: {
+          scan: () => ok({ ...SCAN, conflicts: [] }),
+          apply: () => applied(['P-005', 'P-011', 'P-014']),
+          rebuild,
+        },
       }),
       '#/recuperar',
     );

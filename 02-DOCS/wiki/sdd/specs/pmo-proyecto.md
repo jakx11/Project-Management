@@ -197,7 +197,9 @@ publica la copia del proyecto en la carpeta del equipo.
 
 **Nivel de gobierno** (paquete §4.1, Tutorial):
 - Puntaje ponderado = suma de peso × calificación de los 10 factores (pesos de §4.1, suman 100 %). Se exigen
-  los 10. ≥ 3,8 → Estratégico; ≥ 2,5 → Estándar; menor → Simple.
+  los 10. ≥ 3,8 → Estratégico; ≥ 2,5 → Estándar; menor → Simple. El puntaje se redondea a 2 decimales y ese
+  valor redondeado es el que se compara con los umbrales (3,795 → 3,80 → Estratégico; solo ocurre con pesos
+  decimales; decisión del responsable, 2026-12-11).
 - Presupuesto y Duración se convierten a puntaje con los rangos de Parámetros (§4.1). Un valor justo en el
   corte cae en el puntaje menor. Duración en meses = días entre inicio y fin planificado ÷ 30, a un decimal.
 - Nivel por anclas = el máximo de: Ciberseguridad (5 → Estratégico, 4 → Estándar), Impacto OT (≥ 4 →

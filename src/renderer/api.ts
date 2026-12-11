@@ -1,5 +1,5 @@
 import type { ProjectView, ProjectSummary } from '../modules/pmo/main/service';
-import type { ScanResult } from '../modules/pmo/main/recovery';
+import type { ApplyResult, RecoveryFailure, ScanResult } from '../modules/pmo/main/recovery';
 import type { TeamParamsRead } from '../modules/pmo/main/params';
 import type { BookSection, Section, SectionRows } from '../modules/pmo/model';
 import type { HealthStatus, TeamParams } from '../modules/pmo/domain/types';
@@ -64,6 +64,8 @@ export type {
   ProjectView,
   ProjectSummary,
   ScanResult,
+  ApplyResult,
+  RecoveryFailure,
   TeamParamsRead,
   BookSection,
   Section,
@@ -127,7 +129,8 @@ export interface Client {
   export: { toExcel(id: string): Promise<Result<string>> };
   recovery: {
     scan(): Promise<Result<ScanResult>>;
-    apply(ids: string[], replace: string[]): Promise<Result<number>>;
+    /** Lo recuperado y lo que falló, cada fallo con su motivo en español (hallazgo (c), 2026-12-11). */
+    apply(ids: string[], replace: string[]): Promise<Result<ApplyResult>>;
     /** Base rota (`dbCause: 'corrupt'`): aparta `pulse.db` con la fecha, crea una nueva y pide la carpeta del equipo. */
     rebuild(): Promise<Result<{ archivedAs: string }>>;
   };
