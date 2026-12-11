@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Primera vez: carpeta del equipo — PULSE PMO</title>
+<!--
+  Boceto «Primera vez» (spec pmo-proyecto, T020; CA-30 y comportamiento «Carpeta del equipo e ID»).
+  Pregunta de la pantalla: «¿Dónde publica la app las copias de mis proyectos?». Se mantiene el marco de
+  «Mis proyectos» y la acción va donde aparecerá la lista (app-screens §11, primera ejecución).
+  Abre en fondo oscuro (CA-30). Estados (cambia la URL): #elegida · #no-carpeta · #problemas
+-->
+<link rel="stylesheet" href="_pulse.css">
+<style>
+  .steps { list-style: none; margin: 0; padding: 0; counter-reset: paso; }
+  .steps > li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: var(--s3); padding: var(--s4) 0; border-top: 1px solid var(--rule); }
+  .steps > li:first-child { border-top: 0; padding-top: 0; }
+  .steps .n { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--control); display: grid; place-items: center; font-size: var(--fs-small); font-variant-numeric: tabular-nums; color: var(--muted); }
+  .steps li.done .n { background: var(--muted); border-color: var(--muted); color: var(--surface); }
+  .steps li.now .n { border: 2px solid var(--accent); color: var(--text); }
+  .steps h3 { margin: 2px 0 0; font-size: var(--fs-body); line-height: 22px; font-weight: 600; }
+  .steps p { margin: var(--s1) 0 0; color: var(--muted); font-size: var(--fs-data); line-height: 20px; text-wrap: pretty; max-width: 640px; }
+  .path { display: flex; align-items: center; gap: var(--s2); margin-top: var(--s3); padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--ground); font-size: var(--fs-data); min-width: 0; }
+  .path span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .row-actions { display: flex; gap: var(--s2); margin-top: var(--s3); flex-wrap: wrap; }
+  .problems { margin: var(--s3) 0 0; padding: 0; list-style: none; font-size: var(--fs-data); }
+  .problems li { padding: 6px 0; border-top: 1px solid var(--rule); display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: var(--s3); }
+  .problems li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .problems li span:last-child { color: var(--muted); }
+  @media (max-width: 760px) { .problems li { grid-template-columns: 1fr; gap: 2px; } }
+</style>
+</head>
+<body>
+<div class="app" data-page="proyectos" data-folder="sin" id="app">
+  <main class="canvas">
+    <h1>Mis proyectos</h1>
+    <p class="sub">Antes del primer proyecto, indica la carpeta del equipo. Se hace una sola vez.</p>
+    <section class="panel section-gap" aria-labelledby="h-setup">
+      <div class="panel-h"><h2 id="h-setup">Carpeta del equipo</h2><span class="meta" id="progreso"></span></div>
+      <ol class="steps" id="steps"></ol>
+    </section>
+    <div class="empty section-gap"><p>Aquí aparecerán tus proyectos. ¿Tenías proyectos en otro equipo? Cuando la carpeta esté lista, podrás recuperarlos.</p></div>
+  </main>
+</div>
+
+<script src="_shell.js"></script>
+<script>
+const RUTA = "C:\\Users\\landino\\Grupo Energía\\PMO TI Energía - Documentos\\Proyectos";
+function render() {
+  const e = location.hash.slice(1);
+  const elegida = e === "elegida" || e === "problemas";
+  document.getElementById("progreso").textContent = elegida ? "1 de 2 pasos listos" : "0 de 2 pasos listos";
+  const paso1 = e === "no-carpeta"
+    ? `<p>Elige la carpeta de SharePoint que OneDrive sincroniza en este equipo. Ahí la app publica una copia de solo lectura de cada proyecto y busca los ID ya usados.</p>
+       <div class="path"><span class="pill crit">${SVG.crit}No disponible</span><span>${esc(RUTA)}</span></div>
+       <p class="err" style="margin-top:8px">${SVG.crit}La carpeta elegida ya no existe en este equipo. Vuelve a conectar OneDrive o elige otra.</p>
+       <div class="row-actions"><button class="btn primary" type="button">Elegir otra carpeta</button></div>`
+    : elegida
+      ? `<p>Aquí se publican tus proyectos y se buscan los ID ya usados.</p>
+         <div class="path">${SVG.folder}<span>${esc(RUTA)}</span></div>
+         <p>Encontrados: <span class="num">14</span> proyectos publicados por el equipo; el próximo ID libre es <span class="mono">P-018</span>.</p>
+         ${e === "problemas" ? `<p><span class="pill warn">${SVG.warn}2 archivos no sirven</span> Se ignoran para los ID; no afectan a tus proyectos.</p>
+           <ul class="problems"><li><span class="mono">P-007.json</span><span>El archivo no está descargado en este equipo o no se pudo leer. Ábrelo en el Explorador para que OneDrive lo descargue.</span></li><li><span>notas-comite.json</span><span>No tiene la sección «meta» con módulo y versión.</span></li></ul>` : ""}
+         <div class="row-actions"><button class="btn" type="button">Cambiar carpeta</button></div>`
+      : `<p>Elige la carpeta de SharePoint que OneDrive sincroniza en este equipo (por ejemplo «PMO TI Energía - Documentos»). Ahí la app publica una copia de solo lectura de cada proyecto y busca los ID ya usados. Tus datos se guardan en la app, no en esa carpeta.</p>
+         <div class="row-actions"><button class="btn primary" type="button">Elegir carpeta</button></div>`;
+  const paso2 = `<p>Opcional. Si el equipo ordena las copias por persona, elige una subcarpeta tuya dentro de la del equipo. Si no, se publican en la raíz.</p>
+    ${elegida ? `<div class="row-actions"><button class="btn primary" type="button">Elegir subcarpeta</button><button class="btn ghost" type="button">Publicar en la raíz</button></div>` : `<div class="row-actions"><button class="btn" type="button" disabled>Elegir subcarpeta</button></div><p class="note" style="margin-top:6px">Disponible después del paso 1.</p>`}`;
+  document.getElementById("steps").innerHTML = `
+    <li class="${elegida ? "done" : "now"}"><span class="n">${elegida ? '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 5.2 4.2 7.4 8 3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>' : "1"}</span><div><h3>Elige la carpeta del equipo</h3>${paso1}</div></li>
+    <li class="${elegida ? "now" : ""}"><span class="n">2</span><div><h3>Tu subcarpeta</h3>${paso2}</div></li>`;
+}
+addEventListener("hashchange", render);
+render();
+</script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 # Dependencias y compilados
+.taste-skill/
 node_modules/
 dist/
 out/
@@ -9,6 +10,12 @@ coverage/
 .env
 .env.*
 !.env.example
+
+# Bases de datos locales: datos de personas. Solo el ejemplo sintético de pruebas se versiona.
+*.db
+*.db-wal
+*.db-shm
+!fixtures/base-v2/pulse.db
 
 # Sistema
 Thumbs.db
@@ -67,3 +74,10 @@ Thumbs.db
 .claude/skills/sqlite-turso
 .claude/skills/testing-web
 .claude/skills/typescript
+
+# Vite (Electron Forge)
+.vite/
+*.tsbuildinfo
+
+# Vistas previas de los iconos (las genera scripts/build-icons.mjs; no se versionan)
+assets/icon/preview-*.png

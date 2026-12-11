@@ -1,0 +1,298 @@
+{
+  "meta": {
+    "module": "pmo-proyecto",
+    "schemaVersion": 2,
+    "projectId": "P-001",
+    "author": "ana.perez",
+    "publishedAt": "2027-02-15T14:30:00.000Z",
+    "appVersion": "0.1.0"
+  },
+  "paramsUsed": {
+    "weights": {
+      "businessImpact": 15,
+      "budget": 12,
+      "techComplexity": 12,
+      "duration": 10,
+      "implementationComplexity": 10,
+      "dependencies": 10,
+      "operationalCriticality": 10,
+      "areasInvolved": 8,
+      "vendorCount": 8,
+      "residualRisk": 5
+    },
+    "budgetRanges": [
+      50000,
+      150000,
+      500000,
+      2000000
+    ],
+    "durationRanges": [
+      2,
+      4,
+      8,
+      14
+    ]
+  },
+  "computed": {
+    "level": "Estratégico",
+    "weightedScore": 3.37,
+    "health": "Crítico",
+    "nextControlPoint": "PC4 Listo para Desplegar",
+    "scheduleProgressPct": 50,
+    "progressSource": "cronograma",
+    "milestonesSource": "cronograma"
+  },
+  "data": {
+    "general": {
+      "name": "Modernización SCADA Planta Umaña",
+      "businessOwner": "Operaciones Generación",
+      "itBusinessPartner": "Luis Mora",
+      "projectManager": "Ana Pérez",
+      "sponsor": "Gerencia de Planta",
+      "location": "Planta Umaña",
+      "phase": "Ejecución",
+      "status": "Activo",
+      "startDate": "2027-01-04",
+      "plannedEndDate": "2027-07-03",
+      "approvedBudgetUsd": 420000,
+      "executedBudgetUsd": 126000.5,
+      "scheduleProgressPct": 30,
+      "pendingDecision": "Aprobar FAT",
+      "statusComment": "En pruebas de fábrica",
+      "projectType": "Redes OT"
+    },
+    "classification": {
+      "factors": {
+        "businessImpact": 4,
+        "techComplexity": 4,
+        "implementationComplexity": 3,
+        "dependencies": 3,
+        "operationalCriticality": 4,
+        "areasInvolved": 3,
+        "vendorCount": 3,
+        "residualRisk": 3
+      },
+      "anchors": {
+        "cyber": 4,
+        "ot": 4,
+        "regulatory": 2,
+        "continuity": 3
+      }
+    },
+    "controlPoints": [
+      {
+        "n": 1,
+        "plannedDate": "2027-01-04",
+        "actualDate": "2027-01-04",
+        "decision": "Aprobar",
+        "approver": "Luis Mora",
+        "cyberOtConformity": "No aplica",
+        "notes": null
+      },
+      {
+        "n": 2,
+        "plannedDate": "2027-01-25",
+        "actualDate": "2027-01-27",
+        "decision": "Aprobar",
+        "approver": null,
+        "cyberOtConformity": "Conforme",
+        "notes": null
+      },
+      {
+        "n": 3,
+        "plannedDate": "2027-02-15",
+        "actualDate": "2027-02-15",
+        "decision": "Aprobar con condiciones",
+        "approver": null,
+        "cyberOtConformity": "Con observaciones",
+        "notes": "Cerrar hallazgo de segmentación antes de la FAT"
+      },
+      {
+        "n": 4,
+        "plannedDate": "2027-05-10",
+        "actualDate": null,
+        "decision": "Pendiente",
+        "approver": null,
+        "cyberOtConformity": "Pendiente",
+        "notes": null
+      },
+      {
+        "n": 5,
+        "plannedDate": "2027-06-14",
+        "actualDate": null,
+        "decision": "Pendiente",
+        "approver": null,
+        "cyberOtConformity": "Pendiente",
+        "notes": null
+      },
+      {
+        "n": 6,
+        "plannedDate": "2027-07-03",
+        "actualDate": null,
+        "decision": "Pendiente",
+        "approver": null,
+        "cyberOtConformity": "No aplica",
+        "notes": null
+      },
+      {
+        "n": 7,
+        "plannedDate": "2028-01-03",
+        "actualDate": null,
+        "decision": "Pendiente",
+        "approver": null,
+        "cyberOtConformity": "No aplica",
+        "notes": null
+      }
+    ],
+    "milestones": [
+      {
+        "milestoneId": "H-01",
+        "name": "Kickoff",
+        "owner": "Ana Pérez",
+        "date": "2027-01-04",
+        "acceptanceCriteria": "Acta firmada",
+        "status": "Completado"
+      },
+      {
+        "milestoneId": "H-02",
+        "name": "FAT en fábrica",
+        "owner": "Proveedor SCADA",
+        "date": "2027-04-20",
+        "acceptanceCriteria": "Protocolo FAT sin hallazgos críticos",
+        "status": "Atención"
+      }
+    ],
+    "raid": [
+      {
+        "itemId": "R-01",
+        "type": "Riesgo",
+        "description": "Retraso del proveedor en la entrega de RTU",
+        "probability": 3,
+        "impact": 4,
+        "affectedAnchor": null,
+        "owner": "Ana Pérez",
+        "mitigation": "Seguimiento semanal con el proveedor",
+        "triggerEvent": "Atraso mayor a 2 semanas",
+        "contingency": "Usar RTU del inventario",
+        "reviewDate": "2027-03-01",
+        "status": "Abierto"
+      },
+      {
+        "itemId": "R-02",
+        "type": "Riesgo",
+        "description": "Corte no planificado durante la migración",
+        "probability": 2,
+        "impact": 5,
+        "affectedAnchor": "ot",
+        "owner": "Operaciones Generación",
+        "mitigation": "Ventana de mantenimiento aprobada",
+        "triggerEvent": null,
+        "contingency": "Volver al SCADA anterior",
+        "reviewDate": "2027-03-01",
+        "status": "En mitigación"
+      }
+    ],
+    "tests": [
+      {
+        "testId": "PR-01",
+        "name": "Comunicación RTU con el nuevo maestro",
+        "result": "Pasa",
+        "severity": "N-A",
+        "comment": null
+      },
+      {
+        "testId": "PR-02",
+        "name": "Alarmas críticas en HMI",
+        "result": "Pendiente",
+        "severity": "Alta",
+        "comment": "Se prueba en la FAT"
+      }
+    ],
+    "benefits": [
+      {
+        "name": "Menos horas de paro por falla de comunicación",
+        "type": "Prevención de pérdidas",
+        "kpi": "Horas de paro al año",
+        "baseline": 40,
+        "target": 10,
+        "measurementDate": "2028-01-03",
+        "actual": null,
+        "status": "Sin medir"
+      }
+    ],
+    "schedule": {
+      "cutoffDate": "2027-02-15",
+      "baseline": {
+        "version": "LB-1",
+        "date": "2027-01-04"
+      },
+      "tasks": [
+        {
+          "id": "T-01",
+          "phase": 1,
+          "activity": "Kickoff y acta de inicio",
+          "owner": "Ana Pérez",
+          "front": null,
+          "isMilestone": false,
+          "dependsOn": null,
+          "durationDays": 10,
+          "plannedStart": "2027-01-04",
+          "plannedEnd": "2027-01-15",
+          "actualStart": "2027-01-04",
+          "actualEnd": "2027-01-15",
+          "baselineStart": "2027-01-04",
+          "baselineEnd": "2027-01-15",
+          "progressPct": 100,
+          "notes": null,
+          "acceptanceCriteria": null
+        },
+        {
+          "id": "T-02",
+          "phase": 2,
+          "activity": "Levantamiento de requisitos",
+          "owner": "Ana Pérez",
+          "front": null,
+          "isMilestone": false,
+          "dependsOn": "T-01",
+          "durationDays": 10,
+          "plannedStart": "2027-01-18",
+          "plannedEnd": "2027-01-29",
+          "actualStart": null,
+          "actualEnd": null,
+          "baselineStart": "2027-01-18",
+          "baselineEnd": "2027-01-29",
+          "progressPct": 0,
+          "notes": null,
+          "acceptanceCriteria": null
+        },
+        {
+          "id": "H-01",
+          "phase": 2,
+          "activity": "Requisitos aprobados",
+          "owner": "Ana Pérez",
+          "front": null,
+          "isMilestone": true,
+          "dependsOn": "T-02",
+          "durationDays": 0,
+          "plannedStart": "2027-01-29",
+          "plannedEnd": "2027-01-29",
+          "actualStart": null,
+          "actualEnd": null,
+          "baselineStart": "2027-01-29",
+          "baselineEnd": "2027-01-29",
+          "progressPct": null,
+          "notes": null,
+          "acceptanceCriteria": "Acta firmada"
+        }
+      ],
+      "keyDates": [
+        {
+          "name": "Fin de planificación",
+          "plannedDate": "2027-01-29",
+          "actualDate": null,
+          "linkedTaskId": "H-01"
+        }
+      ]
+    }
+  }
+}

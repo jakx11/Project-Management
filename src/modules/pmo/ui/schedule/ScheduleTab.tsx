@@ -1,0 +1,425 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Client, ProjectView } from '../../../../renderer/api';
+import { Pill } from '../../../../renderer/ui/Pill';
+import { fixBaseline } from '../../schedule/edit';
+import { computeSchedule, cutoffOf, roundPct, type ScheduleComputed } from '../../schedule/compute';
+import type { ScheduleData } from '../../schedule/types';
+import { scheduleIssues } from '../../schedule/validate';
+import { SaveBar } from '../fields';
+import { SAVE_FAILED } from '../section-kit';
+import { useDraft } from '../useDraft';
+import {
+  countScheduleChanges,
+  draftOf,
+  issuesToErrors,
+  scheduleOf,
+  type Editing,
+  type ScheduleDraft,
+  type ScheduleErrors,
+} from './schedule-state';
+import { BaselineDialog } from './BaselineDialog';
+import { Gantt } from './Gantt';
+import { ExcelNotice, ExportExcelButton, useScheduleExcel } from './ScheduleExcel';
+import { ImportButton, useScheduleImport } from './ScheduleImport';
+import { KeyDates } from './KeyDates';
+import { ScheduleSummary } from './ScheduleSummary';
+import { PrintButton, PrintHeader, PrintNotice, PrintTable, useSchedulePdf } from './SchedulePrint';
+import { TaskTable } from './TaskTable';
+import './schedule.css';
+
+// Pestaña Cronograma (boceto pmo-cronograma 01–14, T332). Armazón: barra de vistas, fecha de corte, borrador por
+// campo (principio 20) y el guardado del cronograma entero. Las vistas (Tabla, Resumen, Fechas clave, Gantt) y sus
+// diálogos se montan aquí y reciben el cronograma del borrador, ya calculado con la fecha de corte.
+
+export const SCHEDULE_VIEWS = [
+  ['tabla', 'Tabla'],
+  ['resumen', 'Resumen'],
+  ['fechas', 'Fechas clave'],
+  ['gantt', 'Gantt'],
+] as const;
+export type ViewKey = (typeof SCHEDULE_VIEWS)[number][0];
+
+/** Props de cada vista del cronograma: el borrador ya calculado y cómo cambiarlo. */
+export interface ViewProps {
+  schedule: ScheduleData;
+  computed: ScheduleComputed;
+  cutoff: string;
+  today: string;
+  errors: ScheduleErrors;
+  /** Cambia el cronograma del borrador (se guarda solo como borrador). */
+  onChange: (next: ScheduleData) => void;
+  /** Lo guardado en la base (para las reglas que exentan datos viejos). */
+  stored: ScheduleData;
+  view: ProjectView;
+  /** La fila abierta en su editor (también viaja en el borrador). */
+  editing: Editing | null;
+  setEditing: (next: Editing | null) => void;
+  editorOpen: boolean;
+  setEditorOpen: (open: boolean) => void;
+  /** Tarea a la que se llegó desde otra vista (Gantt, Resumen): se resalta y recibe el foco en la Tabla. */
+  focusTask: { id: string; tick: number } | null;
+  goToTask: (taskId: string) => void;
+  /** Cambia de vista (Resumen → Tabla para empezar). */
+  showView: (view: ViewKey) => void;
+}
+
+const pendingLabel = (e: Editing): string =>
+  e.kind === 'task'
+    ? e.form.id === ''
+      ? 'una tarea nueva'
+      : e.form.id
+    : e.form.name === ''
+      ? 'una fecha clave nueva'
+      : e.form.name;
+
+export function ScheduleTab({
+  client,
+  view,
+  today,
+  onSaved,
+}: {
+  client: Client;
+  view: ProjectView;
+  today: string;
+  onSaved: (view: ProjectView) => void;
+}) {
+  const draft = useDraft<ScheduleDraft>(client, view.id, 'schedule', draftOf(view.schedule));
+  const [shown, setShown] = useState<ViewKey>('tabla');
+  const [errors, setErrors] = useState<ScheduleErrors>({});
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const pdf = useSchedulePdf(client, view.id);
+  const excel = useScheduleExcel(client, view.id);
+  const [savedTick, setSavedTick] = useState(0);
+  // Si tras importar no se pudo releer el proyecto, la pantalla tiene el cronograma viejo: guardar lo pisaría.
+  const [stale, setStale] = useState(false);
+  const [baselineOpen, setBaselineOpen] = useState(false);
+  const [focusTask, setFocusTask] = useState<{ id: string; tick: number } | null>(null);
+
+  const values = draft.values;
+  const schedule = useMemo(() => scheduleOf(values), [values]);
+  const cutoff = cutoffOf(schedule, today);
+  const computed = useMemo(() => computeSchedule(schedule, cutoff), [schedule, cutoff]);
+  // La fila en edición viaja en el borrador pero no es un cambio del cronograma.
+  const [base, setBase] = useState<ScheduleData>(view.schedule);
+  const changes = countScheduleChanges(schedule, base);
+
+  // Varias llamadas en un mismo evento (aplicar una fila y cerrar su editor) parten del último valor, no del render.
+  const latest = useRef(values);
+  useEffect(() => {
+    latest.current = values;
+  });
+  const put = (next: ScheduleDraft) => {
+    latest.current = next;
+    // Sin editor abierto y sin cambios reales frente a lo guardado no hay nada que recuperar: no se deja un
+    // borrador fantasma (bloquearía importar sin que la barra tenga qué descartar). Con un editor abierto el
+    // borrador sí viaja, para recuperar lo tecleado tras un cierre forzado (CR-48).
+    if (next.editing === null && countScheduleChanges(scheduleOf(next), base) === 0)
+      draft.discard().catch(() => undefined); // si falla, el borrador queda y la barra ofrece descartarlo
+    else draft.replace(next);
+  };
+  const change = (next: ScheduleData) => {
+    setSaved(false);
+    setErrors({});
+    put({ ...next, editing: latest.current.editing });
+  };
+  const setEditing = (next: Editing | null) => put({ ...latest.current, editing: next });
+
+  const save = async (override?: ScheduleData) => {
+    if (busy) return;
+    setFailure(null);
+    if (stale) {
+      setFailure(
+        'El cronograma cambió con la importación y esta pantalla no se actualizó. Cambia de pestaña y vuelve antes de guardar.',
+      );
+      return;
+    }
+    if (override !== undefined) change(override);
+    const sent: ScheduleDraft =
+      override === undefined ? draft.values : { ...override, editing: latest.current.editing };
+    const rows = scheduleOf(sent);
+    const issues = scheduleIssues(rows, view.schedule);
+    if (issues.length > 0) {
+      setErrors(issuesToErrors(issues));
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await client.projects.update(view.id, 'schedule', rows);
+      if (result.ok) {
+        setErrors({});
+        setBase(result.value.schedule);
+        draft.markSaved(draftOf(result.value.schedule), sent);
+        setSaved(true);
+        setSavedTick((n) => n + 1);
+        onSaved(result.value);
+      } else if (result.code === 'Validation' && result.issues !== undefined) {
+        setErrors(issuesToErrors(result.issues));
+      } else setFailure(result.message);
+    } catch {
+      setFailure(SAVE_FAILED);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const discard = async () => {
+    await draft.discard();
+    setErrors({});
+    setSaved(false);
+    setFailure(null);
+    setEditorOpen(false);
+  };
+
+  // Tras importar o deshacer, el cronograma lo cambió el proceso principal: se relee y se parte de lo guardado.
+  const reload = async (): Promise<boolean> => {
+    try {
+      const result = await client.projects.get(view.id);
+      if (!result.ok) {
+        setStale(true);
+        return false;
+      }
+      setStale(false);
+      setBase(result.value.schedule);
+      draft.markSaved(draftOf(result.value.schedule));
+      setErrors({});
+      setSaved(false);
+      setSavedTick((n) => n + 1);
+      onSaved(result.value);
+      return true;
+    } catch {
+      setStale(true);
+      return false;
+    }
+  };
+  const scheduleImport = useScheduleImport({
+    client,
+    projectId: view.id,
+    projectName: view.general.name,
+    reload,
+    savedTick,
+  });
+
+  const goToTask = (taskId: string) => {
+    setFocusTask((prev) => ({ id: taskId, tick: (prev?.tick ?? 0) + 1 }));
+    setShown('tabla');
+  };
+
+  const errorList = Object.values(errors);
+  const props: ViewProps = {
+    schedule,
+    computed,
+    cutoff,
+    today,
+    errors,
+    onChange: change,
+    stored: view.schedule,
+    view,
+    editing: values.editing,
+    setEditing,
+    editorOpen,
+    setEditorOpen,
+    focusTask,
+    goToTask,
+    showView: setShown,
+  };
+  const pendingRow = values.editing !== null && !editorOpen ? values.editing : null;
+
+  return (
+    <div className="schedule-tab">
+      {scheduleImport.screen}
+      <div hidden={scheduleImport.screen !== null}>
+        {scheduleImport.banner}
+        {draft.restored && pendingRow === null ? (
+          <div className="notice" style={{ marginBottom: 16 }}>
+            <Pill tone="neutral">Borrador</Pill>
+            <p>
+              Lo que escribías quedó guardado como borrador y se recuperó. Revísalo y guarda, o descártalo.
+            </p>
+          </div>
+        ) : null}
+        {pendingRow !== null ? (
+          <div className="notice" style={{ marginBottom: 16 }}>
+            <Pill tone="neutral">Borrador</Pill>
+            <p>
+              La app se cerró mientras editabas <span className="mono">{pendingLabel(pendingRow)}</span>. Lo
+              que escribiste quedó guardado como borrador y se recuperó.
+            </p>
+            <div className="act">
+              <button
+                className="btn"
+                type="button"
+                onClick={() => {
+                  setShown(pendingRow.kind === 'task' ? 'tabla' : 'fechas');
+                  setEditorOpen(true);
+                }}
+              >
+                Seguir editando
+              </button>
+              <button className="btn ghost" type="button" onClick={() => setEditing(null)}>
+                Descartar
+              </button>
+            </div>
+          </div>
+        ) : null}
+        {errorList.length > 0 ? (
+          <div className="notice" style={{ marginBottom: 16 }} role="alert">
+            <Pill tone="crit">
+              {errorList.length === 1 ? '1 dato no válido' : `${String(errorList.length)} datos no válidos`}
+            </Pill>
+            <p>
+              No se guardó nada. Corrige lo marcado.
+              {errorList.slice(0, 8).map((message) => (
+                <span key={message} style={{ display: 'block' }}>
+                  {message}
+                </span>
+              ))}
+              {errorList.length > 8 ? (
+                <span style={{ display: 'block' }}>… y {String(errorList.length - 8)} más.</span>
+              ) : null}
+            </p>
+          </div>
+        ) : null}
+        <div className="cr-tools">
+          <div className="chips cr-views" role="group" aria-label="Vista del cronograma">
+            {SCHEDULE_VIEWS.map(([key, label]) => (
+              <button
+                key={key}
+                className="chip"
+                type="button"
+                aria-pressed={key === shown}
+                onClick={() => setShown(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="actions">
+            <ImportButton
+              reading={scheduleImport.reading}
+              onStart={() => {
+                // Lo tecleado aún sin persistir pasa a borrador: el proceso principal lo ve y responde DraftPending.
+                void draft.flush().then(scheduleImport.start);
+              }}
+            />
+            <ExportExcelButton
+              exporting={excel.exporting}
+              empty={schedule.tasks.length === 0}
+              onExport={() => void excel.run()}
+            />
+            <PrintButton printing={pdf.printing} onPrint={() => void pdf.print(shown)} />
+          </div>
+        </div>
+        <PrintNotice note={pdf.note} />
+        <ExcelNotice note={excel.note} />
+        <PrintHeader
+          projectId={view.id}
+          projectName={view.general.name}
+          view={shown}
+          cutoff={cutoff}
+          cutoffIsToday={schedule.cutoffDate === null}
+          baselineVersion={schedule.baseline === null ? undefined : schedule.baseline.version}
+          globalPct={computed.globalPct}
+        />
+        <section className="panel cr-ctx" aria-label="Datos del cronograma">
+          <div className="blk">
+            <label className="k" htmlFor="corte">
+              Fecha de corte del cronograma
+            </label>
+            <div className="row">
+              <input
+                className="input"
+                id="corte"
+                type="date"
+                value={schedule.cutoffDate ?? ''}
+                onChange={(e) =>
+                  change({ ...schedule, cutoffDate: e.target.value === '' ? null : e.target.value })
+                }
+                onBlur={() => void draft.flush()}
+                aria-describedby="corte-h"
+              />
+            </div>
+            <span className="hint" id="corte-h">
+              Vacía = hoy. Se usa {cutoff}
+              {schedule.cutoffDate === null ? ' (hoy)' : ''}.
+            </span>
+          </div>
+          <div className="blk">
+            <span className="k">Línea base</span>
+            <div className="row">
+              {schedule.baseline === null ? (
+                <>
+                  <span className="muted">Sin línea base.</span>
+                  <button
+                    className="btn small"
+                    type="button"
+                    disabled={schedule.tasks.length === 0}
+                    onClick={() => setBaselineOpen(true)}
+                  >
+                    Fijar línea base
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span className="val">{`${schedule.baseline.version ?? 'Sin versión'} · fijada el ${schedule.baseline.date ?? 'sin fecha'}`}</span>
+                  <button className="btn small" type="button" onClick={() => setBaselineOpen(true)}>
+                    Reemplazar línea base
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+          <div className="blk cr-av">
+            <span className="k">Avance global</span>
+            <span className="cr-big">
+              {computed.globalPct === null ? (
+                <span className="dash" role="img" aria-label="Sin tareas">
+                  —
+                </span>
+              ) : (
+                <>
+                  {roundPct(computed.globalPct)}
+                  <small>%</small>
+                </>
+              )}
+            </span>
+            <span className="hint">
+              {computed.globalPct === null
+                ? 'Sin tareas.'
+                : 'Es el % de avance del proyecto: cuenta en la salud.'}
+            </span>
+          </div>
+        </section>
+        {shown === 'tabla' ? <TaskTable {...props} /> : null}
+        {shown === 'tabla' ? <PrintTable schedule={schedule} computed={computed} /> : null}
+        {shown === 'resumen' ? <ScheduleSummary {...props} /> : null}
+        {shown === 'fechas' ? <KeyDates {...props} /> : null}
+        {shown === 'gantt' ? <Gantt {...props} /> : null}
+        {baselineOpen ? (
+          <BaselineDialog
+            baseline={schedule.baseline}
+            schedule={schedule}
+            today={today}
+            onClose={() => setBaselineOpen(false)}
+            onConfirm={(version, date) => {
+              setBaselineOpen(false);
+              void save(fixBaseline(schedule, version, date));
+            }}
+          />
+        ) : null}
+        <SaveBar
+          label="Guardar cronograma"
+          changes={changes}
+          stamp={draft.stamp}
+          failure={failure ?? draft.failure}
+          busy={busy}
+          saved={saved}
+          onDiscard={() => void discard()}
+          onSave={() => void save()}
+        />
+      </div>
+    </div>
+  );
+}

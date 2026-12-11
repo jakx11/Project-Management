@@ -1,0 +1,14 @@
+/* Captura (T024): el nombre de cada fila de una lista es un botón que abre su editor; se ve como el enlace de fila. */
+table.data button.rowlink {
+  all: unset;
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 500;
+}
+table.data button.rowlink:hover {
+  color: var(--accent-text);
+}
+table.data button.rowlink:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

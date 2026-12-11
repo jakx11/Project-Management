@@ -1,0 +1,207 @@
+// @vitest-environment jsdom
+import { fireEvent, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { expectNoViolations } from '../../../../renderer/test-utils';
+import { keyDate, schedule, task } from '../../schedule/test-fixtures';
+import { scheduleClient, showSchedule, viewWith } from './schedule-test-utils';
+
+// CR-04: las seis tareas con la fecha de corte 2027-03-10.
+const sixTasks = () => [
+  task({ id: '1', plannedEnd: '2027-03-05', progressPct: 100 }),
+  task({ id: '2', plannedEnd: '2027-03-05', progressPct: 50 }),
+  task({ id: '3', plannedStart: '2027-03-01', plannedEnd: '2027-03-31' }),
+  task({ id: '4', actualStart: '2027-03-01', plannedEnd: '2027-03-11', progressPct: 80 }),
+  task({
+    id: '5',
+    isMilestone: true,
+    actualStart: '2027-03-02',
+    progressPct: 20,
+    plannedEnd: '2027-04-30',
+  }),
+  task({ id: '6', plannedStart: '2027-04-01', plannedEnd: '2027-04-15' }),
+];
+
+async function pick(name: string) {
+  await userEvent.click(screen.getByRole('button', { name }));
+}
+
+const noReference = { milestones: [], general: { ...viewWith().general, scheduleProgressPct: null } };
+
+describe('T334: vistas Resumen y Fechas clave', () => {
+  it('CR-11: cuenta Completada 1, Atrasada 1, En riesgo 2, En curso 1 y No iniciada 1', async () => {
+    showSchedule(scheduleClient().client, viewWith(schedule(sixTasks())));
+    await pick('Resumen');
+    const counts = screen.getByRole('list', { name: 'Tareas por estado' });
+    const read = (status: string) =>
+      within(within(counts).getByText(status).closest('li') as HTMLElement).getByText(/^\d+$/).textContent;
+    expect(['Completada', 'Atrasada', 'En riesgo', 'En curso', 'No iniciada'].map(read)).toEqual([
+      '1',
+      '1',
+      '2',
+      '1',
+      '1',
+    ]);
+    expect(within(counts).getByText('Tareas').closest('li')?.textContent).toContain('6');
+  });
+
+  it('CR-11: sin tareas, el Resumen dice cómo empezar y el avance queda vacío (no 0)', async () => {
+    showSchedule(scheduleClient().client, viewWith(schedule([]), noReference));
+    await pick('Resumen');
+    expect(screen.getByText(/Sin tareas todavía/)).toBeTruthy();
+    const kpis = screen.getByRole('list', { name: 'Indicadores del cronograma' });
+    const global = within(kpis).getByText('Avance global').closest('li') as HTMLElement;
+    expect(within(global).getByRole('img', { name: 'Sin tareas' })).toBeTruthy();
+    expect(global.textContent).not.toMatch(/\b0\s*%/);
+    expect(within(kpis).getByText('Sin línea base.')).toBeTruthy();
+  });
+
+  it('CR-12: duración 1 al 100 % y duración 7 al 0 % se muestran como 13 % (12,5 exacto)', async () => {
+    const view = viewWith(
+      schedule([
+        task({ id: '1', durationDays: 1, progressPct: 100 }),
+        task({ id: '2', durationDays: 7, progressPct: 0 }),
+      ]),
+    );
+    showSchedule(scheduleClient().client, view);
+    await pick('Resumen');
+    const kpis = screen.getByRole('list', { name: 'Indicadores del cronograma' });
+    const global = within(kpis).getByText('Avance global').closest('li') as HTMLElement;
+    expect(within(global).getByText('13')).toBeTruthy();
+    expect(within(global).getByText(/ponderado por duración · 2 tareas/)).toBeTruthy();
+  });
+
+  it('CR-07 en pantalla: fin del proyecto, desviación +15 días de atraso contra la línea base', async () => {
+    const tasks = [
+      task({
+        id: '1',
+        plannedStart: '2027-03-01',
+        plannedEnd: '2027-06-30',
+        baselineStart: '2027-03-01',
+        baselineEnd: '2027-06-15',
+      }),
+    ];
+    showSchedule(
+      scheduleClient().client,
+      viewWith(schedule(tasks, { baseline: { version: 'v1', date: '2027-02-01' } })),
+    );
+    await pick('Resumen');
+    const kpis = screen.getByRole('list', { name: 'Indicadores del cronograma' });
+    const end = within(kpis).getByText('Fin del proyecto').closest('li') as HTMLElement;
+    expect(end.textContent).toContain('30 jun 2027');
+    const dev = within(kpis).getByText('Desviación (días)').closest('li') as HTMLElement;
+    expect(dev.textContent).toContain('+15');
+    expect(dev.textContent).toContain('días de atraso');
+    expect(dev.textContent).toContain('2027-06-30 − fin de la línea base v1 (2027-06-15)');
+  });
+
+  it('avance por fase: 45 % y 100 % con su fase por nombre, y «Sin tareas en esta fase.» en las demás (CR-03)', async () => {
+    const tasks = [
+      task({ id: 'A', phase: 2, durationDays: 9, progressPct: 50 }),
+      task({ id: 'B', phase: 3, durationDays: 40, actualEnd: '2027-03-01' }),
+      task({ id: 'C', phase: 2, durationDays: 0 }),
+    ];
+    showSchedule(scheduleClient().client, viewWith(schedule(tasks)));
+    await pick('Resumen');
+    const phases = screen.getByRole('list', { name: 'Avance por fase' });
+    const two = within(phases).getByText('2 · Inicio').closest('li') as HTMLElement;
+    expect(two.textContent).toContain('45 %');
+    expect(
+      (within(phases).getByText('3 · Planificación').closest('li') as HTMLElement).textContent,
+    ).toContain('100 %');
+    expect(within(phases).getAllByText('Sin tareas en esta fase.')).toHaveLength(5);
+  });
+
+  it('hitos pendientes próximos: lista con ID, hito, responsable, fin plan y estado con texto (CR-08)', async () => {
+    const tasks = [
+      task({ id: '1', isMilestone: true, activity: 'Entrega A', owner: 'PMO', plannedEnd: '2027-03-10' }),
+      task({ id: '2', isMilestone: true, activity: 'Entrega B', plannedEnd: '2027-03-24' }),
+      task({ id: '3', isMilestone: true, activity: 'Entrega C', plannedEnd: '2027-03-25' }),
+    ];
+    showSchedule(scheduleClient().client, viewWith(schedule(tasks)));
+    await pick('Resumen');
+    const panel = screen
+      .getByRole('heading', { name: 'Hitos pendientes próximos (14 días)', level: 2 })
+      .closest('section') as HTMLElement;
+    const rows = within(panel).getAllByRole('row').slice(1);
+    expect(rows.map((r) => within(r).getAllByRole('cell')[0]?.textContent)).toEqual(['1', '2']);
+    expect(within(rows[0] as HTMLElement).getByText('En riesgo')).toBeTruthy();
+  });
+
+  it('CR-09 en pantalla: margen y estado de cada fecha clave', async () => {
+    const tasks = [task({ id: '1', plannedEnd: '2027-04-12' }), task({ id: '2' })];
+    const keyDates = [
+      keyDate({ name: 'Choque', plannedDate: '2027-04-10', linkedTaskId: '1' }),
+      keyDate({ name: 'Con real', plannedDate: '2027-04-10', actualDate: '2027-04-15', linkedTaskId: '1' }),
+      keyDate({ name: 'Justa', plannedDate: '2027-04-10', actualDate: '2027-04-12', linkedTaskId: '1' }),
+      keyDate({ name: 'Vacía' }),
+      keyDate({ name: 'Sin ligar', plannedDate: '2027-04-10' }),
+      keyDate({ name: 'Sin fin plan', plannedDate: '2027-04-10', linkedTaskId: '2' }),
+    ];
+    showSchedule(scheduleClient().client, viewWith(schedule(tasks, { keyDates })));
+    await pick('Fechas clave');
+    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
+    const cells = (i: number) =>
+      within(rows[i] as HTMLElement)
+        .getAllByRole('cell')
+        .map((c) => c.textContent);
+    // columnas: nombre, plan, real, actividad, fin plan de la actividad, margen, estado
+    expect(cells(0)[5]).toBe('−2');
+    expect(cells(0)[6]).toBe('Choque');
+    expect(cells(1)[5]).toBe('+3');
+    expect(cells(1)[6]).toBe('En fecha');
+    expect(cells(2)[5]).toBe('0');
+    expect(cells(2)[6]).toBe('En fecha');
+    expect(cells(3)[6]).toBe('Sin fecha');
+    expect(cells(4)[6]).toBe('Sin actividad ligada');
+    expect(cells(5)[6]).toBe('Sin actividad ligada');
+    expect(screen.getByText('6 fechas clave · tope 12')).toBeTruthy();
+  });
+
+  it('CR-10: la próxima fecha clave es la menor fecha plan igual o posterior al corte', async () => {
+    const keyDates = [
+      keyDate({ name: 'Antes', plannedDate: '2027-02-01' }),
+      keyDate({ name: 'Visita', plannedDate: '2027-03-20' }),
+      keyDate({ name: 'Después', plannedDate: '2027-05-01' }),
+    ];
+    const { client } = scheduleClient();
+    showSchedule(client, viewWith(schedule([task({ id: '1' })], { keyDates, cutoffDate: '2027-03-01' })));
+    await pick('Resumen');
+    const next = within(screen.getByRole('list', { name: 'Indicadores del cronograma' }))
+      .getByText('Próxima fecha clave')
+      .closest('li') as HTMLElement;
+    expect(next.textContent).toContain('20 mar 2027');
+    expect(next.textContent).toContain('Visita');
+    fireEvent.change(screen.getByLabelText('Fecha de corte del cronograma'), {
+      target: { value: '2027-03-20' },
+    });
+    expect(
+      (
+        within(screen.getByRole('list', { name: 'Indicadores del cronograma' }))
+          .getByText('Próxima fecha clave')
+          .closest('li') as HTMLElement
+      ).textContent,
+    ).toContain('Visita');
+  });
+
+  it('el avance global del cronograma también se ve junto a la fecha de corte, con su origen', () => {
+    showSchedule(scheduleClient().client, viewWith(schedule([task({ id: '1', progressPct: 30 })])));
+    const ctx = screen.getByRole('region', { name: 'Datos del cronograma' });
+    expect(within(ctx).getByText('30')).toBeTruthy();
+    expect(within(ctx).getByText(/cuenta en la salud/)).toBeTruthy();
+  });
+
+  it('axe: 0 violaciones en el Resumen y en Fechas clave', async () => {
+    const view = viewWith(
+      schedule(sixTasks(), {
+        keyDates: [keyDate({ name: 'Visita', plannedDate: '2027-03-20', linkedTaskId: '5' })],
+        baseline: { version: 'v1', date: '2027-02-01' },
+      }),
+    );
+    showSchedule(scheduleClient().client, view);
+    await pick('Resumen');
+    await expectNoViolations();
+    await pick('Fechas clave');
+    await expectNoViolations();
+  });
+});

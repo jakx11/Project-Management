@@ -1,0 +1,192 @@
+import path from 'node:path';
+import { subfolderProblem } from '../../../shared/ipc/subfolder';
+import { readTeamFolder, type TeamFolderProblem } from '../../../shared/team-folder/read';
+import { SECTIONS } from '../model';
+import { COPY_MODULE, COPY_SCHEMAS, type PublishedCopy } from './published-copy';
+import type { ProjectRepository } from './repository';
+import { validateSection } from './validation';
+
+// Recuperación (T016, CA-18): reconstruye la base local desde las copias publicadas por la persona. `data` es
+// la fuente; `computed` se ignora. Un proyecto que ya existe en la app no se reemplaza sin permiso explícito.
+// Lo recuperado cumple las mismas reglas que un guardado (`validateSection`): una copia que no las cumple no se
+// recupera, sale en `invalid` con el campo que falla y el archivo publicado queda como estaba.
+
+export interface ProjectRef {
+  id: string;
+  name: string;
+  publishedAt: string;
+  file: string;
+}
+
+export interface ScanResult {
+  found: ProjectRef[];
+  conflicts: string[];
+  invalid: TeamFolderProblem[];
+}
+
+export type RecoveryResult<T> = { ok: true; value: T } | { ok: false; code: 'NoTeamFolder' };
+
+/** Un proyecto elegido que no se recuperó, con el motivo en español (sin rutas ni texto técnico). */
+export interface RecoveryFailure {
+  id: string;
+  reason: string;
+}
+
+/** Qué pasó con lo elegido: lo recuperado y lo que falló. Un conflicto sin permiso para reemplazar no está en
+ * ninguna de las dos listas: se mantuvo a propósito. */
+export interface ApplyResult {
+  restored: string[];
+  failed: RecoveryFailure[];
+}
+
+export interface Recovery {
+  scan(): RecoveryResult<ScanResult>;
+  apply(ids: readonly string[], replaceConflicts: readonly string[]): RecoveryResult<ApplyResult>;
+}
+
+export interface RecoveryDeps {
+  repo: Pick<ProjectRepository, 'listIds' | 'restore'>;
+  /** Usuario de la sesión: solo se recuperan sus copias. */
+  author: string;
+  teamFolder(): string | null;
+}
+
+interface OwnCopy {
+  file: string;
+  copy: PublishedCopy;
+}
+
+export function createRecovery({ repo, author, teamFolder }: RecoveryDeps): Recovery {
+  /**
+   * Copias propias y válidas, una por ID (la más reciente si hay varias). Si la más reciente no cumple las reglas,
+   * ese ID no se recupera: tomar una copia más vieja traería datos atrasados sin que la persona lo sepa.
+   */
+  const readOwn = (): {
+    own: Map<string, OwnCopy>;
+    invalid: TeamFolderProblem[];
+    /** Motivo de cada ID propio cuya copia más reciente no cumple las reglas. */
+    rejected: Map<string, string>;
+  } | null => {
+    const folder = teamFolder();
+    if (folder === null) return null;
+    const content = readTeamFolder(folder, { module: COPY_MODULE, schemas: COPY_SCHEMAS });
+    const own = new Map<string, OwnCopy>();
+    for (const found of content.copies) {
+      if (found.copy.meta.author !== author) continue;
+      const id = found.copy.meta.projectId;
+      const current = own.get(id);
+      if (current === undefined || found.copy.meta.publishedAt > current.copy.meta.publishedAt)
+        own.set(id, found);
+    }
+    const invalid = [...content.problems];
+    const rejected = new Map<string, string>();
+    for (const [id, found] of own) {
+      const reason = ruleProblem(found.copy);
+      if (reason === null) continue;
+      own.delete(id);
+      invalid.push({ file: found.file, reason });
+      rejected.set(id, reason);
+    }
+    return { own, invalid, rejected };
+  };
+
+  return {
+    scan() {
+      const read = readOwn();
+      if (read === null) return { ok: false, code: 'NoTeamFolder' };
+      const local = new Set(repo.listIds());
+      const found = [...read.own.values()]
+        .map(({ file, copy }) => ({
+          id: copy.meta.projectId,
+          name: copy.data.general.name,
+          publishedAt: copy.meta.publishedAt,
+          file,
+        }))
+        .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+      return {
+        ok: true,
+        value: {
+          found,
+          conflicts: found.filter((f) => local.has(f.id)).map((f) => f.id),
+          invalid: read.invalid,
+        },
+      };
+    },
+
+    apply(ids, replaceConflicts) {
+      // Se vuelve a leer la carpeta: no se confía en lo que mostró `scan`.
+      const read = readOwn();
+      if (read === null) return { ok: false, code: 'NoTeamFolder' };
+      const local = new Set(repo.listIds());
+      const restored: string[] = [];
+      const failed: RecoveryFailure[] = [];
+      for (const id of new Set(ids)) {
+        const own = read.own.get(id);
+        if (own === undefined) {
+          failed.push({ id, reason: read.rejected.get(id) ?? notFound(id) });
+          continue;
+        }
+        if (local.has(id) && !replaceConflicts.includes(id)) continue;
+        let saved: boolean;
+        try {
+          // `restore` es una transacción: si falla, ese proyecto queda como estaba y se sigue con los demás.
+          saved = repo.restore(
+            id,
+            own.copy.data,
+            own.copy.paramsUsed,
+            own.copy.meta.publishedAt,
+            own.copy.computed.level,
+          ).ok;
+        } catch {
+          // El error crudo no sale: trae rutas y texto técnico. El motivo va en español.
+          saved = false;
+        }
+        if (saved) restored.push(id);
+        else failed.push({ id, reason: notSaved(id) });
+      }
+      return { ok: true, value: { restored, failed } };
+    },
+  };
+}
+
+const notFound = (id: string): string =>
+  `No se encontró una copia tuya de ${id} en la carpeta del equipo. Pulsa «Buscar otra vez»: puede que OneDrive aún no la haya descargado o que se haya movido.`;
+
+const notSaved = (id: string): string =>
+  `No se pudo guardar ${id} en la base de datos de la app. Lo que ya estaba en tu app no cambió. Vuelve a intentarlo.`;
+
+/**
+ * Reglas de negocio de un guardado (fechas reales, fin ≥ inicio, montos ≥ 0, % de 0 a 100, nombre no vacío),
+ * sección por sección. Lo guardado es la propia copia (`stored`): sus filas viejas quedan exentas de la regla de ID
+ * y de los topes de texto nuevos, igual que al abrir un proyecto con datos viejos. `null` si cumple.
+ */
+function ruleProblem(copy: PublishedCopy): string | null {
+  const messages = SECTIONS.flatMap((section) => {
+    const validated = validateSection(section, copy.data[section], copy.data[section]);
+    return validated.ok ? [] : validated.issues.map((issue) => issue.message);
+  });
+  if (messages.length === 0) return null;
+  return `No se puede recuperar ${copy.meta.projectId} porque su copia no cumple las reglas de la app: ${messages.join(' ')} La copia publicada queda como estaba.`;
+}
+
+/**
+ * Subcarpeta propia (T021) en la que `author` publicó sus copias, leída de la carpeta del equipo (T032): `''` si
+ * publicaba en la raíz. `null` si no se puede saber: no hay copias suyas, están en más de un sitio, en un sitio que
+ * no es una subcarpeta de T021 (p. ej. anidada), o hay algo que no se pudo leer (una copia ilegible puede ser suya y
+ * estar en otro sitio: elegir mal deja copias fantasma al reasignar un ID). Ante la duda no se adivina: quien llama
+ * pide elegirla.
+ */
+export function findOwnSubfolder(folder: string, author: string): string | null {
+  const root = path.resolve(folder);
+  const content = readTeamFolder(root, { module: COPY_MODULE, schemas: COPY_SCHEMAS });
+  if (content.problems.length > 0) return null;
+  const places = new Set(
+    content.copies
+      .filter(({ copy }) => copy.meta.author === author)
+      // `<equipo>/<subcarpeta>/pmo-proyecto/P-###.json` → `<subcarpeta>`.
+      .map(({ file }) => path.relative(root, path.dirname(path.dirname(path.resolve(file))))),
+  );
+  const [only] = places;
+  if (places.size !== 1 || only === undefined) return null;
+  return only === '' || subfolderProblem(only) === null ? only : null;
+}

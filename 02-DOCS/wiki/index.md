@@ -8,3 +8,31 @@
 | Constitución del proyecto (no negociables SDD) | `02-DOCS/wiki/sdd/constitution.md` |
 | Decisiones del proyecto (SDD) | `02-DOCS/wiki/sdd/decisions.md` |
 | Guía de revisión | `REVIEW.md` |
+| Spec — Núcleo PMO · Proyecto y gobierno (`sdd/specs`) | `02-DOCS/wiki/sdd/specs/pmo-proyecto.md` |
+| Spec — Núcleo PMO · Tablero del portafolio (`sdd/specs`) | `02-DOCS/wiki/sdd/specs/pmo-portafolio.md` |
+| Spec — Núcleo PMO · Importar proyectos desde Excel (`sdd/specs`) | `02-DOCS/wiki/sdd/specs/pmo-importacion.md` |
+| Spec — Núcleo PMO · Cronograma del proyecto (`sdd/specs`, aprobada) | `02-DOCS/wiki/sdd/specs/pmo-cronograma.md` |
+| Paquete de contexto PULSE y la app PMO (fuente) | `02-DOCS/raw/paquete-contexto-pulse-app-pmo.md` |
+| Principios de diseño (PULSE + Hallmark adaptado) | `02-DOCS/wiki/design/principios-de-diseno.md` |
+| Boceto aprobado: pantalla del proyecto (`pmo-proyecto`) | `02-DOCS/wiki/design/bocetos/pmo-proyecto.html` |
+| Sistema visual (tokens y reglas) | `DESIGN.md` |
+| Plan técnico: `pmo-proyecto` | `02-DOCS/wiki/sdd/plans/pmo-proyecto.md` |
+| Plan técnico: `pmo-portafolio` | `02-DOCS/wiki/sdd/plans/pmo-portafolio.md` |
+| Plan técnico: `pmo-importacion` | `02-DOCS/wiki/sdd/plans/pmo-importacion.md` |
+| Plan técnico: `pmo-cronograma` (aprobado 2026-12-07; tareas T301–T365) | `02-DOCS/wiki/sdd/plans/pmo-cronograma.md` |
+| Análisis de coherencia: `pmo-proyecto` | `02-DOCS/wiki/sdd/analysis/pmo-proyecto.md` |
+| Análisis de coherencia: `pmo-portafolio` | `02-DOCS/wiki/sdd/analysis/pmo-portafolio.md` |
+| Análisis de coherencia: `pmo-importacion` | `02-DOCS/wiki/sdd/analysis/pmo-importacion.md` |
+| Análisis de coherencia: `pmo-cronograma` (PASA; M-2 abierto como R12; 2026-12-07) | `02-DOCS/wiki/sdd/analysis/pmo-cronograma.md` |
+| Revisión de cierre de la rama `spec-pmo-proyecto` (4 specs; aprobado con observaciones, 2026-12-10) | `02-DOCS/wiki/sdd/reviews/spec-pmo-proyecto-cierre.md` |
+| Configuración de la cadena SDD | `02-DOCS/wiki/sdd/config.yaml` |
+| Formato del Excel exportado (PULSE v1) | `02-DOCS/wiki/pmo/formato-excel-pulse.md` |
+| Formato de lectura del Tablero del portafolio (libros PULSE y copias publicadas) | `02-DOCS/wiki/pmo/formato-lectura-portafolio.md` |
+| Importar proyectos desde Excel: reglas de fusión, «vacío» por campo e identidad de elementos (aprobado G1, 2026-12-06) | `02-DOCS/wiki/pmo/importacion-excel.md` |
+| Formato del libro de cronograma que la app importa (libro 25 heredado y exportado) — aprobado G1, 2026-12-07 | `02-DOCS/wiki/pmo/formato-libro-cronograma.md` |
+| Formato del Excel exportado del cronograma (`pmo-cronograma` v1) — aprobado G1, 2026-12-07 | `02-DOCS/wiki/pmo/formato-excel-cronograma.md` |
+| Cambios por el cronograma al Excel del proyecto, la copia publicada, el Tablero y la recuperación — aprobado G1, 2026-12-07 | `02-DOCS/wiki/pmo/cambios-excel-proyecto-y-copia.md` |
+| Progreso de implementación: `pmo-importacion` (incluye el verify T238) | `02-DOCS/wiki/sdd/progress/pmo-importacion.md` |
+| Boceto de la pantalla de importación: notas y aprobación (`pmo-importacion`) | `02-DOCS/wiki/sdd/progress/pmo-importacion-boceto.md` |
+| Boceto HTML de la pantalla de importación (`pmo-importacion`) | `02-DOCS/wiki/sdd/progress/img/pmo-importacion-pantallas/pmo-importacion-boceto.html` |
+| Prueba manual del responsable: importación desde Excel (T237) | `02-DOCS/wiki/sdd/progress/pmo-importacion-prueba-manual.md` |

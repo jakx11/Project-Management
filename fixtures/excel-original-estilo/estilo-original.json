@@ -1,0 +1,3988 @@
+{
+ "nota": "Estilo del libro original PULSE (hojas de datos, Parámetros y Listas). Sin datos de proyectos. Generado con exceljs.",
+ "hojas": {
+  "Proyectos": {
+   "tab": "FF8800",
+   "gridlines": true,
+   "freeze": {
+    "columns": 7,
+    "rows": 4
+   },
+   "widths": [
+    11,
+    34,
+    22,
+    22,
+    22,
+    22,
+    14,
+    13,
+    13,
+    15,
+    15,
+    12,
+    24,
+    13,
+    44,
+    52,
+    14,
+    24
+   ],
+   "rowHeights": {
+    "1": 33.75,
+    "2": 15,
+    "4": 31.5,
+    "5": 23.25,
+    "6": 23.25
+   },
+   "title": {
+    "text": "PULSE — Proyectos del portafolio",
+    "fill": null,
+    "font": {
+     "name": "Cambria",
+     "size": 16,
+     "bold": true,
+     "italic": false,
+     "color": "403E3E"
+    },
+    "horizontal": null,
+    "vertical": null,
+    "wrap": false,
+    "numFmt": null,
+    "border": null
+   },
+   "subtitle": {
+    "text": "Una fila por proyecto. El ID debe ser único (ejemplo: P-001). Las celdas grises se calculan solas. Actualiza avance, presupuesto, decisión y comentario en cada revisión.",
+    "fill": null,
+    "font": {
+     "name": "Calibri",
+     "size": 10,
+     "bold": false,
+     "italic": true,
+     "color": "5C5A59"
+    },
+    "horizontal": null,
+    "vertical": null,
+    "wrap": false,
+    "numFmt": null,
+    "border": null
+   },
+   "header": {
+    "fill": "EF6600",
+    "font": {
+     "name": "Calibri",
+     "size": 10,
+     "bold": true,
+     "italic": false,
+     "color": "FFFFFF"
+    },
+    "horizontal": null,
+    "vertical": "middle",
+    "wrap": true,
+    "numFmt": null,
+    "border": {
+     "style": "thin",
+     "color": "DCDBD9"
+    }
+   },
+   "columns": [
+    {
+     "name": "ID proyecto",
+     "letter": "A",
+     "width": 11,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Proyecto",
+     "letter": "B",
+     "width": 34,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": true,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Dueño del Negocio",
+     "letter": "C",
+     "width": 22,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Socio de Negocio de TI",
+     "letter": "D",
+     "width": 22,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Gerente de proyecto",
+     "letter": "E",
+     "width": 22,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Fase actual",
+     "letter": "F",
+     "width": 22,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Estado del proyecto",
+     "letter": "G",
+     "width": 14,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Fecha de inicio",
+     "letter": "H",
+     "width": 13,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": "dd/mm/yyyy",
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Fecha fin planificada",
+     "letter": "I",
+     "width": 13,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": "dd/mm/yyyy",
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Presupuesto aprobado (USD)",
+     "letter": "J",
+     "width": 15,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": "$#,##0",
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Presupuesto ejecutado (USD)",
+     "letter": "K",
+     "width": 15,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": "$#,##0",
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "% avance del cronograma",
+     "letter": "L",
+     "width": 12,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": "0%",
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Próximo Punto de Control",
+     "letter": "M",
+     "width": 24,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Fecha del Punto de Control",
+     "letter": "N",
+     "width": 13,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": "dd/mm/yyyy",
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Decisión pendiente",
+     "letter": "O",
+     "width": 44,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": true,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Comentario de estatus",
+     "letter": "P",
+     "width": 52,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": true,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Nivel de gobierno",
+     "letter": "Q",
+     "width": 14,
+     "data": {
+      "fill": "F8F7F5",
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "5C5A59"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Tipo de proyecto",
+     "letter": "R",
+     "width": 24,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    }
+   ],
+   "lastRow": 44,
+   "cf": [
+    {
+     "ref": "Q5:Q44",
+     "column": "Nivel de gobierno",
+     "rules": [
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"Sin clasificar\"",
+       "font": {
+        "bold": true,
+        "color": "C23B32"
+       }
+      }
+     ]
+    }
+   ],
+   "dv": [
+    {
+     "type": "list",
+     "ref": "F5:F44",
+     "formula": "Listas!$A$4:$A$10",
+     "error": "Usa un valor de la lista o el rango indicado.",
+     "errorTitle": "Valor no permitido",
+     "column": "Fase actual"
+    },
+    {
+     "type": "list",
+     "ref": "G5:G44",
+     "formula": "Listas!$B$4:$B$6",
+     "error": "Usa un valor de la lista o el rango indicado.",
+     "errorTitle": "Valor no permitido",
+     "column": "Estado del proyecto"
+    },
+    {
+     "type": "list",
+     "ref": "M5:M44",
+     "formula": "Listas!$C$4:$C$10",
+     "error": "Usa un valor de la lista o el rango indicado.",
+     "errorTitle": "Valor no permitido",
+     "column": "Próximo Punto de Control"
+    },
+    {
+     "type": "list",
+     "ref": "R5:R44",
+     "formula": "Listas!$N$4:$N$15",
+     "error": "Elige un tipo de la lista. Solo ordena el portafolio: no cambia el nivel de gobierno.",
+     "errorTitle": "Valor no permitido",
+     "column": "Tipo de proyecto"
+    },
+    {
+     "type": "decimal",
+     "operator": "between",
+     "ref": "L5:L44",
+     "formulae": [
+      0,
+      1
+     ],
+     "error": "Escribe un porcentaje entre 0% y 100%.",
+     "errorTitle": "Valor no permitido",
+     "allowBlank": true,
+     "column": "% avance del cronograma"
+    }
+   ],
+   "capacityLastRow": 44
+  },
+  "Clasificación": {
+   "tab": "FF8800",
+   "gridlines": true,
+   "freeze": {
+    "columns": 2,
+    "rows": 4
+   },
+   "widths": [
+    11,
+    30,
+    13,
+    13,
+    13,
+    13,
+    13,
+    13,
+    13,
+    13,
+    13,
+    13,
+    13,
+    13,
+    13,
+    13,
+    12,
+    11,
+    11,
+    16,
+    24
+   ],
+   "rowHeights": {
+    "1": 33.75,
+    "2": 15,
+    "3": 15,
+    "4": 31.5,
+    "5": 15,
+    "6": 15
+   },
+   "title": {
+    "text": "PULSE — Clasificación de proyectos",
+    "fill": null,
+    "font": {
+     "name": "Cambria",
+     "size": 16,
+     "bold": true,
+     "italic": false,
+     "color": "403E3E"
+    },
+    "horizontal": null,
+    "vertical": null,
+    "wrap": false,
+    "numFmt": null,
+    "border": null
+   },
+   "subtitle": {
+    "text": "Puntaje 1 (mínimo) a 5 (máximo). Criterios de cada puntaje en la hoja Guía de calificación. Presupuesto y Duración se calculan solos desde la hoja Proyectos con los rangos de la hoja Parámetros (puedes escribir un valor encima para forzarlo). El nivel final es el mayor entre el nivel por puntaje y el nivel por anclas.",
+    "fill": null,
+    "font": {
+     "name": "Calibri",
+     "size": 10,
+     "bold": false,
+     "italic": true,
+     "color": "5C5A59"
+    },
+    "horizontal": null,
+    "vertical": null,
+    "wrap": false,
+    "numFmt": null,
+    "border": null
+   },
+   "header": {
+    "fill": "EF6600",
+    "font": {
+     "name": "Calibri",
+     "size": 10,
+     "bold": true,
+     "italic": false,
+     "color": "FFFFFF"
+    },
+    "horizontal": null,
+    "vertical": "middle",
+    "wrap": true,
+    "numFmt": null,
+    "border": {
+     "style": "thin",
+     "color": "DCDBD9"
+    }
+   },
+   "columns": [
+    {
+     "name": "ID proyecto",
+     "letter": "A",
+     "width": 11,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Proyecto",
+     "letter": "B",
+     "width": 30,
+     "data": {
+      "fill": "F8F7F5",
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "5C5A59"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Impacto al negocio",
+     "letter": "C",
+     "width": 13,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Presupuesto",
+     "letter": "D",
+     "width": 13,
+     "data": {
+      "fill": "F8F7F5",
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "5C5A59"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Complejidad tecnológica",
+     "letter": "E",
+     "width": 13,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Duración",
+     "letter": "F",
+     "width": 13,
+     "data": {
+      "fill": "F8F7F5",
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "5C5A59"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Complejidad de implementación",
+     "letter": "G",
+     "width": 13,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Dependencias",
+     "letter": "H",
+     "width": 13,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Criticidad operacional",
+     "letter": "I",
+     "width": 13,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Número de áreas involucradas",
+     "letter": "J",
+     "width": 13,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Número de proveedores",
+     "letter": "K",
+     "width": 13,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Riesgo residual general",
+     "letter": "L",
+     "width": 13,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Ancla: Ciberseguridad",
+     "letter": "M",
+     "width": 13,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Ancla: Impacto OT",
+     "letter": "N",
+     "width": 13,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Ancla: Impacto regulatorio",
+     "letter": "O",
+     "width": 13,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Ancla: Continuidad de negocio",
+     "letter": "P",
+     "width": 13,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Puntaje ponderado",
+     "letter": "Q",
+     "width": 12,
+     "data": {
+      "fill": "F8F7F5",
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "5C5A59"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": "0.00",
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Nivel por puntaje",
+     "letter": "R",
+     "width": 11,
+     "data": {
+      "fill": "F8F7F5",
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "5C5A59"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Nivel por anclas",
+     "letter": "S",
+     "width": 11,
+     "data": {
+      "fill": "F8F7F5",
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "5C5A59"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Nivel de gobierno final",
+     "letter": "T",
+     "width": 16,
+     "data": {
+      "fill": "F8F7F5",
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "5C5A59"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Tipo de proyecto",
+     "letter": "U",
+     "width": 24,
+     "data": {
+      "fill": "F8F7F5",
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "5C5A59"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    }
+   ],
+   "lastRow": 44,
+   "cf": [
+    {
+     "ref": "B5:B44",
+     "column": "Proyecto",
+     "rules": [
+      {
+       "type": "expression",
+       "operator": null,
+       "formula": "LEFT(B5,1)=\"⚠\"",
+       "font": {
+        "bold": true,
+        "color": "C23B32"
+       }
+      }
+     ]
+    },
+    {
+     "ref": "D5:D44",
+     "column": "Presupuesto",
+     "rules": [
+      {
+       "type": "expression",
+       "operator": null,
+       "formula": "LEFT(D5,1)=\"⚠\"",
+       "font": {
+        "bold": true,
+        "color": "C23B32"
+       }
+      }
+     ]
+    },
+    {
+     "ref": "F5:F44",
+     "column": "Duración",
+     "rules": [
+      {
+       "type": "expression",
+       "operator": null,
+       "formula": "LEFT(F5,1)=\"⚠\"",
+       "font": {
+        "bold": true,
+        "color": "C23B32"
+       }
+      }
+     ]
+    },
+    {
+     "ref": "T5:T44",
+     "column": "Nivel de gobierno final",
+     "rules": [
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"Estratégico\"",
+       "font": {
+        "bold": true,
+        "color": "C23B32"
+       }
+      },
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"Estándar\"",
+       "font": {
+        "bold": true,
+        "color": "C97F13"
+       }
+      },
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"Simple\"",
+       "font": {
+        "bold": true,
+        "color": "2E8B57"
+       }
+      }
+     ]
+    }
+   ],
+   "dv": [
+    {
+     "type": "list",
+     "ref": "A5:A44",
+     "formula": "Proyectos!$A$5:$A$44",
+     "error": "Usa un valor de la lista o el rango indicado.",
+     "errorTitle": "Valor no permitido",
+     "column": "ID proyecto"
+    },
+    {
+     "type": "whole",
+     "operator": "between",
+     "ref": "C5:C44",
+     "formulae": [
+      1,
+      5
+     ],
+     "error": "Escribe un número entero del 1 al 5.",
+     "errorTitle": "Valor no permitido",
+     "allowBlank": true,
+     "column": "Impacto al negocio"
+    },
+    {
+     "type": "whole",
+     "operator": "between",
+     "ref": "D5:D44",
+     "formulae": [
+      1,
+      5
+     ],
+     "error": "Escribe un número entero del 1 al 5.",
+     "errorTitle": "Valor no permitido",
+     "allowBlank": true,
+     "column": "Presupuesto"
+    },
+    {
+     "type": "whole",
+     "operator": "between",
+     "ref": "E5:E44",
+     "formulae": [
+      1,
+      5
+     ],
+     "error": "Escribe un número entero del 1 al 5.",
+     "errorTitle": "Valor no permitido",
+     "allowBlank": true,
+     "column": "Complejidad tecnológica"
+    },
+    {
+     "type": "whole",
+     "operator": "between",
+     "ref": "F5:F44",
+     "formulae": [
+      1,
+      5
+     ],
+     "error": "Escribe un número entero del 1 al 5.",
+     "errorTitle": "Valor no permitido",
+     "allowBlank": true,
+     "column": "Duración"
+    },
+    {
+     "type": "whole",
+     "operator": "between",
+     "ref": "G5:G44",
+     "formulae": [
+      1,
+      5
+     ],
+     "error": "Escribe un número entero del 1 al 5.",
+     "errorTitle": "Valor no permitido",
+     "allowBlank": true,
+     "column": "Complejidad de implementación"
+    },
+    {
+     "type": "whole",
+     "operator": "between",
+     "ref": "H5:H44",
+     "formulae": [
+      1,
+      5
+     ],
+     "error": "Escribe un número entero del 1 al 5.",
+     "errorTitle": "Valor no permitido",
+     "allowBlank": true,
+     "column": "Dependencias"
+    },
+    {
+     "type": "whole",
+     "operator": "between",
+     "ref": "I5:I44",
+     "formulae": [
+      1,
+      5
+     ],
+     "error": "Escribe un número entero del 1 al 5.",
+     "errorTitle": "Valor no permitido",
+     "allowBlank": true,
+     "column": "Criticidad operacional"
+    },
+    {
+     "type": "whole",
+     "operator": "between",
+     "ref": "J5:J44",
+     "formulae": [
+      1,
+      5
+     ],
+     "error": "Escribe un número entero del 1 al 5.",
+     "errorTitle": "Valor no permitido",
+     "allowBlank": true,
+     "column": "Número de áreas involucradas"
+    },
+    {
+     "type": "whole",
+     "operator": "between",
+     "ref": "K5:K44",
+     "formulae": [
+      1,
+      5
+     ],
+     "error": "Escribe un número entero del 1 al 5.",
+     "errorTitle": "Valor no permitido",
+     "allowBlank": true,
+     "column": "Número de proveedores"
+    },
+    {
+     "type": "whole",
+     "operator": "between",
+     "ref": "L5:L44",
+     "formulae": [
+      1,
+      5
+     ],
+     "error": "Escribe un número entero del 1 al 5.",
+     "errorTitle": "Valor no permitido",
+     "allowBlank": true,
+     "column": "Riesgo residual general"
+    },
+    {
+     "type": "whole",
+     "operator": "between",
+     "ref": "M5:M44",
+     "formulae": [
+      1,
+      5
+     ],
+     "error": "Escribe un número entero del 1 al 5.",
+     "errorTitle": "Valor no permitido",
+     "allowBlank": true,
+     "column": "Ancla: Ciberseguridad"
+    },
+    {
+     "type": "whole",
+     "operator": "between",
+     "ref": "N5:N44",
+     "formulae": [
+      1,
+      5
+     ],
+     "error": "Escribe un número entero del 1 al 5.",
+     "errorTitle": "Valor no permitido",
+     "allowBlank": true,
+     "column": "Ancla: Impacto OT"
+    },
+    {
+     "type": "whole",
+     "operator": "between",
+     "ref": "O5:O44",
+     "formulae": [
+      1,
+      5
+     ],
+     "error": "Escribe un número entero del 1 al 5.",
+     "errorTitle": "Valor no permitido",
+     "allowBlank": true,
+     "column": "Ancla: Impacto regulatorio"
+    },
+    {
+     "type": "whole",
+     "operator": "between",
+     "ref": "P5:P44",
+     "formulae": [
+      1,
+      5
+     ],
+     "error": "Escribe un número entero del 1 al 5.",
+     "errorTitle": "Valor no permitido",
+     "allowBlank": true,
+     "column": "Ancla: Continuidad de negocio"
+    }
+   ],
+   "capacityLastRow": 44,
+   "row3": {
+    "B3": {
+     "value": "Peso del factor →",
+     "fill": null,
+     "font": {
+      "name": "Calibri",
+      "size": 10,
+      "bold": true,
+      "italic": false,
+      "color": "5C5A59"
+     },
+     "horizontal": "right",
+     "vertical": null,
+     "wrap": false,
+     "numFmt": null,
+     "border": null
+    },
+    "C3": {
+     "value": 0.15,
+     "fill": "FFEBD1",
+     "font": {
+      "name": "Calibri",
+      "size": 10,
+      "bold": true,
+      "italic": false,
+      "color": "B24B00"
+     },
+     "horizontal": "center",
+     "vertical": null,
+     "wrap": false,
+     "numFmt": "0%",
+     "border": {
+      "style": "thin",
+      "color": "DCDBD9"
+     }
+    },
+    "M3": {
+     "value": "SUMA",
+     "fill": null,
+     "font": {
+      "name": "Calibri",
+      "size": 10,
+      "bold": false,
+      "italic": false,
+      "color": "5C5A59"
+     },
+     "horizontal": "center",
+     "vertical": null,
+     "wrap": false,
+     "numFmt": "0%",
+     "border": null
+    },
+    "N3": {
+     "value": "← la suma debe ser 100%",
+     "fill": null,
+     "font": {
+      "name": "Calibri",
+      "size": 9,
+      "bold": false,
+      "italic": true,
+      "color": "5C5A59"
+     },
+     "horizontal": null,
+     "vertical": null,
+     "wrap": false,
+     "numFmt": null,
+     "border": null
+    }
+   }
+  },
+  "Puntos de Control": {
+   "tab": "FF8800",
+   "gridlines": true,
+   "freeze": {
+    "columns": 2,
+    "rows": 4
+   },
+   "widths": [
+    11,
+    30,
+    36,
+    13,
+    13,
+    17,
+    22,
+    34,
+    18,
+    52
+   ],
+   "rowHeights": {
+    "1": 33.75,
+    "2": 15,
+    "4": 31.5,
+    "5": 15,
+    "6": 15
+   },
+   "title": {
+    "text": "PULSE — Puntos de Control",
+    "fill": null,
+    "font": {
+     "name": "Cambria",
+     "size": 16,
+     "bold": true,
+     "italic": false,
+     "color": "403E3E"
+    },
+    "horizontal": null,
+    "vertical": null,
+    "wrap": false,
+    "numFmt": null,
+    "border": null
+   },
+   "subtitle": {
+    "text": "Un Punto de Control por fase (siete en total). Registra la fecha planificada, el modo de aprobación, la decisión y, si hay ancla de Ciberseguridad u OT activa, la conformidad de esos equipos en PC2 a PC5.",
+    "fill": null,
+    "font": {
+     "name": "Calibri",
+     "size": 10,
+     "bold": false,
+     "italic": true,
+     "color": "5C5A59"
+    },
+    "horizontal": null,
+    "vertical": null,
+    "wrap": false,
+    "numFmt": null,
+    "border": null
+   },
+   "header": {
+    "fill": "EF6600",
+    "font": {
+     "name": "Calibri",
+     "size": 10,
+     "bold": true,
+     "italic": false,
+     "color": "FFFFFF"
+    },
+    "horizontal": null,
+    "vertical": "middle",
+    "wrap": true,
+    "numFmt": null,
+    "border": {
+     "style": "thin",
+     "color": "DCDBD9"
+    }
+   },
+   "columns": [
+    {
+     "name": "ID proyecto",
+     "letter": "A",
+     "width": 11,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Proyecto",
+     "letter": "B",
+     "width": 30,
+     "data": {
+      "fill": "F8F7F5",
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "5C5A59"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Punto de Control",
+     "letter": "C",
+     "width": 36,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Fecha planificada",
+     "letter": "D",
+     "width": 13,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": "dd/mm/yyyy",
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Fecha real",
+     "letter": "E",
+     "width": 13,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": "dd/mm/yyyy",
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Modo de aprobación",
+     "letter": "F",
+     "width": 17,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Decisión",
+     "letter": "G",
+     "width": 22,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Quién aprueba",
+     "letter": "H",
+     "width": 34,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": true,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Conformidad Ciber/OT",
+     "letter": "I",
+     "width": 18,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Condiciones u observaciones",
+     "letter": "J",
+     "width": 52,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": true,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    }
+   ],
+   "lastRow": 304,
+   "cf": [
+    {
+     "ref": "B5:B304",
+     "column": "Proyecto",
+     "rules": [
+      {
+       "type": "expression",
+       "operator": null,
+       "formula": "LEFT(B5,1)=\"⚠\"",
+       "font": {
+        "bold": true,
+        "color": "C23B32"
+       }
+      }
+     ]
+    },
+    {
+     "ref": "G5:G304",
+     "column": "Decisión",
+     "rules": [
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"No aprobar\"",
+       "font": {
+        "bold": true,
+        "color": "C23B32"
+       }
+      },
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"En espera\"",
+       "font": {
+        "bold": true,
+        "color": "C97F13"
+       }
+      },
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"Aprobar con condiciones\"",
+       "font": {
+        "bold": true,
+        "color": "C97F13"
+       }
+      },
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"Aprobar\"",
+       "font": {
+        "bold": true,
+        "color": "2E8B57"
+       }
+      },
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"Pendiente\"",
+       "font": {
+        "bold": true,
+        "color": "5C5A59"
+       }
+      }
+     ]
+    },
+    {
+     "ref": "I5:I304",
+     "column": "Conformidad Ciber/OT",
+     "rules": [
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"Veto\"",
+       "font": {
+        "bold": true,
+        "color": "C23B32"
+       }
+      },
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"Con observaciones\"",
+       "font": {
+        "bold": true,
+        "color": "C97F13"
+       }
+      },
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"Conforme\"",
+       "font": {
+        "bold": true,
+        "color": "2E8B57"
+       }
+      }
+     ]
+    }
+   ],
+   "dv": [
+    {
+     "type": "list",
+     "ref": "A5:A304",
+     "formula": "Proyectos!$A$5:$A$44",
+     "error": "El ID debe existir en la hoja Proyectos.",
+     "errorTitle": "Valor no permitido",
+     "column": "ID proyecto"
+    },
+    {
+     "type": "list",
+     "ref": "C5:C304",
+     "formula": "Listas!$C$4:$C$10",
+     "error": "Elige un Punto de Control de la lista.",
+     "errorTitle": "Valor no permitido",
+     "column": "Punto de Control"
+    },
+    {
+     "type": "list",
+     "ref": "F5:F304",
+     "formula": "Listas!$D$4:$D$6",
+     "error": "Elige un modo de la lista.",
+     "errorTitle": "Valor no permitido",
+     "column": "Modo de aprobación"
+    },
+    {
+     "type": "list",
+     "ref": "G5:G304",
+     "formula": "Listas!$E$4:$E$8",
+     "error": "Elige una decisión de la lista.",
+     "errorTitle": "Valor no permitido",
+     "column": "Decisión"
+    },
+    {
+     "type": "list",
+     "ref": "I5:I304",
+     "formula": "Listas!$F$4:$F$8",
+     "error": "Elige un valor de la lista.",
+     "errorTitle": "Valor no permitido",
+     "column": "Conformidad Ciber/OT"
+    }
+   ],
+   "capacityLastRow": 304
+  },
+  "Hitos": {
+   "tab": "FF8800",
+   "gridlines": true,
+   "freeze": {
+    "columns": 2,
+    "rows": 4
+   },
+   "widths": [
+    11,
+    30,
+    8,
+    42,
+    20,
+    13,
+    46,
+    13
+   ],
+   "rowHeights": {
+    "1": 33.75,
+    "2": 15,
+    "4": 31.5,
+    "5": 15,
+    "6": 15
+   },
+   "title": {
+    "text": "PULSE — Hitos y Puntos de Control",
+    "fill": null,
+    "font": {
+     "name": "Cambria",
+     "size": 16,
+     "bold": true,
+     "italic": false,
+     "color": "403E3E"
+    },
+    "horizontal": null,
+    "vertical": null,
+    "wrap": false,
+    "numFmt": null,
+    "border": null
+   },
+   "subtitle": {
+    "text": "Cronograma estructurado de todos los proyectos. Elige el ID del proyecto de la lista. Una fila por hito.",
+    "fill": null,
+    "font": {
+     "name": "Calibri",
+     "size": 10,
+     "bold": false,
+     "italic": true,
+     "color": "5C5A59"
+    },
+    "horizontal": null,
+    "vertical": null,
+    "wrap": false,
+    "numFmt": null,
+    "border": null
+   },
+   "header": {
+    "fill": "EF6600",
+    "font": {
+     "name": "Calibri",
+     "size": 10,
+     "bold": true,
+     "italic": false,
+     "color": "FFFFFF"
+    },
+    "horizontal": null,
+    "vertical": "middle",
+    "wrap": true,
+    "numFmt": null,
+    "border": {
+     "style": "thin",
+     "color": "DCDBD9"
+    }
+   },
+   "columns": [
+    {
+     "name": "ID proyecto",
+     "letter": "A",
+     "width": 11,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Proyecto",
+     "letter": "B",
+     "width": 30,
+     "data": {
+      "fill": "F8F7F5",
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "5C5A59"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "ID hito",
+     "letter": "C",
+     "width": 8,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Hito",
+     "letter": "D",
+     "width": 42,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": true,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Responsable",
+     "letter": "E",
+     "width": 20,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Fecha",
+     "letter": "F",
+     "width": 13,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": "dd/mm/yyyy",
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Criterio de aceptación",
+     "letter": "G",
+     "width": 46,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": true,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Estado",
+     "letter": "H",
+     "width": 13,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    }
+   ],
+   "lastRow": 304,
+   "cf": [
+    {
+     "ref": "B5:B304",
+     "column": "Proyecto",
+     "rules": [
+      {
+       "type": "expression",
+       "operator": null,
+       "formula": "LEFT(B5,1)=\"⚠\"",
+       "font": {
+        "bold": true,
+        "color": "C23B32"
+       }
+      }
+     ]
+    },
+    {
+     "ref": "H5:H304",
+     "column": "Estado",
+     "rules": [
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"Crítico\"",
+       "font": {
+        "bold": true,
+        "color": "C23B32"
+       }
+      },
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"En riesgo\"",
+       "font": {
+        "bold": true,
+        "color": "B8501E"
+       }
+      },
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"Atención\"",
+       "font": {
+        "bold": true,
+        "color": "C97F13"
+       }
+      },
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"Saludable\"",
+       "font": {
+        "bold": true,
+        "color": "2E8B57"
+       }
+      },
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"Completado\"",
+       "font": {
+        "bold": true,
+        "color": "5C5A59"
+       }
+      }
+     ]
+    }
+   ],
+   "dv": [
+    {
+     "type": "list",
+     "ref": "A5:A304",
+     "formula": "Proyectos!$A$5:$A$44",
+     "error": "El ID debe existir en la hoja Proyectos.",
+     "errorTitle": "Valor no permitido",
+     "column": "ID proyecto"
+    },
+    {
+     "type": "list",
+     "ref": "H5:H304",
+     "formula": "Listas!$K$4:$K$8",
+     "error": "Usa un valor de la lista o el rango indicado.",
+     "errorTitle": "Valor no permitido",
+     "column": "Estado"
+    }
+   ],
+   "capacityLastRow": 304
+  },
+  "RAID": {
+   "tab": "FF8800",
+   "gridlines": true,
+   "freeze": {
+    "columns": 2,
+    "rows": 4
+   },
+   "widths": [
+    11,
+    30,
+    6,
+    12,
+    46,
+    11,
+    10,
+    9,
+    13,
+    20,
+    40,
+    34,
+    34,
+    13,
+    14
+   ],
+   "rowHeights": {
+    "1": 33.75,
+    "2": 15,
+    "4": 31.5,
+    "5": 23.25,
+    "6": 23.25
+   },
+   "title": {
+    "text": "PULSE — RAID vivo del portafolio",
+    "fill": null,
+    "font": {
+     "name": "Cambria",
+     "size": 16,
+     "bold": true,
+     "italic": false,
+     "color": "403E3E"
+    },
+    "horizontal": null,
+    "vertical": null,
+    "wrap": false,
+    "numFmt": null,
+    "border": null
+   },
+   "subtitle": {
+    "text": "Riesgos, incidencias, dependencias y supuestos de todos los proyectos. Puntaje = probabilidad × impacto. Bajo 1–6, Medio 7–14, Alto 15–25.",
+    "fill": null,
+    "font": {
+     "name": "Calibri",
+     "size": 10,
+     "bold": false,
+     "italic": true,
+     "color": "5C5A59"
+    },
+    "horizontal": null,
+    "vertical": null,
+    "wrap": false,
+    "numFmt": null,
+    "border": null
+   },
+   "header": {
+    "fill": "EF6600",
+    "font": {
+     "name": "Calibri",
+     "size": 10,
+     "bold": true,
+     "italic": false,
+     "color": "FFFFFF"
+    },
+    "horizontal": null,
+    "vertical": "middle",
+    "wrap": true,
+    "numFmt": null,
+    "border": {
+     "style": "thin",
+     "color": "DCDBD9"
+    }
+   },
+   "columns": [
+    {
+     "name": "ID proyecto",
+     "letter": "A",
+     "width": 11,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Proyecto",
+     "letter": "B",
+     "width": 30,
+     "data": {
+      "fill": "F8F7F5",
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "5C5A59"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "ID",
+     "letter": "C",
+     "width": 6,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Tipo",
+     "letter": "D",
+     "width": 12,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Descripción",
+     "letter": "E",
+     "width": 46,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": true,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Probabilidad (1-5)",
+     "letter": "F",
+     "width": 11,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Impacto (1-5)",
+     "letter": "G",
+     "width": 10,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Puntaje",
+     "letter": "H",
+     "width": 9,
+     "data": {
+      "fill": "F8F7F5",
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "5C5A59"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Nivel de escalamiento",
+     "letter": "I",
+     "width": 13,
+     "data": {
+      "fill": "F8F7F5",
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "5C5A59"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Responsable",
+     "letter": "J",
+     "width": 20,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Mitigación",
+     "letter": "K",
+     "width": 40,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": true,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Disparador",
+     "letter": "L",
+     "width": 34,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": true,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Contingencia",
+     "letter": "M",
+     "width": 34,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": true,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Fecha de revisión",
+     "letter": "N",
+     "width": 13,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": "dd/mm/yyyy",
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Estado",
+     "letter": "O",
+     "width": 14,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    }
+   ],
+   "lastRow": 304,
+   "cf": [
+    {
+     "ref": "B5:B304",
+     "column": "Proyecto",
+     "rules": [
+      {
+       "type": "expression",
+       "operator": null,
+       "formula": "LEFT(B5,1)=\"⚠\"",
+       "font": {
+        "bold": true,
+        "color": "C23B32"
+       }
+      }
+     ]
+    },
+    {
+     "ref": "I5:I304",
+     "column": "Nivel de escalamiento",
+     "rules": [
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"Alto\"",
+       "font": {
+        "bold": true,
+        "color": "C23B32"
+       }
+      },
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"Medio\"",
+       "font": {
+        "bold": true,
+        "color": "C97F13"
+       }
+      },
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"Bajo\"",
+       "font": {
+        "bold": true,
+        "color": "2E8B57"
+       }
+      }
+     ]
+    },
+    {
+     "ref": "O5:O304",
+     "column": "Estado",
+     "rules": [
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"Materializado\"",
+       "font": {
+        "bold": true,
+        "color": "C23B32"
+       }
+      },
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"Cerrado\"",
+       "font": {
+        "bold": true,
+        "color": "5C5A59"
+       }
+      }
+     ]
+    }
+   ],
+   "dv": [
+    {
+     "type": "list",
+     "ref": "A5:A304",
+     "formula": "Proyectos!$A$5:$A$44",
+     "error": "El ID debe existir en la hoja Proyectos.",
+     "errorTitle": "Valor no permitido",
+     "column": "ID proyecto"
+    },
+    {
+     "type": "list",
+     "ref": "D5:D304",
+     "formula": "Listas!$G$4:$G$7",
+     "error": "Usa un valor de la lista o el rango indicado.",
+     "errorTitle": "Valor no permitido",
+     "column": "Tipo"
+    },
+    {
+     "type": "list",
+     "ref": "O5:O304",
+     "formula": "Listas!$H$4:$H$7",
+     "error": "Usa un valor de la lista o el rango indicado.",
+     "errorTitle": "Valor no permitido",
+     "column": "Estado"
+    },
+    {
+     "type": "whole",
+     "operator": "between",
+     "ref": "F5:F304",
+     "formulae": [
+      1,
+      5
+     ],
+     "error": "Escribe un entero del 1 al 5.",
+     "errorTitle": "Valor no permitido",
+     "allowBlank": true,
+     "column": "Probabilidad (1-5)"
+    },
+    {
+     "type": "whole",
+     "operator": "between",
+     "ref": "G5:G304",
+     "formulae": [
+      1,
+      5
+     ],
+     "error": "Escribe un entero del 1 al 5.",
+     "errorTitle": "Valor no permitido",
+     "allowBlank": true,
+     "column": "Impacto (1-5)"
+    }
+   ],
+   "capacityLastRow": 304
+  },
+  "Pruebas": {
+   "tab": "FF8800",
+   "gridlines": true,
+   "freeze": {
+    "columns": 2,
+    "rows": 4
+   },
+   "widths": [
+    11,
+    30,
+    6,
+    46,
+    12,
+    13,
+    50
+   ],
+   "rowHeights": {
+    "1": 33.75,
+    "2": 15,
+    "4": 31.5,
+    "5": 15,
+    "6": 23.25
+   },
+   "title": {
+    "text": "PULSE — Verificación de pruebas",
+    "fill": null,
+    "font": {
+     "name": "Cambria",
+     "size": 16,
+     "bold": true,
+     "italic": false,
+     "color": "403E3E"
+    },
+    "horizontal": null,
+    "vertical": null,
+    "wrap": false,
+    "numFmt": null,
+    "border": null
+   },
+   "subtitle": {
+    "text": "Casos de prueba de cada proyecto. Ningún defecto de severidad Crítica o Alta puede quedar abierto al aprobar PC4 (Listo para Desplegar) ni PC5 (Listo para Operar).",
+    "fill": null,
+    "font": {
+     "name": "Calibri",
+     "size": 10,
+     "bold": false,
+     "italic": true,
+     "color": "5C5A59"
+    },
+    "horizontal": null,
+    "vertical": null,
+    "wrap": false,
+    "numFmt": null,
+    "border": null
+   },
+   "header": {
+    "fill": "EF6600",
+    "font": {
+     "name": "Calibri",
+     "size": 10,
+     "bold": true,
+     "italic": false,
+     "color": "FFFFFF"
+    },
+    "horizontal": null,
+    "vertical": "middle",
+    "wrap": true,
+    "numFmt": null,
+    "border": {
+     "style": "thin",
+     "color": "DCDBD9"
+    }
+   },
+   "columns": [
+    {
+     "name": "ID proyecto",
+     "letter": "A",
+     "width": 11,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Proyecto",
+     "letter": "B",
+     "width": 30,
+     "data": {
+      "fill": "F8F7F5",
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "5C5A59"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "ID",
+     "letter": "C",
+     "width": 6,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Caso de prueba",
+     "letter": "D",
+     "width": 46,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": true,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Resultado",
+     "letter": "E",
+     "width": 12,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Severidad si falla",
+     "letter": "F",
+     "width": 13,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Comentario",
+     "letter": "G",
+     "width": 50,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": true,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    }
+   ],
+   "lastRow": 304,
+   "cf": [
+    {
+     "ref": "B5:B304",
+     "column": "Proyecto",
+     "rules": [
+      {
+       "type": "expression",
+       "operator": null,
+       "formula": "LEFT(B5,1)=\"⚠\"",
+       "font": {
+        "bold": true,
+        "color": "C23B32"
+       }
+      }
+     ]
+    },
+    {
+     "ref": "E5:E304",
+     "column": "Resultado",
+     "rules": [
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"No pasa\"",
+       "font": {
+        "bold": true,
+        "color": "C23B32"
+       }
+      },
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"Pasa\"",
+       "font": {
+        "bold": true,
+        "color": "2E8B57"
+       }
+      },
+      {
+       "type": "cellIs",
+       "operator": "equal",
+       "formula": "\"Pendiente\"",
+       "font": {
+        "bold": true,
+        "color": "5C5A59"
+       }
+      }
+     ]
+    }
+   ],
+   "dv": [
+    {
+     "type": "list",
+     "ref": "A5:A304",
+     "formula": "Proyectos!$A$5:$A$44",
+     "error": "El ID debe existir en la hoja Proyectos.",
+     "errorTitle": "Valor no permitido",
+     "column": "ID proyecto"
+    },
+    {
+     "type": "list",
+     "ref": "E5:E304",
+     "formula": "Listas!$I$4:$I$6",
+     "error": "Usa un valor de la lista o el rango indicado.",
+     "errorTitle": "Valor no permitido",
+     "column": "Resultado"
+    },
+    {
+     "type": "list",
+     "ref": "F5:F304",
+     "formula": "Listas!$J$4:$J$8",
+     "error": "Usa un valor de la lista o el rango indicado.",
+     "errorTitle": "Valor no permitido",
+     "column": "Severidad si falla"
+    }
+   ],
+   "capacityLastRow": 304
+  },
+  "Beneficios": {
+   "tab": "FF8800",
+   "gridlines": true,
+   "freeze": {
+    "columns": 2,
+    "rows": 4
+   },
+   "widths": [
+    11,
+    30,
+    40,
+    26,
+    32,
+    11,
+    11,
+    13,
+    12,
+    12,
+    14
+   ],
+   "rowHeights": {
+    "1": 33.75,
+    "2": 15,
+    "4": 31.5,
+    "5": 23.25,
+    "6": 23.25
+   },
+   "title": {
+    "text": "PULSE — Registro de beneficios",
+    "fill": null,
+    "font": {
+     "name": "Cambria",
+     "size": 16,
+     "bold": true,
+     "italic": false,
+     "color": "403E3E"
+    },
+    "horizontal": null,
+    "vertical": null,
+    "wrap": false,
+    "numFmt": null,
+    "border": null
+   },
+   "subtitle": {
+    "text": "Beneficios esperados de cada proyecto. Elige el tipo de la lista (criterios en la hoja Tipos de beneficio). Solo se actualiza el valor real medido; el avance hacia la meta se calcula solo.",
+    "fill": null,
+    "font": {
+     "name": "Calibri",
+     "size": 10,
+     "bold": false,
+     "italic": true,
+     "color": "5C5A59"
+    },
+    "horizontal": null,
+    "vertical": null,
+    "wrap": false,
+    "numFmt": null,
+    "border": null
+   },
+   "header": {
+    "fill": "EF6600",
+    "font": {
+     "name": "Calibri",
+     "size": 10,
+     "bold": true,
+     "italic": false,
+     "color": "FFFFFF"
+    },
+    "horizontal": null,
+    "vertical": "middle",
+    "wrap": true,
+    "numFmt": null,
+    "border": {
+     "style": "thin",
+     "color": "DCDBD9"
+    }
+   },
+   "columns": [
+    {
+     "name": "ID proyecto",
+     "letter": "A",
+     "width": 11,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Proyecto",
+     "letter": "B",
+     "width": 30,
+     "data": {
+      "fill": "F8F7F5",
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "5C5A59"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Beneficio",
+     "letter": "C",
+     "width": 40,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": true,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Tipo de beneficio",
+     "letter": "D",
+     "width": 26,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": true,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "KPI",
+     "letter": "E",
+     "width": 32,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": true,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Línea base",
+     "letter": "F",
+     "width": 11,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": "#,##0.##",
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Meta",
+     "letter": "G",
+     "width": 11,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": "#,##0.##",
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Fecha de medición",
+     "letter": "H",
+     "width": 13,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": "dd/mm/yyyy",
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Valor real medido",
+     "letter": "I",
+     "width": 12,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": "#,##0.##",
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "% avance hacia meta",
+     "letter": "J",
+     "width": 12,
+     "data": {
+      "fill": "F8F7F5",
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "5C5A59"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": "0%",
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    },
+    {
+     "name": "Estado",
+     "letter": "K",
+     "width": 14,
+     "data": {
+      "fill": null,
+      "font": {
+       "name": "Calibri",
+       "size": 10,
+       "bold": false,
+       "italic": false,
+       "color": "403E3E"
+      },
+      "horizontal": null,
+      "vertical": "top",
+      "wrap": false,
+      "numFmt": null,
+      "border": {
+       "style": "thin",
+       "color": "DCDBD9"
+      }
+     }
+    }
+   ],
+   "lastRow": 154,
+   "cf": [
+    {
+     "ref": "B5:B154",
+     "column": "Proyecto",
+     "rules": [
+      {
+       "type": "expression",
+       "operator": null,
+       "formula": "LEFT(B5,1)=\"⚠\"",
+       "font": {
+        "bold": true,
+        "color": "C23B32"
+       }
+      }
+     ]
+    }
+   ],
+   "dv": [
+    {
+     "type": "list",
+     "ref": "A5:A154",
+     "formula": "Proyectos!$A$5:$A$44",
+     "error": "El ID debe existir en la hoja Proyectos.",
+     "errorTitle": "Valor no permitido",
+     "column": "ID proyecto"
+    },
+    {
+     "type": "list",
+     "ref": "D5:D154",
+     "formula": "Listas!$M$4:$M$10",
+     "error": "Elige un tipo de la lista (ver la hoja Tipos de beneficio).",
+     "errorTitle": "Valor no permitido",
+     "column": "Tipo de beneficio"
+    },
+    {
+     "type": "list",
+     "ref": "K5:K154",
+     "formula": "Listas!$L$4:$L$7",
+     "error": "Usa un valor de la lista o el rango indicado.",
+     "errorTitle": "Valor no permitido",
+     "column": "Estado"
+    }
+   ],
+   "capacityLastRow": 154
+  },
+  "Parámetros": {
+   "tab": "7030A0",
+   "gridlines": false,
+   "freeze": {
+    "columns": 0,
+    "rows": 18
+   },
+   "widths": [
+    3,
+    14,
+    42,
+    30,
+    16,
+    16,
+    16,
+    30
+   ],
+   "rowHeights": {
+    "1": 33.75,
+    "2": 15,
+    "3": 15,
+    "4": 18,
+    "5": 31.5,
+    "6": 31.5
+   },
+   "celdas": {
+    "B4": {
+     "value": "Los rangos son una propuesta de trabajo, no un estándar publicado: no existe una escala universal de mercado para clasificar proyectos de TI por tamaño.",
+     "fill": null,
+     "font": {
+      "name": "Calibri",
+      "size": 10,
+      "bold": false,
+      "italic": false,
+      "color": "403E3E"
+     },
+     "horizontal": null,
+     "vertical": "top",
+     "wrap": true,
+     "numFmt": null,
+     "border": null
+    },
+    "B11": {
+     "value": "1. Presupuesto aprobado (USD)",
+     "fill": "EF6600",
+     "font": {
+      "name": "Calibri",
+      "size": 11,
+      "bold": true,
+      "italic": false,
+      "color": "FFFFFF"
+     },
+     "horizontal": null,
+     "vertical": null,
+     "wrap": false,
+     "numFmt": null,
+     "border": null
+    },
+    "F11": {
+     "value": "2. Duración planificada (meses)",
+     "fill": "EF6600",
+     "font": {
+      "name": "Calibri",
+      "size": 11,
+      "bold": true,
+      "italic": false,
+      "color": "FFFFFF"
+     },
+     "horizontal": null,
+     "vertical": null,
+     "wrap": false,
+     "numFmt": null,
+     "border": null
+    },
+    "B12": {
+     "value": "Puntaje",
+     "fill": "EF6600",
+     "font": {
+      "name": "Calibri",
+      "size": 10,
+      "bold": true,
+      "italic": false,
+      "color": "FFFFFF"
+     },
+     "horizontal": null,
+     "vertical": "middle",
+     "wrap": true,
+     "numFmt": null,
+     "border": {
+      "style": "thin",
+      "color": "DCDBD9"
+     }
+    },
+    "B13": {
+     "value": 1,
+     "fill": null,
+     "font": {
+      "name": "Calibri",
+      "size": 10,
+      "bold": true,
+      "italic": false,
+      "color": "403E3E"
+     },
+     "horizontal": "center",
+     "vertical": null,
+     "wrap": false,
+     "numFmt": null,
+     "border": {
+      "style": "thin",
+      "color": "DCDBD9"
+     }
+    },
+    "C13": {
+     "value": 50000,
+     "fill": "FFEBD1",
+     "font": {
+      "name": "Calibri",
+      "size": 10,
+      "bold": true,
+      "italic": false,
+      "color": "B24B00"
+     },
+     "horizontal": "center",
+     "vertical": null,
+     "wrap": false,
+     "numFmt": "#,##0",
+     "border": {
+      "style": "thin",
+      "color": "DCDBD9"
+     }
+    },
+    "D13": {
+     "value": "FORMULA",
+     "fill": "F8F7F5",
+     "font": {
+      "name": "Calibri",
+      "size": 10,
+      "bold": false,
+      "italic": false,
+      "color": "5C5A59"
+     },
+     "horizontal": null,
+     "vertical": null,
+     "wrap": false,
+     "numFmt": null,
+     "border": {
+      "style": "thin",
+      "color": "DCDBD9"
+     }
+    },
+    "G13": {
+     "value": 2,
+     "fill": "FFEBD1",
+     "font": {
+      "name": "Calibri",
+      "size": 10,
+      "bold": true,
+      "italic": false,
+      "color": "B24B00"
+     },
+     "horizontal": "center",
+     "vertical": null,
+     "wrap": false,
+     "numFmt": "0.##",
+     "border": {
+      "style": "thin",
+      "color": "DCDBD9"
+     }
+    },
+    "C17": {
+     "value": "sin tope",
+     "fill": "F8F7F5",
+     "font": {
+      "name": "Calibri",
+      "size": 10,
+      "bold": false,
+      "italic": true,
+      "color": "5C5A59"
+     },
+     "horizontal": "center",
+     "vertical": null,
+     "wrap": false,
+     "numFmt": null,
+     "border": {
+      "style": "thin",
+      "color": "DCDBD9"
+     }
+    },
+    "B20": {
+     "value": "3. Cálculo por proyecto (se llena solo desde la hoja Proyectos; no se edita)",
+     "fill": "EF6600",
+     "font": {
+      "name": "Calibri",
+      "size": 11,
+      "bold": true,
+      "italic": false,
+      "color": "FFFFFF"
+     },
+     "horizontal": null,
+     "vertical": null,
+     "wrap": false,
+     "numFmt": null,
+     "border": null
+    }
+   }
+  },
+  "Listas": {
+   "tab": "002060",
+   "gridlines": true,
+   "freeze": null,
+   "widths": [
+    26,
+    26,
+    26,
+    26,
+    26,
+    26,
+    26,
+    26,
+    26,
+    26,
+    26,
+    26,
+    26,
+    26
+   ],
+   "rowHeights": {
+    "1": 15,
+    "3": 15,
+    "4": 15,
+    "5": 15,
+    "6": 15
+   },
+   "title": {
+    "text": "Listas de valores permitidos (no editar)",
+    "fill": null,
+    "font": {
+     "name": "Calibri",
+     "size": 12,
+     "bold": true,
+     "italic": false,
+     "color": "403E3E"
+    },
+    "horizontal": null,
+    "vertical": null,
+    "wrap": false,
+    "numFmt": null,
+    "border": null
+   },
+   "header": {
+    "fill": "EF6600",
+    "font": {
+     "name": "Calibri",
+     "size": 10,
+     "bold": true,
+     "italic": false,
+     "color": "FFFFFF"
+    },
+    "horizontal": null,
+    "vertical": null,
+    "wrap": false,
+    "numFmt": null,
+    "border": {
+     "style": "thin",
+     "color": "DCDBD9"
+    }
+   },
+   "cell": {
+    "fill": null,
+    "font": {
+     "name": "Calibri",
+     "size": 10,
+     "bold": false,
+     "italic": false,
+     "color": null
+    },
+    "horizontal": null,
+    "vertical": null,
+    "wrap": false,
+    "numFmt": null,
+    "border": {
+     "style": "thin",
+     "color": "DCDBD9"
+    }
+   },
+   "columns": [
+    {
+     "name": "Fases",
+     "letter": "A",
+     "values": [
+      "Descubrimiento",
+      "Inicio",
+      "Planificación",
+      "Ejecución",
+      "Despliegue",
+      "Cierre",
+      "Realización de Beneficios"
+     ]
+    },
+    {
+     "name": "Estado del proyecto",
+     "letter": "B",
+     "values": [
+      "Activo",
+      "En pausa",
+      "Cerrado"
+     ]
+    },
+    {
+     "name": "Punto de Control",
+     "letter": "C",
+     "values": [
+      "PC1 – Listo para el kickoff",
+      "PC2 – Listo para iniciar la planificación",
+      "PC3 – Listo para Ejecutar",
+      "PC4 – Listo para Desplegar",
+      "PC5 – Listo para Operar",
+      "PC6 – Listo para Cerrar",
+      "PC7 – Beneficios Confirmados"
+     ]
+    },
+    {
+     "name": "Modo de aprobación",
+     "letter": "D",
+     "values": [
+      "Visto bueno ágil",
+      "Reunión breve",
+      "Formal"
+     ]
+    },
+    {
+     "name": "Decisión del Punto de Control",
+     "letter": "E",
+     "values": [
+      "Pendiente",
+      "Aprobar",
+      "Aprobar con condiciones",
+      "En espera",
+      "No aprobar"
+     ]
+    },
+    {
+     "name": "Conformidad Ciber/OT",
+     "letter": "F",
+     "values": [
+      "No aplica",
+      "Pendiente",
+      "Conforme",
+      "Con observaciones",
+      "Veto"
+     ]
+    },
+    {
+     "name": "Tipo RAID",
+     "letter": "G",
+     "values": [
+      "Riesgo",
+      "Incidencia",
+      "Dependencia",
+      "Supuesto"
+     ]
+    },
+    {
+     "name": "Estado RAID",
+     "letter": "H",
+     "values": [
+      "Abierto",
+      "En mitigación",
+      "Cerrado",
+      "Materializado"
+     ]
+    },
+    {
+     "name": "Resultado de prueba",
+     "letter": "I",
+     "values": [
+      "Pasa",
+      "No pasa",
+      "Pendiente"
+     ]
+    },
+    {
+     "name": "Severidad",
+     "letter": "J",
+     "values": [
+      "Crítica",
+      "Alta",
+      "Media",
+      "Baja",
+      "N-A"
+     ]
+    },
+    {
+     "name": "Estado del hito",
+     "letter": "K",
+     "values": [
+      "Saludable",
+      "Atención",
+      "En riesgo",
+      "Crítico",
+      "Completado"
+     ]
+    },
+    {
+     "name": "Estado del beneficio",
+     "letter": "L",
+     "values": [
+      "Realizado",
+      "Parcial",
+      "No realizado",
+      "En medición"
+     ]
+    },
+    {
+     "name": "Tipo de beneficio",
+     "letter": "M",
+     "values": [
+      "Reducción de ineficiencias",
+      "Incremento de margen",
+      "Ahorro de costos",
+      "Prevención de pérdidas",
+      "Cumplimiento normativo",
+      "Mejora del servicio y la experiencia",
+      "Mejor información y decisiones"
+     ]
+    },
+    {
+     "name": "Tipo de proyecto",
+     "letter": "N",
+     "values": [
+      "Analítica",
+      "Redes OT",
+      "Tecnología e innovación",
+      "Aplicaciones",
+      "Telecomunicaciones",
+      "Oficina de proyectos",
+      "Infraestructura",
+      "Servicios TI",
+      "Ciberseguridad",
+      "Presupuesto",
+      "Gerencia de sistemas",
+      "Otros"
+     ]
+    }
+   ]
+  }
+ }
+}
