@@ -371,7 +371,17 @@ export function createPublisher({ repo, destination, buildCopy, now, author }: P
 
   return {
     publish(id) {
-      const project = repo.get(id);
+      let project: Project | null;
+      try {
+        project = repo.get(id);
+      } catch (error) {
+        // Misma regla que al reintentar: sin poder leer su transferencia no se publica; queda pendiente.
+        if (!(error instanceof TransferUnreadableError)) throw error;
+        const meta = repo.getIgnoringTransfer(id);
+        if (meta === null) throw new Error(`El proyecto ${id} no existe.`, { cause: error });
+        repo.setPublication(id, 'Pendiente de publicar', meta.lastPublishedAt);
+        return 'Pendiente de publicar';
+      }
       if (project === null) throw new Error(`El proyecto ${id} no existe.`);
       return publishProject(project);
     },

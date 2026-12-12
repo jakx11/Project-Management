@@ -644,6 +644,15 @@ describe('una transferencia ilegible en la base no frena la cola de publicación
     expect(repo.getIgnoringTransfer('P-001')?.publicationStatus).toBe('Pendiente de publicar');
   });
 
+  it('publicar un proyecto con transferencia dañada lo deja pendiente y no lanza ni escribe la copia', () => {
+    repo.create('P-001', general);
+    corrupt('P-001');
+
+    expect(publisher.publish('P-001')).toBe('Pendiente de publicar');
+    expect(existsSync(copyPath('P-001'))).toBe(false);
+    expect(repo.getIgnoringTransfer('P-001')?.publicationStatus).toBe('Pendiente de publicar');
+  });
+
   it('cambiar de subcarpeta tampoco se cae: anota la mudanza del proyecto afectado', () => {
     repo.create('P-001', general);
     publisher.publish('P-001');

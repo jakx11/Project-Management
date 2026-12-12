@@ -671,6 +671,20 @@ describe('projects.reassignId (CA-26, nota T013→T018)', () => {
     );
   }
 
+  it('con la transferencia dañada reasigna igual y la copia queda pendiente, sin error ni ID a medias', () => {
+    created('P-001');
+    luisPublishes('P-001');
+    db.prepare('INSERT INTO transfer (project_id, document, updated_at) VALUES (?, ?, ?)').run(
+      'P-001',
+      'basura',
+      NOW,
+    );
+
+    expect(service.reassignId('P-001', 'P-002')).toEqual({ ok: true, value: null });
+    expect(repo.listIds()).toEqual(['P-002']);
+    expect(repo.getIgnoringTransfer('P-002')?.publicationStatus).toBe('Pendiente de publicar');
+  });
+
   it('CA-26: con un choque que incluye mi copia, reasigna, borra mi copia vieja y publica la nueva', () => {
     created('P-001');
     luisPublishes('P-001');
@@ -1197,5 +1211,27 @@ describe('projects.update — tamaño del documento de transferencia (revisión 
     if (!result.ok && result.code === 'Validation')
       expect(result.issues[0]?.message).toMatch(/demasiado grande/);
     expect(db.prepare('SELECT count(*) AS n FROM transfer').get()).toEqual({ n: 0 });
+  });
+
+  it('el tope cuenta bytes: textos acentuados que no llegan a 3 Mi caracteres pero sí a 3 MiB no se guardan', () => {
+    created();
+    const t = newTransfer();
+    const point = t.points[0];
+    if (point === undefined) throw new Error('la plantilla trae puntos');
+    // 300 puntos × 8 700 caracteres de 2 bytes ≈ 2,6 M caracteres (< 3 Mi) y ≈ 5,2 MB.
+    t.points = Array.from({ length: 300 }, (_, i) => ({
+      ...point,
+      pointId: `T-${String(i + 1).padStart(3, '0')}`,
+      notes: 'é'.repeat(4900),
+      evidence: 'é'.repeat(1900),
+      text: 'é'.repeat(1900),
+    }));
+    t.counters.point = 301;
+
+    const result = service.update('P-001', 'transfer', t);
+
+    expect(result.ok).toBe(false);
+    if (!result.ok && result.code === 'Validation')
+      expect(result.issues[0]?.message).toMatch(/demasiado grande/);
   });
 });

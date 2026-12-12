@@ -191,4 +191,19 @@ describe('T419 — cifras distintas de cero en lo calculado y en la copia (revis
     ready.general.status = 'En pausa';
     expect(computeProject(ready, ANNEX_A_PARAMS, TODAY).finalReadyNotClosed).toBe(true);
   });
+
+  it('CT-21: con el veredicto de Transferencia en «SÍ» pero el final en «NO todavía» (actas sin firmar) no hay aviso, y la copia no cruza los veredictos', () => {
+    const t = allCriticalDone(newTransfer());
+    const project = projectOf(emptySchedule(), { transfer: t });
+    project.general.status = 'Activo';
+    const computed = computeProject(project, ANNEX_A_PARAMS, TODAY);
+
+    expect(computed.transfer?.verdictTransfer.ok).toBe(true);
+    expect(computed.transfer?.verdictFinal.ok).toBe(false);
+    expect(computed.finalReadyNotClosed).toBe(false);
+    const copy = toCopyComputed(computed).transfer;
+    expect(copy?.verdictTransfer).toBe(computed.transfer?.verdictTransfer.text);
+    expect(copy?.verdictFinal).toBe(computed.transfer?.verdictFinal.text);
+    expect(copy?.verdictTransfer).not.toBe(copy?.verdictFinal);
+  });
 });
