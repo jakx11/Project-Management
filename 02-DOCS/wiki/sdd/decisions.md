@@ -707,3 +707,16 @@ Decidió el responsable en el chat («todo como recomiendas»), 2026-12-11.
   visible como problema de la carpeta. Cualquier publicación del proyecto quita primero su marca de «solo retirar»:
   una edición siempre se escribe antes de solo retirar (CA-17).
 Decidió el implementador dentro del encargo del responsable; revocable.
+
+## 2026-12-11 · Alcance de `pmo-transferencia-cierre` (fase specify)
+
+| Decisión | Elegida | Opciones consideradas | Porqué |
+|---|---|---|---|
+| Alcance | Completa, dentro del proyecto (las hojas del libro 27, veredictos, resumen, actas en PDF, exportar) | Solo lo de la firma; solo leer el libro 27; no construirla | La v1.0 es la app completa sin plantas nuevas (2026-12-10). Objeción registrada: nadie la usará pronto y su tamaño se parece al del cronograma. |
+| Importar libros 27 | No; solo exportar | Importar y exportar, como el cronograma | Nadie tiene hoy un libro 27 lleno. |
+| Regreso al proyecto y al Tablero | Mostrar y avisar; estado «Cerrado» y PC6 siguen manuales | Cerrar solo; solo dentro del proyecto | La app no decide lo que decide el Comité; la PMO ve el cierre en el Tablero. |
+| Documentos impresos | Las 2 actas del dashboard 28 (Transferencia a Operaciones y Aceptación Final) | Más el Cierre (plantilla 08); ninguno | Es lo que hoy entrega el 28; el Cierre sigue en Word. |
+| Cumplimiento del cronograma % | Calculado desde el cronograma cuando existe; a mano si no | Siempre a mano | Un solo dato, mismo patrón que el % de avance del proyecto. |
+| Modo de implementación | Sesiones aparte con Sonnet 4.5, esfuerzo medio (como el bloque 6) | En esta sesión | Ahorro de tokens y uso. |
+
+Decidió el responsable en el chat, 2026-12-11. Fuentes: libro 27, dashboard 28 y plantillas 07 y 08 reales (PULSE_CMI).

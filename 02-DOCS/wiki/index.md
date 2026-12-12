@@ -12,6 +12,12 @@
 | Spec — Núcleo PMO · Tablero del portafolio (`sdd/specs`) | `02-DOCS/wiki/sdd/specs/pmo-portafolio.md` |
 | Spec — Núcleo PMO · Importar proyectos desde Excel (`sdd/specs`) | `02-DOCS/wiki/sdd/specs/pmo-importacion.md` |
 | Spec — Núcleo PMO · Cronograma del proyecto (`sdd/specs`, aprobada) | `02-DOCS/wiki/sdd/specs/pmo-cronograma.md` |
+| Spec — Núcleo PMO · Transferencia y Cierre del proyecto (`sdd/specs`, aclarada) | `02-DOCS/wiki/sdd/specs/pmo-transferencia-cierre.md` |
+| Boceto de Transferencia y Cierre: notas y aprobación (`pmo-transferencia-cierre`, aprobado 2026-12-11) | `02-DOCS/wiki/sdd/progress/pmo-transferencia-cierre-boceto.md` |
+| Boceto HTML de Transferencia y Cierre, 52 estados (`pmo-transferencia-cierre`) | `02-DOCS/wiki/sdd/progress/img/pmo-transferencia-cierre-pantallas/pmo-transferencia-cierre-boceto.html` |
+| Modelo de la transferencia y el cierre — aprobado 2026-12-11 (principio 24 (a)) | `02-DOCS/wiki/pmo/modelo-transferencia-cierre.md` |
+| Formato del Excel exportado de la transferencia (`pmo-transferencia` v1) — aprobado 2026-12-11 (principio 24 (b)) | `02-DOCS/wiki/pmo/formato-excel-transferencia.md` |
+| Cambios por la transferencia a la copia publicada, la recuperación, el Tablero y la base — aprobado 2026-12-11 (principio 24 (c)) | `02-DOCS/wiki/pmo/cambios-copia-y-tablero-transferencia.md` |
 | Paquete de contexto PULSE y la app PMO (fuente) | `02-DOCS/raw/paquete-contexto-pulse-app-pmo.md` |
 | Principios de diseño (PULSE + Hallmark adaptado) | `02-DOCS/wiki/design/principios-de-diseno.md` |
 | Boceto aprobado: pantalla del proyecto (`pmo-proyecto`) | `02-DOCS/wiki/design/bocetos/pmo-proyecto.html` |
