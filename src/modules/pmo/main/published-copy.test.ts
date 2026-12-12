@@ -203,6 +203,7 @@ describe('COPY_SCHEMAS', () => {
       (t: Record<string, unknown>) => (t.progressPct = 101),
       (t: Record<string, unknown>) => (t.durationDays = 2.5),
       (t: Record<string, unknown>) => (t.durationDays = -1),
+      (t: Record<string, unknown>) => (t.durationDays = 36501),
       (t: Record<string, unknown>) => (t.plannedStart = '2027-02-30'),
     ]) {
       const result = bad(mutate);

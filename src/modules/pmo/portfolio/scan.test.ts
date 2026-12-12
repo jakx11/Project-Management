@@ -42,12 +42,33 @@ describe('scanTeamFolder', () => {
     expect(await scanTeamFolder(file)).toEqual({ candidates: [], problems: [] });
   });
 
-  it('lista libros .xlsx de la raíz y de subcarpetas hasta 4 niveles; el de 5 se omite', async () => {
+  it('lista libros .xlsx de la raíz y de subcarpetas hasta 4 niveles; el de 5 no se lee', async () => {
     put('raiz.xlsx');
     put('a/n1.xlsx');
     put('a/b/c/d/n4.xlsx');
     put('a/b/c/d/e/n5.xlsx');
     expect(await paths()).toEqual(['a/b/c/d/n4.xlsx', 'a/n1.xlsx', 'raiz.xlsx']);
+  });
+
+  it('un libro a más de 4 carpetas sale en problems con su motivo y ruta relativa; no se lee', async () => {
+    put('a/b/c/d/e/n5.xlsx');
+    put('a/b/c/d/e/otro.txt');
+    put('a/b/c/d/e/~$temp.xlsx');
+    put('a/b/c/d/e/ajeno.json', '{}'); // JSON suelto: no es una copia candidata
+    put('a/b/c/d/pmo-proyecto/P-1.json', '{}'); // copia candidata un nivel por debajo del límite
+    put('a/b/c/d/e/f/profundo.xlsx'); // dos niveles por debajo: no se detecta (límite del recorrido)
+    const { candidates, problems } = await scanTeamFolder(root);
+    expect(candidates).toEqual([]);
+    expect(problems).toEqual([
+      {
+        file: 'a/b/c/d/e/n5.xlsx',
+        reason: 'Está a más de 4 carpetas de profundidad: muévelo más arriba.',
+      },
+      {
+        file: 'a/b/c/d/pmo-proyecto/P-1.json',
+        reason: 'Está a más de 4 carpetas de profundidad: muévelo más arriba.',
+      },
+    ]);
   });
 
   it('informa tipo, tamaño y fecha de modificación reales', async () => {

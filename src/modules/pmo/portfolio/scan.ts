@@ -47,6 +47,7 @@ const REASONS = {
   noPermission: 'No hay permiso para leer el archivo.',
   folderUnreadable: 'No se pudo leer esta carpeta.',
   link: 'Es un acceso directo o enlace; no se sigue. Copia los archivos a una carpeta real.',
+  tooDeep: `Está a más de ${String(MAX_DEPTH)} carpetas de profundidad: muévelo más arriba.`,
   xlsm: 'Este formato (.xlsm, con macros) no se admite. Guarda el libro como .xlsx.',
   xls: 'Este formato (.xls, Excel antiguo) no se admite. Guarda el libro como .xlsx.',
 } as const;
@@ -112,8 +113,37 @@ async function walk(
     } else if (entry.isDirectory()) {
       if (name.startsWith('.') || name.startsWith('_')) continue;
       if (segments.length < MAX_DEPTH) await walk(root, [...segments, name], io, found, problems);
+      else await probeTooDeep(root, [...segments, name], io, problems);
     } else if (entry.isFile()) {
       await visitFile(path.join(dir, name), rel, name, { priority, inCopyFolder }, io, found, problems);
+    }
+  }
+}
+
+/**
+ * Carpeta justo por debajo del límite: no se lee nada de ella, pero se avisa de los libros (.xlsx) y las copias
+ * (.json de `pmo-proyecto/`) que contiene para que el usuario sepa que hay que moverlos. No desciende más:
+ * lo que esté dos o más niveles por debajo del límite no se detecta.
+ */
+async function probeTooDeep(
+  root: string,
+  segments: string[],
+  io: ScanIo,
+  problems: ScanProblem[],
+): Promise<void> {
+  let entries: Dirent[];
+  try {
+    entries = await io.readdir(path.join(root, ...segments));
+  } catch {
+    return; // no se pudo mirar: sigue sin leerse, y no se inventa un aviso
+  }
+  const inCopyFolder = segments[segments.length - 1]?.toLowerCase() === COPY_FOLDER;
+  for (const entry of entries) {
+    const name = entry.name;
+    if (name.startsWith('~$') || !entry.isFile()) continue;
+    const ext = path.extname(name).toLowerCase();
+    if (ext === '.xlsx' || (ext === '.json' && inCopyFolder)) {
+      problems.push({ file: relative([...segments, name]), reason: REASONS.tooDeep });
     }
   }
 }

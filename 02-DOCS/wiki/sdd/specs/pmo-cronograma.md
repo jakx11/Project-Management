@@ -474,7 +474,8 @@ Salvo que se diga otra cosa, «hoy» es la fecha del reloj de prueba que fija ca
 - **CR-21 · Topes** Dado un cronograma con 250 tareas y 12 fechas clave, cuando se intenta agregar una más de cada,
   entonces no se acepta y la app dice el tope.
 - **CR-22 · Validaciones** Dada una tarea, cuando se captura un ID repetido, una fase fuera de 1 a 7, Actividad
-  vacía, fin plan antes de inicio plan, fin real antes de inicio real, duración negativa o con decimales, % fuera de
+  vacía, fin plan antes de inicio plan, fin real antes de inicio real, duración negativa, con decimales o de más de
+  36 500 días (tope aprobado el 2026-12-10), % fuera de
   0 a 100, o «Depende de» con un ID inexistente, la propia tarea o un ciclo, entonces no se acepta y la app dice
   por qué en español.
 - **CR-23 · Tarea sin fechas** Dada una tarea sin inicio ni fin plan, cuando se calcula, entonces no tiene barra en

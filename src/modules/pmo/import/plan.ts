@@ -119,6 +119,7 @@ function emptyProject(name: string): SectionRows {
     tests: [],
     benefits: [],
     schedule: emptySchedule(),
+    transfer: null,
   };
 }
 

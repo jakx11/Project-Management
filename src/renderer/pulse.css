@@ -20,7 +20,7 @@
   --primary-ink: var(--on-accent);
   --good: #5ad1a0;
   --warn: #eab155;
-  --crit: #f58a80;
+  --crit: #f79288;
   /* Pastillas y avisos: tinte del propio color de estado sobre lo que haya debajo (como el boceto, 17 %). */
   --good-bg: color-mix(in srgb, var(--good) 17%, transparent);
   --warn-bg: color-mix(in srgb, var(--warn) 17%, transparent);
@@ -808,7 +808,9 @@ h1 .id {
   white-space: nowrap;
   flex: none;
   color: var(--c);
-  background: color-mix(in srgb, var(--c) 17%, transparent);
+  /* Tinte opaco sobre `surface`, no sobre lo que haya debajo: en filas alternas, elegidas o con el ratón encima el
+     fondo no le roba contraste (≥ 4,5:1 en los dos temas; decisión 2026-12-10). */
+  background: color-mix(in srgb, var(--c) 17%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--c) 38%, transparent);
 }
 .pill.good {

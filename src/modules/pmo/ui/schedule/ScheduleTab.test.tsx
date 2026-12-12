@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { err, ok } from '../../../../renderer/test-utils';
@@ -140,5 +140,56 @@ describe('T332: ruta y armazón de la pestaña Cronograma', () => {
     expect(buttons.map((b) => b.textContent)).toEqual(['Tabla', 'Resumen', 'Fechas clave', 'Gantt']);
     expect(buttons[0]?.getAttribute('aria-pressed')).toBe('true');
     void ok;
+  });
+});
+
+describe('CR-32: abrir y cerrar un editor sin cambios no deja un borrador fantasma', () => {
+  const openFirstRow = async () => {
+    const row = screen.getAllByRole('row')[1] as HTMLElement;
+    await userEvent.click(within(row).getByRole('button', { name: /./ }));
+    return screen.getByRole('dialog');
+  };
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 600));
+
+  it('abrir el editor y cerrarlo sin tocar nada descarta el borrador y no guarda ninguno', async () => {
+    const { client, saveDraft, discardDraft } = scheduleClient();
+    showSchedule(client, withTasks());
+    const dialog = await openFirstRow();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cerrar' }));
+    await settle();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(discardDraft).toHaveBeenCalledWith('P-014:schedule');
+    expect(saveDraft).not.toHaveBeenCalled();
+    expect(screen.getByText('Sin cambios.')).toBeTruthy();
+  });
+
+  it('con un editor abierto y algo tecleado el borrador se conserva (CR-48)', async () => {
+    const { client, saveDraft, discardDraft } = scheduleClient();
+    showSchedule(client, withTasks());
+    const dialog = await openFirstRow();
+    fireEvent.change(within(dialog).getByLabelText('Actividad'), { target: { value: 'Medio escrito' } });
+    await waitFor(() => expect(saveDraft).toHaveBeenCalled());
+    const [key, values] = saveDraft.mock.calls.at(-1) as [
+      string,
+      { editing: { form: { activity: string } } | null },
+    ];
+    expect(key).toBe('P-014:schedule');
+    expect(values.editing?.form.activity).toBe('Medio escrito');
+    expect(discardDraft).not.toHaveBeenCalled();
+  });
+
+  it('«Descartar» del aviso de edición recuperada (sin cambios reales) borra el borrador', async () => {
+    const { client, discardDraft } = scheduleClient({
+      draft: {
+        cutoffDate: null,
+        baseline: null,
+        tasks: withTasks().schedule.tasks,
+        keyDates: withTasks().schedule.keyDates,
+        editing: { kind: 'task', at: 0, form: {} },
+      },
+    });
+    showSchedule(client, withTasks());
+    await userEvent.click(await screen.findByRole('button', { name: 'Descartar' }));
+    await waitFor(() => expect(discardDraft).toHaveBeenCalledWith('P-014:schedule'));
   });
 });

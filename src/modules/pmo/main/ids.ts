@@ -60,6 +60,11 @@ export interface IdServiceDeps {
   repo: Pick<ProjectRepository, 'listIds' | 'renameId'>;
   /** `null` si no hay carpeta del equipo elegida o no está disponible. */
   readCopies(): TeamFolderContent<CopyIdentity> | null;
+  /**
+   * Usuario de la sesión. Con él, un proyecto de la app cuyo ID solo tiene una copia publicada, de OTRA persona,
+   * también es un choque: su copia no se publicó para no pisar la otra (hallazgo (a), decisión 2026-12-11).
+   */
+  author?: string;
 }
 
 /** IDs que la carpeta ocupa: los de las copias legibles y los que se leen en el nombre de una ilegible. */
@@ -72,7 +77,14 @@ function publishedIds(content: TeamFolderContent<CopyIdentity>): Set<string> {
   return used;
 }
 
-function conflicts(content: TeamFolderContent<CopyIdentity>): IdConflict[] {
+/**
+ * IDs repetidos: dos o más copias con el mismo ID, o (con `blocked`) una sola copia de otra persona con el ID de un
+ * proyecto de la app.
+ */
+function conflicts(
+  content: TeamFolderContent<CopyIdentity>,
+  blocked?: { localIds: readonly string[]; author: string },
+): IdConflict[] {
   const byId = new Map<string, { files: string[]; authors: Set<string> }>();
   for (const { file, copy } of content.copies) {
     const entry = byId.get(copy.meta.projectId) ?? { files: [], authors: new Set<string>() };
@@ -81,13 +93,19 @@ function conflicts(content: TeamFolderContent<CopyIdentity>): IdConflict[] {
     byId.set(copy.meta.projectId, entry);
   }
   return [...byId.entries()]
-    .filter(([, entry]) => entry.files.length > 1)
+    .filter(
+      ([id, entry]) =>
+        entry.files.length > 1 ||
+        (blocked !== undefined && blocked.localIds.includes(id) && !entry.authors.has(blocked.author)),
+    )
     .map(([id, entry]) => ({ id, files: [...entry.files].sort(), authors: [...entry.authors].sort() }))
     .sort((a, b) => idNumber(a.id) - idNumber(b.id));
 }
 
-export function createIdService({ repo, readCopies }: IdServiceDeps): IdService {
+export function createIdService({ repo, readCopies, author }: IdServiceDeps): IdService {
   const noFolder = { ok: false, code: 'NoTeamFolder' } as const;
+  const clashes = (content: TeamFolderContent<CopyIdentity>): IdConflict[] =>
+    conflicts(content, author === undefined ? undefined : { localIds: repo.listIds(), author });
 
   return {
     proposeId() {
@@ -98,14 +116,14 @@ export function createIdService({ repo, readCopies }: IdServiceDeps): IdService 
 
     findIdConflicts() {
       const content = readCopies();
-      return content === null ? noFolder : { ok: true, value: conflicts(content) };
+      return content === null ? noFolder : { ok: true, value: clashes(content) };
     },
 
     reassignId(oldId, newId) {
       if (!PROJECT_ID_PATTERN.test(newId)) return { ok: false, code: 'InvalidId' };
       const content = readCopies();
       if (content === null) return noFolder;
-      if (!conflicts(content).some((c) => c.id === oldId)) return { ok: false, code: 'NoConflict' };
+      if (!clashes(content).some((c) => c.id === oldId)) return { ok: false, code: 'NoConflict' };
       if (newId === oldId || publishedIds(content).has(newId)) return { ok: false, code: 'DuplicateId' };
       const renamed = repo.renameId(oldId, newId);
       return renamed.ok ? { ok: true, value: null } : { ok: false, code: renamed.code };

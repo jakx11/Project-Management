@@ -86,3 +86,36 @@ describe('T033: vaciado del borrador pendiente al cerrar la ventana', () => {
     remove.mockRestore();
   });
 });
+
+describe('descartar no pisa lo tecleado mientras el descarte está en vuelo', () => {
+  it('un cambio hecho antes de que vuelva drafts.discard se conserva y se vuelve a guardar', async () => {
+    let release: () => void = () => undefined;
+    const save = vi.fn(() => ok(null));
+    const client = fakeClient({
+      drafts: {
+        get: () => ok(null),
+        save: save as never,
+        discard: () => new Promise((resolve) => (release = () => resolve(ok(null)))) as never,
+      },
+    });
+    const { result } = renderHook(() => useDraft(client, 'P-014', 'general', saved, 10));
+    let pending: Promise<void> = Promise.resolve();
+    act(() => {
+      pending = result.current.discard();
+    });
+    // El descarte ya llegó al proceso principal (espera la cola y luego el IPC).
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    act(() => result.current.set('name', 'Reabierto durante el descarte'));
+    await act(async () => {
+      release();
+      await pending;
+    });
+    expect(result.current.values).toEqual({ name: 'Reabierto durante el descarte' });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+    expect(save).toHaveBeenLastCalledWith('P-014:general', { name: 'Reabierto durante el descarte' });
+  });
+});

@@ -17,6 +17,7 @@ import {
   type Session,
 } from './harness';
 import { addTask, openTab, saveSchedule, showView } from './cronograma-helpers';
+import { expectNoContrastViolationsBothThemes } from './contraste';
 
 // T360 (CR-27, CR-34, CR-48, CR-50) con la app Electron real: crear tareas, ver el Resumen, fijar la línea base,
 // importar un libro 25 sintético con vista previa y deshacerlo (el Tablero vuelve a lo de antes), el PDF de cada
@@ -171,6 +172,13 @@ describe('e2e: cronograma del proyecto (T360)', () => {
       await saveSchedule(page);
       const rows = page.locator('table.data tbody tr');
       await expect.poll(() => rows.count()).toBe(2);
+
+      // Contraste real (WCAG 2.2 AA) de cada vista con tareas, en oscuro y en claro: tabla, Resumen, fechas y Gantt.
+      for (const view of VIEWS) {
+        await showView(page, view);
+        await expectNoContrastViolationsBothThemes(page, `Cronograma · ${view}`);
+      }
+      await showView(page, 'Tabla');
 
       // Resumen: avance global y fases.
       await showView(page, 'Resumen');

@@ -59,6 +59,12 @@ describe('validateSection — cronograma (T322)', () => {
         /Duración/,
       ],
       ['duración negativa', [good('A', { durationDays: -1 })], 'schedule.tasks[0].durationDays', /Duración/],
+      [
+        'duración sobre el tope',
+        [good('A', { durationDays: 10000000000000000000 })],
+        'schedule.tasks[0].durationDays',
+        /Duración/,
+      ],
       ['% mayor que 100', [good('A', { progressPct: 101 })], 'schedule.tasks[0].progressPct', /% avance/],
       ['% menor que 0', [good('A', { progressPct: -1 })], 'schedule.tasks[0].progressPct', /% avance/],
       [

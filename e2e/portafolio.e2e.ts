@@ -3,6 +3,7 @@ import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { Page } from 'playwright-core';
 import { buildWorkbook, sampleProject } from '../src/modules/pmo/portfolio/test-fixtures';
+import { expectNoContrastViolationsBothThemes } from './contraste';
 import { closeGracefully, go, launch, Sandbox, type Session, waitForFirstScreen } from './harness';
 
 // T123 (AC1, AC3, AC4, AC9, AC10, AC11, EDGE-2) con la app Electron real: el Tablero del portafolio sobre una carpeta de
@@ -155,6 +156,7 @@ describe('e2e: Tablero del portafolio (T123)', () => {
           .waitFor({ state: 'visible' });
         expect((await panel.innerText()).trim().length, tab.label).toBeGreaterThan(50);
         expect(await panel.getByRole('alert').count(), `alerta en ${tab.label}`).toBe(0);
+        await expectNoContrastViolationsBothThemes(page, `Tablero · ${tab.label}`);
         expect(
           await page.getByRole('tab', { name: new RegExp(`^${tab.label}`) }).getAttribute('aria-selected'),
         ).toBe('true');

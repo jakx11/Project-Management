@@ -39,6 +39,7 @@ const EXCEL_FIXTURE = path.join(ROOT, 'fixtures/excel-exportado-v1/P-001.xlsx');
 const project: Project = {
   id: 'P-001',
   ...COPY.data,
+  transfer: null,
   publicationStatus: 'Publicado',
   lastPublishedAt: COPY.meta.publishedAt,
   paramsSnapshot: COPY.paramsUsed,

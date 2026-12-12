@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
+import type { LoadResult } from '../../portfolio/model';
+import { UnreadableFilesTable } from './UnreadableFilesTable';
 
 // Estados de la pantalla (boceto T114, decisión 11): sin carpeta, carpeta sin proyectos, carpeta no disponible y
 // cargando. Los textos no llevan rutas ni errores crudos: el motivo técnico nunca llega aquí.
@@ -94,8 +96,10 @@ export function EmptyState({
   onRefresh,
   chooseError,
   fileCount,
-  problemCount,
-}: Actions & { fileCount: number; problemCount: number }) {
+  problems,
+}: Actions & { fileCount: number; problems: LoadResult['problems'] }) {
+  const problemCount = problems.length;
+  const unreadId = useId();
   return (
     <Card glyph={FOLDER} title="La carpeta del equipo todavía no tiene proyectos">
       <p>Cuando haya libros PULSE en la carpeta, aparecen aquí solos. Para cargar un proyecto:</p>
@@ -122,6 +126,12 @@ export function EmptyState({
           ? `Se leyeron ${String(fileCount)} archivos .xlsx o .json en la carpeta.`
           : `${problemCount === 1 ? 'Un archivo de la carpeta no se pudo leer' : `${String(problemCount)} archivos de la carpeta no se pudieron leer`}, y no hay proyectos en el resto.`}
       </p>
+      {problemCount === 0 ? null : (
+        <section className="unread" aria-labelledby={unreadId}>
+          <h3 id={unreadId}>No se pudo leer</h3>
+          <UnreadableFilesTable problems={problems} headingId={unreadId} />
+        </section>
+      )}
       <ChooseError message={chooseError} />
       <div className="btns">
         <button className="btn primary" type="button" onClick={onRefresh}>

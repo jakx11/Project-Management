@@ -630,3 +630,115 @@ cifras siguen en la barra inferior («Se agregarán», «Se llenarán», «disti
 pasó revisión, la prueba manual (T363) pasó con el libro real, y rehacerla es trabajo de interfaz sin riesgo para
 los datos. Si el responsable quiere las fichas o la pantalla propia, es una tarea nueva sobre `ScheduleImport.tsx`.
 Decidió la sesión del bloque G por encargo del responsable («resuelve», 2026-12-10); revocable.
+
+## 2026-12-10 · Alcance de la v1.0 y lo que queda fuera
+- **v1.0 = la app completa sin el módulo de plantas nuevas.** La última spec de la v1.0 es `pmo-transferencia-cierre`
+  (la 3.ª de las 4 del Núcleo PMO decididas el 2026-12-02; nunca se escribió).
+- **Plantas nuevas:** quizá v2.0. El responsable usará la v1.0 y después decide.
+- **Tutorial:** no entra en la v1.0; queda para después.
+Decidió el responsable en el chat (rama lateral), 2026-12-10.
+
+## 2026-12-10 · Revisión de cierre de `spec-pmo-proyecto`: decisiones del responsable
+- **Tope de duración de tarea: 36 500 días** (unos 100 años). Fuera de ese tope la tarea no se acepta (CR-22, texto
+  ya actualizado). Opciones: sin tope (riesgo de fechas imposibles y desbordes) o un tope más bajo (podría rechazar
+  datos reales). Aprobado por el responsable.
+- **Rojo «Crítico» del tema oscuro: `#f58a80` → `#f79288`.** Opciones: aclarar el rojo o dar fondo sólido a la
+  píldora. Elegido aclarar: cambio casi invisible que vale sobre cualquier fondo.
+- **Píldoras de estado con tinte opaco sobre `surface`.** Con tinte transparente, sobre filas elegidas o con el ratón
+  encima quedaban en 4,34-4,43:1 (< 4,5). Opciones: tinte opaco o aclarar los 4 colores de estado en los dos temas.
+  Elegido el tinte opaco: no cambia el aspecto en filas normales. Lo vigilan `src/renderer/contraste.test.ts` y
+  `e2e/contraste.ts`.
+
+## 2026-12-10 · Pendientes del cierre de `spec-pmo-proyecto`: decisiones del responsable
+- **T116, T117, T121 y T122 (pestañas Portafolio, Proyecto, Riesgos e Hitos y beneficios del Tablero):** sin
+  decisiones fuera de la spec. Se construyeron tal como dicen la spec y el boceto.
+- **P1 · CA-16 y el diálogo «Nuevo proyecto»:** el diálogo **no** guarda borrador. Es corto y el proyecto no existe
+  hasta guardarlo, así que perderlo cuesta poco. Se retira la clave reservada `nuevo:general`. Opción descartada:
+  conectar el autoguardado al diálogo.
+- **P2 · ¿un libro de cronograma es «lectura válida» del Tablero?:** **no**. Solo una lectura con proyectos legibles
+  reemplaza la última lectura buena; un libro de proyectos dañado ya no deja el Tablero en 0 proyectos. Opción
+  descartada: contar el libro de cronograma (un solo archivo roto vaciaba el Tablero).
+- **Puntos abiertos de pmo-proyecto:** se arreglan (d) copia fantasma al reasignar ID y (f) lo recuperado pasa las
+  reglas de negocio. Se **aceptan** tal como están, por no perder datos y ser raros o intencionados:
+  (a) el cierre de ventana usa un canal síncrono (las pruebas cubren que no se pierde lo tecleado);
+  (b) errores de SQLite sin código se ofrecen como «Reintentar» aunque reintentar no los resuelva;
+  (c) sin subcarpeta elegida solo funciona «Recuperar» (estricto a propósito);
+  (e) algunos textos nuevos no están en el boceto y hay capturas de T028 desactualizadas (solo documentación).
+- **Preguntas sin verificar de la revisión de cierre:** se verifican todas y se corrigen solo las confirmadas.
+Decidió el responsable en el chat, 2026-12-10.
+
+## 2026-12-11 · Preguntas confirmadas del cierre: decisiones del responsable
+- **Publicar no pisa la copia de otro autor.** Si en el destino hay una copia del mismo ID de otra persona, no se
+  escribe: el proyecto queda «Pendiente» y se muestra el choque de ID. Opción descartada: reemplazar como antes
+  (podía borrar el trabajo publicado de un colega).
+- **Cambiar de subcarpeta mueve las copias.** La app vuelve a publicar en la nueva subcarpeta y, solo si eso salió
+  bien, retira de la anterior las copias propias de esos IDs; nunca borra copias de otros. Opción descartada: dejar
+  la copia vieja (choque de ID consigo mismo y copia fantasma al reasignar).
+- **Recuperar informa los fallos.** La pantalla separa los proyectos recuperados de los que fallaron, con el motivo.
+  Opción descartada: seguir contando como recuperado lo que falló.
+- **Redondeo del nivel:** se compara el puntaje ya redondeado a 2 decimales con los umbrales (como hoy); anotado en la
+  spec. Solo cambia algo con pesos decimales.
+- **Libro a más de 4 carpetas de profundidad:** se lista como «No se pudo leer» con su motivo; sigue sin leerse.
+- **Carpeta:** se borró `diag.png` (mostraba el usuario de Windows) y se versionaron las capturas del cronograma y
+  del «antes» de la fase B.
+Decidió el responsable en el chat («todo como recomiendas»), 2026-12-11.
+
+
+## 2026-12-11 · Cómo se implementaron las 3 decisiones anteriores (decisiones de implementación)
+- **¿De quién es la copia que ya está?** Solo se mira `meta.author` del archivo. Si no se puede leer (sin descargar
+  de OneDrive, sin permiso, > 5 MB) no se escribe encima: queda «Pendiente» y se reintenta. Si se lee pero no dice su
+  autor (dañado a mano), publicar lo reemplaza, como dice la spec; pero **borrarlo** (reasignar ID, retirar de la
+  subcarpeta anterior) no: no se puede probar que sea propio.
+- **El choque «bloqueado»** (una sola copia, de otra persona, con el ID de un proyecto de la app) sale en
+  `teamFolder.problems` con `duplicateId` y en `findIdConflicts`, y se resuelve con «Reasignar ID» aunque el proyecto
+  se hubiera publicado antes. Mis proyectos reusa el aviso «ID repetido» con un texto propio.
+- **Mover copias:** lo que falta retirar de la subcarpeta anterior se guarda en la preferencia
+  `publishMovesPending` (tabla `preference` existente; sin cambio de esquema) para que sobreviva a cerrar la app;
+  `retryPending` y `unpublish` lo terminan. Nunca se retira de un sitio que resulta ser el mismo (otra mayúscula en
+  Windows, o mismo archivo en disco). Si la subcarpeta anterior no se conoce (`subfolderMissing` tras reconstruir,
+  T032), no se mueve nada: solo se publica lo pendiente, como antes.
+- **Recuperar:** un ID elegido que ya no tiene copia propia válida al aplicar también cuenta como fallo, con su
+  motivo; un conflicto sin permiso para reemplazar no es fallo (se mantuvo a propósito).
+- **Tras la revisión de corrección:** cada retiro pendiente guarda su carpeta del equipo de origen y solo se ejecuta
+  en esa carpeta; lo de otra carpeta queda dormido y no deja el proyecto pendiente. Se purga lo de IDs que ya no están
+  en la app. Si solo falta retirar, el reintento no reescribe la copia nueva (no cambia la fecha ni genera tráfico).
+  Una copia anterior que no se puede probar propia (ilegible o sin autor) no se borra; se deja de
+  esperar tras 5 intentos (margen para que OneDrive la descargue) y el proyecto queda «Publicado»; el archivo sigue
+  visible como problema de la carpeta. Cualquier publicación del proyecto quita primero su marca de «solo retirar»:
+  una edición siempre se escribe antes de solo retirar (CA-17).
+Decidió el implementador dentro del encargo del responsable; revocable.
+
+## 2026-12-11 · Alcance de `pmo-transferencia-cierre` (fase specify)
+
+| Decisión | Elegida | Opciones consideradas | Porqué |
+|---|---|---|---|
+| Alcance | Completa, dentro del proyecto (las hojas del libro 27, veredictos, resumen, actas en PDF, exportar) | Solo lo de la firma; solo leer el libro 27; no construirla | La v1.0 es la app completa sin plantas nuevas (2026-12-10). Objeción registrada: nadie la usará pronto y su tamaño se parece al del cronograma. |
+| Importar libros 27 | No; solo exportar | Importar y exportar, como el cronograma | Nadie tiene hoy un libro 27 lleno. |
+| Regreso al proyecto y al Tablero | Mostrar y avisar; estado «Cerrado» y PC6 siguen manuales | Cerrar solo; solo dentro del proyecto | La app no decide lo que decide el Comité; la PMO ve el cierre en el Tablero. |
+| Documentos impresos | Las 2 actas del dashboard 28 (Transferencia a Operaciones y Aceptación Final) | Más el Cierre (plantilla 08); ninguno | Es lo que hoy entrega el 28; el Cierre sigue en Word. |
+| Cumplimiento del cronograma % | Calculado desde el cronograma cuando existe; a mano si no | Siempre a mano | Un solo dato, mismo patrón que el % de avance del proyecto. |
+| Modo de implementación | Sesiones aparte con Sonnet 4.5, esfuerzo medio (como el bloque 6) | En esta sesión | Ahorro de tokens y uso. |
+
+Decidió el responsable en el chat, 2026-12-11. Fuentes: libro 27, dashboard 28 y plantillas 07 y 08 reales (PULSE_CMI).
+
+## 2026-12-11 · Plan de `pmo-transferencia-cierre` (fase plan, aprobado por el responsable)
+
+| Decisión | Elegida | Opciones consideradas | Porqué |
+|---|---|---|---|
+| D-1 Dónde vive | Novena sección `transfer` anulable del proyecto + dominio puro `transfer/` | Operaciones IPC propias `transfer.get/save` | Reutiliza validación, borrador, transacción, publicación y recuperación ya probadas; +0 operaciones de lectura. |
+| D-2 Almacenamiento | Una tabla `transfer` con el documento validado (migración v4 aditiva) | Ocho tablas normalizadas como el cronograma | Nadie consulta por dentro; migración mínima (CT-19), escritura atómica simple. |
+| D-3 Versión de la copia | v2 sin transferencia, v3 con transferencia (cierra Q-1) | v3 siempre | Solo quien use la pestaña exige que los demás actualicen. |
+| D-4 Copia ilegible | `transfer` se valida aparte; si falla, el proyecto se carga con motivo (cierra Q-2) | Rechazar la copia entera | CT-25 y principio 11. |
+| D-6 «Empezó» | Guardada al menos una vez; abrir solo muestra la plantilla | Crearla al abrir | Coherente con D2 del boceto (nada se guarda hasta pulsar guardar). |
+| D-8 Borrador | Tope de 1 MiB solo para `:transfer` | Mantener 256 KiB | Sin topes de filas: una transferencia grande no debe fallar al guardar. |
+
+Detalle y el resto (D-5, D-7, D-9, D-10) en [el plan](plans/pmo-transferencia-cierre.md) §7. Aprobado por el responsable el 2026-12-11.
+
+## 2026-12-11 · Correcciones del plan de `pmo-transferencia-cierre` tras `analyze`
+
+| Decisión | Elegida | Opciones consideradas | Porqué |
+|---|---|---|---|
+| D-11 Vista de otra persona | Sección de solo lectura en `ProjectTab` con el resumen del digest; sin editar, imprimir ni exportar | Traer el documento completo bajo demanda | La spec pide que se vea en solo lectura; el digest basta y no suma una operación IPC. Se aparta de D15 del boceto (imprimir y exportar solo para el dueño). |
+| D-12 Contenido de las actas | Modelo de la vista + páginas, orientación y no vacío del PDF real | Extraer el texto del PDF con una dependencia | Principio 18: sin dependencia nueva; así lo hace el cronograma. |
+
+Detalle en [el plan](plans/pmo-transferencia-cierre.md) §7 y en el [análisis](analysis/pmo-transferencia-cierre.md).

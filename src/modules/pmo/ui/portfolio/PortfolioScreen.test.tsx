@@ -188,6 +188,38 @@ describe('T115: estados', () => {
     expect(screen.queryByRole('tablist')).toBeNull();
     expect(screen.getByText(/Publicar/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Actualizar' })).toBeTruthy();
+    // Sin archivos ilegibles no se pinta la tabla «No se pudo leer» vacía (C2).
+    expect(screen.queryByRole('table', { name: 'No se pudo leer' })).toBeNull();
+    await expectNoViolations();
+  });
+
+  it('carpeta sin proyectos pero con archivos ilegibles: lista cada archivo con su motivo y mantiene los pasos', async () => {
+    const problems = [
+      { file: 'Equipo/Plan antiguo.xlsm', reason: 'Los libros .xlsm no se leen: guárdalo como .xlsx.' },
+      { file: 'C:\\Equipo\\Con clave.xlsx', reason: 'El libro tiene contraseña.' },
+    ];
+    show(clientWith(() => ok(loadResult([], { problems }))));
+    await screen.findByRole('heading', {
+      level: 2,
+      name: 'La carpeta del equipo todavía no tiene proyectos',
+    });
+    const table = screen.getByRole('table', { name: 'No se pudo leer' });
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent),
+    ).toEqual(['Archivo', 'Estado', 'Motivo']);
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.textContent).toContain('Equipo/Plan antiguo.xlsm');
+    expect(rows[0]?.textContent).toContain('Los libros .xlsm no se leen: guárdalo como .xlsx.');
+    expect(rows[0]?.textContent).toContain('No se pudo leer');
+    expect(rows[1]?.textContent).toContain('Con clave.xlsx');
+    expect(rows[1]?.textContent).not.toContain('C:');
+    expect(rows[1]?.textContent).toContain('El libro tiene contraseña.');
+    expect(screen.getByText(/Publicar/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Actualizar' })).toBeTruthy();
+    expect(screen.queryByRole('tablist')).toBeNull();
     await expectNoViolations();
   });
 

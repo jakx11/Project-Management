@@ -1,0 +1,18 @@
+# Progreso — pmo-transferencia-cierre
+
+Registro de la ejecución del plan `02-DOCS/wiki/sdd/plans/pmo-transferencia-cierre.md`. Un commit lo hace el responsable al aprobar cada bloque.
+
+## Bloque A — tipos, contrato IPC y sección (T401, T403, T402)
+
+- 2026-12-11 — T401, T403 y T402 implementadas en el worktree `transferencia-bloque-a-bc2a53`, sin commit. Gates: `prettier`, `eslint --max-warnings 0` y `tsc --noEmit` limpios; `vitest run` completo en verde (2715 pruebas, 2 omitidas); `npm run e2e` no corrió.
+- T402 (tier 2): revisores `refuter-correctness`, `refuter-security` y `refuter-tests` sin hallazgos (13 mutantes, todos atrapados). Notas menores: citar `Cancelled` en el comentario del `Client` de `src/renderer/api.ts` y revisarlo cuando T436 y T437 sustituyan los manejadores provisionales.
+- **Aprobación humana de T402: aprobada por el responsable en el chat, 2026-12-11.**
+
+## Bloque B1 — dominio puro `transfer/` (T404 a T412)
+
+- 2026-12-11 — T404 a T412 implementadas en el worktree `transferencia-bloque-b1-2cc558`, sin commit. Archivos nuevos en `src/modules/pmo/transfer/`: `template`, `summary`, `compliance`, `edit`, `validate`, `digest`, `texts`, `test-fixtures` y sus pruebas (`*.test.ts`, `transfer.property.test.ts`, `perf.perf.ts`). TDD: cada prueba se vio fallar por módulo ausente antes de implementar; T405 queda roja y T406 la pone en verde. Mutación de control de T410 (`<= 90` → `< 90`) hace fallar la propiedad; revertida.
+- Todas las tareas salieron tier 1 por el diff real (sin migraciones, IPC ni Electron): no hay revisores ni aprobación humana pendiente.
+- Gates: ver el informe del bloque (resultados de `prettier`, `eslint`, `tsc`, `vitest run` completo y cobertura).
+- Decisiones donde el plan no dice (el responsable decide): (1) IDs de grupo `G-nn` y fase `F-nn` (el plan solo fija `T/P/C`); (2) el punto del Acta Final (T-36 no es crítico en la plantilla) cuenta como crítico activo cuando el usuario lo marca crítico, y se excluye solo de los «sin cumplir» del veredicto final; (3) texto del veredicto de Transferencia sin críticos activos: «NO todavía · no hay puntos críticos activos · pendientes de severidad Alta abiertos: M»; (4) `setModality('Definitiva')` quita las demás fases dejando sus puntos y pendientes sin fase (la confirmación es de la interfaz con `removePhase`); (5) `scheduleCompliance` es manual si hay línea base pero ningún fin planeado, o si duración + desviación ≤ 0; (6) la variación del costo se redondea a un decimal; (7) `texts.ts` usa claves `tNNN` en el orden del apéndice (las claves semánticas las decide el bloque de interfaz); los textos de T452 aún no están en el apéndice y no se incluyeron.
+- 2026-12-11 — Panel de revisión del bloque B1 (`refuter-correctness`, `refuter-security`, `refuter-tests`). Seguridad: sin bloqueantes. Correctitud: corregido `setModality('Definitiva')` (ya no hereda la firma de otra fase), `-0` en la variación del costo, años 1–99 en `isValidDay` y `setMonitoring` solo para «Servicio con monitoreo». Pruebas: lagunas cerradas en `rules.test.ts` (removePoint, removePhase con otras fases, veredicto final con 1 Alta y sin pendientes, redondeos, digest con datos reales, cronograma en `summarize`, campos de `validate`, propiedad que ya produce «SÍ»). Gates finales: prettier, eslint y tsc limpios; `vitest run` 2816 verdes, 2 omitidas.
+- Para bloques posteriores (no son de B1): el esquema zod de T413/T417/T420 debe acotar los IDs y rechazar contadores menores que los IDs existentes; T437 debe dejar el enum de `act` como única puerta; CT-16, CT-22 y CT-26 se prueban en los bloques de interfaz y Tablero.

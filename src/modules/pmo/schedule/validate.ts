@@ -8,6 +8,8 @@ import type { KeyDate, ScheduleData, Task } from './types';
 
 export const MAX_TASKS = 250;
 export const MAX_KEY_DATES = 12;
+/** Tope práctico de la duración de una tarea: unos 100 años. */
+export const MAX_DURATION_DAYS = 36_500;
 
 /** Topes de texto (D-5), en caracteres. */
 export const TEXT_LIMITS = {
@@ -183,6 +185,8 @@ function taskIssues(
   const d = t.durationDays;
   if (d !== null && (!Number.isInteger(d) || d < 0))
     add('durationDays', 'debe ser un número entero de días, 0 o más.');
+  else if (d !== null && d > MAX_DURATION_DAYS)
+    add('durationDays', `no puede pasar de ${n(MAX_DURATION_DAYS)} días.`);
 
   const valid = (field: TaskDateField): boolean => {
     const value = t[field];

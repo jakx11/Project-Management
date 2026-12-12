@@ -137,6 +137,7 @@ const sections: Omit<SectionRows, 'general'> = {
     },
   ],
   schedule: emptySchedule(),
+  transfer: null,
 };
 
 describe('repositorio — guardar y recuperar el proyecto (CA-01)', () => {
@@ -219,6 +220,12 @@ describe('repositorio — guardar y recuperar el proyecto (CA-01)', () => {
       lastLevel: null,
       createdAt: '2027-01-04T10:00:00Z',
     });
+  });
+
+  it('CT-18: sin fila de transferencia, el proyecto vuelve con `transfer` en `null` (no con una vacía)', () => {
+    const { repo } = openRepo();
+    repo.create('P-001', general);
+    expect(repo.get('P-001')?.transfer).toBeNull();
   });
 
   it('CA-01: reemplazar una lista guarda las filas nuevas en orden y quita las que ya no están', () => {
@@ -714,6 +721,22 @@ describe('repositorio — cronograma (T321, CR-21, CR-28)', () => {
     repo.restore('P-001', data, ANNEX_A_PARAMS, '2027-02-01T10:00:00Z');
 
     expect(repo.get('P-001')?.schedule).toEqual(scheduleOf(2));
+  });
+
+  it('restaurar guarda el nivel de la copia como último nivel (CA-27)', () => {
+    const { repo } = openRepo();
+    const data = { ...sections, general } as SectionRows;
+
+    for (const level of ['Simple', 'Estándar', 'Estratégico']) {
+      repo.restore('P-001', data, ANNEX_A_PARAMS, '2027-02-01T10:00:00Z', level);
+      expect(repo.get('P-001')?.lastLevel).toBe(level);
+    }
+
+    repo.restore('P-001', data, ANNEX_A_PARAMS, '2027-02-01T10:00:00Z', 'Nivel inventado');
+    expect(repo.get('P-001')?.lastLevel).toBeNull();
+
+    repo.restore('P-001', data, ANNEX_A_PARAMS, '2027-02-01T10:00:00Z', null);
+    expect(repo.get('P-001')?.lastLevel).toBeNull();
   });
 
   it('la importación crea con cronograma vacío y completar con `before` lo devuelve tal cual', () => {

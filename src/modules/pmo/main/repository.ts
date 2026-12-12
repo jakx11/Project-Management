@@ -15,7 +15,8 @@ import type {
   SectionRows,
   TestRecord,
 } from '../model';
-import { SECTIONS } from '../model';
+import { COPY_SECTIONS, SECTIONS } from '../model';
+import type { CopyData } from './published-copy';
 import type { KeyDate, PhaseNumber, ScheduleData, Task } from '../schedule/types';
 
 export type RepoResult<T> =
@@ -43,7 +44,13 @@ export interface ProjectRepository {
   renameId(oldId: string, newId: string): RepoResult<null>;
   /** Recuperación (CA-18): reemplaza por completo el proyecto `id` (si existe, con sus borradores) por los
    * datos de su copia publicada, en una sola transacción. Queda «Publicado» en `publishedAt`. */
-  restore(id: string, data: SectionRows, paramsUsed: TeamParams, publishedAt: string): RepoResult<null>;
+  restore(
+    id: string,
+    data: CopyData,
+    paramsUsed: TeamParams,
+    publishedAt: string,
+    lastLevel?: string | null,
+  ): RepoResult<null>;
   /**
    * Importación (plan pmo-importacion §3.3): escribe el lote en **una** transacción (`BEGIN IMMEDIATE`). `create`
    * inserta el proyecto con sus siete secciones; `complete` reescribe solo las secciones dadas (sin tocar sus
@@ -194,6 +201,11 @@ const parseStoredJson = <T>(text: unknown): T | null => {
     return null;
   }
 };
+
+const KNOWN_LEVELS: readonly string[] = ['Simple', 'Estándar', 'Estratégico'];
+/** Nivel guardado al recuperar (CA-27): solo uno conocido; cualquier otra cosa queda en null. */
+const knownLevel = (value: string | null | undefined): Level | null =>
+  value !== null && value !== undefined && KNOWN_LEVELS.includes(value) ? (value as Level) : null;
 
 export function createProjectRepository(db: DatabaseSync, now: () => string): ProjectRepository {
   const inTransaction = <T>(work: () => T): T => {
@@ -410,6 +422,8 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
       tests: readList(id, TESTS),
       benefits: readList(id, BENEFITS),
       schedule: readSchedule(id),
+      // Provisional (T414): la tabla de la transferencia llega con la migración; sin fila = `null`.
+      transfer: null,
       publicationStatus: row.publication_status as PublicationStatus,
       lastPublishedAt: (row.last_published_at ?? null) as string | null,
       paramsSnapshot: parseStoredJson<TeamParams>(row.params_snapshot),
@@ -428,6 +442,7 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
     tests: (id, rows) => writeList(id, TESTS, rows),
     benefits: (id, rows) => writeList(id, BENEFITS, rows),
     schedule: writeSchedule,
+    transfer: () => undefined,
   };
 
   const writeSections = (id: string, rows: Partial<SectionRows>): void => {
@@ -539,7 +554,7 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
       return ok(null);
     },
 
-    restore(id, data, paramsUsed, publishedAt) {
+    restore(id, data, paramsUsed, publishedAt, lastLevel = null) {
       if (!/^P-\d{3}$/.test(id)) return { ok: false, code: 'InvalidId' };
       const prefix = `${id}:`;
       const at = now();
@@ -547,10 +562,10 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
         db.prepare('DELETE FROM project WHERE id = ?').run(id);
         db.prepare('DELETE FROM draft WHERE substr(form_key, 1, ?) = ?').run(prefix.length, prefix);
         db.prepare(
-          `INSERT INTO project (id, name, publication_status, last_published_at, params_snapshot, created_at, updated_at)
-           VALUES (?, ?, 'Publicado', ?, ?, ?, ?)`,
-        ).run(id, data.general.name, publishedAt, JSON.stringify(paramsUsed), at, at);
-        for (const section of SECTIONS) {
+          `INSERT INTO project (id, name, publication_status, last_published_at, params_snapshot, last_level, created_at, updated_at)
+           VALUES (?, ?, 'Publicado', ?, ?, ?, ?, ?)`,
+        ).run(id, data.general.name, publishedAt, JSON.stringify(paramsUsed), knownLevel(lastLevel), at, at);
+        for (const section of COPY_SECTIONS) {
           (writers[section] as (id: string, rows: SectionRows[Section]) => void)(id, data[section]);
         }
       });

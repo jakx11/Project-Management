@@ -201,6 +201,14 @@ describe('T118: archivo que no se pudo leer (AC3)', () => {
     expect(section.textContent).toContain(MACRO_REASON);
   });
 
+  it('muestra tal cual el motivo de un libro a más de 4 carpetas, con su ruta relativa', () => {
+    const reason = 'Está a más de 4 carpetas de profundidad: muévelo más arriba.';
+    show(withProblem(reason, 'a/b/c/d/e/n5.xlsx'));
+    const row = within(screen.getByRole('region', { name: 'No se pudo leer' })).getAllByRole('row')[1];
+    expect(row?.textContent).toContain('a/b/c/d/e/n5.xlsx');
+    expect(row?.textContent).toContain(reason);
+  });
+
   it.each([
     ['una ruta de Windows', 'ENOENT: no such file C:\\Users\\ana\\OneDrive\\equipo\\a.xlsx'],
     ['una ruta de usuario', 'Fallo al abrir /Users/ana/equipo/a.xlsx'],

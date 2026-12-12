@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { keyDate, schedule, task } from './test-fixtures';
 import type { KeyDate, ScheduleData, Task } from './types';
-import { MAX_KEY_DATES, MAX_TASKS, scheduleIssues, TEXT_LIMITS } from './validate';
+import { MAX_DURATION_DAYS, MAX_KEY_DATES, MAX_TASKS, scheduleIssues, TEXT_LIMITS } from './validate';
 
 // T313: validación del cronograma (spec pmo-cronograma CR-21, CR-22, *Casos borde*; decisión D-5, topes de texto).
 // Cada mensaje en español con la etiqueta del campo («Tarea 7 · Fin plan: …»).
@@ -13,6 +13,11 @@ const messages = (s: ScheduleData, stored?: ScheduleData): string[] =>
   scheduleIssues(s, stored).map((i) => i.message);
 
 describe('scheduleIssues', () => {
+  it('la duración justo en el tope (36 500 días) es válida (CR-22)', () => {
+    expect(MAX_DURATION_DAYS).toBe(36_500);
+    expect(scheduleIssues(schedule([ok({ id: '1', durationDays: 36_500 })]))).toEqual([]);
+  });
+
   it('un cronograma válido no tiene problemas', () => {
     const s = schedule(
       [
@@ -114,6 +119,22 @@ describe('scheduleIssues', () => {
       {
         path: 'schedule.tasks[0].durationDays',
         message: 'Tarea 1 · Duración: debe ser un número entero de días, 0 o más.',
+      },
+    ],
+    [
+      'duración sobre el tope (36 501 días)',
+      [ok({ id: '1', durationDays: 36501 })],
+      {
+        path: 'schedule.tasks[0].durationDays',
+        message: 'Tarea 1 · Duración: no puede pasar de 36.500 días.',
+      },
+    ],
+    [
+      'duración enorme (1e19)',
+      [ok({ id: '1', durationDays: 10000000000000000000 })],
+      {
+        path: 'schedule.tasks[0].durationDays',
+        message: 'Tarea 1 · Duración: no puede pasar de 36.500 días.',
       },
     ],
     [

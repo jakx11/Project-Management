@@ -18,7 +18,7 @@ colors:
     on-accent: "#1b1815"
     good: "#5ad1a0"
     warn: "#eab155"
-    crit: "#f58a80"
+    crit: "#f79288"
     sidebar: { bg: "#211d19", line: "#3a3327", active-bg: "#3d2a10", mark: "#ff9a33" }
   light:
     ground: "#f6f3ee"
@@ -86,6 +86,11 @@ reemplaza el sistema.
   claro (sobre ground, surface, raised y active); on-accent sobre accent 8,35 oscuro y 7,0 claro; píldoras de estado
   ≥ 4,5 sobre surface y ground (la de la barra lateral lleva fondo sólido porque sobre su fondo tonal en claro
   llegaba a 4,05-4,30; la píldora naranja lleva `accent-soft` por la misma razón). Todo token nuevo se mide igual.
+- **Píldoras con tinte opaco (2026-12-10):** el tinte de la píldora se mezcla sobre `surface`, no sobre lo que haya
+  debajo, para que una fila alterna, elegida o con el ratón encima no le baje el contraste (con tinte transparente
+  quedaban en 4,34-4,49:1). `crit` oscuro sube de `#f58a80` a `#f79288` por la misma razón. Lo vigilan
+  `src/renderer/contraste.test.ts` (tokens, ambos temas) y `e2e/contraste.ts` (axe en Electron: Cronograma, Tablero
+  y Proyecto).
 - **Naranja protagonista.** Se permite como **relleno** en: botón primario, chip activo, ítem activo de la barra
   (`sb-act-bg`) y borde superior de 3 px de las KPI; como línea en: pestaña activa (3 px), línea bajo la cabecera
   (3 px), marca de la barra; como texto: `accent-text` (enlaces, parte naranja del título, eyebrow). Texto sobre

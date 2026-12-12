@@ -102,7 +102,8 @@ Cualquier persona con la app instalada y acceso a la carpeta del proyecto puede:
    lectura y con su origen. Los datos generales ya no permiten capturar el % de avance del cronograma: se muestra
    el **vigente** con su origen (cierra la suposición validada el 2026-12-02 sobre el % de avance).
 5. **Guardar como borrador y retomar** cualquier formulario; un cierre inesperado pierde como máximo el
-   último campo editado (principio 20).
+   último campo editado (principio 20). Excepción: el diálogo «Nuevo proyecto» no guarda borrador; es corto y el
+   proyecto no existe hasta guardarlo (decisión del responsable, 2026-12-10).
 6. **Ver la lista de sus proyectos y retomar cualquiera** de los guardados en su app.
 7. **Indicar una sola vez la carpeta del equipo** (la de SharePoint sincronizada con OneDrive). Ahí la app
    publica las copias de sus proyectos; la persona puede elegir una subcarpeta propia.
@@ -196,7 +197,9 @@ publica la copia del proyecto en la carpeta del equipo.
 
 **Nivel de gobierno** (paquete §4.1, Tutorial):
 - Puntaje ponderado = suma de peso × calificación de los 10 factores (pesos de §4.1, suman 100 %). Se exigen
-  los 10. ≥ 3,8 → Estratégico; ≥ 2,5 → Estándar; menor → Simple.
+  los 10. ≥ 3,8 → Estratégico; ≥ 2,5 → Estándar; menor → Simple. El puntaje se redondea a 2 decimales y ese
+  valor redondeado es el que se compara con los umbrales (3,795 → 3,80 → Estratégico; solo ocurre con pesos
+  decimales; decisión del responsable, 2026-12-11).
 - Presupuesto y Duración se convierten a puntaje con los rangos de Parámetros (§4.1). Un valor justo en el
   corte cae en el puntaje menor. Duración en meses = días entre inicio y fin planificado ÷ 30, a un decimal.
 - Nivel por anclas = el máximo de: Ciberseguridad (5 → Estratégico, 4 → Estándar), Impacto OT (≥ 4 →

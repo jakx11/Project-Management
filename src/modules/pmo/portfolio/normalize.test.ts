@@ -52,6 +52,7 @@ const asProject = (p: SyntheticProject): Project => {
     id,
     ...data,
     schedule: emptySchedule(),
+    transfer: null,
     publicationStatus: 'Publicado',
     lastPublishedAt: null,
     paramsSnapshot: params ?? ANNEX_A_PARAMS,

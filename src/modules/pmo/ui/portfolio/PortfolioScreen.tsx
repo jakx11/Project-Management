@@ -197,7 +197,7 @@ export function PortfolioScreen({
           onRefresh={refresh}
           chooseError={chooseError}
           fileCount={data.files.length}
-          problemCount={data.problems.length}
+          problems={data.problems}
         />
       ) : null}
       {view === 'data' && data !== null && summary !== null && options !== null && tabProps !== null ? (

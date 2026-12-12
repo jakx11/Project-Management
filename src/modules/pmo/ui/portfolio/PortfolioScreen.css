@@ -260,6 +260,23 @@
   font-size: 12px;
   color: var(--muted);
 }
+/* Archivos ilegibles en la carpeta sin proyectos: la misma tabla de la pestaña Datos, dentro de la tarjeta. */
+.state .box:has(.unread) {
+  max-width: 760px;
+}
+.state .unread {
+  text-align: left;
+  margin: var(--s4) 0;
+}
+.state .unread h3 {
+  margin: 0 0 var(--s2);
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.state .unread .nm {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
 .state .btns {
   display: flex;
   gap: var(--s2);

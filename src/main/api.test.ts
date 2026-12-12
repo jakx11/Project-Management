@@ -157,8 +157,15 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     'projects.get': [[], ['../P-001'], [7]],
     'projects.update': [['P-001'], ['P-001', 'otra', []], ['x', 'general', {}]],
     'projects.reassignId': [['P-001'], ['P-001', 'P-1']],
-    'drafts.save': [['P-001:general'], ['C:/x', {}], ['P-001:general', 'texto'], ['P-001:general', []]],
-    'drafts.get': [[], ['P-001:otra']],
+    'drafts.save': [
+      ['P-001:general'],
+      ['C:/x', {}],
+      ['P-001:general', 'texto'],
+      ['P-001:general', []],
+      // El diálogo «Nuevo proyecto» no guarda borrador (decisión del responsable, 2026-12-10).
+      ['nuevo:general', {}],
+    ],
+    'drafts.get': [[], ['P-001:otra'], ['nuevo:general']],
     'drafts.discard': [[], [{}]],
     'params.get': [['x']],
     'params.save': [[], [{}], [{ weights: {}, budgetRanges: [1, 2, 3, 4], durationRanges: [1, 2, 3, 4] }]],
@@ -245,10 +252,35 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
       [{ projectId: 'x', view: 'tabla' }],
       [{ projectId: 'P-001', view: 'tabla', extra: 1 }],
     ],
+    'transfer.exportExcel': [
+      [],
+      [{}],
+      [{ projectId: 'P-001' }],
+      ['x'],
+      ['P-1'],
+      ['C:\\Users\\ana\\P-001-transferencia.xlsx'],
+      ['../P-001'],
+      ['P-001', 'sobra'],
+      ['P-001', 'C:\\ruta\\salida.xlsx'],
+    ],
+    'transfer.exportPdf': [
+      [],
+      ['P-001'],
+      [{ projectId: 'P-001' }],
+      [{ act: 'final' }],
+      [{ projectId: 'P-001', act: 'otra' }],
+      [{ projectId: 'P-001', act: 'cronograma' }],
+      [{ projectId: 'P-001', act: 'Final' }],
+      [{ projectId: 'x', act: 'final' }],
+      [{ projectId: 'P-1', act: 'transferencia' }],
+      [{ projectId: 'P-001', act: 'final', extra: 1 }],
+      [{ projectId: 'P-001', act: 'final', path: 'C:\\salida.pdf' }],
+      [{ projectId: 'P-001', act: 'final' }, 'sobra'],
+    ],
   };
 
-  it('la tabla cubre las 31 operaciones del contrato', () => {
-    expect(OPERATIONS).toHaveLength(31);
+  it('la tabla cubre las 33 operaciones del contrato', () => {
+    expect(OPERATIONS).toHaveLength(33);
     expect(Object.keys(BAD).sort()).toEqual([...OPERATIONS].sort());
   });
 
@@ -561,7 +593,7 @@ describe('T026: recuperar con la base rota', () => {
     expect(await ok('setup.getState')).toMatchObject({ dbState: 'ok', teamFolder: team });
     expect(await ok('projects.list')).toEqual([]);
     expect(await ok('recovery.scan')).toMatchObject({ found: [expect.objectContaining({ id: 'P-001' })] });
-    expect(await ok('recovery.apply', ['P-001'], [])).toBe(1);
+    expect(await ok('recovery.apply', ['P-001'], [])).toEqual({ restored: ['P-001'], failed: [] });
     expect(await ok('projects.list')).toEqual([expect.objectContaining({ id: 'P-001' })]);
   });
 
@@ -661,7 +693,7 @@ describe('T032: reconstruir restaura la subcarpeta de T021', () => {
     const state = await ok('setup.getState');
     expect(state).toMatchObject({ dbState: 'ok', teamFolder: team, subfolder: 'ana' });
     expect(state).not.toHaveProperty('subfolderMissing');
-    expect(await ok('recovery.apply', ['P-001'], [])).toBe(1);
+    expect(await ok('recovery.apply', ['P-001'], [])).toEqual({ restored: ['P-001'], failed: [] });
     await ok('projects.update', 'P-001', 'general', {
       ...COPY.data.general,
       statusComment: 'tras recuperar',
@@ -730,6 +762,25 @@ describe('T032: reconstruir restaura la subcarpeta de T021', () => {
     expect(after).not.toHaveProperty('subfolderMissing');
     expect(await ok('projects.get', 'P-010')).toMatchObject({ publicationStatus: 'Publicado' });
     expect(jsonFiles('ana')).toContain('P-010.json');
+  });
+
+  it('subcarpeta desconocida (subfolderMissing): elegir una no mueve lo ya publicado ni borra copias', async () => {
+    publish(['ana'], 'P-001');
+    publish(['ana-vieja'], 'P-003');
+    await rebuildBroken();
+    expect(await ok('setup.getState')).toMatchObject({ subfolderMissing: true });
+    expect(await ok('recovery.apply', ['P-001', 'P-003'], [])).toEqual({
+      restored: ['P-001', 'P-003'],
+      failed: [],
+    });
+
+    await ok('setup.setSubfolder', 'nueva');
+
+    // Sin saber dónde estaban, moverlas dejaría un choque consigo mismas: se quedan donde estaban.
+    expect(jsonFiles('nueva')).toEqual([]);
+    expect(jsonFiles('ana')).toEqual(['P-001.json']);
+    expect(jsonFiles('ana-vieja')).toEqual(['P-003.json']);
+    expect(await ok('projects.get', 'P-001')).toMatchObject({ publicationStatus: 'Publicado' });
   });
 
   it('elegir la raíz también resuelve la subcarpeta que falta', async () => {
@@ -933,6 +984,8 @@ describe('recorrido completo por window.pulse', () => {
       await ok('setup.chooseTeamFolder');
       await ok('projects.create', 'P-001', COPY.data.general);
       await ok('setup.setSubfolder', 'nueva');
+      // Cambiar de subcarpeta mueve la copia ahí (decisión 2026-12-11); se quita para que no exista en disco.
+      rmSync(path.join(team, 'nueva'), { recursive: true, force: true });
       await ok('export.toExcel', 'P-001');
       expect(calls).toEqual([['P-001.xlsx', path.resolve(team)]]);
     });
@@ -977,13 +1030,11 @@ describe('recorrido completo por window.pulse', () => {
   it('el tema y los borradores persisten al reabrir la app', async () => {
     await ok('setup.setTheme', 'light');
     await ok('drafts.save', 'P-001:general', { name: 'a medio escribir' });
-    await ok('drafts.save', 'nuevo:general', { name: 'proyecto nuevo' });
     app.close();
     app = start();
 
     expect(await ok('setup.getState')).toMatchObject({ theme: 'light' });
     expect(await ok('drafts.get', 'P-001:general')).toEqual({ name: 'a medio escribir' });
-    expect(await ok('drafts.get', 'nuevo:general')).toEqual({ name: 'proyecto nuevo' });
     await ok('drafts.discard', 'P-001:general');
     expect(await ok('drafts.get', 'P-001:general')).toBeNull();
   });
@@ -1018,7 +1069,7 @@ describe('recorrido completo por window.pulse', () => {
     writeFileSync(path.join(team, 'luis', 'pmo-proyecto', 'P-009.json'), '{');
 
     expect(await ok('recovery.scan')).toMatchObject({ found: [expect.objectContaining({ id: 'P-001' })] });
-    expect(await ok('recovery.apply', ['P-001'], [])).toBe(1);
+    expect(await ok('recovery.apply', ['P-001'], [])).toEqual({ restored: ['P-001'], failed: [] });
     expect(await ok('teamFolder.problems')).toEqual([
       {
         file: path.join(team, 'luis', 'pmo-proyecto', 'P-009.json'),
@@ -1063,6 +1114,73 @@ describe('recorrido completo por window.pulse', () => {
 
     mkdirSync(team);
     expect(app.retryPending()).toEqual({ published: ['P-001'], pending: [] });
+  });
+});
+
+describe('publicación y choques de ID (hallazgos (a) y (b), decisiones del 2026-12-11)', () => {
+  const copyFile = (sub: string[], id: string) => path.join(team, ...sub, 'pmo-proyecto', `${id}.json`);
+  const writeCopyOf = (sub: string[], id: string, author: string) => {
+    mkdirSync(path.dirname(copyFile(sub, id)), { recursive: true });
+    const text = JSON.stringify({ ...COPY, meta: { ...COPY.meta, projectId: id, author } });
+    writeFileSync(copyFile(sub, id), text);
+    return text;
+  };
+  const authorOf = (sub: string[], id: string) =>
+    (JSON.parse(readFileSync(copyFile(sub, id), 'utf8')) as PublishedCopyV1).meta.author;
+
+  it('(a) guardar no pisa la copia de otro autor en el mismo sitio: pendiente, choque visible y se resuelve reasignando', async () => {
+    await ok('setup.chooseTeamFolder');
+    await ok('projects.create', 'P-001', COPY.data.general);
+    // OneDrive trae la copia de luis.mora con el mismo ID al mismo sitio (la raíz).
+    const theirs = writeCopyOf([], 'P-001', 'luis.mora');
+
+    await ok('projects.update', 'P-001', 'general', { ...COPY.data.general, name: 'Cambio de ana' });
+
+    expect(readFileSync(copyFile([], 'P-001'), 'utf8')).toBe(theirs);
+    expect(await ok('projects.get', 'P-001')).toMatchObject({ publicationStatus: 'Pendiente de publicar' });
+    expect(await ok('teamFolder.problems')).toEqual([
+      {
+        file: copyFile([], 'P-001'),
+        reason:
+          'El ID P-001 ya lo usa una copia publicada de luis.mora. Tu proyecto P-001 queda pendiente de publicar para no reemplazarla: reasigna su ID.',
+        duplicateId: 'P-001',
+      },
+    ]);
+
+    await ok('projects.reassignId', 'P-001', 'P-002');
+
+    expect(readFileSync(copyFile([], 'P-001'), 'utf8')).toBe(theirs);
+    expect(authorOf([], 'P-002')).toBe('ana.perez');
+    expect(await ok('projects.get', 'P-002')).toMatchObject({ publicationStatus: 'Publicado' });
+    expect(await ok('teamFolder.problems')).toEqual([]);
+  });
+
+  it('(b) cambiar de subcarpeta mueve las copias propias y no deja un choque consigo misma', async () => {
+    await ok('setup.chooseTeamFolder');
+    await ok('setup.setSubfolder', 'ana');
+    await ok('projects.create', 'P-001', COPY.data.general);
+    const theirs = writeCopyOf(['ana'], 'P-002', 'luis.mora');
+
+    await ok('setup.setSubfolder', 'ana-2027');
+
+    expect(existsSync(copyFile(['ana'], 'P-001'))).toBe(false);
+    expect(authorOf(['ana-2027'], 'P-001')).toBe('ana.perez');
+    expect(readFileSync(copyFile(['ana'], 'P-002'), 'utf8')).toBe(theirs);
+    expect(await ok('projects.get', 'P-001')).toMatchObject({ publicationStatus: 'Publicado' });
+    expect(await ok('teamFolder.problems')).toEqual([]);
+  });
+
+  it('(a) una copia de otro autor en OTRO sitio no bloquea: es el choque de siempre (dos copias)', async () => {
+    await ok('setup.chooseTeamFolder');
+    await ok('setup.setSubfolder', 'ana');
+    await ok('projects.create', 'P-001', COPY.data.general);
+    writeCopyOf(['luis'], 'P-001', 'luis.mora');
+
+    await ok('projects.update', 'P-001', 'general', { ...COPY.data.general, name: 'Cambio de ana' });
+
+    expect(await ok('projects.get', 'P-001')).toMatchObject({ publicationStatus: 'Publicado' });
+    const problems = await ok<{ duplicateId?: string }[]>('teamFolder.problems');
+    expect(problems.map((p) => p.duplicateId)).toEqual(['P-001', 'P-001']);
   });
 });
 
@@ -1864,7 +1982,7 @@ describe('CR-28, CR-47: la copia publicada lleva cronograma y referencia, y se r
     writeFileSync(path.join(folder, 'P-001.json'), JSON.stringify(COPY));
 
     expect(await ok('recovery.scan')).toMatchObject({ found: [expect.objectContaining({ id: 'P-001' })] });
-    expect(await ok('recovery.apply', ['P-001'], [])).toBe(1);
+    expect(await ok('recovery.apply', ['P-001'], [])).toEqual({ restored: ['P-001'], failed: [] });
 
     const project = await ok<{
       schedule: unknown;
@@ -2289,5 +2407,58 @@ describe('T350: schedule.exportExcel (CR-30)', () => {
     expect(await ok('scheduleImport.apply', { token: preview.token, confirmed: true })).toMatchObject({
       applied: true,
     });
+  });
+});
+
+describe('T402: transfer.exportExcel y transfer.exportPdf (provisionales, plan pmo-transferencia-cierre §3.3)', () => {
+  const NOT_STARTED = {
+    ok: false,
+    code: 'NotStarted',
+    message: 'Esta transferencia aún no está guardada. Guárdala para exportarla o imprimirla.',
+  };
+  let dialogCalls: string[];
+
+  beforeEach(async () => {
+    dialogCalls = [];
+    app.close();
+    app = start(undefined, {
+      dialogs: {
+        chooseFolder: () => Promise.resolve(folderChoice),
+        chooseSavePath: (name) => {
+          dialogCalls.push(name);
+          return Promise.resolve(saveChoice);
+        },
+        choosePdfPath: (name) => {
+          dialogCalls.push(name);
+          return Promise.resolve(saveChoice);
+        },
+        chooseWorkbook: () => Promise.resolve(null),
+      },
+    });
+    await ok('setup.chooseTeamFolder');
+    await ok('projects.create', 'P-001', COPY.data.general);
+  });
+
+  it('un proyecto sin transferencia guardada responde NotStarted con el texto aprobado, sin abrir ningún cuadro', async () => {
+    expect(await app.handle('transfer.exportExcel', ['P-001'])).toEqual(NOT_STARTED);
+    for (const act of ['transferencia', 'final'])
+      expect(await app.handle('transfer.exportPdf', [{ projectId: 'P-001', act }])).toEqual(NOT_STARTED);
+    expect(dialogCalls).toEqual([]);
+  });
+
+  it('un proyecto que no existe responde NotFound', async () => {
+    expect(await app.handle('transfer.exportExcel', ['P-099'])).toMatchObject({
+      ok: false,
+      code: 'NotFound',
+    });
+    expect(await app.handle('transfer.exportPdf', [{ projectId: 'P-099', act: 'final' }])).toMatchObject({
+      ok: false,
+      code: 'NotFound',
+    });
+  });
+
+  it('no escriben datos: no suben la revisión (no están en DATA_CHANGING_OPERATIONS)', () => {
+    expect(DATA_CHANGING_OPERATIONS).not.toContain('transfer.exportExcel');
+    expect(DATA_CHANGING_OPERATIONS).not.toContain('transfer.exportPdf');
   });
 });

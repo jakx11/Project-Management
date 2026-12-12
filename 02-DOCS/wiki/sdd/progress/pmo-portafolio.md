@@ -184,7 +184,7 @@ La cobertura global de todo `src/` (umbral 80 % de `vitest.config.mts`) **no se 
 | T120 teclado | cumplido | `PortfolioKeyboard.test.tsx` verde (orden de foco, flechas, Enter/Espacio, foco visible por CSS, axe por pestaña y estado) |
 | T121, T122 Riesgos, Hitos y beneficios | cumplido | `RisksTab.test.tsx` y `MilestonesTab.test.tsx` verdes (con la reserva de estabilidad, §5a) |
 | T123 e2e del Tablero | cumplido | `e2e/portafolio.e2e.ts` (3 pruebas) verde: cinco pestañas, 375/768/1440 sin desborde, 0 peticiones fuera del paquete, 0 intentos del proceso principal |
-| T124 revisión visual y prueba manual | **pendiente** | ver reservas |
+| T124 revisión visual y prueba manual | **firmada 2026-12-10** por el responsable | ver «Firma de T124» al final |
 
 ### 3. Trazabilidad AC1 a AC14, EDGE-1 y EDGE-2
 
@@ -313,4 +313,11 @@ Reservas:
 - **H5 corregido:** `vitest.config.mts` excluye `src/**/*.perf.ts` de la cobertura.
 - **H2 mitigado, no resuelto:** `testTimeout` global de 20 s en `vitest.config.mts`. Tras el cambio, 5 corridas completas dieron 3 verdes y 2 rojas. Las rojas fueron `ParamsScreen.test.tsx` (una prueba distinta cada vez, de 76 y 119 ms, no por tiempo agotado). Los dos servidores Vite sueltos de los agentes ya se cerraron; las dos corridas posteriores salieron verdes. Reserva abierta: el flake de carga sigue sin causa demostrada.
 - **Abierto, sin cambios:** T124 (prueba manual del responsable, sin internet), AC9 y AC14 parciales, PDF de Riesgos y de Hitos sin verificar, y las entradas de `decisions.md` de T116, T117, T121 y T122.
+
+## Firma de T124 (2026-12-10)
+
+El responsable hizo la prueba manual del Tablero con la carpeta real del equipo y sin internet, y la dio por buena en
+el chat («probado», 2026-12-10). Con esto quedan cerrados T124 y la parte manual de AC9. T125 se cierra cuando se
+resuelvan las demás reservas del informe (ver `reviews/spec-pmo-proyecto-cierre.md`).
+Firma del responsable: Yankel Wilfredo Hernandez Murillo · 2026-12-10 (en el chat).
 

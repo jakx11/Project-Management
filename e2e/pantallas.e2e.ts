@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import type { Page } from 'playwright-core';
+import { expectNoContrastViolationsBothThemes } from './contraste';
 import { closeGracefully, go, launch, Sandbox, seedScada, SCADA_ID, waitForFirstScreen } from './harness';
 
 // Fase B (look and feel de CMI): en cada ruta de la app la página no se desborda a lo ancho (375, 768 y 1440 px), hay un
@@ -14,6 +15,13 @@ const ROUTES: readonly string[] = [
   '#/parametros',
   '#/recuperar',
   ...TABS.map((t) => `#/p/${SCADA_ID}/${t}`),
+];
+
+// Contraste: portada, Parámetros y las pestañas del proyecto con más píldoras y tablas (axe tarda; las demás repiten estilos).
+const CONTRAST_ROUTES: readonly string[] = [
+  '#/',
+  '#/parametros',
+  ...(['resumen', 'datos', 'pc', 'hitos', 'raid'] as const).map((t) => `#/p/${SCADA_ID}/${t}`),
 ];
 
 const settle = async (page: Page): Promise<void> => {
@@ -71,6 +79,21 @@ describe('e2e: pantallas del look and feel de CMI', () => {
       await closeGracefully(session);
     }
   });
+
+  it('contraste real (WCAG 2.2 AA, oscuro y claro) en la portada, Parámetros y cada pestaña del proyecto', async () => {
+    const session = await launch({ userData: sandbox.make('perfil'), teamFolder: sandbox.make('equipo') });
+    try {
+      await seedScada(session.page);
+      await session.page.setViewportSize({ width: 1440, height: 900 });
+      for (const hash of CONTRAST_ROUTES) {
+        await go(session.page, hash);
+        await settle(session.page);
+        await expectNoContrastViolationsBothThemes(session.page, hash);
+      }
+    } finally {
+      await closeGracefully(session);
+    }
+  }, 300_000);
 
   it('sin carpeta (primera vez) y con carpeta sin proyectos: lo mismo', async () => {
     const first = await launch({ userData: sandbox.make('perfil-a') });

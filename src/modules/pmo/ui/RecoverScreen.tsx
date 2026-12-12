@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Client, FolderProblem, ProjectSummary, ScanResult, SetupState } from '../../../renderer/api';
+import type {
+  Client,
+  FolderProblem,
+  ProjectSummary,
+  RecoveryFailure,
+  ScanResult,
+  SetupState,
+} from '../../../renderer/api';
 import { hrefOf } from '../../../renderer/route';
 import { Dialog } from '../../../renderer/ui/Dialog';
 import { StateIcon } from '../../../renderer/ui/icons';
@@ -56,7 +63,9 @@ export function RecoverScreen({
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const [done, setDone] = useState<{ count: number; ids: string[]; kept: string[] } | null>(null);
+  const [done, setDone] = useState<{ restored: string[]; failed: RecoveryFailure[]; kept: string[] } | null>(
+    null,
+  );
   const [archivedAs, setArchivedAs] = useState<string | null>(null);
   const [retried, setRetried] = useState(false);
 
@@ -250,7 +259,8 @@ export function RecoverScreen({
         setFailure(result.message);
         return;
       }
-      setDone({ count: result.value, ids: chosen, kept: skipped });
+      // Solo cuenta como recuperado lo que la app confirma; lo que falló sale aparte con su motivo.
+      setDone({ restored: result.value.restored, failed: result.value.failed, kept: skipped });
     } catch {
       setFailure('No se pudo recuperar. Lo que ya estaba en tu app no se tocó. Vuelve a intentarlo.');
     } finally {
@@ -288,12 +298,34 @@ export function RecoverScreen({
           </p>
         </div>
       )}
-      {done === null ? null : (
+      {done === null || done.failed.length === 0 ? null : (
+        <section className="panel section-gap" aria-labelledby="h-fallidos">
+          <div className="panel-h">
+            <h2 id="h-fallidos">No se recuperaron</h2>
+            <span className="meta">
+              {count(done.failed.length, 'proyecto no se recuperó', 'proyectos no se recuperaron')}
+            </span>
+          </div>
+          <ul className="problems">
+            {done.failed.map((f) => (
+              <li key={f.id}>
+                <span className="mono">{f.id}</span>
+                <span>
+                  <Pill tone="crit">No se recuperó</Pill> {f.reason}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {done === null || done.restored.length === 0 ? null : (
         <div className="notice section-gap" role="status">
           <Pill tone="good">Recuperados</Pill>
           <p>
-            {done.count === 1 ? '1 proyecto está' : `${String(done.count)} proyectos están`} otra vez en tu
-            app: {joinIds(done.ids)}.
+            {done.restored.length === 1
+              ? '1 proyecto está'
+              : `${String(done.restored.length)} proyectos están`}{' '}
+            otra vez en tu app: {joinIds(done.restored)}.
             {done.kept.length === 0
               ? ''
               : ` ${joinIds(done.kept)} ${done.kept.length === 1 ? 'se mantuvo como estaba' : 'se mantuvieron como estaban'}.`}

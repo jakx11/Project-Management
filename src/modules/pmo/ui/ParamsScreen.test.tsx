@@ -222,7 +222,10 @@ describe('T025: parámetros del equipo (CA-27, CA-28)', () => {
     expect(save).not.toHaveBeenCalled();
     expect(await screen.findByText(/Escribe un número con coma decimal/)).toBeTruthy();
     expect(screen.getByText('Debe ser mayor que el corte anterior.')).toBeTruthy();
-    expect(document.activeElement).toBe(input('b-2'));
+    // El foco lo pone un efecto tras pintar el error: se espera, no se supone que ya ocurrió.
+    await waitFor(() => {
+      expect(document.activeElement).toBe(input('b-2'));
+    });
     expect(document.getElementById('prev')?.textContent).toContain('Sin nivel');
     await expectNoViolations();
     await setValue(user, 'b-2', '500.000');
@@ -361,7 +364,8 @@ describe('T025: parámetros del equipo (CA-27, CA-28)', () => {
     };
     show(clientFor(() => ok(read({ params }))));
     await screen.findByRole('heading', { level: 1 });
-    expect(input('w-businessImpact').value).toBe('15,125');
+    // Los valores llegan tras la lectura: se esperan, no se suponen (prueba intermitente bajo carga).
+    await waitFor(() => expect(input('w-businessImpact').value).toBe('15,125'));
     expect(input('b-1').value).toBe('150.000,333');
     expect(input('d-2').value).toBe('7,555');
     expect(screen.getByText('Sin cambios.')).toBeTruthy();

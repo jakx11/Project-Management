@@ -69,6 +69,8 @@ export function useDraft<V extends FormValues>(
   const dirty = useRef(false);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const inFlight = useRef(0);
+  // Sube con cada cambio: un descarte que vuelve tarde no pisa lo tecleado mientras estaba en vuelo.
+  const edits = useRef(0);
 
   const persist = useCallback(async () => {
     if (timer.current !== null) window.clearTimeout(timer.current);
@@ -155,6 +157,7 @@ export function useDraft<V extends FormValues>(
 
   const replace = useCallback(
     (next: V) => {
+      edits.current++;
       latest.current = next;
       setValues(next);
       schedule();
@@ -171,8 +174,11 @@ export function useDraft<V extends FormValues>(
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = null;
     dirty.current = false;
+    const at = edits.current;
     await queue.current;
     await client.drafts.discard(key);
+    // Si se tecleó mientras tanto, eso es un borrador nuevo (ya programado para guardarse): no se borra.
+    if (edits.current !== at) return;
     latest.current = base;
     setValues(base);
     setStamp(null);

@@ -12,6 +12,12 @@
 | Spec — Núcleo PMO · Tablero del portafolio (`sdd/specs`) | `02-DOCS/wiki/sdd/specs/pmo-portafolio.md` |
 | Spec — Núcleo PMO · Importar proyectos desde Excel (`sdd/specs`) | `02-DOCS/wiki/sdd/specs/pmo-importacion.md` |
 | Spec — Núcleo PMO · Cronograma del proyecto (`sdd/specs`, aprobada) | `02-DOCS/wiki/sdd/specs/pmo-cronograma.md` |
+| Spec — Núcleo PMO · Transferencia y Cierre del proyecto (`sdd/specs`, aclarada) | `02-DOCS/wiki/sdd/specs/pmo-transferencia-cierre.md` |
+| Boceto de Transferencia y Cierre: notas y aprobación (`pmo-transferencia-cierre`, aprobado 2026-12-11) | `02-DOCS/wiki/sdd/progress/pmo-transferencia-cierre-boceto.md` |
+| Boceto HTML de Transferencia y Cierre, 52 estados (`pmo-transferencia-cierre`) | `02-DOCS/wiki/sdd/progress/img/pmo-transferencia-cierre-pantallas/pmo-transferencia-cierre-boceto.html` |
+| Modelo de la transferencia y el cierre — aprobado 2026-12-11 (principio 24 (a)) | `02-DOCS/wiki/pmo/modelo-transferencia-cierre.md` |
+| Formato del Excel exportado de la transferencia (`pmo-transferencia` v1) — aprobado 2026-12-11 (principio 24 (b)) | `02-DOCS/wiki/pmo/formato-excel-transferencia.md` |
+| Cambios por la transferencia a la copia publicada, la recuperación, el Tablero y la base — aprobado 2026-12-11 (principio 24 (c)) | `02-DOCS/wiki/pmo/cambios-copia-y-tablero-transferencia.md` |
 | Paquete de contexto PULSE y la app PMO (fuente) | `02-DOCS/raw/paquete-contexto-pulse-app-pmo.md` |
 | Principios de diseño (PULSE + Hallmark adaptado) | `02-DOCS/wiki/design/principios-de-diseno.md` |
 | Boceto aprobado: pantalla del proyecto (`pmo-proyecto`) | `02-DOCS/wiki/design/bocetos/pmo-proyecto.html` |
@@ -20,10 +26,13 @@
 | Plan técnico: `pmo-portafolio` | `02-DOCS/wiki/sdd/plans/pmo-portafolio.md` |
 | Plan técnico: `pmo-importacion` | `02-DOCS/wiki/sdd/plans/pmo-importacion.md` |
 | Plan técnico: `pmo-cronograma` (aprobado 2026-12-07; tareas T301–T365) | `02-DOCS/wiki/sdd/plans/pmo-cronograma.md` |
+| Plan técnico: `pmo-transferencia-cierre` (aprobado 2026-12-11; tareas T401–T452) | `02-DOCS/wiki/sdd/plans/pmo-transferencia-cierre.md` |
+| Análisis de coherencia: `pmo-transferencia-cierre` (PASS: 0 HIGH, 3 MEDIUM; 2026-12-11) | `02-DOCS/wiki/sdd/analysis/pmo-transferencia-cierre.md` |
 | Análisis de coherencia: `pmo-proyecto` | `02-DOCS/wiki/sdd/analysis/pmo-proyecto.md` |
 | Análisis de coherencia: `pmo-portafolio` | `02-DOCS/wiki/sdd/analysis/pmo-portafolio.md` |
 | Análisis de coherencia: `pmo-importacion` | `02-DOCS/wiki/sdd/analysis/pmo-importacion.md` |
 | Análisis de coherencia: `pmo-cronograma` (PASA; M-2 abierto como R12; 2026-12-07) | `02-DOCS/wiki/sdd/analysis/pmo-cronograma.md` |
+| Revisión de cierre de la rama `spec-pmo-proyecto` (4 specs; aprobado con observaciones, 2026-12-10) | `02-DOCS/wiki/sdd/reviews/spec-pmo-proyecto-cierre.md` |
 | Configuración de la cadena SDD | `02-DOCS/wiki/sdd/config.yaml` |
 | Formato del Excel exportado (PULSE v1) | `02-DOCS/wiki/pmo/formato-excel-pulse.md` |
 | Formato de lectura del Tablero del portafolio (libros PULSE y copias publicadas) | `02-DOCS/wiki/pmo/formato-lectura-portafolio.md` |

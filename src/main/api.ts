@@ -122,6 +122,7 @@ export const MESSAGES: Readonly<Record<string, string>> = {
   Cancelled: 'Cancelado.',
   PdfFailed:
     'No se pudo guardar el PDF. Comprueba que la carpeta existe y que el archivo no está abierto en otro programa, y vuelve a intentarlo.',
+  NotStarted: 'Esta transferencia aún no está guardada. Guárdala para exportarla o imprimirla.',
   DraftTooLarge: 'El borrador es demasiado grande para guardarse (más de 256 KB).',
   // Importar el cronograma (plan pmo-cronograma §3.2; textos de la página G1 `formato-libro-cronograma` §8.1). Los
   // topes llevan sus cifras cuando las arma el servicio; este es el texto sin cifras.
@@ -191,8 +192,8 @@ type PdfRequest = z.infer<typeof pdfRequest>;
 
 const projectId = z.string().regex(PROJECT_ID_PATTERN);
 const section = z.enum(SECTIONS as readonly [string, ...string[]]);
-/** Borrador de un formulario: `<ID o «nuevo»>:<sección>` (CA-16). */
-const formKey = z.string().regex(new RegExp(`^(P-\\d{3}|nuevo):(${SECTIONS.join('|')})$`));
+/** Borrador de un formulario: `<ID>:<sección>` (CA-16). «Nuevo proyecto» no guarda borrador (decisión 2026-12-10). */
+const formKey = z.string().regex(new RegExp(`^P-\\d{3}:(${SECTIONS.join('|')})$`));
 const fieldValues = z.record(z.string(), z.unknown());
 /** Lo que la interfaz manda para una sección: un objeto o una lista de filas. El servicio valida el detalle. */
 const rows = z.union([fieldValues, z.array(z.unknown())]);
@@ -258,6 +259,8 @@ const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
   ]),
   'schedule.exportExcel': z.tuple([projectId]),
   'schedule.exportPdf': z.tuple([z.strictObject({ projectId, view: z.enum(SCHEDULE_VIEWS) })]),
+  'transfer.exportExcel': z.tuple([projectId]),
+  'transfer.exportPdf': z.tuple([z.strictObject({ projectId, act: z.enum(['transferencia', 'final']) })]),
 } as Record<Operation, z.ZodType<unknown[]>>;
 
 /** Tope de un borrador: un formulario de una sección cabe de sobra; evita llenar memoria o disco. */
@@ -380,6 +383,7 @@ export function createApp(options: AppOptions): App {
       },
       buildCopy: makeBuildCopy({ currentParams, author, appVersion: options.appVersion, now, today }),
       now,
+      author,
     });
     const ids = createIdService({
       repo,
@@ -387,6 +391,7 @@ export function createApp(options: AppOptions): App {
         const folder = teamFolder();
         return folder === null ? null : readPublishedIds(folder);
       },
+      author,
     });
     const service = createProjectService({
       repo,
@@ -435,8 +440,15 @@ export function createApp(options: AppOptions): App {
     return folder !== null && isDirectory(folder) ? folder : null;
   };
 
-  /** Copias ilegibles, de otro módulo o de otra versión, e IDs repetidos (principio 11). */
-  const problemsOf = (folder: string): (TeamFolderProblem & { duplicateId?: string })[] => {
+  /**
+   * Copias ilegibles, de otro módulo o de otra versión, e IDs repetidos (principio 11). También es un choque una
+   * sola copia de otra persona con el ID de un proyecto de la app: su copia no se publicó para no pisarla
+   * (hallazgo (a), decisión 2026-12-11).
+   */
+  const problemsOf = (
+    folder: string,
+    localIds: readonly string[],
+  ): (TeamFolderProblem & { duplicateId?: string })[] => {
     const content = readTeamFolder(folder, { module: COPY_MODULE, schemas: COPY_SCHEMAS });
     const byId = new Map<string, { files: string[]; authors: Set<string> }>();
     for (const { file, copy } of content.copies) {
@@ -454,7 +466,16 @@ export function createApp(options: AppOptions): App {
           duplicateId: id,
         })),
       );
-    return [...content.problems, ...duplicates].sort((a, b) =>
+    const blocked = [...byId.entries()]
+      .filter(([id, e]) => e.files.length === 1 && !e.authors.has(author) && localIds.includes(id))
+      .flatMap(([id, e]) =>
+        e.files.map((file) => ({
+          file,
+          reason: `El ID ${id} ya lo usa una copia publicada de ${[...e.authors].join(', ')}. Tu proyecto ${id} queda pendiente de publicar para no reemplazarla: reasigna su ID.`,
+          duplicateId: id,
+        })),
+      );
+    return [...content.problems, ...duplicates, ...blocked].sort((a, b) =>
       a.file < b.file ? -1 : a.file > b.file ? 1 : 0,
     );
   };
@@ -512,9 +533,16 @@ export function createApp(options: AppOptions): App {
     },
     'setup.setSubfolder': (r, [name]: [string]) => {
       if (r.repo.getPreference('teamFolder') === null) return failure('NoTeamFolder');
+      // Hallazgo (b), decisión 2026-12-11: las copias ya publicadas se mueven a la subcarpeta nueva. Si no se sabe
+      // dónde estaban (subcarpeta que falta tras reconstruir, T032), no se mueven: publicarlas en otro sitio
+      // dejaría un choque consigo mismas; solo se publica lo pendiente, como antes.
+      const previous =
+        r.repo.getPreference(SUBFOLDER_MISSING) === '1' ? undefined : r.repo.getPreference('subfolder');
       r.repo.setPreference('subfolder', name);
       r.repo.setPreference(SUBFOLDER_MISSING, '');
-      r.publisher.retryPending();
+      if (previous === undefined) r.publisher.retryPending();
+      else
+        r.publisher.moveFrom({ teamFolder: r.repo.getPreference('teamFolder') ?? '', subfolder: previous });
       return success(null);
     },
     'projects.list': (r) => success(r.service.list()),
@@ -590,7 +618,7 @@ export function createApp(options: AppOptions): App {
     },
     'teamFolder.problems': (r) => {
       const folder = teamFolderOf(r);
-      return folder === null ? failure('NoTeamFolder') : success(problemsOf(folder));
+      return folder === null ? failure('NoTeamFolder') : success(problemsOf(folder, r.repo.listIds()));
     },
     // Importación (plan pmo-importacion §3.1). `apply`, `undo` y `status` son síncronos: entre que el servicio arma
     // el registro de deshacer y `handle` sube la revisión no se intercala ninguna otra operación.
@@ -640,6 +668,12 @@ export function createApp(options: AppOptions): App {
       // Destino abierto en otro programa o sin permiso: el texto aprobado, sin ruta.
       return exported.ok ? success({ saved: true }) : failure('CannotWrite');
     },
+    // Transferencia y cierre (plan pmo-transferencia-cierre §3.3). Provisionales (T402): sin transferencia guardada
+    // todo es `NotStarted`; T436 y T437 escriben el libro y las actas. Ninguna cambia la base.
+    'transfer.exportExcel': (r, [id]: [string]) =>
+      r.repo.get(id) === null ? failure('NotFound') : failure('NotStarted'),
+    'transfer.exportPdf': (r, [args]: [{ projectId: string; act: string }]) =>
+      r.repo.get(args.projectId) === null ? failure('NotFound') : failure('NotStarted'),
     // Importar el cronograma (T348). `apply` es síncrono, como `import.apply`: `handle` sube la revisión solo si
     // `value.applied`. El renderer lleva solo el token; nunca ve la ruta ni el libro.
     'scheduleImport.inspect': async (r, [args]: [{ projectId: string }]) =>

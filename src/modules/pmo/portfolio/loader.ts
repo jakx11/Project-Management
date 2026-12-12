@@ -119,15 +119,19 @@ async function doLoad(
   });
   const uniqueProblems = dedupeProblems(problems);
 
+  // Un libro de cronograma no cuenta como lectura válida (decisión del responsable, 2026-12-10): solo una lectura con
+  // algún libro o copia de proyectos reemplaza la última buena. Con archivos ilegibles y sin ninguno de proyectos se
+  // conserva lo último leído y los dañados siguen listados.
+  const hasProjectSource = readable.some((o) => o.normalized.info.kind !== 'cronograma');
+  if (!hasProjectSource && uniqueProblems.length > 0 && state.lastGood !== null) {
+    return {
+      ...state.lastGood,
+      problems: uniqueProblems,
+      warnings: [...state.lastGood.warnings, STALE_WARNING],
+    };
+  }
   if (readable.length === 0) {
     const nothingThere = scanned.candidates.length === 0 && uniqueProblems.length === 0;
-    if (!nothingThere && state.lastGood !== null) {
-      return {
-        ...state.lastGood,
-        problems: uniqueProblems,
-        warnings: [...state.lastGood.warnings, STALE_WARNING],
-      };
-    }
     const empty: LoadResult = { projects: [], files: [], problems: uniqueProblems, warnings: [] };
     state.lastGood = nothingThere ? empty : state.lastGood;
     return empty;
@@ -148,7 +152,8 @@ async function doLoad(
     problems: uniqueProblems,
     warnings: fileWarnings,
   };
-  state.lastGood = result;
+  // Cronograma + ilegibles y nada de proyectos no es una lectura buena: no pisa la última.
+  if (hasProjectSource || uniqueProblems.length === 0) state.lastGood = result;
   return result;
 }
 
