@@ -137,6 +137,7 @@ const sections: Omit<SectionRows, 'general'> = {
     },
   ],
   schedule: emptySchedule(),
+  transfer: null,
 };
 
 describe('repositorio — guardar y recuperar el proyecto (CA-01)', () => {
@@ -219,6 +220,12 @@ describe('repositorio — guardar y recuperar el proyecto (CA-01)', () => {
       lastLevel: null,
       createdAt: '2027-01-04T10:00:00Z',
     });
+  });
+
+  it('CT-18: sin fila de transferencia, el proyecto vuelve con `transfer` en `null` (no con una vacía)', () => {
+    const { repo } = openRepo();
+    repo.create('P-001', general);
+    expect(repo.get('P-001')?.transfer).toBeNull();
   });
 
   it('CA-01: reemplazar una lista guarda las filas nuevas en orden y quita las que ya no están', () => {

@@ -160,7 +160,7 @@ const scheduleSchema = z.strictObject({
 export const SECTION_SCHEMAS = { ...BOOK_SECTION_SCHEMAS, schedule: scheduleSchema } as const;
 
 /** Topes del cronograma (250 tareas, 12 fechas clave) e IDs únicos, con motivo en español (CR-21, CR-28). */
-function copyScheduleLimits(schedule: SectionRows['schedule'], ctx: z.RefinementCtx): void {
+function copyScheduleLimits(schedule: CopyData['schedule'], ctx: z.RefinementCtx): void {
   const add = (message: string, path: (string | number)[]) =>
     ctx.addIssue({ code: 'custom', message, path: ['schedule', ...path] });
   if (schedule.tasks.length > MAX_TASKS)
@@ -184,13 +184,16 @@ function copyScheduleLimits(schedule: SectionRows['schedule'], ctx: z.Refinement
   for (const issue of scheduleIssues(schedule)) add(issue.message, [issue.path.replace(/^schedule\.?/, '')]);
 }
 
-const dataV1Schema: z.ZodType<Omit<SectionRows, 'schedule'>> = z.strictObject(
+const dataV1Schema: z.ZodType<Omit<CopyData, 'schedule'>> = z.strictObject(
   BOOK_SECTION_SCHEMAS,
-) as unknown as z.ZodType<Omit<SectionRows, 'schedule'>>;
+) as unknown as z.ZodType<Omit<CopyData, 'schedule'>>;
 
-const dataSchema: z.ZodType<SectionRows> = z
+/** La copia v2 no lleva `transfer`: la v3 de `pmo-transferencia-cierre` lo suma (T420). */
+export type CopyData = Omit<SectionRows, 'transfer'>;
+
+const dataSchema: z.ZodType<CopyData> = z
   .strictObject(SECTION_SCHEMAS)
-  .superRefine((data, ctx) => copyScheduleLimits(data.schedule, ctx)) as unknown as z.ZodType<SectionRows>;
+  .superRefine((data, ctx) => copyScheduleLimits(data.schedule, ctx)) as unknown as z.ZodType<CopyData>;
 
 /**
  * Copias publicadas antes de la lista de verificación no traen `techChecklist` ni `techForced`. Se leen como

@@ -34,6 +34,7 @@ function rowsOf(p: SyntheticProject): SectionRows {
     tests,
     benefits,
     schedule: emptySchedule(),
+    transfer: null,
   };
 }
 
@@ -1111,5 +1112,56 @@ describe('CR-31 — con cronograma, hitos y % de avance no se importan; sin él 
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+// T403 — CT-18, CT-19: el libro de portafolio no conoce la transferencia; importarlo no la toca ni la crea.
+describe('CT-18, CT-19 — importar un libro de portafolio no toca `transfer`', () => {
+  const transfer = {
+    schemaVersion: 1,
+    delivery: {
+      system: 'Sistema de prueba',
+      modality: 'Parcial',
+      goLive: null,
+      deliveredBy: { techLead: null, cyberLead: null },
+      receivedBy: { serviceOwner: null, supportOwner: null, opsTechOwner: null },
+      documentVersion: null,
+    },
+    phases: [],
+    groups: [],
+    points: [],
+    punchList: [],
+    contracts: [],
+    indicators: {
+      availabilityPct: null,
+      cyberIncidents: null,
+      scheduleCompliancePct: null,
+      budgetCompliancePct: null,
+      actualCost: null,
+    },
+    signatures: Array.from({ length: 6 }, (_, i) => ({
+      role: `Rol ${i + 1}`,
+      name: null,
+      date: null,
+      signed: false,
+    })),
+    lessons: [],
+    counters: { point: 1, punch: 1, contract: 1, phase: 1, group: 1 },
+  } as unknown as SectionRows['transfer'];
+
+  it('completar un proyecto con transferencia: el plan no la escribe y la app la conserva igual', () => {
+    const app = view([{ ...blankProject('P-001'), transfer }]);
+    const p = only(plan([bookProject('P-001')], app, { complete: 'P-001' }));
+    expect(p.complete).not.toBeNull();
+    expect(Object.keys(p.complete?.sections ?? {})).not.toContain('transfer');
+    expect(Object.keys(p.complete?.before ?? {})).not.toContain('transfer');
+    const after = applyAll(app, [p]).projects[0];
+    expect(after?.transfer).toEqual(transfer);
+  });
+
+  it('crear un proyecto desde el libro: nace sin transferencia (`null`), no con una vacía', () => {
+    const p = only(plan([bookProject('P-010')], view([appProject('P-001')])));
+    expect(p.create).not.toBeNull();
+    expect(p.create?.transfer).toBeNull();
   });
 });

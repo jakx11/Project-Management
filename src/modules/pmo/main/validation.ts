@@ -25,6 +25,7 @@ const SECTION_LABELS: Record<Section, string> = {
   tests: 'Pruebas',
   benefits: 'Beneficios',
   schedule: 'Cronograma',
+  transfer: 'Transferencia y cierre',
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -238,7 +239,13 @@ export function validateSection<S extends Section>(
   rows: unknown,
   stored?: unknown,
 ): Validated<S> {
-  const schema = SECTION_SCHEMAS[section] as unknown as z.ZodType<SectionRows[S]>;
+  // Provisional (plan pmo-transferencia-cierre, T413): la transferencia aún no tiene esquema ni se guarda.
+  if (section === 'transfer')
+    return {
+      ok: false,
+      issues: [{ field: 'transfer', message: 'La transferencia aún no se puede guardar.' }],
+    };
+  const schema = SECTION_SCHEMAS[section as Exclude<S, 'transfer'>] as unknown as z.ZodType<SectionRows[S]>;
   const parsed = schema.safeParse(rows);
   const shape: ValidationIssue[] = parsed.success
     ? []

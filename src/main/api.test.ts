@@ -252,10 +252,35 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
       [{ projectId: 'x', view: 'tabla' }],
       [{ projectId: 'P-001', view: 'tabla', extra: 1 }],
     ],
+    'transfer.exportExcel': [
+      [],
+      [{}],
+      [{ projectId: 'P-001' }],
+      ['x'],
+      ['P-1'],
+      ['C:\\Users\\ana\\P-001-transferencia.xlsx'],
+      ['../P-001'],
+      ['P-001', 'sobra'],
+      ['P-001', 'C:\\ruta\\salida.xlsx'],
+    ],
+    'transfer.exportPdf': [
+      [],
+      ['P-001'],
+      [{ projectId: 'P-001' }],
+      [{ act: 'final' }],
+      [{ projectId: 'P-001', act: 'otra' }],
+      [{ projectId: 'P-001', act: 'cronograma' }],
+      [{ projectId: 'P-001', act: 'Final' }],
+      [{ projectId: 'x', act: 'final' }],
+      [{ projectId: 'P-1', act: 'transferencia' }],
+      [{ projectId: 'P-001', act: 'final', extra: 1 }],
+      [{ projectId: 'P-001', act: 'final', path: 'C:\\salida.pdf' }],
+      [{ projectId: 'P-001', act: 'final' }, 'sobra'],
+    ],
   };
 
-  it('la tabla cubre las 31 operaciones del contrato', () => {
-    expect(OPERATIONS).toHaveLength(31);
+  it('la tabla cubre las 33 operaciones del contrato', () => {
+    expect(OPERATIONS).toHaveLength(33);
     expect(Object.keys(BAD).sort()).toEqual([...OPERATIONS].sort());
   });
 
@@ -2382,5 +2407,58 @@ describe('T350: schedule.exportExcel (CR-30)', () => {
     expect(await ok('scheduleImport.apply', { token: preview.token, confirmed: true })).toMatchObject({
       applied: true,
     });
+  });
+});
+
+describe('T402: transfer.exportExcel y transfer.exportPdf (provisionales, plan pmo-transferencia-cierre §3.3)', () => {
+  const NOT_STARTED = {
+    ok: false,
+    code: 'NotStarted',
+    message: 'Esta transferencia aún no está guardada. Guárdala para exportarla o imprimirla.',
+  };
+  let dialogCalls: string[];
+
+  beforeEach(async () => {
+    dialogCalls = [];
+    app.close();
+    app = start(undefined, {
+      dialogs: {
+        chooseFolder: () => Promise.resolve(folderChoice),
+        chooseSavePath: (name) => {
+          dialogCalls.push(name);
+          return Promise.resolve(saveChoice);
+        },
+        choosePdfPath: (name) => {
+          dialogCalls.push(name);
+          return Promise.resolve(saveChoice);
+        },
+        chooseWorkbook: () => Promise.resolve(null),
+      },
+    });
+    await ok('setup.chooseTeamFolder');
+    await ok('projects.create', 'P-001', COPY.data.general);
+  });
+
+  it('un proyecto sin transferencia guardada responde NotStarted con el texto aprobado, sin abrir ningún cuadro', async () => {
+    expect(await app.handle('transfer.exportExcel', ['P-001'])).toEqual(NOT_STARTED);
+    for (const act of ['transferencia', 'final'])
+      expect(await app.handle('transfer.exportPdf', [{ projectId: 'P-001', act }])).toEqual(NOT_STARTED);
+    expect(dialogCalls).toEqual([]);
+  });
+
+  it('un proyecto que no existe responde NotFound', async () => {
+    expect(await app.handle('transfer.exportExcel', ['P-099'])).toMatchObject({
+      ok: false,
+      code: 'NotFound',
+    });
+    expect(await app.handle('transfer.exportPdf', [{ projectId: 'P-099', act: 'final' }])).toMatchObject({
+      ok: false,
+      code: 'NotFound',
+    });
+  });
+
+  it('no escriben datos: no suben la revisión (no están en DATA_CHANGING_OPERATIONS)', () => {
+    expect(DATA_CHANGING_OPERATIONS).not.toContain('transfer.exportExcel');
+    expect(DATA_CHANGING_OPERATIONS).not.toContain('transfer.exportPdf');
   });
 });

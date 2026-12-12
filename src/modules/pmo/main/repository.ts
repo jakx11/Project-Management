@@ -15,7 +15,8 @@ import type {
   SectionRows,
   TestRecord,
 } from '../model';
-import { SECTIONS } from '../model';
+import { COPY_SECTIONS, SECTIONS } from '../model';
+import type { CopyData } from './published-copy';
 import type { KeyDate, PhaseNumber, ScheduleData, Task } from '../schedule/types';
 
 export type RepoResult<T> =
@@ -45,7 +46,7 @@ export interface ProjectRepository {
    * datos de su copia publicada, en una sola transacción. Queda «Publicado» en `publishedAt`. */
   restore(
     id: string,
-    data: SectionRows,
+    data: CopyData,
     paramsUsed: TeamParams,
     publishedAt: string,
     lastLevel?: string | null,
@@ -421,6 +422,8 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
       tests: readList(id, TESTS),
       benefits: readList(id, BENEFITS),
       schedule: readSchedule(id),
+      // Provisional (T414): la tabla de la transferencia llega con la migración; sin fila = `null`.
+      transfer: null,
       publicationStatus: row.publication_status as PublicationStatus,
       lastPublishedAt: (row.last_published_at ?? null) as string | null,
       paramsSnapshot: parseStoredJson<TeamParams>(row.params_snapshot),
@@ -439,6 +442,7 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
     tests: (id, rows) => writeList(id, TESTS, rows),
     benefits: (id, rows) => writeList(id, BENEFITS, rows),
     schedule: writeSchedule,
+    transfer: () => undefined,
   };
 
   const writeSections = (id: string, rows: Partial<SectionRows>): void => {
@@ -561,7 +565,7 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
           `INSERT INTO project (id, name, publication_status, last_published_at, params_snapshot, last_level, created_at, updated_at)
            VALUES (?, ?, 'Publicado', ?, ?, ?, ?, ?)`,
         ).run(id, data.general.name, publishedAt, JSON.stringify(paramsUsed), knownLevel(lastLevel), at, at);
-        for (const section of SECTIONS) {
+        for (const section of COPY_SECTIONS) {
           (writers[section] as (id: string, rows: SectionRows[Section]) => void)(id, data[section]);
         }
       });

@@ -34,6 +34,8 @@ export const OPERATIONS = [
   'scheduleImport.apply',
   'schedule.exportExcel',
   'schedule.exportPdf',
+  'transfer.exportExcel',
+  'transfer.exportPdf',
 ] as const;
 
 export type Operation = (typeof OPERATIONS)[number];

@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { subfolderProblem } from '../../../shared/ipc/subfolder';
 import { readTeamFolder, type TeamFolderProblem } from '../../../shared/team-folder/read';
-import { SECTIONS } from '../model';
+import { COPY_SECTIONS } from '../model';
 import { COPY_MODULE, COPY_SCHEMAS, type PublishedCopy } from './published-copy';
 import type { ProjectRepository } from './repository';
 import { validateSection } from './validation';
@@ -161,7 +161,7 @@ const notSaved = (id: string): string =>
  * y de los topes de texto nuevos, igual que al abrir un proyecto con datos viejos. `null` si cumple.
  */
 function ruleProblem(copy: PublishedCopy): string | null {
-  const messages = SECTIONS.flatMap((section) => {
+  const messages = COPY_SECTIONS.flatMap((section) => {
     const validated = validateSection(section, copy.data[section], copy.data[section]);
     return validated.ok ? [] : validated.issues.map((issue) => issue.message);
   });

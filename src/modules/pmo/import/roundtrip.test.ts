@@ -16,7 +16,7 @@ import { createPublisher } from '../main/publisher';
 import { createProjectRepository, type ProjectRepository } from '../main/repository';
 import { pmoMigrations } from '../main/schema';
 import { createProjectService, makeBuildCopy, type ProjectService } from '../main/service';
-import { SECTIONS, type Project, type SectionRows } from '../model';
+import { COPY_SECTIONS, type Project, type SectionRows } from '../model';
 import { summarize } from '../portfolio/aggregate';
 import { NO_FILTERS } from '../portfolio/aggregate-types';
 import type { PortfolioProject, ProjectContent } from '../portfolio/model';
@@ -163,6 +163,7 @@ function bigRows(): SectionRows {
     })),
     benefits: Array.from({ length: n }, (_, i) => ({ ...benefit, name: `Beneficio ${pad(i)}` })),
     schedule: emptySchedule(),
+    transfer: null,
   };
 }
 
@@ -291,7 +292,7 @@ describe('AC13 — copia publicada y mismas cifras que el Tablero', () => {
       readFileSync(path.join(team, 'ana', 'pmo-proyecto', `${imported.id}.json`), 'utf8'),
     );
     expect(publishedCopyV2Schema.safeParse(copy).success).toBe(true);
-    for (const section of SECTIONS)
+    for (const section of COPY_SECTIONS)
       expect((copy as { data: SectionRows }).data[section]).toEqual(imported[section]);
   });
 

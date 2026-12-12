@@ -172,6 +172,15 @@ export interface Client {
     inspect(args: { projectId: string }): Promise<Result<ScheduleImportPreview | { canceled: true }>>;
     apply(args: { token: string; confirmed: boolean }): Promise<Result<ScheduleImportResult>>;
   };
+  /** Exportar la transferencia (plan pmo-transferencia-cierre §3.3). Errores: `NotFound`, `NotStarted` (sin transferencia guardada), `CannotWrite`, `PdfFailed`. */
+  transfer: {
+    exportExcel(projectId: string): Promise<Result<{ saved: boolean }>>;
+    /** El acta de transferencia sale horizontal A4; la de aceptación final, vertical A4. */
+    exportPdf(args: {
+      projectId: string;
+      act: 'transferencia' | 'final';
+    }): Promise<Result<{ saved: boolean }>>;
+  };
 }
 
 /** `window.pulse` ya tiene la forma de `Client`; esto solo le pone los tipos de cada respuesta. */

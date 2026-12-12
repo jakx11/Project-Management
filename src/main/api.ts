@@ -122,6 +122,7 @@ export const MESSAGES: Readonly<Record<string, string>> = {
   Cancelled: 'Cancelado.',
   PdfFailed:
     'No se pudo guardar el PDF. Comprueba que la carpeta existe y que el archivo no está abierto en otro programa, y vuelve a intentarlo.',
+  NotStarted: 'Esta transferencia aún no está guardada. Guárdala para exportarla o imprimirla.',
   DraftTooLarge: 'El borrador es demasiado grande para guardarse (más de 256 KB).',
   // Importar el cronograma (plan pmo-cronograma §3.2; textos de la página G1 `formato-libro-cronograma` §8.1). Los
   // topes llevan sus cifras cuando las arma el servicio; este es el texto sin cifras.
@@ -258,6 +259,8 @@ const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
   ]),
   'schedule.exportExcel': z.tuple([projectId]),
   'schedule.exportPdf': z.tuple([z.strictObject({ projectId, view: z.enum(SCHEDULE_VIEWS) })]),
+  'transfer.exportExcel': z.tuple([projectId]),
+  'transfer.exportPdf': z.tuple([z.strictObject({ projectId, act: z.enum(['transferencia', 'final']) })]),
 } as Record<Operation, z.ZodType<unknown[]>>;
 
 /** Tope de un borrador: un formulario de una sección cabe de sobra; evita llenar memoria o disco. */
@@ -665,6 +668,12 @@ export function createApp(options: AppOptions): App {
       // Destino abierto en otro programa o sin permiso: el texto aprobado, sin ruta.
       return exported.ok ? success({ saved: true }) : failure('CannotWrite');
     },
+    // Transferencia y cierre (plan pmo-transferencia-cierre §3.3). Provisionales (T402): sin transferencia guardada
+    // todo es `NotStarted`; T436 y T437 escriben el libro y las actas. Ninguna cambia la base.
+    'transfer.exportExcel': (r, [id]: [string]) =>
+      r.repo.get(id) === null ? failure('NotFound') : failure('NotStarted'),
+    'transfer.exportPdf': (r, [args]: [{ projectId: string; act: string }]) =>
+      r.repo.get(args.projectId) === null ? failure('NotFound') : failure('NotStarted'),
     // Importar el cronograma (T348). `apply` es síncrono, como `import.apply`: `handle` sube la revisión solo si
     // `value.applied`. El renderer lleva solo el token; nunca ve la ruta ni el libro.
     'scheduleImport.inspect': async (r, [args]: [{ projectId: string }]) =>
