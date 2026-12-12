@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { publishedCopyV1Schema, type PublishedCopyV1 } from '../modules/pmo/main/published-copy';
 import { pmoMigrations } from '../modules/pmo/main/schema';
 import { dumpAll, seedBaseV2 } from '../modules/pmo/main/test-base-v2';
+import { seedBaseV3 } from '../modules/pmo/main/test-base-v3';
 import type { LoadResult } from '../modules/pmo/portfolio/model';
 import { buildWorkbook, sampleProject } from '../modules/pmo/portfolio/test-fixtures';
 import {
@@ -1789,7 +1790,7 @@ describe('«hoy» local único en el proceso principal (D-12, pmo-cronograma §4
   });
 });
 
-describe('CR-18: respaldo previo a migrar a la v3 (D-7)', () => {
+describe('CR-18, CT-19: respaldo previo a migrar a la v4 (D-7)', () => {
   const dbPath = () => path.join(userData, 'pulse.db');
   const backups = () => readdirSync(userData).filter((f) => f.startsWith('pulse.antes-'));
 
@@ -1807,7 +1808,73 @@ describe('CR-18: respaldo previo a migrar a la v3 (D-7)', () => {
     return dump;
   }
 
-  it('base v2 → existe el respaldo con el contenido del original y la base queda en v3', async () => {
+  /** Deja en la carpeta de datos una base v3 con datos (cronograma incluido), como la que dejó la versión anterior. */
+  function writeBaseV3() {
+    app.close();
+    rmSync(dbPath(), { force: true });
+    rmSync(`${dbPath()}-wal`, { force: true });
+    rmSync(`${dbPath()}-shm`, { force: true });
+    const db = openDatabase(dbPath());
+    expect(migrate(db, pmoMigrations.slice(0, 3)).ok).toBe(true);
+    seedBaseV3(db);
+    const dump = dumpAll(db);
+    db.close();
+    return dump;
+  }
+
+  it('CT-19: base v3 → existe el respaldo «antes-v4» idéntico al original y la base queda en v4', async () => {
+    const original = writeBaseV3();
+
+    app = start();
+
+    expect(await ok('setup.getState')).toMatchObject({ dbState: 'ok' });
+    expect(backups()).toEqual([backupName(new Date(clock))]);
+    expect(backups()[0]).toMatch(/^pulse\.antes-v4-\d{4}-\d{2}-\d{2}-\d{6}\.db$/);
+    const copy = new DatabaseSync(path.join(userData, backups()[0] as string), { readOnly: true });
+    expect(dumpAll(copy)).toEqual(original);
+    copy.close();
+    const db = new DatabaseSync(dbPath(), { readOnly: true });
+    expect(db.prepare('SELECT version FROM schema_version WHERE id = 1').get()).toEqual({ version: 4 });
+    db.close();
+    expect(await ok('projects.list')).toHaveLength(2);
+  });
+
+  it('CT-19: base v3 con el disco lleno (copia que falla) → no se migra y el mensaje va en español sin ruta', async () => {
+    const original = writeBaseV3();
+
+    app = start(undefined, {
+      copyFile: () => {
+        throw Object.assign(new Error(`ENOSPC: no space left on device, copyfile '${dbPath()}'`), {
+          code: 'ENOSPC',
+        });
+      },
+    });
+
+    const state = await ok<{ dbState: string; dbCause: string; dbError: string }>('setup.getState');
+    expect(state).toMatchObject({ dbState: 'MigrationFailed', dbCause: 'transient' });
+    expect(state.dbError).toMatch(/copia de seguridad/);
+    expect(state.dbError).not.toContain(userData);
+    expect(state.dbError).not.toMatch(/ENOSPC/);
+    expect(backups()).toEqual([]);
+    app.close();
+    const db = openDatabase(dbPath());
+    expect(db.prepare('SELECT version FROM schema_version WHERE id = 1').get()).toEqual({ version: 3 });
+    expect(dumpAll(db)).toEqual(original);
+    db.close();
+  });
+
+  it('CT-19: base ya en v4 → no se crea ningún respaldo al volver a abrir', async () => {
+    writeBaseV3();
+    app = start();
+    expect(await ok('setup.getState')).toMatchObject({ dbState: 'ok' });
+    app.close();
+    for (const f of backups()) rmSync(path.join(userData, f));
+    app = start();
+    expect(await ok('setup.getState')).toMatchObject({ dbState: 'ok' });
+    expect(backups()).toEqual([]);
+  });
+
+  it('base v2 → existe el respaldo con el contenido del original y la base queda en v4', async () => {
     const original = writeBaseV2();
 
     app = start();
@@ -1818,12 +1885,12 @@ describe('CR-18: respaldo previo a migrar a la v3 (D-7)', () => {
     expect(dumpAll(copy)).toEqual(original);
     copy.close();
     const db = new DatabaseSync(dbPath(), { readOnly: true });
-    expect(db.prepare('SELECT version FROM schema_version WHERE id = 1').get()).toEqual({ version: 3 });
+    expect(db.prepare('SELECT version FROM schema_version WHERE id = 1').get()).toEqual({ version: 4 });
     db.close();
     expect(await ok('projects.list')).toHaveLength(2);
   });
 
-  it('base v3 (o recién creada) → no se crea respaldo', async () => {
+  it('base recién creada → no se crea respaldo', async () => {
     app.close();
     app = start();
     expect(await ok('setup.getState')).toMatchObject({ dbState: 'ok' });

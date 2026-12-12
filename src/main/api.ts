@@ -336,7 +336,7 @@ export function createApp(options: AppOptions): App {
       const dbFile = path.join(options.userDataDir, 'pulse.db');
       const db = openDatabase(dbFile);
       const migrations = options.migrations ?? pmoMigrations;
-      // Una base anterior a la v3 se copia entera antes de tocarla (D-7). Si no se puede, no se migra.
+      // Una base anterior a la v4 se copia entera antes de tocarla (D-7). Si no se puede, no se migra.
       const backup = backupBeforeMigration(db, {
         dbFile,
         at: new Date(now()),

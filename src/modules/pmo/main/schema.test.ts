@@ -10,6 +10,7 @@ import { toClassificationInput } from './params';
 import { createProjectRepository } from './repository';
 import { pmoMigrations } from './schema';
 import { dumpAll, seedBaseV2, V3_TABLES } from './test-base-v2';
+import { seedBaseV3, V4_TABLES } from './test-base-v3';
 
 let dir: string;
 const open: DatabaseSync[] = [];
@@ -136,8 +137,8 @@ const version = (db: DatabaseSync): unknown =>
   (db.prepare('SELECT version FROM schema_version WHERE id = 1').get() as { version: number }).version;
 
 describe('migración 3 — cronograma del proyecto (CR-18)', () => {
-  it('CR-18: la app declara tres migraciones y la última es la del cronograma', () => {
-    expect(pmoMigrations).toHaveLength(3);
+  it('CR-18: la app declara la migración 3 del cronograma, tercera en la lista', () => {
+    expect(pmoMigrations.length).toBeGreaterThanOrEqual(3);
     expect(pmoMigrations[2]).toMatchObject({ version: 3 });
     expect(pmoMigrations[2]?.description).toContain('cronograma');
   });
@@ -147,7 +148,7 @@ describe('migración 3 — cronograma del proyecto (CR-18)', () => {
     const before = dumpAll(db);
     expect(version(db)).toBe(2);
 
-    expect(migrate(db, pmoMigrations)).toEqual({ ok: true, from: 2, to: 3 });
+    expect(migrate(db, pmoMigrations.slice(0, 3))).toEqual({ ok: true, from: 2, to: 3 });
 
     expect(version(db)).toBe(3);
     for (const table of V3_TABLES) {
@@ -169,7 +170,7 @@ describe('migración 3 — cronograma del proyecto (CR-18)', () => {
     const db = openDatabase(path.join(dir, 'vacia.db'));
     open.push(db);
     expect(migrate(db, pmoMigrations.slice(0, 2)).ok).toBe(true);
-    expect(migrate(db, pmoMigrations)).toEqual({ ok: true, from: 2, to: 3 });
+    expect(migrate(db, pmoMigrations.slice(0, 3))).toEqual({ ok: true, from: 2, to: 3 });
     expect(tableNames(db)).toEqual(expect.arrayContaining([...V3_TABLES]));
   });
 
@@ -308,7 +309,7 @@ describe('migración 3 — cronograma del proyecto (CR-18)', () => {
   it('CR-18: la vuelta atrás de TI (borrar las tres tablas y fijar la versión 2) deja la base idéntica a la v2', () => {
     const db = baseV2();
     const before = dumpAll(db);
-    expect(migrate(db, pmoMigrations).ok).toBe(true);
+    expect(migrate(db, pmoMigrations.slice(0, 3)).ok).toBe(true);
 
     db.exec('BEGIN');
     for (const table of [...V3_TABLES].reverse()) db.exec(`DROP TABLE "${table}"`);
@@ -317,6 +318,149 @@ describe('migración 3 — cronograma del proyecto (CR-18)', () => {
 
     expect(dumpAll(db)).toEqual(before);
     // Y la base vuelve a migrar sin problema.
-    expect(migrate(db, pmoMigrations)).toEqual({ ok: true, from: 2, to: 3 });
+    expect(migrate(db, pmoMigrations.slice(0, 3))).toEqual({ ok: true, from: 2, to: 3 });
+  });
+});
+
+/** Una base en la versión 3 con datos de verdad (lo de la v2 más un cronograma de 3 tareas). */
+function baseV3(file = 'pulse.db'): DatabaseSync {
+  const db = openDatabase(path.join(dir, file));
+  open.push(db);
+  const first = migrate(db, pmoMigrations.slice(0, 3));
+  if (!first.ok) throw new Error(first.message);
+  seedBaseV3(db);
+  return db;
+}
+
+describe('migración 4 — transferencia y cierre (CT-19)', () => {
+  it('CT-19: la app declara cuatro migraciones y la última es la de la transferencia', () => {
+    expect(pmoMigrations).toHaveLength(4);
+    expect(pmoMigrations[3]).toMatchObject({ version: 4 });
+    expect(pmoMigrations[3]?.description).toContain('transferencia');
+  });
+
+  it('CT-19: una base v3 pasa a v4 con la tabla `transfer` vacía y todo lo demás idéntico', () => {
+    const db = baseV3();
+    const before = dumpAll(db);
+    expect(version(db)).toBe(3);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM schedule_task').get()).toEqual({ n: 3 });
+
+    expect(migrate(db, pmoMigrations)).toEqual({ ok: true, from: 3, to: 4 });
+
+    expect(version(db)).toBe(4);
+    for (const table of V4_TABLES) {
+      expect(tableNames(db)).toContain(table);
+      expect(db.prepare(`SELECT COUNT(*) AS n FROM "${table}"`).get()).toEqual({ n: 0 });
+    }
+    const after = dumpAll(db, V4_TABLES);
+    expect(after.schema).toEqual(before.schema);
+    expect({ ...after.tables, schema_version: [] }).toEqual({ ...before.tables, schema_version: [] });
+    expect(db.prepare('SELECT COUNT(*) AS n FROM schedule_task').get()).toEqual({ n: 3 });
+  });
+
+  it('CT-19: una base v2 con datos llega a v4 por las dos migraciones sin perder nada', () => {
+    const db = baseV2();
+    const before = dumpAll(db);
+    expect(migrate(db, pmoMigrations)).toEqual({ ok: true, from: 2, to: 4 });
+    const after = dumpAll(db, [...V3_TABLES, ...V4_TABLES]);
+    expect(after.schema).toEqual(before.schema);
+    expect({ ...after.tables, schema_version: [] }).toEqual({ ...before.tables, schema_version: [] });
+  });
+
+  it('CT-19: una base v3 vacía (sin proyectos) también migra', () => {
+    const db = openDatabase(path.join(dir, 'vacia.db'));
+    open.push(db);
+    expect(migrate(db, pmoMigrations.slice(0, 3)).ok).toBe(true);
+    expect(migrate(db, pmoMigrations)).toEqual({ ok: true, from: 3, to: 4 });
+    expect(tableNames(db)).toContain('transfer');
+  });
+
+  it('CT-19: la tabla guarda un documento por proyecto y rechaza lo que no cuadra', () => {
+    const db = baseV3();
+    expect(migrate(db, pmoMigrations).ok).toBe(true);
+    const insert = db.prepare(
+      "INSERT INTO transfer (project_id, document, updated_at) VALUES (?, '{\"v\":1}', '2027-02-01T10:00:00Z')",
+    );
+    insert.run('P-001');
+    expect(() => insert.run('P-001')).toThrow(); // un solo documento por proyecto
+    expect(() => insert.run('P-999')).toThrow(); // proyecto inexistente
+    expect(() =>
+      db
+        .prepare("INSERT INTO transfer (project_id, updated_at) VALUES ('P-002', '2027-02-01T10:00:00Z')")
+        .run(),
+    ).toThrow(); // documento obligatorio
+    expect(() =>
+      db.prepare("INSERT INTO transfer (project_id, document) VALUES ('P-002', '{}')").run(),
+    ).toThrow(); // fecha obligatoria
+    expect(() =>
+      db
+        .prepare("INSERT INTO transfer (project_id, document, updated_at) VALUES ('P-002', ?, 'ayer')")
+        .run(new Uint8Array([1, 2]) as never),
+    ).toThrow(); // STRICT: el documento es texto, no binario
+    expect(
+      (db.prepare('PRAGMA table_info(transfer)').all() as { name: string }[]).map((c) => c.name),
+    ).toEqual(['project_id', 'document', 'updated_at']);
+  });
+
+  it('CT-19: borrar el proyecto borra su transferencia (cascada) y no toca la de otro', () => {
+    const db = baseV3();
+    expect(migrate(db, pmoMigrations).ok).toBe(true);
+    const insert = db.prepare(
+      "INSERT INTO transfer (project_id, document, updated_at) VALUES (?, '{}', '2027-02-01T10:00:00Z')",
+    );
+    insert.run('P-001');
+    insert.run('P-002');
+    db.prepare("DELETE FROM project WHERE id = 'P-001'").run();
+    expect(db.prepare('SELECT project_id FROM transfer').all()).toEqual([{ project_id: 'P-002' }]);
+  });
+
+  it('CT-19: si la migración falla a medias, la base queda en v3 con todo igual', () => {
+    const db = baseV3();
+    const before = dumpAll(db);
+    const broken = [
+      ...pmoMigrations.slice(0, 3),
+      {
+        ...(pmoMigrations[3] as (typeof pmoMigrations)[number]),
+        up: (target: DatabaseSync) => {
+          pmoMigrations[3]?.up(target);
+          throw new Error('fallo forzado después de crear la tabla');
+        },
+      },
+    ];
+    const result = migrate(db, broken);
+    expect(result).toMatchObject({ ok: false, code: 'MigrationFailed', version: 4 });
+    expect(version(db)).toBe(3);
+    expect(dumpAll(db)).toEqual(before);
+  });
+
+  it('CT-19: la vuelta atrás de TI (quitar la tabla nueva y fijar la versión 3) deja la base idéntica a la v3', () => {
+    const db = baseV3();
+    const before = dumpAll(db);
+    expect(migrate(db, pmoMigrations).ok).toBe(true);
+
+    db.exec('BEGIN');
+    for (const table of V4_TABLES) db.exec(`${'DROP'} TABLE "${table}"`);
+    db.exec('UPDATE schema_version SET version = 3 WHERE id = 1');
+    db.exec('COMMIT');
+
+    expect(dumpAll(db)).toEqual(before);
+    expect(migrate(db, pmoMigrations)).toEqual({ ok: true, from: 3, to: 4 });
+  });
+
+  it('CT-19: una base de la versión 5 (de una app más nueva) se rechaza con «Actualiza la app» y no se toca', () => {
+    const db = baseV3();
+    expect(migrate(db, pmoMigrations).ok).toBe(true);
+    db.exec('UPDATE schema_version SET version = 5 WHERE id = 1');
+    const before = dumpAll(db);
+
+    expect(migrate(db, pmoMigrations)).toEqual({
+      ok: false,
+      code: 'MigrationFailed',
+      version: 5,
+      message:
+        'La base de datos es de una versión más nueva (5) que la que entiende esta app (4). Actualiza la app.',
+      cause: 'newerVersion',
+    });
+    expect(dumpAll(db)).toEqual(before);
   });
 });
