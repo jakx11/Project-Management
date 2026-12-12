@@ -1,3 +1,4 @@
+import type { ScheduleData } from '../schedule/types';
 import type { Contract, IsoDay, Point, PointStatus, PunchItem, TransferData } from './types';
 import { newTransfer } from './template';
 
@@ -6,7 +7,9 @@ import { newTransfer } from './template';
 
 export const TODAY: IsoDay = '2027-03-01';
 
-export const ctx = (over: Partial<{ today: IsoDay; approvedBudgetUsd: number | null }> = {}) => ({
+export const ctx = (
+  over: Partial<{ today: IsoDay; approvedBudgetUsd: number | null; schedule: ScheduleData | null }> = {},
+) => ({
   today: TODAY,
   approvedBudgetUsd: null,
   schedule: null,

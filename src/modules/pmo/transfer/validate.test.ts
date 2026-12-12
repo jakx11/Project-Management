@@ -137,4 +137,12 @@ describe('transferIssues', () => {
     expect(messages(bad)[0]).toBe('El texto es demasiado largo (2001 caracteres; el máximo es 2000).');
     expect(messages(bad)[1]).toBe('Las notas son demasiado largas (5001 caracteres; el máximo es 5000).');
   });
+
+  it('acepta años de 1 a 99 como el cronograma', () => {
+    const t: TransferData = {
+      ...newTransfer(),
+      delivery: { ...newTransfer().delivery, goLive: '0050-01-01' },
+    };
+    expect(transferIssues(t)).toEqual([]);
+  });
 });

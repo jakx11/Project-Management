@@ -94,7 +94,7 @@ export function verdicts(t: TransferData): Verdicts {
 /** Variación del costo en % con un decimal; `null` si falta el costo real o el presupuesto falta o es 0. */
 function costVariation(actualCost: number | null, budget: number | null): number | null {
   if (actualCost === null || budget === null || budget === 0) return null;
-  return Math.round((actualCost / budget - 1) * 1000) / 10;
+  return Math.round((actualCost / budget - 1) * 1000) / 10 + 0;
 }
 
 export function summarize(t: TransferData, ctx: SummaryContext): TransferSummary {

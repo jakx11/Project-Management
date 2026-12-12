@@ -282,4 +282,9 @@ describe('summarize · otras reglas', () => {
     expect(s.activePoints).toBe(0);
     expect(s.packagePct).toBe(0);
   });
+
+  it('la variación del costo nunca es -0', () => {
+    const t = { ...newTransfer(), indicators: { ...newTransfer().indicators, actualCost: 99_999.99 } };
+    expect(Object.is(summarize(t, ctx({ approvedBudgetUsd: 100_000 })).costVariationPct, -0)).toBe(false);
+  });
 });

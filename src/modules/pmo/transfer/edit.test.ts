@@ -147,4 +147,28 @@ describe('edición pura', () => {
     expect(setMonitoring(t, 'C-99', 'Sí')).toEqual(t);
     expect(renameGroup(t, 'G-99', 'X')).toEqual(t);
   });
+
+  it('Definitiva sin fase «Proyecto completo» crea una limpia: no hereda la firma de otra fase', () => {
+    const base = newTransfer();
+    const signed: TransferData = {
+      ...base,
+      phases: [
+        { ...must(base.phases[0]), phaseId: 'F-01', name: 'Módulo A', transferActSigned: true },
+        { ...must(base.phases[0]), phaseId: 'F-02', name: 'Módulo B' },
+      ],
+    };
+    const def = setModality(signed, 'Definitiva');
+    expect(def.phases).toHaveLength(1);
+    expect(def.phases[0]).toMatchObject({ name: 'Proyecto completo', transferActSigned: false });
+  });
+
+  it('setMonitoring solo aplica a «Servicio con monitoreo»', () => {
+    const t: TransferData = {
+      ...newTransfer(),
+      contracts: [
+        contract({ contractId: 'C-01', type: 'Licencias de software', deliveryDate: '2027-02-10' }),
+      ],
+    };
+    expect(setMonitoring(t, 'C-01', 'Sí')).toEqual(t);
+  });
 });

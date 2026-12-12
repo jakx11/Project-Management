@@ -77,23 +77,20 @@ export function removePhase(t: TransferData, phaseId: string): { t: TransferData
   };
 }
 
-/** Con «Definitiva» solo existe «Proyecto completo»: las demás fases se quitan y dejan sus elementos sin fase. */
+/**
+ * Con «Definitiva» solo existe «Proyecto completo». Si ya hay una con ese nombre se conserva; si no, se crea una
+ * limpia (no hereda la firma de otra fase). Las demás se quitan y dejan sus puntos y pendientes sin fase.
+ */
 export function setModality(t: TransferData, modality: Modality): TransferData {
-  const withModality: TransferData = { ...t, delivery: { ...t.delivery, modality } };
-  if (modality !== 'Definitiva') return withModality;
-  const keep = withModality.phases.find((f) => f.name === FULL_PROJECT_PHASE) ?? withModality.phases[0];
-  let out = withModality;
-  for (const f of withModality.phases) {
+  let out: TransferData = { ...t, delivery: { ...t.delivery, modality } };
+  if (modality !== 'Definitiva') return out;
+  const keep = out.phases.find((f) => f.name === FULL_PROJECT_PHASE);
+  for (const f of out.phases) {
     if (f.phaseId !== keep?.phaseId) out = removePhase(out, f.phaseId).t;
   }
-  if (keep === undefined) {
-    const { id, t: next } = nextId(out, 'phase');
-    return { ...next, phases: [{ ...EMPTY_PHASE, phaseId: id, name: FULL_PROJECT_PHASE }] };
-  }
-  return {
-    ...out,
-    phases: out.phases.map((f) => (f.phaseId === keep.phaseId ? { ...f, name: FULL_PROJECT_PHASE } : f)),
-  };
+  if (keep !== undefined) return out;
+  const { id, t: next } = nextId(out, 'phase');
+  return { ...next, phases: [{ ...EMPTY_PHASE, phaseId: id, name: FULL_PROJECT_PHASE }] };
 }
 
 const EMPTY_PHASE: Phase = {
@@ -125,7 +122,7 @@ export function setMonitoring(t: TransferData, contractId: string, value: Monito
   return {
     ...t,
     contracts: t.contracts.map((c) =>
-      c.contractId === contractId
+      c.contractId === contractId && c.type === 'Servicio con monitoreo'
         ? {
             ...c,
             monitored: value,
