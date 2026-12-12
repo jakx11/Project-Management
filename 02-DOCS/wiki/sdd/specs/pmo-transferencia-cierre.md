@@ -7,6 +7,7 @@ timestamp: 2026-12-11T15:00:00Z
 topic: sdd
 slug: pmo-transferencia-cierre
 status: clarified
+branch: spec-pmo-proyecto
 ---
 
 # Spec — Núcleo PMO · Transferencia y Cierre del proyecto
@@ -400,6 +401,8 @@ proyecto en el Tablero (copia publicada de otra persona) lo ve en solo lectura.
 |---|---|---|---|
 | 2026-12-11 | ¿Cómo se calcula el cumplimiento del cronograma con cronograma en la app? | Duración de la línea base ÷ (duración de la línea base + desviación) × 100; a mano sin línea base | Al cierre el avance global casi siempre es 100 % y no mide el plazo; la desviación ya la calcula `pmo-cronograma`. |
 | 2026-12-11 | ¿Se validan las 11 suposiciones? | Sí, las 11 («sí a las 11») | El responsable las revisó en el chat. |
+| 2026-12-11 | ¿Cuándo existe la transferencia de un proyecto: al abrir la pestaña o al guardar? | Al abrir se muestra la plantilla **sin guardar**; «empezó» = guardada al menos una vez; exportar e imprimir se habilitan al guardar | Coherente con el boceto aprobado (D2: nada se guarda hasta «Guardar transferencia»); matiza la suposición «se crea al abrir» y «se abrió al menos una vez» (plan D-6). |
+| 2026-12-11 | ¿Leer y guardar la transferencia son operaciones nuevas del contrato? | No: usan `projects.get` y `projects.update` con la sección `transfer`; las nuevas son solo exportar Excel y exportar PDF | Mismo camino de guardado que el resto del proyecto (plan D-1); el contrato crece de 31 a 33 operaciones. |
 
 ## Revisiones
 
@@ -409,3 +412,5 @@ proyecto en el Tablero (copia publicada de otra persona) lo ve en solo lectura.
 | 2026-12-11 | Revisión en frío (aprobada) con 3 ajustes: el punto del Acta de Aceptación Final se reconoce por ser el de la plantilla; el veredicto final exige un crítico activo (CT-12b); un contrato sin fin no cuenta. El responsable aprueba la spec. | *Clarify*: fórmula del cumplimiento del cronograma; boceto. |
 | 2026-12-11 | *Clarify* cerrado: fórmula (a) del cumplimiento del cronograma; 11 suposiciones validadas; estado `clarified`. | Boceto aprobado antes de `plan`; páginas de principio 24. |
 | 2026-12-11 | Boceto y páginas del principio 24 (a)(b)(c) aprobados por el responsable; Q-1: copia v2 hasta abrir la pestaña, luego v3. Ya nada bloquea `plan`. | `plan` (decide Q-2…Q-4 y los detalles abiertos de las páginas). |
+| 2026-12-11 | Plan aprobado; la fase `tasks` añade `branch: spec-pmo-proyecto` a la cabecera (requisito de `rsc` para tareas tier 2). | `analyze`; implementación por bloques. |
+| 2026-12-11 | Aclaraciones M-2 y L-1 del análisis de coherencia (cuándo «empezó» la transferencia; operaciones del contrato). | Re-correr `analyze` tras las correcciones del plan y las tareas. |

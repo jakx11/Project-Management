@@ -720,3 +720,25 @@ Decidió el implementador dentro del encargo del responsable; revocable.
 | Modo de implementación | Sesiones aparte con Sonnet 4.5, esfuerzo medio (como el bloque 6) | En esta sesión | Ahorro de tokens y uso. |
 
 Decidió el responsable en el chat, 2026-12-11. Fuentes: libro 27, dashboard 28 y plantillas 07 y 08 reales (PULSE_CMI).
+
+## 2026-12-11 · Plan de `pmo-transferencia-cierre` (fase plan, aprobado por el responsable)
+
+| Decisión | Elegida | Opciones consideradas | Porqué |
+|---|---|---|---|
+| D-1 Dónde vive | Novena sección `transfer` anulable del proyecto + dominio puro `transfer/` | Operaciones IPC propias `transfer.get/save` | Reutiliza validación, borrador, transacción, publicación y recuperación ya probadas; +0 operaciones de lectura. |
+| D-2 Almacenamiento | Una tabla `transfer` con el documento validado (migración v4 aditiva) | Ocho tablas normalizadas como el cronograma | Nadie consulta por dentro; migración mínima (CT-19), escritura atómica simple. |
+| D-3 Versión de la copia | v2 sin transferencia, v3 con transferencia (cierra Q-1) | v3 siempre | Solo quien use la pestaña exige que los demás actualicen. |
+| D-4 Copia ilegible | `transfer` se valida aparte; si falla, el proyecto se carga con motivo (cierra Q-2) | Rechazar la copia entera | CT-25 y principio 11. |
+| D-6 «Empezó» | Guardada al menos una vez; abrir solo muestra la plantilla | Crearla al abrir | Coherente con D2 del boceto (nada se guarda hasta pulsar guardar). |
+| D-8 Borrador | Tope de 1 MiB solo para `:transfer` | Mantener 256 KiB | Sin topes de filas: una transferencia grande no debe fallar al guardar. |
+
+Detalle y el resto (D-5, D-7, D-9, D-10) en [el plan](plans/pmo-transferencia-cierre.md) §7. Aprobado por el responsable el 2026-12-11.
+
+## 2026-12-11 · Correcciones del plan de `pmo-transferencia-cierre` tras `analyze`
+
+| Decisión | Elegida | Opciones consideradas | Porqué |
+|---|---|---|---|
+| D-11 Vista de otra persona | Sección de solo lectura en `ProjectTab` con el resumen del digest; sin editar, imprimir ni exportar | Traer el documento completo bajo demanda | La spec pide que se vea en solo lectura; el digest basta y no suma una operación IPC. Se aparta de D15 del boceto (imprimir y exportar solo para el dueño). |
+| D-12 Contenido de las actas | Modelo de la vista + páginas, orientación y no vacío del PDF real | Extraer el texto del PDF con una dependencia | Principio 18: sin dependencia nueva; así lo hace el cronograma. |
+
+Detalle en [el plan](plans/pmo-transferencia-cierre.md) §7 y en el [análisis](analysis/pmo-transferencia-cierre.md).

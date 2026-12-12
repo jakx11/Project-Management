@@ -26,6 +26,8 @@
 | Plan técnico: `pmo-portafolio` | `02-DOCS/wiki/sdd/plans/pmo-portafolio.md` |
 | Plan técnico: `pmo-importacion` | `02-DOCS/wiki/sdd/plans/pmo-importacion.md` |
 | Plan técnico: `pmo-cronograma` (aprobado 2026-12-07; tareas T301–T365) | `02-DOCS/wiki/sdd/plans/pmo-cronograma.md` |
+| Plan técnico: `pmo-transferencia-cierre` (aprobado 2026-12-11; tareas T401–T452) | `02-DOCS/wiki/sdd/plans/pmo-transferencia-cierre.md` |
+| Análisis de coherencia: `pmo-transferencia-cierre` (PASS: 0 HIGH, 3 MEDIUM; 2026-12-11) | `02-DOCS/wiki/sdd/analysis/pmo-transferencia-cierre.md` |
 | Análisis de coherencia: `pmo-proyecto` | `02-DOCS/wiki/sdd/analysis/pmo-proyecto.md` |
 | Análisis de coherencia: `pmo-portafolio` | `02-DOCS/wiki/sdd/analysis/pmo-portafolio.md` |
 | Análisis de coherencia: `pmo-importacion` | `02-DOCS/wiki/sdd/analysis/pmo-importacion.md` |
