@@ -27,4 +27,4 @@ Registro de la ejecución del plan `02-DOCS/wiki/sdd/plans/pmo-transferencia-cie
 - Gates: `prettier --check`, `eslint --max-warnings 0` y `tsc --noEmit` limpios; `npx vitest run` completo en verde (130 archivos, 2833 pruebas, 3 omitidas). `npm run e2e` no corrió.
 - Panel (`npx @ericrisco/rsc review ledger panel pmo-transferencia-cierre/closing`, ronda 1 de 3): correctness sin hallazgos; tests sin hallazgos (14 mutantes, todos atrapados); security: un should-fix (ejemplo no versionado), corregido.
 - Notas menores sin acción: dos aperturas en el mismo segundo local chocan en el nombre del respaldo (ya existía; reintentar lo resuelve); no hay prueba explícita de respaldo para base v1; los respaldos no tienen retención ni limpieza; `toHaveLength(3)` de la prueba de la migración 3 pasó a `>= 3` (el 4 exacto lo fija la prueba de CT-19).
-- **Aprobación humana de T414 y T415 (tier 2): pendiente.**
+- **Aprobación humana de T414 y T415 (tier 2): aprobada por el responsable en el chat, 2026-12-12.**
