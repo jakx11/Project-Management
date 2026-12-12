@@ -366,7 +366,7 @@ export function resolveCopyTransfer(raw: unknown): { transfer: TransferData | nu
       issue?.code === 'custom'
         ? issue.message
         : issue?.code === 'unrecognized_keys'
-          ? `tiene campos desconocidos (${issue.keys.join(', ')}).`
+          ? `tiene campos desconocidos (${issue.keys.slice(0, 5).join(', ').slice(0, 200)}).`
           : `el campo «${field === '' ? 'raíz' : field}» no es válido.`;
     return {
       transfer: null,

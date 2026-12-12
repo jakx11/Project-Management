@@ -247,6 +247,9 @@ function transferShapeMessage(issue: z.core.$ZodIssue): string {
   return `Transferencia y cierre: el valor no es válido${place}.`;
 }
 
+/** Tope del documento de transferencia al guardar: 3 MiB (la copia publicada admite 5). */
+export const MAX_TRANSFER_CHARS = 3 * 1024 * 1024;
+
 /** La transferencia: la forma (`transferSchema`, estricta) y, con la forma válida, las reglas de `transferIssues`. */
 function validateTransfer(rows: unknown): Validated<'transfer'> {
   const parsed = transferSchema.safeParse(rows);
@@ -259,6 +262,19 @@ function validateTransfer(rows: unknown): Validated<'transfer'> {
       .filter((issue, i, all) => all.findIndex((o) => o.field === issue.field) === i);
     return { ok: false, issues };
   }
+  // El documento viaja entero en la copia publicada, que los lectores rechazan por encima de 5 MiB (MAX_COPY_BYTES):
+  // se frena antes, con margen para el resto del proyecto, para no dejar un respaldo inservible.
+  const size = JSON.stringify(parsed.data).length;
+  if (size > MAX_TRANSFER_CHARS)
+    return {
+      ok: false,
+      issues: [
+        {
+          field: 'transfer',
+          message: `La transferencia es demasiado grande para guardarse (${String(Math.ceil(size / 1024))} KB; el máximo es ${String(MAX_TRANSFER_CHARS / 1024)} KB). Acorta los textos más largos.`,
+        },
+      ],
+    };
   const issues = transferIssues(parsed.data).map((i) => ({
     field: `transfer.${i.path}`,
     message: i.message,

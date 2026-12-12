@@ -3,7 +3,7 @@ import type { Project } from '../model';
 import { projectOf } from '../schedule-import/test-plan';
 import { emptySchedule } from '../schedule/types';
 import { summarize } from '../transfer/summary';
-import { allCriticalDone } from '../transfer/test-fixtures';
+import { allCriticalDone, contract, punch, withPunch } from '../transfer/test-fixtures';
 import type { TransferData } from '../transfer/types';
 import { newTransfer } from '../transfer/template';
 import { computeProject, toCopyComputed } from './compute';
@@ -146,5 +146,49 @@ describe('toCopyComputed — la copia lleva un resumen informativo de la transfe
         'verdictFinal',
       ].sort(),
     );
+  });
+});
+
+describe('T419 — cifras distintas de cero en lo calculado y en la copia (revisión de pruebas)', () => {
+  const loaded = (): Project => {
+    const base = withPunch(
+      newTransfer(),
+      punch({ itemId: 'P-01', severity: 'Alta' }),
+      punch({ itemId: 'P-02', severity: 'Alta' }),
+      punch({ itemId: 'P-03', severity: 'Alta' }),
+      punch({ itemId: 'P-04', severity: 'Media' }),
+    );
+    const transfer: TransferData = {
+      ...base,
+      contracts: [
+        contract({ contractId: 'C-01', end: '2027-03-05' }),
+        contract({ contractId: 'C-02', end: '2027-01-01' }),
+        contract({ contractId: 'C-03', end: '2027-01-02' }),
+      ],
+    };
+    return projectOf(emptySchedule(), { transfer });
+  };
+
+  it('`today` llega a `summarize`: contratos por vencer y vencidos dependen de la fecha de hoy', () => {
+    const computed = computeProject(loaded(), ANNEX_A_PARAMS, TODAY);
+    expect(computed.transfer?.contracts).toMatchObject({ total: 3, dueSoon: 1, expired: 2 });
+  });
+
+  it('la copia lleva cada contador en su propio campo (ninguno intercambiado ni en cero)', () => {
+    const computed = computeProject(loaded(), ANNEX_A_PARAMS, TODAY);
+    const copy = toCopyComputed(computed).transfer;
+    expect(computed.transfer?.critical.pending).toBeGreaterThan(0);
+    expect(copy).toMatchObject({
+      criticalPending: computed.transfer?.critical.pending,
+      openHigh: 3,
+      contractsDueSoon: 1,
+      contractsExpired: 2,
+    });
+  });
+
+  it('CT-21: cualquier estado distinto de Cerrado (p. ej. En pausa) con veredicto final «SÍ» da el aviso', () => {
+    const ready = withTransfer();
+    ready.general.status = 'En pausa';
+    expect(computeProject(ready, ANNEX_A_PARAMS, TODAY).finalReadyNotClosed).toBe(true);
   });
 });

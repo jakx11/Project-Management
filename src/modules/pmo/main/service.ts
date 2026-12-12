@@ -235,7 +235,7 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
       if (!conflicts.ok) return { ok: false, code: conflicts.code };
       const conflict = conflicts.value.find((c) => c.id === oldId);
       if (conflict === undefined) return { ok: false, code: 'NoConflict' };
-      const project = repo.get(oldId);
+      const project = repo.getIgnoringTransfer(oldId);
       if (project === null) return { ok: false, code: 'NotFound' };
       // Nota T013→T018: solo se reasigna si una copia del choque es de esta persona, o si su proyecto aún no se
       // publicó. Un choque entre copias de otras personas no se resuelve cambiando el ID de este proyecto.

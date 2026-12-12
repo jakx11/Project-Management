@@ -942,6 +942,22 @@ describe('repositorio — transferencia y cierre (T416, CT-18, CT-27)', () => {
     expect(repo.get('P-001')?.transfer).toEqual(doc());
   });
 
+  it('restaurar es atómico con la novena sección: si falla al escribir la transferencia, no cambia nada', () => {
+    const { db, repo } = openRepo();
+    seedProject(repo);
+    const before = repo.get('P-001');
+    db.exec(
+      `CREATE TRIGGER fail_transfer BEFORE INSERT ON transfer BEGIN SELECT RAISE(ABORT, 'disco lleno'); END`,
+    );
+    const data = { ...sections, general, transfer: doc() } as SectionRows;
+
+    expect(() => repo.restore('P-001', data, ANNEX_A_PARAMS, '2027-02-01T10:00:00Z')).toThrow();
+
+    db.exec('DROP TRIGGER fail_transfer');
+    expect(repo.get('P-001')).toEqual(before);
+    expect(db.isTransaction).toBe(false);
+  });
+
   it('restaurar sin transferencia (copia v1 o v2) deja el proyecto sin ella, aunque hoy tuviera una', () => {
     const { db, repo } = openRepo();
     seedProject(repo);

@@ -1164,9 +1164,38 @@ describe('projects.update — transferencia y cierre (T417, CT-27, CT-29)', () =
     expect(() => service.get('P-001')).toThrow(TransferUnreadableError);
     // Otra sección no se edita a ciegas sobre un proyecto cuya transferencia no se pudo leer.
     expect(() => service.update('P-001', 'raid', [])).toThrow(TransferUnreadableError);
+    // ...y el documento dañado sigue intacto (no se tocó la base).
+    expect(db.prepare('SELECT document FROM transfer WHERE project_id = ?').get('P-001')).toEqual({
+      document: 'basura',
+    });
 
     const repaired = service.update('P-001', 'transfer', valid());
     expect(repaired.ok).toBe(true);
     expect(service.get('P-001')?.transfer).toEqual(valid());
+  });
+});
+
+describe('projects.update — tamaño del documento de transferencia (revisión de seguridad T417)', () => {
+  it('un documento de más de 3 MiB no se guarda: lo diría luego la copia (tope de 5 MiB) y quedaría sin respaldo', () => {
+    created();
+    const t = newTransfer();
+    const point = t.points[0];
+    if (point === undefined) throw new Error('la plantilla trae puntos');
+    // 400 puntos de 9 000 caracteres de notas (≈ 3,6 MB): cada texto cumple su tope, el conjunto no.
+    t.points = Array.from({ length: 400 }, (_, i) => ({
+      ...point,
+      pointId: `T-${String(i + 1).padStart(3, '0')}`,
+      notes: 'x'.repeat(4900),
+      evidence: 'y'.repeat(1900),
+      text: 'z'.repeat(1900),
+    }));
+    t.counters.point = 401;
+
+    const result = service.update('P-001', 'transfer', t);
+
+    expect(result.ok).toBe(false);
+    if (!result.ok && result.code === 'Validation')
+      expect(result.issues[0]?.message).toMatch(/demasiado grande/);
+    expect(db.prepare('SELECT count(*) AS n FROM transfer').get()).toEqual({ n: 0 });
   });
 });

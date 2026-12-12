@@ -1425,6 +1425,24 @@ describe('T226: importar por window.pulse (revisión de datos de handle; AC1, AC
     await ok('setup.chooseTeamFolder');
   });
 
+  it('una transferencia dañada en otro proyecto no bloquea importar un libro de portafolio (T416)', async () => {
+    await otherProject();
+    const db = new DatabaseSync(path.join(userData, 'pulse.db'));
+    db.prepare('INSERT INTO transfer (project_id, document, updated_at) VALUES (?, ?, ?)').run(
+      'P-001',
+      '{dañado',
+      clock,
+    );
+    db.close();
+
+    const preview = await inspect(['P-010']);
+    const applied = await create(preview.token, ['P-010']);
+
+    expect(applied.applied.map((a) => a.id)).toEqual(['P-010']);
+    expect(await listIds()).toEqual(['P-001', 'P-010']);
+    expect(await ok('import.undo')).toMatchObject({ removed: ['P-010'] });
+  });
+
   it('inspect → apply → status (ofrece) → undo sin nada en medio funciona: el registro no nace obsoleto', async () => {
     const preview = await inspect(['P-010', 'P-011']);
     expect(workbookAsks).toBe(1);
