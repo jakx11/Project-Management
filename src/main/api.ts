@@ -12,7 +12,11 @@ import { readTeamParams, saveTeamParams } from '../modules/pmo/main/params';
 import { COPY_MODULE, COPY_SCHEMAS } from '../modules/pmo/main/published-copy';
 import { createPublisher, type Publisher } from '../modules/pmo/main/publisher';
 import { createRecovery, findOwnSubfolder } from '../modules/pmo/main/recovery';
-import { createProjectRepository, type ProjectRepository } from '../modules/pmo/main/repository';
+import {
+  createProjectRepository,
+  TransferUnreadableError,
+  type ProjectRepository,
+} from '../modules/pmo/main/repository';
 import { pmoMigrations } from '../modules/pmo/main/schema';
 import { createProjectService, makeBuildCopy, type ProjectService } from '../modules/pmo/main/service';
 import { readBook } from '../modules/pmo/import/read-book';
@@ -268,6 +272,9 @@ const MAX_DRAFT_CHARS = 256 * 1024;
 /** El borrador del cronograma (250 tareas con todos sus campos) es el único que necesita más (D-5). */
 const MAX_SCHEDULE_DRAFT_CHARS = 2 * 1024 * 1024;
 const isScheduleDraft = (key: string): boolean => key.endsWith(':schedule');
+/** El borrador de la transferencia (44 puntos, pendientes y contratos con sus textos) tiene tope propio de 1 MiB (D-8). */
+const MAX_TRANSFER_DRAFT_CHARS = 1024 * 1024;
+const isTransferDraft = (key: string): boolean => key.endsWith(':transfer');
 
 const isOperation = (value: string): value is Operation => (OPERATIONS as readonly string[]).includes(value);
 
@@ -566,6 +573,9 @@ export function createApp(options: AppOptions): App {
       if (isScheduleDraft(key)) {
         if (size > MAX_SCHEDULE_DRAFT_CHARS)
           return failure('DraftTooLarge', 'El borrador es demasiado grande para guardarse (más de 2 MB).');
+      } else if (isTransferDraft(key)) {
+        if (size > MAX_TRANSFER_DRAFT_CHARS)
+          return failure('DraftTooLarge', 'El borrador es demasiado grande para guardarse (más de 1 MB).');
       } else if (size > MAX_DRAFT_CHARS) return failure('DraftTooLarge');
       r.repo.saveDraft(key, values);
       return success(null);
@@ -852,7 +862,12 @@ export function createApp(options: AppOptions): App {
         // Único escritor de la revisión (plan §3.1): una vez, tras la respuesta, solo si cambió datos.
         if (changedData(operation, result)) dataRevision += 1;
         return result;
-      } catch {
+      } catch (error) {
+        // El documento de la transferencia guardado no se pudo leer: error visible y tipado, con el motivo en español.
+        if (error instanceof TransferUnreadableError) {
+          if (DATA_CHANGING_OPERATIONS.includes(operation)) dataRevision += 1;
+          return failure(error.code, error.message);
+        }
         // Lanzó a medias: pudo haber confirmado datos antes de lanzar (p. ej. `projects.create` escribe y luego
         // recalcula). Ante la duda, una operación de datos sube la revisión: invalida vista previa y deshacer abiertos
         // (PreviewStale/UndoStale) en vez de dejar que pisen lo que quizá cambió. Los `Unexpected` que devuelve el

@@ -19,18 +19,21 @@ const SCAN: ScanResult = {
       name: 'Reemplazo de relés en Subestación Norte',
       publishedAt: '2026-12-01T17:05:00',
       file: `${FOLDER}\\P-005.json`,
+      transferIssue: null,
     },
     {
       id: 'P-011',
       name: 'Historiador de datos de generación',
       publishedAt: '2026-11-28T16:04:00',
       file: `${FOLDER}\\P-011.json`,
+      transferIssue: null,
     },
     {
       id: 'P-014',
       name: 'Modernización SCADA Planta Umaña',
       publishedAt: '2026-12-02T14:32:00',
       file: `${FOLDER}\\P-014.json`,
+      transferIssue: null,
     },
   ],
   conflicts: ['P-011'],
@@ -60,8 +63,11 @@ const PROBLEMS: FolderProblem[] = [
   },
 ];
 
-const applied = (restored: string[], failed: { id: string; reason: string }[] = []) =>
-  ok({ restored, failed });
+const applied = (
+  restored: string[],
+  failed: { id: string; reason: string }[] = [],
+  transferIssues: { id: string; reason: string }[] = [],
+) => ok({ restored, failed, transferIssues });
 
 const scanning = (scan: ScanResult = SCAN, apply = vi.fn(() => applied(['P-005', 'P-014']))) =>
   fakeClient({
@@ -528,5 +534,37 @@ describe('T031: solo una base rota ofrece «Recuperar mis proyectos»', () => {
     renderApp(fakeClient({ setup: { getState: () => ok(unknown) } }), '#/recuperar');
     expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy();
     expect(main().queryByRole('button', { name: 'Recuperar mis proyectos' })).toBeNull();
+  });
+});
+
+describe('T421: una copia con la transferencia ilegible se recupera sin ella y se dice (CT-25)', () => {
+  const REASON =
+    'La transferencia de esta copia no se puede leer: el campo «indicators» no es válido. El resto del proyecto sí se lee.';
+  const withIssue: ScanResult = {
+    ...SCAN,
+    found: SCAN.found.map((f) => (f.id === 'P-005' ? { ...f, transferIssue: REASON } : f)),
+  };
+
+  it('la lista muestra el motivo junto al proyecto, con texto y no solo color', async () => {
+    await open(scanning(withIssue));
+
+    const row = screen.getByRole('row', { name: /P-005/ });
+    expect(within(row).getByText('Sin transferencia')).toBeTruthy();
+    expect(within(row).getByText(REASON)).toBeTruthy();
+    expect(within(screen.getByRole('row', { name: /P-014/ })).queryByText('Sin transferencia')).toBeNull();
+    await expectNoViolations();
+  });
+
+  it('tras recuperar, el resultado avisa qué proyectos quedaron sin su transferencia y por qué', async () => {
+    const apply = vi.fn(() => applied(['P-005', 'P-014'], [], [{ id: 'P-005', reason: REASON }]));
+    await open(scanning(withIssue, apply));
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: 'Recuperar 2 proyectos' }));
+
+    const warning = await screen.findByRole('region', { name: 'Recuperados sin su transferencia' });
+    expect(within(warning).getByText('P-005')).toBeTruthy();
+    expect(within(warning).getByText(new RegExp(REASON.slice(0, 40)))).toBeTruthy();
+    await expectNoViolations();
   });
 });

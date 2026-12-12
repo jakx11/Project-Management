@@ -263,10 +263,10 @@ describe('copias v2 (C-2, pmo-cronograma)', () => {
     });
   });
 
-  it('una copia de versión 3 sigue sin leerse, pero ocupa su ID por el nombre', () => {
+  it('una copia de una versión futura (4) sigue sin leerse, pero ocupa su ID por el nombre', () => {
     const folder = path.join(team, 'ana', 'pmo-proyecto');
     mkdirSync(folder, { recursive: true });
-    const meta = { module: 'pmo-proyecto', schemaVersion: 3, projectId: 'P-009', author: 'ana' };
+    const meta = { module: 'pmo-proyecto', schemaVersion: 4, projectId: 'P-009', author: 'ana' };
     writeFileSync(path.join(folder, 'P-009.json'), JSON.stringify({ meta }));
 
     expect(readPublishedIds(team).copies).toEqual([]);
@@ -354,5 +354,67 @@ describe('nextFreeId (T239)', () => {
 
   it('acepta cualquier iterable, como un Set', () => {
     expect(nextFreeId(new Set(['P-010', 'P-002']))).toEqual({ ok: true, value: 'P-011' });
+  });
+});
+
+describe('CT-18: una copia v3 (con transferencia) ocupa su ID y su autor', () => {
+  const publishV3 = (id: string, author: string): string => {
+    const folder = path.join(team, 'ana', 'pmo-proyecto');
+    mkdirSync(folder, { recursive: true });
+    const file = path.join(folder, `${id}.json`);
+    // La identidad es laxa a propósito: una v3 con la transferencia rota (o el resto dañado) sigue ocupando su ID.
+    const meta = {
+      module: 'pmo-proyecto',
+      schemaVersion: 3,
+      projectId: id,
+      author,
+      publishedAt: '2027-03-01T10:00:00Z',
+    };
+    writeFileSync(file, JSON.stringify({ meta, data: { transfer: { roto: true } } }));
+    return file;
+  };
+
+  it('readPublishedIds lee las versiones 1, 2 y 3 con la misma tabla', () => {
+    publish('ana', 'P-001', 'ana');
+    publishV3('P-002', 'ana');
+
+    const read = readPublishedIds(team);
+
+    expect(read.problems).toEqual([]);
+    expect(read.copies.map((c) => [c.copy.meta.projectId, c.copy.meta.author])).toEqual([
+      ['P-001', 'ana'],
+      ['P-002', 'ana'],
+    ]);
+  });
+
+  it('proponer un ID salta el de la copia v3, y no se ofrece como libre', () => {
+    publishV3('P-005', 'ana');
+
+    expect(ids.proposeId()).toEqual({ ok: true, value: 'P-006' });
+    expect(ids.isAvailable('P-005')).toEqual({ ok: true, value: false });
+  });
+
+  it('una v3 y una v2 con el mismo ID son un choque', () => {
+    publishV3('P-005', 'ana');
+    const other = path.join(team, 'luis', 'pmo-proyecto');
+    mkdirSync(other, { recursive: true });
+    writeFileSync(
+      path.join(other, 'P-005.json'),
+      JSON.stringify({
+        meta: {
+          module: 'pmo-proyecto',
+          schemaVersion: 2,
+          projectId: 'P-005',
+          author: 'luis',
+          publishedAt: 'x',
+        },
+      }),
+    );
+
+    const conflicts = ids.findIdConflicts();
+
+    expect(conflicts.ok && conflicts.value.map((c) => [c.id, c.authors])).toEqual([
+      ['P-005', ['ana', 'luis']],
+    ]);
   });
 });

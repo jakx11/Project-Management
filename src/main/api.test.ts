@@ -16,7 +16,9 @@ import { publishedCopyV1Schema, type PublishedCopyV1 } from '../modules/pmo/main
 import { pmoMigrations } from '../modules/pmo/main/schema';
 import { dumpAll, seedBaseV2 } from '../modules/pmo/main/test-base-v2';
 import { seedBaseV3 } from '../modules/pmo/main/test-base-v3';
+import type { GeneralData } from '../modules/pmo/model';
 import type { LoadResult } from '../modules/pmo/portfolio/model';
+import { newTransfer } from '../modules/pmo/transfer/template';
 import { buildWorkbook, sampleProject } from '../modules/pmo/portfolio/test-fixtures';
 import {
   buildScheduleBook,
@@ -2527,5 +2529,185 @@ describe('T402: transfer.exportExcel y transfer.exportPdf (provisionales, plan p
   it('no escriben datos: no suben la revisión (no están en DATA_CHANGING_OPERATIONS)', () => {
     expect(DATA_CHANGING_OPERATIONS).not.toContain('transfer.exportExcel');
     expect(DATA_CHANGING_OPERATIONS).not.toContain('transfer.exportPdf');
+  });
+});
+
+describe('T418: tope del borrador de la transferencia (D-8, CT-27)', () => {
+  const draftOf = (kib: number) => ({ text: 'x'.repeat(kib * 1024) });
+  const bytes = (v: unknown) => JSON.stringify(v).length;
+
+  it('un borrador de `:transfer` de 900 KiB se guarda; uno de 1 MiB + 1 se rechaza con su mensaje', async () => {
+    expect(bytes(draftOf(900))).toBeLessThan(1024 * 1024);
+    expect(await app.handle('drafts.save', ['P-001:transfer', draftOf(900)])).toEqual({
+      ok: true,
+      value: null,
+    });
+    const tooBig = { text: 'x'.repeat(1024 * 1024 - 11 + 1) };
+    expect(bytes(tooBig)).toBe(1024 * 1024 + 1);
+    expect(await app.handle('drafts.save', ['P-001:transfer', tooBig])).toEqual({
+      ok: false,
+      code: 'DraftTooLarge',
+      message: 'El borrador es demasiado grande para guardarse (más de 1 MB).',
+    });
+  });
+
+  it('justo 1 MiB entra; el de otro formulario de 300 KiB se rechaza con el mensaje de siempre', async () => {
+    const exact = { text: 'x'.repeat(1024 * 1024 - 11) };
+    expect(bytes(exact)).toBe(1024 * 1024);
+    expect(await app.handle('drafts.save', ['P-001:transfer', exact])).toEqual({ ok: true, value: null });
+    expect(await app.handle('drafts.save', ['P-001:raid', draftOf(300)])).toMatchObject({
+      ok: false,
+      code: 'DraftTooLarge',
+      message: MESSAGES.DraftTooLarge,
+    });
+    expect(await app.handle('drafts.save', ['P-001:general', draftOf(300)])).toMatchObject({
+      ok: false,
+      code: 'DraftTooLarge',
+    });
+  });
+
+  it('el borrador del cronograma sigue en 2 MiB y no se confunde con el de la transferencia', async () => {
+    expect(await app.handle('drafts.save', ['P-001:schedule', draftOf(1500)])).toEqual({
+      ok: true,
+      value: null,
+    });
+    expect(await app.handle('drafts.save', ['P-001:transfer', draftOf(1500)])).toMatchObject({
+      ok: false,
+      code: 'DraftTooLarge',
+    });
+  });
+});
+
+describe('T416: una transferencia ilegible en la base es un error visible, nunca un proyecto vacío', () => {
+  const general = (): GeneralData => COPY.data.general;
+  const corrupt = (id: string) => {
+    const db = new DatabaseSync(path.join(userData, 'pulse.db'));
+    try {
+      db.prepare('INSERT INTO transfer (project_id, document, updated_at) VALUES (?, ?, ?)').run(
+        id,
+        '{dañado',
+        clock,
+      );
+    } finally {
+      db.close();
+    }
+  };
+
+  beforeEach(async () => {
+    await ok('setup.chooseTeamFolder');
+    await ok('projects.create', 'P-001', general());
+    await ok('projects.create', 'P-002', general());
+  });
+
+  it('abrir el proyecto responde TransferUnreadable con el motivo en español; el otro proyecto se abre', async () => {
+    corrupt('P-001');
+
+    const bad = await app.handle('projects.get', ['P-001']);
+    expect(bad).toMatchObject({ ok: false, code: 'TransferUnreadable' });
+    expect((bad as { message: string }).message).toMatch(/transferencia de P-001/);
+    expect((bad as { message: string }).message).not.toMatch(/JSON|SyntaxError/);
+    expect(await app.handle('projects.get', ['P-002'])).toMatchObject({ ok: true });
+  });
+
+  it('la lista sigue mostrando los dos proyectos y la publicación pendiente no se cae', async () => {
+    corrupt('P-001');
+
+    const list = (await app.handle('projects.list', [])) as { ok: true; value: { id: string }[] };
+    expect(list.value.map((p) => p.id)).toEqual(['P-001', 'P-002']);
+    expect(() => app.retryPending()).not.toThrow();
+  });
+
+  it('guardar una transferencia nueva repara el documento dañado', async () => {
+    corrupt('P-001');
+    const fixed = await app.handle('projects.update', ['P-001', 'transfer', newTransfer()]);
+    expect(fixed).toMatchObject({ ok: true });
+    expect(await app.handle('projects.get', ['P-001'])).toMatchObject({ ok: true });
+  });
+});
+
+describe('CT-18, CT-25: la copia v3 por window.pulse (publicar, choques y recuperar)', () => {
+  const V3 = path.join(ROOT, 'fixtures/copia-publicada-v3/ana/pmo-proyecto');
+  const putV3 = (id: string, who = 'ana'): string => {
+    const folder = path.join(team, who, 'pmo-proyecto');
+    mkdirSync(folder, { recursive: true });
+    const file = path.join(folder, `${id}.json`);
+    writeFileSync(file, readFileSync(path.join(V3, `${id}.json`), 'utf8'));
+    return file;
+  };
+  const copyFile = (id: string) => path.join(team, 'pmo-proyecto', `${id}.json`);
+
+  it('CT-18: guardar la transferencia publica una v3 con el documento; sin transferencia sigue la v2', async () => {
+    await ok('setup.chooseTeamFolder');
+    await ok('projects.create', 'P-001', COPY.data.general);
+    const v2 = JSON.parse(readFileSync(copyFile('P-001'), 'utf8')) as { meta: { schemaVersion: number } };
+    expect(v2.meta.schemaVersion).toBe(2);
+
+    const saved = (await app.handle('projects.update', ['P-001', 'transfer', newTransfer()])) as {
+      ok: true;
+      value: { publicationStatus: string };
+    };
+    expect(saved.ok).toBe(true);
+    expect(saved.value.publicationStatus).toBe('Publicado');
+
+    const v3 = JSON.parse(readFileSync(copyFile('P-001'), 'utf8')) as {
+      meta: { schemaVersion: number };
+      data: { transfer: unknown };
+      computed: { transfer: { started: boolean } };
+    };
+    expect(v3.meta.schemaVersion).toBe(3);
+    expect(v3.data.transfer).toEqual(newTransfer());
+    expect(v3.computed.transfer.started).toBe(true);
+    expect(await ok('teamFolder.problems')).toEqual([]);
+  });
+
+  it('CT-18: una copia v3 ajena ocupa su ID: el choque con un proyecto de la app se detecta', async () => {
+    await ok('setup.chooseTeamFolder');
+    putV3('P-001', 'luis');
+    const other = path.join(team, 'luis', 'pmo-proyecto', 'P-001.json');
+    const luis = JSON.parse(readFileSync(other, 'utf8')) as { meta: { author: string } };
+    luis.meta.author = 'luis.mora';
+    writeFileSync(other, JSON.stringify(luis));
+
+    expect(await app.handle('projects.create', ['P-001', COPY.data.general])).toMatchObject({
+      ok: false,
+      code: 'DuplicateId',
+    });
+    expect(await app.handle('projects.proposeId', [])).toEqual({ ok: true, value: 'P-002' });
+  });
+
+  it('CT-25: una v3 con la transferencia ilegible no es un problema de carpeta (el proyecto se lee); con otro campo roto sí', async () => {
+    await ok('setup.chooseTeamFolder');
+    putV3('P-002');
+    const bad = putV3('P-003');
+    const broken = JSON.parse(readFileSync(bad, 'utf8')) as { data: { general: { startDate: string } } };
+    broken.data.general.startDate = 'ayer';
+    writeFileSync(bad, JSON.stringify(broken));
+
+    const problems = (await ok('teamFolder.problems')) as { file: string; reason: string }[];
+
+    expect(problems.map((p) => path.basename(p.file))).toEqual(['P-003.json']);
+    expect(problems[0]?.reason).toMatch(/versión 3/);
+  });
+
+  it('CT-25: recuperar una v3 con la transferencia ilegible deja el proyecto sin ella y lo dice', async () => {
+    await ok('setup.chooseTeamFolder');
+    const file = putV3('P-002');
+    const before = readFileSync(file, 'utf8');
+
+    const scan = await ok<{ found: { id: string; transferIssue: string | null }[] }>('recovery.scan');
+    expect(scan.found.map((f) => [f.id, f.transferIssue !== null])).toEqual([['P-002', true]]);
+
+    const applied = await ok<{ restored: string[]; transferIssues: { id: string }[] }>(
+      'recovery.apply',
+      ['P-002'],
+      [],
+    );
+    expect(applied.restored).toEqual(['P-002']);
+    expect(applied.transferIssues.map((t) => t.id)).toEqual(['P-002']);
+    expect(await app.handle('projects.get', ['P-002'])).toMatchObject({
+      ok: true,
+      value: { transfer: null },
+    });
+    expect(readFileSync(file, 'utf8')).toBe(before);
   });
 });

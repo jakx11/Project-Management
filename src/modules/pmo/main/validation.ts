@@ -2,6 +2,8 @@ import type { z } from 'zod';
 import { ANCHOR_LABELS, FACTOR_LABELS } from '../domain/types';
 import { SECTIONS, type Section, type SectionRows } from '../model';
 import { scheduleIssues } from '../schedule/validate';
+import { transferSchema } from '../transfer/schema';
+import { transferIssues } from '../transfer/validate';
 import { SECTION_SCHEMAS } from './published-copy';
 
 // Validación de lo que llega de la interfaz (T018, spec *Casos borde*): la forma, con los esquemas de la copia
@@ -234,17 +236,42 @@ export function isSection(value: unknown): value is Section {
   return typeof value === 'string' && (SECTIONS as readonly string[]).includes(value);
 }
 
+/** Mensaje de un problema de forma del documento de transferencia: en español y sin términos del esquema. */
+function transferShapeMessage(issue: z.core.$ZodIssue): string {
+  const place =
+    issue.path.length === 0 ? '' : ` (${fieldPath('transfer', issue.path).replace(/^transfer\.?/, '')})`;
+  if (issue.code === 'unrecognized_keys')
+    return `Transferencia y cierre: campos desconocidos (${issue.keys.join(', ')}).`;
+  if (issue.code === 'custom') return issue.message;
+  if (issue.path[0] === 'signatures') return 'Transferencia y cierre: debe haber exactamente 6 firmas.';
+  return `Transferencia y cierre: el valor no es válido${place}.`;
+}
+
+/** La transferencia: la forma (`transferSchema`, estricta) y, con la forma válida, las reglas de `transferIssues`. */
+function validateTransfer(rows: unknown): Validated<'transfer'> {
+  const parsed = transferSchema.safeParse(rows);
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((issue) => ({
+        field: fieldPath('transfer', issue.path),
+        message: transferShapeMessage(issue),
+      }))
+      .filter((issue, i, all) => all.findIndex((o) => o.field === issue.field) === i);
+    return { ok: false, issues };
+  }
+  const issues = transferIssues(parsed.data).map((i) => ({
+    field: `transfer.${i.path}`,
+    message: i.message,
+  }));
+  return issues.length > 0 ? { ok: false, issues } : { ok: true, value: parsed.data };
+}
+
 export function validateSection<S extends Section>(
   section: S,
   rows: unknown,
   stored?: unknown,
 ): Validated<S> {
-  // Provisional (plan pmo-transferencia-cierre, T413): la transferencia aún no tiene esquema ni se guarda.
-  if (section === 'transfer')
-    return {
-      ok: false,
-      issues: [{ field: 'transfer', message: 'La transferencia aún no se puede guardar.' }],
-    };
+  if (section === 'transfer') return validateTransfer(rows) as Validated<S>;
   const schema = SECTION_SCHEMAS[section as Exclude<S, 'transfer'>] as unknown as z.ZodType<SectionRows[S]>;
   const parsed = schema.safeParse(rows);
   const shape: ValidationIssue[] = parsed.success

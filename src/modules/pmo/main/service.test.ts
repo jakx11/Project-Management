@@ -17,6 +17,8 @@ import { ANNEX_A_PARAMS, type TeamParams } from '../domain/types';
 import type { GeneralData, Project } from '../model';
 import { schedule, task } from '../schedule/test-fixtures';
 import type { Task } from '../schedule/types';
+import { newTransfer } from '../transfer/template';
+import type { TransferData } from '../transfer/types';
 import { createIdService, readPublishedIds } from './ids';
 import { DEFAULT_SOURCE, type TeamParamsRead } from './params';
 import {
@@ -27,7 +29,12 @@ import {
   type PublishedCopyV2,
 } from './published-copy';
 import { createPublisher } from './publisher';
-import { createProjectRepository, draftKey, type ProjectRepository } from './repository';
+import {
+  createProjectRepository,
+  draftKey,
+  TransferUnreadableError,
+  type ProjectRepository,
+} from './repository';
 import { pmoMigrations } from './schema';
 import { createProjectService, makeBuildCopy, type ProjectService } from './service';
 
@@ -1060,5 +1067,106 @@ describe('hitos y % de avance vigentes (T323, T324)', () => {
 
     expect(result.ok).toBe(false);
     expect(repo.get('P-001')).toEqual(before);
+  });
+});
+
+describe('projects.update — transferencia y cierre (T417, CT-27, CT-29)', () => {
+  const valid = (): TransferData => newTransfer();
+  const rowsOf = () => db.prepare('SELECT count(*) AS n FROM transfer').get();
+  const issuesOf = (result: ReturnType<ProjectService['update']>) => {
+    if (result.ok || result.code !== 'Validation')
+      throw new Error(`se esperaba Validation: ${JSON.stringify(result)}`);
+    return result.issues;
+  };
+
+  it('guarda un documento válido, descarta su borrador y devuelve el proyecto con la transferencia', () => {
+    created();
+    repo.saveDraft(draftKey('P-001', 'transfer'), { rows: 1 });
+
+    const result = service.update('P-001', 'transfer', valid());
+
+    expect(result.ok).toBe(true);
+    expect(repo.get('P-001')?.transfer).toEqual(valid());
+    expect(repo.getDraft(draftKey('P-001', 'transfer'))).toBeNull();
+    if (result.ok) expect(result.value.transfer).toEqual(valid());
+  });
+
+  it('CT-29: un contrato que termina antes de empezar ⇒ Validation con el texto de T409, y no se escribe nada', () => {
+    created();
+    const t = valid();
+    const first = t.contracts[0];
+    if (first === undefined) throw new Error('la plantilla trae contratos');
+    first.start = '2027-02-01';
+    first.end = '2027-01-10';
+    repo.saveDraft(draftKey('P-001', 'transfer'), { rows: 1 });
+
+    const issues = issuesOf(service.update('P-001', 'transfer', t));
+
+    expect(issues).toContainEqual({
+      field: 'transfer.contracts[0].end',
+      message: 'El fin (2027-01-10) es anterior al inicio. Corrige una de las dos fechas.',
+    });
+    expect(rowsOf()).toEqual({ n: 0 });
+    expect(repo.getDraft(draftKey('P-001', 'transfer'))).toEqual({ rows: 1 });
+  });
+
+  it('una fecha que no existe, un 101 % y un texto de 2 001 caracteres también se dicen en español', () => {
+    created();
+    const t = valid();
+    const point = t.points[0];
+    if (point === undefined) throw new Error('la plantilla trae puntos');
+    point.date = '2027-02-30';
+    point.text = 'x'.repeat(2001);
+    t.indicators.availabilityPct = 101;
+
+    const messages = issuesOf(service.update('P-001', 'transfer', t)).map((i) => i.message);
+
+    expect(messages).toContain('La fecha 2027-02-30 no es válida. Usa el formato AAAA-MM-DD.');
+    expect(messages.some((m) => m.includes('demasiado largo'))).toBe(true);
+    expect(messages).toContain('La disponibilidad debe estar entre 0 y 100.');
+    expect(rowsOf()).toEqual({ n: 0 });
+  });
+
+  it('CT-27: 5 firmas, un campo desconocido, un tipo equivocado o null ⇒ Validation, y no se escribe nada', () => {
+    created();
+    const cases: unknown[] = [
+      { ...valid(), signatures: valid().signatures.slice(0, 5) },
+      { ...valid(), extra: 1 },
+      { ...valid(), points: 'no es una lista' },
+      { ...valid(), counters: { ...valid().counters, point: 3 } },
+      null,
+      'texto',
+    ];
+    for (const bad of cases) {
+      const issues = issuesOf(service.update('P-001', 'transfer', bad));
+      expect(issues.length).toBeGreaterThan(0);
+      for (const issue of issues) {
+        expect(issue.field.startsWith('transfer')).toBe(true);
+        expect(issue.message).not.toMatch(/zod|Expected|Invalid input|undefined/i);
+      }
+    }
+    expect(rowsOf()).toEqual({ n: 0 });
+  });
+
+  it('un proyecto que no existe → NotFound', () => {
+    expect(service.update('P-404', 'transfer', valid())).toEqual({ ok: false, code: 'NotFound' });
+  });
+
+  it('un documento dañado en la base: el proyecto se lista, abrirlo dice TransferUnreadable y guardar uno nuevo lo repara', () => {
+    created();
+    db.prepare('INSERT INTO transfer (project_id, document, updated_at) VALUES (?, ?, ?)').run(
+      'P-001',
+      'basura',
+      NOW,
+    );
+
+    expect(service.list().map((p) => p.id)).toEqual(['P-001']);
+    expect(() => service.get('P-001')).toThrow(TransferUnreadableError);
+    // Otra sección no se edita a ciegas sobre un proyecto cuya transferencia no se pudo leer.
+    expect(() => service.update('P-001', 'raid', [])).toThrow(TransferUnreadableError);
+
+    const repaired = service.update('P-001', 'transfer', valid());
+    expect(repaired.ok).toBe(true);
+    expect(service.get('P-001')?.transfer).toEqual(valid());
   });
 });

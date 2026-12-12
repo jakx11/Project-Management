@@ -10,6 +10,7 @@ import { buildPublishedCopy, type PublishedCopyV1 } from './published-copy';
 import { createRecovery, findOwnSubfolder, type Recovery } from './recovery';
 import { createProjectRepository, draftKey, type ProjectRepository } from './repository';
 import { pmoMigrations } from './schema';
+import { baseProject, BROKEN, sampleTransfer } from './test-copy-v3';
 
 const FIXTURE = path.resolve(
   __dirname,
@@ -125,7 +126,10 @@ describe('recovery.apply (CA-18)', () => {
     };
     writeFileSync(file, JSON.stringify(withList));
 
-    expect(recovery.apply(['P-001'], [])).toEqual({ ok: true, value: { restored: ['P-001'], failed: [] } });
+    expect(recovery.apply(['P-001'], [])).toEqual({
+      ok: true,
+      value: { restored: ['P-001'], failed: [], transferIssues: [] },
+    });
 
     const project = repo.get('P-001');
     expect(project?.classification.techChecklist).toEqual([false, true, false, true, true, false]);
@@ -150,7 +154,10 @@ describe('recovery.apply (CA-18)', () => {
   it('una copia vieja (sin los campos nuevos) se recupera en modo forzado, con el mismo valor manual', () => {
     publishAs('ana', 'P-001', 'ana.perez', 'Vieja');
 
-    expect(recovery.apply(['P-001'], [])).toEqual({ ok: true, value: { restored: ['P-001'], failed: [] } });
+    expect(recovery.apply(['P-001'], [])).toEqual({
+      ok: true,
+      value: { restored: ['P-001'], failed: [], transferIssues: [] },
+    });
 
     const c = repo.get('P-001')?.classification;
     expect(c?.techForced).toBe(true);
@@ -167,7 +174,7 @@ describe('recovery.apply (CA-18)', () => {
 
     expect(recovery.apply(['P-001', 'P-002', 'P-003'], [])).toEqual({
       ok: true,
-      value: { restored: ['P-001', 'P-002', 'P-003'], failed: [] },
+      value: { restored: ['P-001', 'P-002', 'P-003'], failed: [], transferIssues: [] },
     });
 
     for (const { copy } of copies) {
@@ -198,7 +205,7 @@ describe('recovery.apply (CA-18)', () => {
     // El conflicto sin permiso se mantuvo a propósito: no es un fallo.
     expect(recovery.apply(['P-001', 'P-002'], [])).toEqual({
       ok: true,
-      value: { restored: ['P-002'], failed: [] },
+      value: { restored: ['P-002'], failed: [], transferIssues: [] },
     });
     expect(repo.get('P-001')?.general.name).toBe('Local');
     expect(repo.get('P-002')?.general.name).toBe('Dos');
@@ -212,7 +219,7 @@ describe('recovery.apply (CA-18)', () => {
 
     expect(recovery.apply(['P-001'], ['P-001'])).toEqual({
       ok: true,
-      value: { restored: ['P-001'], failed: [] },
+      value: { restored: ['P-001'], failed: [], transferIssues: [] },
     });
     expect(repo.get('P-001')?.general.name).toBe('Copia');
     expect(repo.get('P-001')?.tests).toEqual(base.data.tests);
@@ -240,7 +247,10 @@ describe('recovery.apply (CA-18)', () => {
   it('CA-19: el ejemplo de fixtures se recupera sin errores', () => {
     cpSync(path.dirname(path.dirname(FIXTURE)), path.join(team, 'ana'), { recursive: true });
 
-    expect(recovery.apply(['P-001'], [])).toEqual({ ok: true, value: { restored: ['P-001'], failed: [] } });
+    expect(recovery.apply(['P-001'], [])).toEqual({
+      ok: true,
+      value: { restored: ['P-001'], failed: [], transferIssues: [] },
+    });
     expect(repo.get('P-001')?.raid).toEqual(base.data.raid);
   });
 
@@ -262,7 +272,10 @@ describe('recovery.apply (CA-18)', () => {
     const { file, copy } = publishAs('ana', 'P-001', 'ana.perez', 'Uno');
     writeFileSync(file, JSON.stringify({ ...copy, computed: { ...copy.computed, level: 'Estratégico' } }));
 
-    expect(recovery.apply(['P-001'], [])).toEqual({ ok: true, value: { restored: ['P-001'], failed: [] } });
+    expect(recovery.apply(['P-001'], [])).toEqual({
+      ok: true,
+      value: { restored: ['P-001'], failed: [], transferIssues: [] },
+    });
     expect(repo.get('P-001')?.lastLevel).toBe('Estratégico');
   });
 
@@ -288,6 +301,7 @@ describe('recovery.apply (CA-18)', () => {
       ok: true,
       value: {
         restored: ['P-002'],
+        transferIssues: [],
         failed: [
           {
             id: 'P-001',
@@ -411,7 +425,7 @@ describe('recovery: la copia recuperada cumple las mismas reglas que un guardado
     expect(problem?.reason).toContain('No se puede recuperar P-001');
     expect(recovery.apply(['P-001'], [])).toEqual({
       ok: true,
-      value: { restored: [], failed: [{ id: 'P-001', reason: problem?.reason }] },
+      value: { restored: [], failed: [{ id: 'P-001', reason: problem?.reason }], transferIssues: [] },
     });
     expect(readFileSync(file, 'utf8')).toBe(text);
   });
@@ -428,7 +442,110 @@ describe('recovery: la copia recuperada cumple las mismas reglas que un guardado
       }),
     );
 
-    expect(recovery.apply(['P-001'], [])).toEqual({ ok: true, value: { restored: ['P-001'], failed: [] } });
+    expect(recovery.apply(['P-001'], [])).toEqual({
+      ok: true,
+      value: { restored: ['P-001'], failed: [], transferIssues: [] },
+    });
     expect(repo.get('P-001')?.milestones.map((m) => m.milestoneId)).toEqual(['H-01', 'H-01', '']);
+  });
+});
+
+describe('CT-18, CT-25: recuperar copias v3 (transferencia y cierre)', () => {
+  const V3 = path.resolve(__dirname, '../../../../fixtures/copia-publicada-v3/ana/pmo-proyecto');
+  const putV3 = (id: string): string => {
+    const folder = path.join(team, 'ana', 'pmo-proyecto');
+    mkdirSync(folder, { recursive: true });
+    const file = path.join(folder, `${id}.json`);
+    cpSync(path.join(V3, `${id}.json`), file);
+    return file;
+  };
+
+  it('CT-18: una v3 con transferencia se escanea (ID, nombre) y al recuperar reconstruye la transferencia igual', () => {
+    const file = putV3('P-001');
+    const before = readFileSync(file, 'utf8');
+
+    const scan = recovery.scan();
+    expect(scan.ok && scan.value.found.map((f) => [f.id, f.transferIssue])).toEqual([['P-001', null]]);
+    expect(scan.ok && scan.value.invalid).toEqual([]);
+
+    const applied = recovery.apply(['P-001'], []);
+    expect(applied).toEqual({ ok: true, value: { restored: ['P-001'], failed: [], transferIssues: [] } });
+    expect(repo.get('P-001')?.transfer).toEqual(sampleTransfer());
+    const { project } = baseProject();
+    const restored = repo.get('P-001');
+    expect(restored?.general).toEqual(project.general);
+    expect(restored?.schedule).toEqual(project.schedule);
+    expect(restored?.publicationStatus).toBe('Publicado');
+    expect(readFileSync(file, 'utf8')).toBe(before);
+  });
+
+  it.each(BROKEN.map(([id, label]) => [id, label] as const))(
+    'CT-25: la v3 con la transferencia ilegible (%s, %s) se recupera SIN la transferencia, con el motivo, y el archivo no cambia',
+    (id) => {
+      const file = putV3(id);
+      const before = readFileSync(file, 'utf8');
+
+      const scan = recovery.scan();
+      expect(scan.ok && scan.value.found.map((f) => f.id)).toEqual([id]);
+      expect(scan.ok && scan.value.found[0]?.transferIssue).toMatch(/transferencia/i);
+      expect(scan.ok && scan.value.invalid).toEqual([]);
+
+      const applied = recovery.apply([id], []);
+      expect(applied.ok && applied.value.restored).toEqual([id]);
+      expect(applied.ok && applied.value.failed).toEqual([]);
+      expect(applied.ok && applied.value.transferIssues).toEqual([
+        { id, reason: expect.stringMatching(/transferencia/i) as unknown },
+      ]);
+      expect(repo.get(id)?.transfer).toBeNull();
+      expect(repo.get(id)?.general.name).toBe(baseProject().project.general.name);
+      expect(readFileSync(file, 'utf8')).toBe(before);
+    },
+  );
+
+  it('recuperar una v3 sobre un proyecto que ya tenía transferencia la reemplaza entera (conflicto con permiso)', () => {
+    putV3('P-001');
+    repo.create('P-001', { ...base.data.general, name: 'Local' });
+    repo.updateSection('P-001', 'transfer', { ...sampleTransfer(), lessons: [] });
+
+    recovery.apply(['P-001'], ['P-001']);
+
+    expect(repo.get('P-001')?.transfer).toEqual(sampleTransfer());
+  });
+
+  it('una v3 con un campo inválido fuera de la transferencia no se recupera: es ilegible entera', () => {
+    const file = putV3('P-001');
+    const copy = JSON.parse(readFileSync(file, 'utf8')) as { data: { general: { startDate: string } } };
+    copy.data.general.startDate = 'ayer';
+    writeFileSync(file, JSON.stringify(copy));
+
+    const scan = recovery.scan();
+    expect(scan.ok && scan.value.found).toEqual([]);
+    expect(scan.ok && scan.value.invalid).toHaveLength(1);
+    expect(recovery.apply(['P-001'], [])).toMatchObject({ ok: true, value: { restored: [] } });
+  });
+
+  it('las copias v1 y v2 siguen leyéndose y se recuperan sin transferencia y sin motivo', () => {
+    publishAs('ana', 'P-002', 'ana.perez', 'Vieja v1');
+    const v2File = path.join(team, 'ana', 'pmo-proyecto', 'P-003.json');
+    cpSync(
+      path.resolve(__dirname, '../../../../fixtures/copia-publicada-v2/ana/pmo-proyecto/P-001.json'),
+      v2File,
+    );
+    const v2 = JSON.parse(readFileSync(v2File, 'utf8')) as { meta: { projectId: string } };
+    v2.meta.projectId = 'P-003';
+    writeFileSync(v2File, JSON.stringify(v2));
+
+    const scan = recovery.scan();
+    expect(scan.ok && scan.value.found.map((f) => [f.id, f.transferIssue])).toEqual([
+      ['P-002', null],
+      ['P-003', null],
+    ]);
+    const applied = recovery.apply(['P-002', 'P-003'], []);
+    expect(applied.ok && applied.value).toEqual({
+      restored: ['P-002', 'P-003'],
+      failed: [],
+      transferIssues: [],
+    });
+    expect(repo.get('P-003')?.transfer).toBeNull();
   });
 });
