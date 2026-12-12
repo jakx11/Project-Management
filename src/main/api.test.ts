@@ -596,7 +596,11 @@ describe('T026: recuperar con la base rota', () => {
     expect(await ok('setup.getState')).toMatchObject({ dbState: 'ok', teamFolder: team });
     expect(await ok('projects.list')).toEqual([]);
     expect(await ok('recovery.scan')).toMatchObject({ found: [expect.objectContaining({ id: 'P-001' })] });
-    expect(await ok('recovery.apply', ['P-001'], [])).toEqual({ restored: ['P-001'], failed: [] });
+    expect(await ok('recovery.apply', ['P-001'], [])).toEqual({
+      restored: ['P-001'],
+      failed: [],
+      transferIssues: [],
+    });
     expect(await ok('projects.list')).toEqual([expect.objectContaining({ id: 'P-001' })]);
   });
 
@@ -696,7 +700,11 @@ describe('T032: reconstruir restaura la subcarpeta de T021', () => {
     const state = await ok('setup.getState');
     expect(state).toMatchObject({ dbState: 'ok', teamFolder: team, subfolder: 'ana' });
     expect(state).not.toHaveProperty('subfolderMissing');
-    expect(await ok('recovery.apply', ['P-001'], [])).toEqual({ restored: ['P-001'], failed: [] });
+    expect(await ok('recovery.apply', ['P-001'], [])).toEqual({
+      restored: ['P-001'],
+      failed: [],
+      transferIssues: [],
+    });
     await ok('projects.update', 'P-001', 'general', {
       ...COPY.data.general,
       statusComment: 'tras recuperar',
@@ -775,6 +783,7 @@ describe('T032: reconstruir restaura la subcarpeta de T021', () => {
     expect(await ok('recovery.apply', ['P-001', 'P-003'], [])).toEqual({
       restored: ['P-001', 'P-003'],
       failed: [],
+      transferIssues: [],
     });
 
     await ok('setup.setSubfolder', 'nueva');
@@ -1072,7 +1081,11 @@ describe('recorrido completo por window.pulse', () => {
     writeFileSync(path.join(team, 'luis', 'pmo-proyecto', 'P-009.json'), '{');
 
     expect(await ok('recovery.scan')).toMatchObject({ found: [expect.objectContaining({ id: 'P-001' })] });
-    expect(await ok('recovery.apply', ['P-001'], [])).toEqual({ restored: ['P-001'], failed: [] });
+    expect(await ok('recovery.apply', ['P-001'], [])).toEqual({
+      restored: ['P-001'],
+      failed: [],
+      transferIssues: [],
+    });
     expect(await ok('teamFolder.problems')).toEqual([
       {
         file: path.join(team, 'luis', 'pmo-proyecto', 'P-009.json'),
@@ -2051,7 +2064,11 @@ describe('CR-28, CR-47: la copia publicada lleva cronograma y referencia, y se r
     writeFileSync(path.join(folder, 'P-001.json'), JSON.stringify(COPY));
 
     expect(await ok('recovery.scan')).toMatchObject({ found: [expect.objectContaining({ id: 'P-001' })] });
-    expect(await ok('recovery.apply', ['P-001'], [])).toEqual({ restored: ['P-001'], failed: [] });
+    expect(await ok('recovery.apply', ['P-001'], [])).toEqual({
+      restored: ['P-001'],
+      failed: [],
+      transferIssues: [],
+    });
 
     const project = await ok<{
       schedule: unknown;
