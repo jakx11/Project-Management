@@ -381,3 +381,12 @@ status: approved
 - Solo lectura _(estado 49)_
 - Estás viendo la copia publicada de otra persona. Puedes revisar la transferencia e imprimir las actas, pero no cambiarla. _(estado 49)_
 - Abriendo la transferencia… _(estado 50)_
+
+### Textos añadidos tras el plan (aprobados por el responsable el 2026-12-11, tarea T452)
+
+- Esta transferencia aún no está guardada. Guárdala para exportarla o imprimirla. _(mensaje `NotStarted`)_
+- Guarda la transferencia para exportarla o imprimirla. _(explicación del botón deshabilitado)_
+- Solo lectura _(aviso de la ficha de solo lectura del Tablero, D-11)_
+- Sin transferencia guardada. _(vacío de esa ficha)_
+
+> D-11 (plan, aprobada 2026-12-11) sustituye el estado 49 y D15 para quien mira el proyecto de otra persona en el Tablero: ve una ficha-resumen sin imprimir ni exportar. La frase del estado 49 que menciona «imprimir las actas» deja de aplicar a esa vista y solo vale para el dueño.
