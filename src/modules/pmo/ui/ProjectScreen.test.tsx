@@ -506,9 +506,13 @@ describe('T433: encabezado y aviso de la transferencia (CT-21)', () => {
   });
 
   it('si el acta final se puede firmar y el proyecto no está «Cerrado», avisa con texto y un botón; no cambia el estado, el PC6 ni la salud', async () => {
-    const without = scadaView();
     const withTransfer = scadaView({ transfer: readyToSign() });
-    show(clientFor(withTransfer));
+    const update = vi.fn(() => ok(null));
+    show(
+      clientFor(withTransfer, {
+        projects: { get: () => ok(withTransfer), update } as never,
+      }),
+    );
     const link = await screen.findByRole('link', { name: 'Ir a Transferencia y cierre' });
     expect(link.getAttribute('href')).toBe('#/p/P-014/transferencia');
     const notice = link.closest('.notice') as HTMLElement;
@@ -516,11 +520,11 @@ describe('T433: encabezado y aviso de la transferencia (CT-21)', () => {
       'El Acta de Aceptación Final se puede firmar y el proyecto no está «Cerrado».',
     );
     expect(notice.textContent).toContain('La app no cambia su estado ni el PC6');
-    // el aviso no toca nada de lo calculado: mismo estado, mismo PC y misma salud que sin transferencia
-    expect(withTransfer.general.status).toBe(without.general.status);
-    expect(withTransfer.computed.health).toEqual(without.computed.health);
-    expect(withTransfer.computed.nextControlPoint).toEqual(without.computed.nextControlPoint);
-    expect(withTransfer.computed.controlPoints).toEqual(without.computed.controlPoints);
+    // el aviso no toca nada: la pantalla sigue mostrando el mismo próximo PC y no se escribe nada
+    expect((document.querySelector('.finding') as HTMLElement).textContent).toContain(
+      'Próximo: PC3 Listo para Ejecutar, el 15 dic 2026 (en 13 días), ante Comité Directivo.',
+    );
+    expect(update).not.toHaveBeenCalled();
   });
 
   it('con el proyecto «Cerrado» no hay aviso', async () => {

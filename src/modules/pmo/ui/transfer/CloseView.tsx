@@ -52,6 +52,7 @@ function NumInput({
   error,
   disabled,
   integer,
+  thousands,
   onValue,
   onBlur,
 }: {
@@ -63,13 +64,16 @@ function NumInput({
   error: string | undefined;
   disabled: boolean;
   integer?: boolean;
+  /** Solo el costo muestra miles con coma; en un % «99,999» es decimal. */
+  thousands?: boolean;
   onValue: (v: number | null) => void;
   onBlur: () => void;
 }) {
   const parse = (s: string): number | null | undefined => {
     // «105,000» (la forma en que la pantalla muestra los miles) es 105 000; cualquier otra coma es decimal.
     const raw = s.trim();
-    const t = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(raw) ? raw.replace(/,/g, '') : raw.replace(',', '.');
+    const t =
+      thousands && /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(raw) ? raw.replace(/,/g, '') : raw.replace(',', '.');
     if (t === '') return null;
     const n = Number(t);
     return Number.isFinite(n) && (!integer || /^\d+$/.test(t)) ? n : undefined;
@@ -217,6 +221,7 @@ export function CloseView({
           </div>
           <NumInput
             id="c-cost"
+            thousands
             label="Costo real"
             unit="USD"
             hint="Moneda del proyecto"

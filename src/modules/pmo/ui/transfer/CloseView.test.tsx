@@ -217,3 +217,11 @@ describe('T432: costo real con coma de miles (hallazgo del revisor)', () => {
     expect(last?.transfer.indicators.actualCost).toBe(12.5);
   });
 });
+
+describe('T432: la coma de miles solo vale en el costo real (revisión del panel)', () => {
+  it('«99,999» en Disponibilidad es 99,999 %, no 99 999', async () => {
+    show({ view: viewOf({ schedule: schedule([]) }) });
+    await userEvent.type(screen.getByLabelText(/Disponibilidad del sistema/), '99,999');
+    expect(last?.transfer.indicators.availabilityPct).toBe(99.999);
+  });
+});

@@ -262,7 +262,8 @@ describe('T426: cargar la vista', () => {
 
 describe('T426: revertir una edición (hallazgo del revisor)', () => {
   it('la edición siguiente parte del valor revertido aunque el descarte del borrador aún no responda', async () => {
-    const c = setup({ discard: () => new Promise(() => undefined) });
+    const discard = vi.fn(() => new Promise<unknown>(() => undefined));
+    const c = setup({ discard });
     const { result } = renderHook(() => useTransfer(c.client, viewOf(), TODAY));
     const mark = (id: string, status: 'cumplido' | 'pendiente') => (t: TransferData) => ({
       ...t,
@@ -277,5 +278,8 @@ describe('T426: revertir una edición (hallazgo del revisor)', () => {
     expect(status('T-01')).toBe('pendiente');
     expect(status('T-02')).toBe('cumplido');
     expect(result.current.changes).toBe(1);
+    await waitFor(() => {
+      expect(discard).toHaveBeenCalledTimes(1);
+    });
   });
 });
