@@ -1,5 +1,6 @@
 import { Pill } from '../../../../renderer/ui/Pill';
 import type { LoadResult } from '../../portfolio/model';
+import { TEXTS } from '../../transfer/texts';
 import { duplicateIds, joinKeys, plural } from './portfolio-state';
 import type { TabKey } from './tab-types';
 
@@ -30,7 +31,8 @@ export function StaleNotice({ readText, onRetry }: { readText: string | null; on
 /** Avisos de calidad de la lectura que merecen estar a la vista; el detalle completo vive en la pestaña Datos. */
 export function DataNotices({ load, goTab }: { load: LoadResult; goTab: (tab: TabKey) => void }) {
   const duplicates = duplicateIds(load.projects);
-  if (duplicates.length === 0 && load.problems.length === 0) return null;
+  const unreadable = load.projects.filter((p) => p.transferIssue !== null);
+  if (duplicates.length === 0 && load.problems.length === 0 && unreadable.length === 0) return null;
   return (
     <section className="notices" aria-label="Avisos del Tablero">
       {duplicates.map((d) => (
@@ -44,6 +46,17 @@ export function DataNotices({ load, goTab }: { load: LoadResult; goTab: (tab: Ta
           <span className="act">
             <button className="link-btn" type="button" onClick={() => goTab('datos')}>
               Ver en Datos
+            </button>
+          </span>
+        </div>
+      ))}
+      {unreadable.map((p) => (
+        <div className="notice" key={p.key}>
+          <Pill tone="warn">{TEXTS.t187}</Pill>
+          <p>{TEXTS.t188.replace('P-030', p.key)}</p>
+          <span className="act">
+            <button className="link-btn" type="button" onClick={() => goTab('datos')}>
+              {TEXTS.t189}
             </button>
           </span>
         </div>

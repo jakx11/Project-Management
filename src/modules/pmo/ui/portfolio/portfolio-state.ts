@@ -102,7 +102,7 @@ export interface DataNotices {
 export function dataNotices(load: LoadResult): DataNotices {
   const byText = new Map<string, PortfolioProject[]>();
   for (const p of load.projects) {
-    for (const text of p.warnings) {
+    for (const text of p.transferIssue === null ? p.warnings : [...p.warnings, p.transferIssue]) {
       const owners = byText.get(text) ?? [];
       if (!owners.includes(p)) owners.push(p);
       byText.set(text, owners);
