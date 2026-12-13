@@ -21,7 +21,10 @@ import { COPY_MODULE, COPY_SCHEMAS } from '../main/published-copy';
 import { readTeamFolder } from '../../../shared/team-folder/read';
 import { createLoaderState, loadPortfolio } from './loader';
 import { buildWorkbook, sampleProject } from './test-fixtures';
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
 import { digest } from '../transfer/digest';
+import { TransferPanel } from '../ui/portfolio/TransferPanel';
 import { createRng, randomTransfer } from '../transfer/test-fixtures';
 
 // Rendimiento (T113, AC13): 200 proyectos mezclados (libros originales con varios proyectos, libros exportados de uno
@@ -344,6 +347,38 @@ describe('transferencia: 200 copias v3 (T438, R3, CT-20)', () => {
     expect(read.copies).toHaveLength(200);
     expect(digests.every((d) => d !== null)).toBe(true);
     expect(read.copies.every((c) => c.copy.transferIssue === null)).toBe(true);
+    expect(total).toBeLessThanOrEqual(BUDGET_MS);
+  });
+
+  // T443: el Tablero completo con el panel montado (carga en frío con digest, agregados y el panel de 200 filas).
+  it(`T443: Tablero con 200 copias v3 y el panel montado ≤ ${String(BUDGET_MS)} ms (meta ${String(GOAL_MS)})`, async () => {
+    const opts = { cutoff: '2027-03-01', filters: NO_FILTERS, includeClosed: true };
+    const t0 = performance.now();
+    const loaded = await loadPortfolio(v3Dir, { state: createLoaderState() });
+    const t1 = performance.now();
+    const projects = resolveVigentes(loaded.projects, opts.cutoff);
+    const summary = summarize(projects, opts);
+    scatterPoints(projects, opts);
+    lifecycleCounts(projects, opts);
+    nextControlPoints(projects, opts);
+    topRisks(projects, opts);
+    riskMatrix(projects, opts);
+    calendarEntries(projects, opts);
+    milestoneAlerts(projects, opts);
+    benefitsByType(projects, opts);
+    benefitsByProject(projects, opts);
+    const t2 = performance.now();
+    const html = renderToString(createElement(TransferPanel, { summary, openProject: () => undefined }));
+    const t3 = performance.now();
+    const total = t3 - t0;
+    process.stdout.write(
+      `[T443] transferencia: Tablero con 200 copias v3 · carga ${(t1 - t0).toFixed(0)} ms + agregados ${(t2 - t1).toFixed(0)} ms + panel (200 filas) ${(t3 - t2).toFixed(0)} ms = ${total.toFixed(0)} ms (meta ${String(GOAL_MS)}, tope ${String(BUDGET_MS)})
+`,
+    );
+    expect(loaded.problems).toEqual([]);
+    expect(loaded.projects).toHaveLength(200);
+    expect(summary.rows.every((r) => r.transfer !== null)).toBe(true);
+    expect((html.match(/<tr/g) ?? []).length).toBe(201);
     expect(total).toBeLessThanOrEqual(BUDGET_MS);
   });
 });

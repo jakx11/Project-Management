@@ -315,3 +315,43 @@
     margin-top: 0;
   }
 }
+
+/* Ficha «Transferencia y cierre» de solo lectura (T450) */
+.portfolio .prj-tc-verdicts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s4);
+  margin-bottom: var(--s4);
+}
+.portfolio .prj-tc-verdict .k {
+  display: block;
+  font-weight: 600;
+  margin-bottom: var(--s2);
+}
+.portfolio .prj-tc-verdict .big {
+  margin: var(--s2) 0;
+  font-weight: 600;
+}
+.portfolio .prj-tc-verdict ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.portfolio .prj-tc-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--s3) var(--s4);
+  margin: 0;
+}
+.portfolio .prj-tc-figures dt {
+  font-size: 12px;
+}
+.portfolio .prj-tc-figures dd {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .portfolio .prj-tc-verdicts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
