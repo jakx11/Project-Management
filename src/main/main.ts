@@ -123,11 +123,11 @@ const startApp = (): void => {
         return result.canceled ? null : (result.filePaths[0] ?? null);
       },
     },
-    // PDF de lo que la ventana muestra (T119): A4 horizontal con la maquetación `@media print` del Tablero.
-    printPdf: async () => {
+    // PDF de lo que la ventana muestra (T119): A4, horizontal salvo el Acta de Aceptación Final (vertical), con la maquetación `@media print` del Tablero.
+    printPdf: async ({ landscape }) => {
       if (mainWindow === null) throw new Error('Sin ventana');
       return mainWindow.webContents.printToPDF({
-        landscape: true,
+        landscape,
         pageSize: 'A4',
         printBackground: true,
         preferCSSPageSize: true,
