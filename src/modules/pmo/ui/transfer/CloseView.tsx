@@ -67,7 +67,9 @@ function NumInput({
   onBlur: () => void;
 }) {
   const parse = (s: string): number | null | undefined => {
-    const t = s.trim().replace(',', '.');
+    // «105,000» (la forma en que la pantalla muestra los miles) es 105 000; cualquier otra coma es decimal.
+    const raw = s.trim();
+    const t = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(raw) ? raw.replace(/,/g, '') : raw.replace(',', '.');
     if (t === '') return null;
     const n = Number(t);
     return Number.isFinite(n) && (!integer || /^\d+$/.test(t)) ? n : undefined;

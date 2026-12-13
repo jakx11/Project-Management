@@ -23,13 +23,14 @@ function setup(opts: {
   draft?: Record<string, unknown> | null;
   update?: (id: string, section: string, rows: unknown) => Promise<ReturnType<typeof ok>>;
   get?: (id: string) => ReturnType<typeof ok> | ReturnType<typeof err>;
+  discard?: () => Promise<unknown>;
 }) {
   const update = vi.fn(
     opts.update ??
       ((_id: string, _section: string, rows: unknown) => ok(viewOf({ transfer: rows as TransferData }))),
   );
   const saveDraft = vi.fn(() => ok(null));
-  const discardDraft = vi.fn(() => ok(null));
+  const discardDraft = vi.fn(opts.discard ?? (() => ok(null)));
   const getDraft = vi.fn(() => ok(opts.draft ?? null));
   const get = vi.fn(opts.get ?? (() => ok(viewOf())));
   const client: Client = fakeClient({
@@ -37,7 +38,11 @@ function setup(opts: {
       get: get as Client['projects']['get'],
       update: update as unknown as Client['projects']['update'],
     },
-    drafts: { get: getDraft, save: saveDraft, discard: discardDraft },
+    drafts: {
+      get: getDraft,
+      save: saveDraft,
+      discard: discardDraft as unknown as Client['drafts']['discard'],
+    },
   });
   return { client, update, saveDraft, discardDraft, getDraft, get };
 }
@@ -252,5 +257,25 @@ describe('T426: cargar la vista', () => {
     const { result } = renderHook(() => useTransferView(c.client, 'P-014'));
     await waitFor(() => expect(result.current.state).toBe('error'));
     expect(result.current.message).toContain('No se pudo abrir');
+  });
+});
+
+describe('T426: revertir una edición (hallazgo del revisor)', () => {
+  it('la edición siguiente parte del valor revertido aunque el descarte del borrador aún no responda', async () => {
+    const c = setup({ discard: () => new Promise(() => undefined) });
+    const { result } = renderHook(() => useTransfer(c.client, viewOf(), TODAY));
+    const mark = (id: string, status: 'cumplido' | 'pendiente') => (t: TransferData) => ({
+      ...t,
+      points: t.points.map((p) => (p.pointId === id ? { ...p, status } : p)),
+    });
+    act(() => result.current.edit(mark('T-01', 'cumplido')));
+    act(() => result.current.edit(mark('T-01', 'pendiente')));
+    // cualquier re-render antes de que responda el descarte
+    act(() => result.current.clearErrors());
+    act(() => result.current.edit(mark('T-02', 'cumplido')));
+    const status = (id: string) => result.current.transfer.points.find((p) => p.pointId === id)?.status;
+    expect(status('T-01')).toBe('pendiente');
+    expect(status('T-02')).toBe('cumplido');
+    expect(result.current.changes).toBe(1);
   });
 });

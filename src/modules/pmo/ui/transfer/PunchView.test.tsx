@@ -168,3 +168,31 @@ describe('T431: Pendientes', () => {
     await expectNoViolations(document.body);
   });
 });
+
+describe('T431: «Aplicar» valida el pendiente antes de cerrar (hallazgo del revisor)', () => {
+  it('sin descripción no se aplica y el error sale junto al campo', async () => {
+    const user = userEvent.setup();
+    show(three());
+    await user.click(screen.getByRole('button', { name: 'Agregar pendiente' }));
+    const dlg = screen.getByRole('dialog', { name: 'Agregar pendiente' });
+    await user.click(within(dlg).getByRole('button', { name: /^Aplicar al pendiente/ }));
+    expect(screen.getByRole('dialog', { name: 'Agregar pendiente' })).toBeTruthy();
+    expect(within(dlg).getByText('Escribe la descripción del pendiente.')).toBeTruthy();
+    expect(within(dlg).getByLabelText('Descripción del pendiente').getAttribute('aria-invalid')).toBe('true');
+    expect(last.punchList).toHaveLength(4);
+  });
+
+  it('un impacto demasiado largo no se aplica y el mensaje lo explica', async () => {
+    const user = userEvent.setup();
+    show(three());
+    await user.click(screen.getByRole('button', { name: 'Cable sin etiquetar' }));
+    const dlg = screen.getByRole('dialog', { name: 'Editar pendiente P-01' });
+    fireEvent.change(within(dlg).getByLabelText('Impacto en la operación'), {
+      target: { value: 'x'.repeat(2001) },
+    });
+    await user.click(within(dlg).getByRole('button', { name: 'Aplicar al pendiente P-01' }));
+    expect(screen.getByRole('dialog', { name: 'Editar pendiente P-01' })).toBeTruthy();
+    expect(within(dlg).getByText(/El texto es demasiado largo/)).toBeTruthy();
+    expect(last.punchList.find((i) => i.itemId === 'P-01')?.impact).toBeNull();
+  });
+});

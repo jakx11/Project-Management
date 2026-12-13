@@ -202,3 +202,18 @@ describe('T432: errores, solo lectura y accesibilidad', () => {
     await expectNoViolations(container);
   });
 });
+
+describe('T432: costo real con coma de miles (hallazgo del revisor)', () => {
+  it('«105,000» se lee como 105 000, no como 105', async () => {
+    show({ view: viewOf() });
+    await userEvent.type(screen.getByLabelText(/Costo real/), '105,000');
+    expect(last?.transfer.indicators.actualCost).toBe(105000);
+    expect(last?.summary.costVariationPct).toBe(5);
+  });
+
+  it('una coma decimal sigue siendo decimal: «12,5»', async () => {
+    show({ view: viewOf() });
+    await userEvent.type(screen.getByLabelText(/Costo real/), '12,5');
+    expect(last?.transfer.indicators.actualCost).toBe(12.5);
+  });
+});

@@ -144,9 +144,10 @@ export function useTransfer(
     setJustSaved(false);
     setErrors({});
     // Sin cambios reales frente a lo guardado no se deja un borrador fantasma.
+    // `replace` deja el valor revertido en pantalla ya; el descarte borra el borrador cuando responda el IPC.
+    draft.replace(next);
     if (countChanges(next as TransferDraft, base as TransferDraft) === 0)
       draft.discard().catch(() => undefined);
-    else draft.replace(next);
   };
 
   const save = async (): Promise<SaveResult> => {

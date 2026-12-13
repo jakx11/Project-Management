@@ -228,3 +228,29 @@ describe('T430: solo lectura y accesibilidad', () => {
     await expectNoViolations();
   });
 });
+
+describe('T430: grupos (hallazgo del revisor)', () => {
+  it('un nombre escrito en «Grupo nuevo» sin pulsar «Agregar grupo» no se pierde al aplicar', async () => {
+    show();
+    await userEvent.click(screen.getByRole('button', { name: TEXTS.t075 }));
+    await userEvent.type(within(dialog()).getByLabelText('Nombre del grupo nuevo'), 'Redes');
+    await userEvent.click(within(dialog()).getByRole('button', { name: TEXTS.t091 }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: TEXTS.t075 }));
+    expect((within(dialog()).getByLabelText('Nombre del grupo 8') as HTMLInputElement).value).toBe('Redes');
+  });
+
+  it('un nombre repetido (sin importar mayúsculas) no se aplica y el mensaje lo explica', async () => {
+    show();
+    await userEvent.click(screen.getByRole('button', { name: TEXTS.t075 }));
+    const dlg = within(dialog());
+    const first = (dlg.getByLabelText('Nombre del grupo 1') as HTMLInputElement).value;
+    const second = dlg.getByLabelText('Nombre del grupo 2');
+    await userEvent.clear(second);
+    await userEvent.type(second, first.toUpperCase());
+    await userEvent.click(dlg.getByRole('button', { name: TEXTS.t091 }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(dlg.getByText('Ya existe un grupo con ese nombre.')).toBeTruthy();
+    expect(second.getAttribute('aria-invalid')).toBe('true');
+  });
+});

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Dialog } from '../../../../renderer/ui/Dialog';
 import { Pill } from '../../../../renderer/ui/Pill';
 import { TEXTS } from '../../transfer/texts';
+import { newTransfer } from '../../transfer/template';
+import { transferIssues } from '../../transfer/validate';
 import { PUNCH_STATUSES, SEVERITIES, type Phase, type PunchItem } from '../../transfer/types';
 import { SelectField, TextAreaField, TextField } from '../fields';
 
@@ -47,8 +49,9 @@ export function PunchDialog({
   const nothing = () => undefined;
   const willStamp = d.status === 'Cerrado' && d.closeDate === '';
 
-  const apply = () =>
-    onApply({
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const apply = () => {
+    const candidate: PunchItem = {
       ...item,
       description: d.description.trim(),
       severity: d.severity,
@@ -59,7 +62,17 @@ export function PunchDialog({
       status: d.status,
       closeDate: orNull(d.closeDate),
       notes: orNull(d.notes),
-    });
+    };
+    // Las reglas del dominio sobre este pendiente: textos largos, fechas y fase existente.
+    const found: Record<string, string> = {};
+    for (const issue of transferIssues({ ...newTransfer(), phases: [...phases], punchList: [candidate] })) {
+      const m = /^punchList\[0\]\.(\w+)$/.exec(issue.path);
+      if (m?.[1] !== undefined) found[m[1]] ??= issue.message;
+    }
+    if (candidate.description === '') found.description = 'Escribe la descripción del pendiente.';
+    setErrors(found);
+    if (Object.keys(found).length === 0) onApply(candidate);
+  };
 
   return (
     <Dialog
@@ -90,6 +103,7 @@ export function PunchDialog({
         <div className="form">
           <TextField
             id="pe-d"
+            error={errors.description}
             label="Descripción del pendiente"
             wide
             value={d.description}
@@ -106,6 +120,7 @@ export function PunchDialog({
           />
           <SelectField
             id="pe-f"
+            error={errors.phaseId}
             label="Fase o módulo"
             value={d.phaseId}
             empty="Sin fase"
@@ -115,6 +130,7 @@ export function PunchDialog({
           />
           <TextField
             id="pe-r"
+            error={errors.owner}
             label="Responsable"
             value={d.owner}
             onChange={(v) => set('owner', v)}
@@ -122,6 +138,7 @@ export function PunchDialog({
           />
           <TextField
             id="pe-c"
+            error={errors.commitDate}
             label="Fecha compromiso"
             type="date"
             value={d.commitDate}
@@ -138,6 +155,7 @@ export function PunchDialog({
           />
           <TextField
             id="pe-x"
+            error={errors.closeDate}
             label="Fecha de cierre"
             type="date"
             value={d.closeDate}
@@ -147,6 +165,7 @@ export function PunchDialog({
           />
           <TextField
             id="pe-i"
+            error={errors.impact}
             label="Impacto en la operación"
             wide
             value={d.impact}
@@ -155,6 +174,7 @@ export function PunchDialog({
           />
           <TextAreaField
             id="pe-n"
+            error={errors.notes}
             label="Notas"
             value={d.notes}
             onChange={(v) => set('notes', v)}

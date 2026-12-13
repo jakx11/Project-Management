@@ -65,20 +65,39 @@ export function GroupsDialog({
     setFresh('');
   };
   const submit = () => {
+    // Lo escrito en «Grupo nuevo» sin pulsar «Agregar grupo» también cuenta: no se pierde en silencio.
+    const all: GroupDraft[] =
+      fresh.trim() === ''
+        ? rows
+        : [...rows, { groupId: null, name: fresh.trim(), key: `new-${String(counter)}` }];
     const bad: Record<string, string> = {};
-    for (const r of rows) if (r.name.trim() === '') bad[r.key] = 'El nombre del grupo no puede quedar vacío.';
+    const seen = new Set<string>();
+    for (const r of all) {
+      const name = r.name.trim().toLowerCase();
+      if (name === '') bad[r.key] = 'El nombre del grupo no puede quedar vacío.';
+      else if (seen.has(name)) bad[r.key] = 'Ya existe un grupo con ese nombre.';
+      seen.add(name);
+    }
     setEmpty(bad);
-    if (Object.keys(bad).length > 0) return;
-    const kept = new Set(rows.flatMap((r) => (r.groupId === null ? [] : [r.groupId])));
+    if (Object.keys(bad).length > 0) {
+      if (all.length > rows.length) {
+        // el grupo nuevo pasa a la lista para que el error salga junto a su campo
+        setRows(all);
+        setCounter((c) => c + 1);
+        setFresh('');
+      }
+      return;
+    }
+    const kept = new Set(all.flatMap((r) => (r.groupId === null ? [] : [r.groupId])));
     setErrors(
       onApply({
-        renamed: rows.flatMap((r) =>
+        renamed: all.flatMap((r) =>
           r.groupId !== null && groups.find((g) => g.groupId === r.groupId)?.name !== r.name
             ? [{ groupId: r.groupId, name: r.name.trim() }]
             : [],
         ),
         removed: groups.filter((g) => !kept.has(g.groupId)).map((g) => g.groupId),
-        added: rows.flatMap((r) => (r.groupId === null ? [r.name.trim()] : [])),
+        added: all.flatMap((r) => (r.groupId === null ? [r.name.trim()] : [])),
       }),
     );
   };
