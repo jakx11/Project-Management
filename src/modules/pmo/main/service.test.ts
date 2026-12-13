@@ -1177,7 +1177,10 @@ describe('projects.update — transferencia y cierre (T417, CT-27, CT-29)', () =
     expect(service.list().map((p) => p.id)).toEqual(['P-001']);
     expect(() => service.get('P-001')).toThrow(TransferUnreadableError);
     // Otra sección no se edita a ciegas sobre un proyecto cuya transferencia no se pudo leer.
-    expect(() => service.update('P-001', 'raid', [])).toThrow(TransferUnreadableError);
+    const raidBefore = repo.getIgnoringTransfer('P-001')?.raid;
+    expect(() => service.update('P-001', 'raid', COPY.data.raid)).toThrow(TransferUnreadableError);
+    expect(repo.getIgnoringTransfer('P-001')?.raid).toEqual(raidBefore);
+    expect(raidBefore).not.toEqual(COPY.data.raid);
     // ...y el documento dañado sigue intacto (no se tocó la base).
     expect(db.prepare('SELECT document FROM transfer WHERE project_id = ?').get('P-001')).toEqual({
       document: 'basura',
