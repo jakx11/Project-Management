@@ -118,3 +118,35 @@ Sin corregir, para el responsable: `changeType` del contrato deja campos de «Se
 - Decisión añadida: `readyToSign` no forma parte del contrato de impresión del Tablero; si algún día un filtro global de «listos» debe imprimirse, hay que ampliar `pdfRequest` (ruta de cambios de contrato).
 
 **Decisiones 1 a 4 del bloque F: aprobadas por el responsable en el chat, 2026-12-13** («apruebo las decisiones 1 a 4»). Quedan aprobados el chip local del panel, el panel visible solo con datos, los textos nuevos listados en el punto 3 (incluido el texto de rechazo `TransferBook`, que cierra Q-6) y `readyToSign` fuera del contrato de impresión. La decisión 5 (motivo de la ilegible también en Datos) y la 4 de aviso por proyecto se mantienen como se implementaron.
+
+## Bloque G — e2e y cierre (T444 a T449; tier 1)
+
+Riesgo (`rsc risk`): **tier 1** (pruebas, documentación y capturas; sin código de producción). Un revisor, sin aprobación humana.
+
+- **T444** `e2e/transferencia.e2e.ts` (+ `e2e/transferencia-helpers.ts`): recorrido completo en la app real con el proyecto P-014: CT-01 → marcar los 44 puntos → pendiente Alta (CT-05) → cerrarlo → «SÍ» → guardar → copia v3 en la carpeta del equipo (CT-18) → las dos actas en PDF (CT-23: Transferencia horizontal, Final vertical) → libro 27 con 9 hojas, `_meta` y 44 filas (CT-24) → panel y chip «Listos para firmar» del Tablero (CT-22) → contraste en ambos temas y sin desborde a 1440/768/375 → sin red. Más: 80 puntos dan más hojas que 44 (CT-23; 5 contra 4), cierre forzado y recuperación del borrador sin tocar lo guardado (CT-27) y recorrido solo con teclado de las seis vistas con foco visible (CT-26). 4 pruebas verdes. *No fue rojo primero*: el código ya existía (bloques D a F); las pruebas fijan el recorrido. Lo medido al escribirlas está abajo (hojas de las actas).
+- **T445** `e2e/arranque.e2e.ts`: base v3 real (`fixtures/base-v3`) → v4 en 2,5 s (tope 5 s), un respaldo `pulse.antes-v4-*.db` cuyo contenido es igual al original (por tabla; **los bytes no son idénticos** porque SQLite reescribe la cabecera WAL al abrir), proyectos intactos y 0 transferencias (CT-19). Tampoco fue rojo primero: T414 y T415 ya cubren el código.
+- **T446** fusionados en `formato-lectura-portafolio.md`, `importacion-excel.md` y `cambios-excel-proyecto-y-copia.md` (cada uno con su línea en *Revisiones*) y en la *Revisiones* de la spec. Q-6 cerrada con el texto de rechazo propuesto.
+- **T447** `e2e/transferencia.shots.ts` → 24 capturas fechadas (`app-2026-12-13-…`) en `img/pmo-transferencia-cierre-pantallas/`: las seis vistas de la pestaña y el panel y la ficha del Tablero, a 1440, 768 y 375 px. Comparadas con el boceto (Tablero a 1440, ficha, Resumen a 375): **estructura, orden y textos coinciden**. Diferencias: (1) el boceto usa 4 proyectos y la captura 1, a propósito (el e2e siembra solo P-014); (2) la tabla del panel del Tablero se corta a la derecha a 1440 (la columna «Acta de Aceptación Final» queda detrás de un desplazamiento horizontal; el boceto igual) — **decisión del responsable: ensanchar o dejar el desplazamiento**. Recorrido solo con teclado: lo hace la prueba CT-26 (todas las vistas, controles alcanzados con Tab y con anillo de foco visible) y la repite el responsable en la prueba manual (paso 10).
+- **T448** guía lista: [pmo-transferencia-cierre-prueba-manual](pmo-transferencia-cierre-prueba-manual.md). El veredicto y las respuestas **R4 y R7 son del responsable**; no se tocan.
+
+### Hallazgo: las actas salen con una hoja más de la prevista
+
+El plan esperaba 3 hojas (Transferencia) y 2 (Final); el PDF real tiene **4 y 3**: la última hoja de cada una es un desborde pequeño (7,6 KB y 5,6 KB de contenido) de la declaración y las firmas. No se corrigió el CSS (es código del bloque E, ya aprobado, y no pude verlo renderizado: no hay visor de PDF en la máquina). La prueba fija lo medido (4 y 3) y avisa si cambia. **Decisión del responsable:** aceptar 4/3 o pedir un ajuste de `acta.css` (márgenes o `break-inside: avoid` en el bloque de firmas).
+
+### Puertas del bloque G (T449)
+
+| Puerta | Resultado |
+|---|---|
+| `prettier --check src e2e`, `eslint src e2e --max-warnings 0`, `tsc --noEmit` | limpias |
+| `npx vitest run` completo | 148 archivos, 3183 pasan, 5 omitidas |
+| `npm run e2e` | 15 archivos, 51 pruebas, verdes |
+| `npm run perf` | 5 archivos, 11 pruebas, verdes (200 copias v3: ~0,9–1,0 s; meta 3,5 s, tope 5 s) |
+| Cobertura de `transfer`, `export`, `main` y `portfolio` (con sus pruebas de interfaz) | 99,4 % líneas, 98,2 % sentencias, 91,9 % ramas, 99,7 % funciones (≥ 80 %) |
+| `npm audit --audit-level=high` | **sale con código 1**: 2 altas, ambas de dependencias **anteriores** a esta spec (`unzipper` ≤ 0.12.4 por `exceljs`, Zip Slip; el arreglo exige bajar exceljs a 1.7.0, un cambio incompatible; y una segunda de la misma cadena). No se instaló nada. **Decisión del responsable.** |
+| Corrida de cobertura sobre todo `src/modules/pmo` | 2 pruebas de `schedule-import` (zip bomb) agotan 20 s solo bajo cobertura; pasan en la corrida normal. No son de esta spec |
+
+### Matriz CT-01 a CT-29 (prueba que lo demuestra)
+CT-01..06, 08, 09, 11, 12, 12b: `transfer/summary.test.ts` y `ui/transfer/SummaryView.test.tsx` (CT-01 además en `e2e/transferencia.e2e.ts`; CT-05 también en e2e) · CT-07: `transfer/digest.test.ts`, `portfolio/aggregate.test.ts` · CT-10, CT-17: `export/transfer-xlsx.test.ts`, `transfer/compliance.test.ts` · CT-13, 14, 15, 28: `transfer/edit.test.ts` (+ `main/transfer-roundtrip.property.test.ts`) · CT-16: `main/compute.test.ts`, `ui/transfer/DeliveryView.test.tsx` · CT-18: `main/published-copy*.test.ts`, `src/main/api.test.ts` y e2e · CT-19: `main/migrate*.test.ts` y `e2e/arranque.e2e.ts` · CT-20: `portfolio/perf.perf.ts` · CT-21: `main/compute.test.ts` · CT-22: `portfolio/aggregate.test.ts`, `ui/portfolio/TransferPanel.test.tsx` y e2e · CT-23: `ui/transfer/acta-model.ts` con sus pruebas, e2e (4 y 3 hojas medidas; 80 puntos = 5) · CT-24: `export/transfer-xlsx.test.ts`, `portfolio/read-workbook` y e2e · CT-25: `main/published-copy.fixture.test.ts`, `ui/portfolio/ProjectTab.test.tsx` · CT-26: `ui/transfer/*.test.tsx` y e2e (recorrido con Tab) · CT-27: `main/repository.test.ts` y e2e (cierre forzado) · CT-29: `transfer/schema.test.ts`, `main/service.test.ts`.
+**Fixtures de todas las versiones se leen**: copia v1, v2 y v3 (con transferencia, sin ella y 6 ilegibles), base v1..v3 y libro de transferencia v1 (`published-copy.fixture.test.ts`, `migrate`, e2e de arranque). **Plan de vuelta atrás**: el respaldo `pulse.antes-v4-*.db` previo a la migración permite volver a la app anterior; una app v2 rechaza la copia v3 y no pisa nada (plan §4.7).
+
+Estado: **bloque G listo; falta la prueba manual del responsable (T448) y sus decisiones.** Sin push ni PR.
