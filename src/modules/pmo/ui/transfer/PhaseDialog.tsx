@@ -262,3 +262,40 @@ export function RemovePhaseDialog({
     </Dialog>
   );
 }
+
+/** Pasar a Definitiva: las demás fases se quitan y sus puntos y pendientes quedan sin fase (como quitar una fase). */
+export function DefinitiveDialog({
+  names,
+  orphaned,
+  onConfirm,
+  onClose,
+}: {
+  names: string[];
+  orphaned: { points: number; punch: number };
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  const describedBy = useId();
+  return (
+    <Dialog
+      title="¿Cambiar a entrega Definitiva?"
+      describedBy={describedBy}
+      onClose={onClose}
+      foot={
+        <>
+          <button className="btn" type="button" autoFocus onClick={onClose}>
+            Cancelar
+          </button>
+          <button className="btn danger" type="button" onClick={onConfirm}>
+            Cambiar a Definitiva
+          </button>
+        </>
+      }
+    >
+      <p className="tc-confirm-text" id={describedBy}>
+        Con Definitiva solo existe «Proyecto completo». Se quitan {count(names.length, 'fase', 'fases')}:{' '}
+        {names.map((n) => `«${n}»`).join(', ')}. {removeText(orphaned)}
+      </p>
+    </Dialog>
+  );
+}

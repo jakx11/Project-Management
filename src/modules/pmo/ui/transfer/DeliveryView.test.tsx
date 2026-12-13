@@ -266,3 +266,62 @@ describe('T429: solo lectura y accesibilidad', () => {
     await expectNoViolations();
   });
 });
+
+describe('T429: pasar a Definitiva quita las demás fases (hallazgo del revisor)', () => {
+  const select = () => screen.getByRole('combobox', { name: 'Modalidad de entrega' });
+
+  it('pide confirmación con lo que se pierde, enfoca Cancelar y no cambia nada hasta confirmar', async () => {
+    const user = userEvent.setup();
+    show({ initial: parcial() });
+    await user.selectOptions(select(), 'Definitiva');
+    const confirm = screen.getByRole('dialog');
+    expect(within(confirm).getByText('¿Cambiar a entrega Definitiva?')).toBeTruthy();
+    expect(confirm.textContent).toContain('Fase 1 · Sala de control');
+    expect(confirm.textContent).toContain('Fase 2 · Subestación');
+    expect(confirm.textContent).toContain('3 pendientes');
+    expect(confirm.textContent).toContain('3 puntos');
+    expect(document.activeElement).toBe(within(confirm).getByRole('button', { name: 'Cancelar' }));
+    expect(latest.delivery.modality).toBe('Parcial');
+    expect(latest.phases).toHaveLength(2);
+  });
+
+  it('Cancelar deja la modalidad y las fases como estaban', async () => {
+    const user = userEvent.setup();
+    show({ initial: parcial() });
+    await user.selectOptions(select(), 'Definitiva');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(latest.delivery.modality).toBe('Parcial');
+    expect(latest.phases.map((f) => f.phaseId)).toEqual(['F-01', 'F-02']);
+    expect((select() as HTMLSelectElement).value).toBe('Parcial');
+  });
+
+  it('Confirmar deja solo «Proyecto completo» y los pendientes y puntos sin fase', async () => {
+    const user = userEvent.setup();
+    show({ initial: parcial() });
+    await user.selectOptions(select(), 'Definitiva');
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Cambiar a Definitiva' }),
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(latest.delivery.modality).toBe('Definitiva');
+    expect(latest.phases.map((f) => f.name)).toEqual(['Proyecto completo']);
+    expect(latest.punchList.every((i) => i.phaseId === null)).toBe(true);
+    expect(latest.points.every((p) => p.phaseId === null)).toBe(true);
+  });
+
+  it('sin otras fases que quitar no pregunta', async () => {
+    const user = userEvent.setup();
+    show({ initial: newTransfer() });
+    await user.selectOptions(select(), 'Definitiva');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(latest.delivery.modality).toBe('Definitiva');
+  });
+
+  it('0 violaciones de axe en la confirmación', async () => {
+    const user = userEvent.setup();
+    show({ initial: parcial() });
+    await user.selectOptions(select(), 'Definitiva');
+    await expectNoViolations();
+  });
+});

@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import type { Glyph } from '../../../../renderer/ui/icons';
 import { Pill, type Tone } from '../../../../renderer/ui/Pill';
-import { nextId, removePhase, setModality } from '../../transfer/edit';
+import { FULL_PROJECT_PHASE, nextId, removePhase, setModality } from '../../transfer/edit';
 import { TEXTS } from '../../transfer/texts';
 import { MODALITIES, type Delivery, type Phase, type TransferPhaseStatus } from '../../transfer/types';
 import { SelectField, TextField } from '../fields';
 import './DeliveryView.css';
-import { PhaseDialog, RemovePhaseDialog } from './PhaseDialog';
+import { DefinitiveDialog, PhaseDialog, RemovePhaseDialog } from './PhaseDialog';
 import type { TransferViewProps } from './view-props';
 
 // T429 · Entrega y fases (boceto 07, 08, 09 y 41; CT-09, CT-16, CT-28). Los datos del proyecto se leen de «Datos
@@ -33,11 +33,17 @@ const dash = (label: string): ReactNode => <span className="muted">{label}</span
 const NOT_DEFINED = 'Define la modalidad para agregar fases. Con Definitiva solo existe «Proyecto completo».';
 
 type Dialogs =
-  { kind: 'edit'; phaseId: string } | { kind: 'new' } | { kind: 'remove'; phaseId: string } | null;
+  | { kind: 'edit'; phaseId: string }
+  | { kind: 'new' }
+  | { kind: 'remove'; phaseId: string }
+  | { kind: 'definitive' }
+  | null;
 
 export function DeliveryView({ transfer, summary, view, readOnly, errors, edit, flush }: TransferViewProps) {
   const [dialog, setDialog] = useState<Dialogs>(null);
   const d = transfer.delivery;
+  // Pasar a Definitiva quita todas las fases salvo «Proyecto completo»: se pide confirmar (como al quitar una).
+  const leaving = transfer.phases.filter((f) => f.name !== FULL_PROJECT_PHASE);
   const blur = () => void flush();
   const setDelivery = (patch: (x: Delivery) => Delivery) =>
     edit((t) => ({ ...t, delivery: patch(t.delivery) }));
@@ -88,7 +94,7 @@ export function DeliveryView({ transfer, summary, view, readOnly, errors, edit, 
   ].filter((x) => x !== null && x !== '').length;
 
   const target =
-    dialog === null || dialog.kind === 'new'
+    dialog === null || dialog.kind === 'new' || dialog.kind === 'definitive'
       ? null
       : (transfer.phases.find((f) => f.phaseId === dialog.phaseId) ?? null);
 
@@ -152,6 +158,7 @@ export function DeliveryView({ transfer, summary, view, readOnly, errors, edit, 
             onChange={(v) => {
               const chosen = MODALITIES.find((m) => m === v);
               if (chosen === undefined) setDelivery((x) => ({ ...x, modality: null }));
+              else if (chosen === 'Definitiva' && leaving.length > 0) setDialog({ kind: 'definitive' });
               else edit((t) => setModality(t, chosen));
             }}
             onBlur={blur}
@@ -300,6 +307,20 @@ export function DeliveryView({ transfer, summary, view, readOnly, errors, edit, 
           phase={dialog.kind === 'new' ? null : target}
           onApply={apply}
           onRemove={() => dialog.kind === 'edit' && setDialog({ kind: 'remove', phaseId: dialog.phaseId })}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+      {dialog?.kind === 'definitive' ? (
+        <DefinitiveDialog
+          names={leaving.map((f) => f.name)}
+          orphaned={{
+            points: transfer.points.filter((p) => leaving.some((f) => f.phaseId === p.phaseId)).length,
+            punch: transfer.punchList.filter((i) => leaving.some((f) => f.phaseId === i.phaseId)).length,
+          }}
+          onConfirm={() => {
+            edit((t) => setModality(t, 'Definitiva'));
+            setDialog(null);
+          }}
           onClose={() => setDialog(null)}
         />
       ) : null}
