@@ -306,6 +306,16 @@ proyecto, **hitos y % del libro no se importan**; sin él, entran como valores *
 El cronograma **no** viaja en el libro del proyecto: viaja en el libro del cronograma
 ([formato-excel-cronograma](formato-excel-cronograma.md)). El deshacer es uno solo para las dos importaciones (CR-34).
 
+## Cambios por pmo-transferencia-cierre — fusionado 2026-12-13
+
+Fusión de §5 de [cambios-copia-y-tablero-transferencia](cambios-copia-y-tablero-transferencia.md) (spec [pmo-transferencia-cierre](../sdd/specs/pmo-transferencia-cierre.md), CT-24). La transferencia se captura en la app y **no** se importa: el libro de
+transferencia (`_meta` `type` = `pmo-transferencia`, o con hoja «Entrega» y sin «Proyectos») se rechaza.
+
+| Sección | Antes | Ahora |
+|---|---|---|
+| *6. Errores*, nuevo código `TransferBook` | un libro de transferencia daba «No se pudo leer el libro: No es un libro PULSE: no tiene la hoja «Proyectos».» | «Este es un libro de transferencia, no de proyectos. La transferencia se captura en la app y no se importa.» (aplica también al modo completar; no toca la base) |
+| *3. Las cinco precisiones* | — | sin cambio: la importación no toca la sección `transfer` (una prueba lo fija) |
+
 ## Revisiones
 
 - 2026-12-06 — Borrador (T201) a partir del plan §3.2, §4.2 y §4.3 y de la spec enmendada; campos verificados en el
@@ -315,3 +325,5 @@ El cronograma **no** viaja en el libro del proyecto: viaja en el libro del crono
   añadió el bloque C para el modo completar con un proyecto que no está en la app.
 - 2026-12-09 — Fusión de los cambios de la spec `pmo-cronograma` (hitos y % solo sin cronograma, `ScheduleBook`; T361,
   CR-31). Fuente aprobada: [cambios-excel-proyecto-y-copia](cambios-excel-proyecto-y-copia.md) §5.
+- 2026-12-13 — Fusión de los cambios de la spec `pmo-transferencia-cierre` (rechazo del libro de transferencia, código
+  `TransferBook`; T440, T446, CT-24; texto aprobado por el responsable el 2026-12-13, cierra Q-6). Fuente aprobada: [cambios-copia-y-tablero-transferencia](cambios-copia-y-tablero-transferencia.md) §5.
