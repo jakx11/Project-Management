@@ -16,6 +16,8 @@ export interface ProjectRef {
   name: string;
   publishedAt: string;
   file: string;
+  /** Motivo en español si la copia trae una transferencia que no se puede leer: el proyecto se recupera sin ella. */
+  transferIssue: string | null;
 }
 
 export interface ScanResult {
@@ -37,6 +39,8 @@ export interface RecoveryFailure {
 export interface ApplyResult {
   restored: string[];
   failed: RecoveryFailure[];
+  /** Proyectos recuperados **sin** su transferencia porque la copia la traía ilegible (T421, CT-25). */
+  transferIssues: RecoveryFailure[];
 }
 
 export interface Recovery {
@@ -101,6 +105,7 @@ export function createRecovery({ repo, author, teamFolder }: RecoveryDeps): Reco
           name: copy.data.general.name,
           publishedAt: copy.meta.publishedAt,
           file,
+          transferIssue: copy.transferIssue,
         }))
         .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
       return {
@@ -120,6 +125,7 @@ export function createRecovery({ repo, author, teamFolder }: RecoveryDeps): Reco
       const local = new Set(repo.listIds());
       const restored: string[] = [];
       const failed: RecoveryFailure[] = [];
+      const transferIssues: RecoveryFailure[] = [];
       for (const id of new Set(ids)) {
         const own = read.own.get(id);
         if (own === undefined) {
@@ -132,7 +138,7 @@ export function createRecovery({ repo, author, teamFolder }: RecoveryDeps): Reco
           // `restore` es una transacción: si falla, ese proyecto queda como estaba y se sigue con los demás.
           saved = repo.restore(
             id,
-            own.copy.data,
+            { ...own.copy.data, transfer: own.copy.transfer },
             own.copy.paramsUsed,
             own.copy.meta.publishedAt,
             own.copy.computed.level,
@@ -141,10 +147,12 @@ export function createRecovery({ repo, author, teamFolder }: RecoveryDeps): Reco
           // El error crudo no sale: trae rutas y texto técnico. El motivo va en español.
           saved = false;
         }
-        if (saved) restored.push(id);
-        else failed.push({ id, reason: notSaved(id) });
+        if (saved) {
+          restored.push(id);
+          if (own.copy.transferIssue !== null) transferIssues.push({ id, reason: own.copy.transferIssue });
+        } else failed.push({ id, reason: notSaved(id) });
       }
-      return { ok: true, value: { restored, failed } };
+      return { ok: true, value: { restored, failed, transferIssues } };
     },
   };
 }

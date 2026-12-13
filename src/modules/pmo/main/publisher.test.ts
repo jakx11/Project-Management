@@ -19,13 +19,16 @@ import { ANNEX_A_PARAMS } from '../domain/types';
 import type { GeneralData, Project } from '../model';
 import {
   buildPublishedCopy,
+  COPY_SCHEMAS,
   publishedCopyV1Schema,
   publishedCopyV2Schema,
+  type PublishedCopyFile,
   type PublishedCopyV2,
 } from './published-copy';
 import { createPublisher, type Destination, type Publisher } from './publisher';
 import { createProjectRepository, type ProjectRepository } from './repository';
 import { pmoMigrations } from './schema';
+import { sampleTransfer } from './test-copy-v3';
 
 const FIXTURES = path.resolve(__dirname, '../../../../fixtures');
 
@@ -57,7 +60,7 @@ const general: GeneralData = {
   projectType: 'Redes OT',
 };
 
-const copyFor = (project: Project): PublishedCopyV2 =>
+const copyFor = (project: Project): PublishedCopyFile =>
   buildPublishedCopy(project, {
     computed: {
       level: 'Estándar',
@@ -147,7 +150,7 @@ describe('publicar (CA-01)', () => {
     const bad = createPublisher({
       repo,
       destination: () => destination,
-      buildCopy: (p) => ({ ...copyFor(p), meta: { ...copyFor(p).meta, author: '' } }),
+      buildCopy: (p) => ({ ...copyFor(p), meta: { ...copyFor(p).meta, author: '' } }) as PublishedCopyFile,
       now,
     });
 
@@ -619,5 +622,102 @@ describe('ejemplo de copia v1 en fixtures (CA-19)', () => {
     expect(read.problems).toEqual([]);
     expect(read.copies.map((c) => c.copy.meta.projectId)).toEqual(['P-001']);
     expect(read.copies[0]?.copy.data.raid.length).toBeGreaterThan(0);
+  });
+});
+
+describe('una transferencia ilegible en la base no frena la cola de publicación (T416)', () => {
+  const corrupt = (id: string) =>
+    db
+      .prepare('INSERT INTO transfer (project_id, document, updated_at) VALUES (?, ?, ?)')
+      .run(id, '{dañado', '2027-01-04T10:00:00Z');
+
+  it('el proyecto afectado queda pendiente (no se publica sin su transferencia) y los demás se publican', () => {
+    repo.create('P-001', general);
+    repo.create('P-002', general);
+    repo.setPublication('P-001', 'Pendiente de publicar', null);
+    repo.setPublication('P-002', 'Pendiente de publicar', null);
+    corrupt('P-001');
+
+    expect(publisher.retryPending()).toEqual({ published: ['P-002'], pending: ['P-001'] });
+    expect(existsSync(copyPath('P-001'))).toBe(false);
+    expect(existsSync(copyPath('P-002'))).toBe(true);
+    expect(repo.getIgnoringTransfer('P-001')?.publicationStatus).toBe('Pendiente de publicar');
+  });
+
+  it('publicar un proyecto con transferencia dañada lo deja pendiente y no lanza ni escribe la copia', () => {
+    repo.create('P-001', general);
+    corrupt('P-001');
+
+    expect(publisher.publish('P-001')).toBe('Pendiente de publicar');
+    expect(existsSync(copyPath('P-001'))).toBe(false);
+    expect(repo.getIgnoringTransfer('P-001')?.publicationStatus).toBe('Pendiente de publicar');
+  });
+
+  it('cambiar de subcarpeta tampoco se cae: anota la mudanza del proyecto afectado', () => {
+    repo.create('P-001', general);
+    publisher.publish('P-001');
+    corrupt('P-001');
+    destination = { teamFolder: team, subfolder: 'otra' };
+
+    expect(() => publisher.moveFrom({ teamFolder: team, subfolder: 'ana' })).not.toThrow();
+    expect(repo.getIgnoringTransfer('P-001')?.publicationStatus).toBe('Pendiente de publicar');
+  });
+});
+
+describe('T421: la autocomprobación usa el esquema de la versión que se acaba de escribir (CT-18, CT-25)', () => {
+  const withTransfer = (): Project => {
+    repo.create('P-001', general);
+    repo.updateSection('P-001', 'transfer', sampleTransfer());
+    return repo.get('P-001') as Project;
+  };
+
+  it('CT-18: un proyecto con transferencia publica una v3, que se lee de vuelta con la transferencia igual', () => {
+    withTransfer();
+    const v3Publisher = createPublisher({
+      repo,
+      destination: () => destination,
+      buildCopy: copyFor,
+      now,
+      author: 'ana.perez',
+    });
+
+    expect(v3Publisher.publish('P-001')).toBe('Publicado');
+
+    const stored = JSON.parse(readFileSync(copyPath('P-001'), 'utf8')) as PublishedCopyFile;
+    expect(stored.meta.schemaVersion).toBe(3);
+    const read = readTeamFolder(team, { module: 'pmo-proyecto', schemas: COPY_SCHEMAS });
+    expect(read.problems).toEqual([]);
+    expect(read.copies[0]?.copy.transfer).toEqual(sampleTransfer());
+    expect(read.copies[0]?.copy.transferIssue).toBeNull();
+  });
+
+  it('CT-25: una v3 cuya transferencia no se lee de vuelta no se publica: queda pendiente y no se escribe nada', () => {
+    withTransfer();
+    const broken = createPublisher({
+      repo,
+      destination: () => destination,
+      buildCopy: (p) => {
+        const copy = copyFor(p);
+        if (copy.meta.schemaVersion !== 3) throw new Error('la prueba espera una v3');
+        return {
+          ...copy,
+          data: { ...copy.data, transfer: { ...sampleTransfer(), indicators: undefined } as never },
+        };
+      },
+      now,
+      author: 'ana.perez',
+    });
+
+    expect(broken.publish('P-001')).toBe('Pendiente de publicar');
+    expect(existsSync(copyPath('P-001'))).toBe(false);
+  });
+
+  it('un proyecto sin transferencia sigue publicando la v2 con el esquema v2', () => {
+    repo.create('P-001', general);
+
+    expect(publisher.publish('P-001')).toBe('Publicado');
+
+    const stored = JSON.parse(readFileSync(copyPath('P-001'), 'utf8')) as PublishedCopyFile;
+    expect(stored.meta.schemaVersion).toBe(2);
   });
 });

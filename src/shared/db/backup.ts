@@ -4,15 +4,16 @@ import type { DatabaseSync } from 'node:sqlite';
 import { currentVersion } from './migrations';
 
 /**
- * Respaldo previo a migrar (plan pmo-cronograma D-7, §4.5). La migración a la versión 3 solo agrega tablas, pero
- * la base es el único lugar donde viven los datos de la persona hasta que se publican: antes de tocarla, se guarda
- * una copia entera. Solo hacia adelante (8a): la vuelta atrás es restaurar esta copia.
+ * Respaldo previo a migrar (plan pmo-cronograma D-7, §4.5; plan pmo-transferencia-cierre §4.5). Las migraciones 3 y 4
+ * solo agregan tablas, pero la base es el único lugar donde viven los datos de la persona hasta que se publican:
+ * antes de tocarla, se guarda una copia entera. Solo hacia adelante (8a): la vuelta atrás es restaurar esta copia.
+ * El nombre lleva la versión de destino (4); una base v2 también se respalda una sola vez, antes de la v3 y la v4.
  */
-export const BACKUP_BEFORE_VERSION = 3;
+export const BACKUP_BEFORE_VERSION = 4;
 
 const two = (n: number): string => String(n).padStart(2, '0');
 
-/** `pulse.antes-v3-AAAA-MM-DD-HHMMSS.db`, con la fecha y la hora locales del equipo (D-12). */
+/** `pulse.antes-v4-AAAA-MM-DD-HHMMSS.db`, con la fecha y la hora locales del equipo (D-12). */
 export function backupName(at: Date): string {
   const day = `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
   const time = `${two(at.getHours())}${two(at.getMinutes())}${two(at.getSeconds())}`;
@@ -23,7 +24,7 @@ export interface BackupOptions {
   /** Ruta de la base abierta en `db`; el respaldo queda en la misma carpeta (la de datos de la app, nunca la del equipo, 4a). */
   dbFile: string;
   at: Date;
-  /** Última versión que conoce la app: con menos de la 3 no hay nada que respaldar. */
+  /** Última versión que conoce la app: con menos de la 4 no hay nada que respaldar. */
   latest: number;
   /** Solo para pruebas: sustituir la copia (por defecto, copia sin pisar nada existente). */
   copy?: (from: string, to: string) => void;
@@ -43,7 +44,7 @@ const copyWithoutOverwriting = (from: string, to: string): void =>
   copyFileSync(from, to, constants.COPYFILE_EXCL);
 
 /**
- * Si la base guardada es una versión anterior a la 3 (y no está vacía), la copia antes de migrar. Nunca lanza.
+ * Si la base guardada es una versión anterior a la 4 (y no está vacía), la copia antes de migrar. Nunca lanza.
  * `ok: false` significa «no migres»: el motivo va en español y sin rutas.
  */
 export function backupBeforeMigration(db: DatabaseSync, options: BackupOptions): BackupResult {

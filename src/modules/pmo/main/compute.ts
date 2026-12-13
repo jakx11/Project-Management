@@ -10,6 +10,8 @@ import { health, type Health } from '../domain/health';
 import type { TeamParams } from '../domain/types';
 import type { Project } from '../model';
 import { of as vigentesOf, type Vigentes } from '../schedule/vigentes';
+import { summarize } from '../transfer/summary';
+import type { TransferSummary } from '../transfer/types';
 import { toClassificationInput } from './params';
 import type { CopyComputed } from './published-copy';
 
@@ -24,6 +26,14 @@ export interface ProjectComputed {
   health: Health;
   /** Hitos y % de avance vigentes: los del cronograma si lo hay, y si no los capturados a mano (referencia). */
   vigentes: Vigentes;
+  /**
+   * Resumen de la transferencia y sus dos veredictos (plan pmo-transferencia-cierre T419); `null` si el proyecto no
+   * la tiene. Se calcula con el presupuesto aprobado y el cronograma **del proyecto**: nada de eso se copia dentro de
+   * la transferencia. No entra en la salud, el nivel ni el PC6.
+   */
+  transfer: TransferSummary | null;
+  /** Aviso (CT-21): el veredicto final es «SÍ» y el proyecto no está «Cerrado». Solo avisa: el cierre es del gerente. */
+  finalReadyNotClosed: boolean;
 }
 
 export function computeProject(project: Project, params: TeamParams, today: string): ProjectComputed {
@@ -59,12 +69,23 @@ export function computeProject(project: Project, params: TeamParams, today: stri
     today,
   );
 
+  const transfer =
+    project.transfer === null
+      ? null
+      : summarize(project.transfer, {
+          today,
+          approvedBudgetUsd: project.general.approvedBudgetUsd,
+          schedule: project.schedule,
+        });
+
   return {
     classification,
     controlPoints: points,
     nextControlPoint: points === null ? null : nextControlPoint(points, project.controlPoints),
     health: projectHealth,
     vigentes,
+    transfer,
+    finalReadyNotClosed: transfer?.verdictFinal.ok === true && project.general.status !== 'Cerrado',
   };
 }
 
@@ -72,6 +93,7 @@ export function computeProject(project: Project, params: TeamParams, today: stri
 export function toCopyComputed(computed: ProjectComputed): CopyComputed {
   const c = computed.classification;
   const next = computed.nextControlPoint;
+  const t = computed.transfer;
   return {
     level: c.kind === 'classified' ? c.level : null,
     weightedScore: c.kind === 'classified' ? c.weightedScore : null,
@@ -80,5 +102,20 @@ export function toCopyComputed(computed: ProjectComputed): CopyComputed {
     scheduleProgressPct: computed.vigentes.progressPct,
     progressSource: computed.vigentes.progressSource,
     milestonesSource: computed.vigentes.milestonesSource,
+    // Sin transferencia no hay clave: la copia v2 de un proyecto así queda byte a byte como antes (T420).
+    ...(t === null
+      ? {}
+      : {
+          transfer: {
+            started: true,
+            packagePct: t.packagePct,
+            criticalPending: t.critical.pending,
+            openHigh: t.open.high,
+            contractsDueSoon: t.contracts.dueSoon,
+            contractsExpired: t.contracts.expired,
+            verdictTransfer: t.verdictTransfer.text,
+            verdictFinal: t.verdictFinal.text,
+          },
+        }),
   };
 }

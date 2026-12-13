@@ -564,6 +564,20 @@ describe('loadPortfolio — carpeta temporal real (AC1, AC3)', () => {
     expect(JSON.stringify(r)).not.toContain(base);
   });
 
+  it('CT-18, CT-25: las copias v3 se leen con la tabla única: la ilegible en su transferencia no pierde el proyecto', async () => {
+    const root = path.join(base, 'v3');
+    mkdirSync(root);
+    const v3 = path.resolve(__dirname, '../../../../fixtures/copia-publicada-v3/ana/pmo-proyecto');
+    for (const id of ['P-001', 'P-002', 'P-007'])
+      put(root, `ana/pmo-proyecto/${id}.json`, readFileSync(path.join(v3, `${id}.json`), 'utf8'));
+
+    const r = await loadPortfolio(root, { state: createLoaderState() });
+
+    expect(r.problems).toEqual([]);
+    expect(r.projects.map((p) => p.key).sort()).toEqual(['P-001', 'P-002', 'P-007']);
+    expect(r.files.map((x) => x.format)).toEqual(['json', 'json', 'json']);
+  });
+
   it('un archivo modificado en disco se relee; uno intacto no (fecha real)', async () => {
     const root = path.join(base, 'cambio');
     mkdirSync(root);

@@ -1,0 +1,14 @@
+/* Entrega y fases (T429): el bloque de datos se deshabilita entero con un fieldset sin marco. */
+fieldset.tc-form {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.tc-phase-note {
+  margin: 0 0 var(--s3);
+}
+.tc-confirm-text {
+  margin: 0;
+  font-size: var(--fs-data);
+}

@@ -30,7 +30,10 @@ import type {
 // el renderer solo lleva el token.
 
 export interface ImportServiceDeps {
-  repo: Pick<ProjectRepository, 'get' | 'listIds' | 'getDraft' | 'setPublication' | 'writeImport'>;
+  repo: Pick<
+    ProjectRepository,
+    'get' | 'getIgnoringTransfer' | 'listIds' | 'getDraft' | 'setPublication' | 'writeImport'
+  >;
   ids: Pick<IdService, 'folderIds'>;
   /** `service.refresh`: recalcula, instantánea, «Pendiente de publicar» y publica (T215). */
   refresh(id: ProjectId): ServiceResult<ProjectView>;
@@ -122,7 +125,7 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
     if (!folder.ok && mode === 'create') return null;
     const projects = repo
       .listIds()
-      .map((id) => repo.get(id))
+      .map((id) => repo.getIgnoringTransfer(id))
       .filter((p): p is Project => p !== null);
     return {
       projects,
@@ -136,7 +139,7 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
       try {
         const mode: ImportMode = target === null ? 'create' : { complete: target };
         if (mode === 'create' && !deps.hasTeamFolder()) return fail('NoTeamFolder');
-        if (target !== null && repo.get(target) === null)
+        if (target !== null && repo.getIgnoringTransfer(target) === null)
           return fail('TargetNotInApp', errorText('TargetNotInApp', { id: target }));
         const chosen = await deps.chooseWorkbook();
         if (chosen === null) return { ok: true, value: { canceled: true } };
@@ -309,7 +312,7 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
       };
       try {
         for (const id of created) {
-          const project = repo.get(id);
+          const project = repo.getIgnoringTransfer(id);
           if (project === null) continue;
           repo.setPublication(id, 'Pendiente de publicar', project.lastPublishedAt);
           touched.push(id);

@@ -1,0 +1,25 @@
+/* Paquete (T430): solo lo que transfer.css no trae. */
+.tc-pkg .tc-stl {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin-right: 8px;
+  font-size: var(--fs-small);
+  white-space: nowrap;
+}
+.tc-pkg .tc-chk {
+  min-height: 34px;
+}
+.tc-pkg td small {
+  display: block;
+  color: var(--muted);
+}
+.tc-pkg .tc-editbtn {
+  white-space: nowrap;
+}
+.tc-glist li.tc-gnew {
+  border-top: 1px solid var(--rule);
+}
+.tc-dlg textarea.input {
+  min-height: 72px;
+}

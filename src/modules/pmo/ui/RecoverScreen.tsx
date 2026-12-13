@@ -63,9 +63,12 @@ export function RecoverScreen({
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const [done, setDone] = useState<{ restored: string[]; failed: RecoveryFailure[]; kept: string[] } | null>(
-    null,
-  );
+  const [done, setDone] = useState<{
+    restored: string[];
+    failed: RecoveryFailure[];
+    transferIssues: RecoveryFailure[];
+    kept: string[];
+  } | null>(null);
   const [archivedAs, setArchivedAs] = useState<string | null>(null);
   const [retried, setRetried] = useState(false);
 
@@ -260,7 +263,12 @@ export function RecoverScreen({
         return;
       }
       // Solo cuenta como recuperado lo que la app confirma; lo que falló sale aparte con su motivo.
-      setDone({ restored: result.value.restored, failed: result.value.failed, kept: skipped });
+      setDone({
+        restored: result.value.restored,
+        failed: result.value.failed,
+        transferIssues: result.value.transferIssues,
+        kept: skipped,
+      });
     } catch {
       setFailure('No se pudo recuperar. Lo que ya estaba en tu app no se tocó. Vuelve a intentarlo.');
     } finally {
@@ -312,6 +320,30 @@ export function RecoverScreen({
                 <span className="mono">{f.id}</span>
                 <span>
                   <Pill tone="crit">No se recuperó</Pill> {f.reason}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {done === null || done.transferIssues.length === 0 ? null : (
+        <section className="panel section-gap" aria-labelledby="h-sin-transferencia">
+          <div className="panel-h">
+            <h2 id="h-sin-transferencia">Recuperados sin su transferencia</h2>
+            <span className="meta">
+              {count(
+                done.transferIssues.length,
+                'proyecto sin su transferencia',
+                'proyectos sin su transferencia',
+              )}
+            </span>
+          </div>
+          <ul className="problems">
+            {done.transferIssues.map((f) => (
+              <li key={f.id}>
+                <span className="mono">{f.id}</span>
+                <span>
+                  <Pill tone="warn">Sin transferencia</Pill> {f.reason}
                 </span>
               </li>
             ))}
@@ -433,6 +465,11 @@ export function RecoverScreen({
                         <td className="cut">
                           <span>{f.name}</span>
                           <small title={f.file}>{relative(f.file, state.teamFolder)}</small>
+                          {f.transferIssue === null ? null : (
+                            <small>
+                              <Pill tone="warn">Sin transferencia</Pill> {f.transferIssue}
+                            </small>
+                          )}
                         </td>
                         <td className="r l2" data-label="Publicada">
                           {when(f.publishedAt)}
