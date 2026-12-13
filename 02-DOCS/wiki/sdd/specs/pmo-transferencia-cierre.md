@@ -7,7 +7,7 @@ timestamp: 2026-12-11T15:00:00Z
 topic: sdd
 slug: pmo-transferencia-cierre
 status: clarified
-branch: claude/priceless-bun-2efa68
+branch: claude/suspicious-mclaren-b8bb9a
 ---
 
 # Spec — Núcleo PMO · Transferencia y Cierre del proyecto
