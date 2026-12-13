@@ -5,6 +5,7 @@ import { hrefOf } from '../../../renderer/route';
 import { PageHeader } from '../../../renderer/ui/PageHeader';
 import { HealthPill, Pill } from '../../../renderer/ui/Pill';
 import { UI_TEXTS } from '../import/reasons';
+import { TEXTS } from '../transfer/texts';
 import { splitTitle } from '../../../renderer/ui/title';
 import { GeneralTab } from './GeneralTab';
 import { Kpis } from './Kpis';
@@ -141,6 +142,8 @@ export function ProjectScreen({
 
   const classification = view.computed.classification;
   const title = splitTitle(view.general.name);
+  // Solo si la transferencia empezó (se guardó): sin ella no hay veredicto ni aviso.
+  const transfer = view.computed.transfer;
 
   return (
     <>
@@ -160,6 +163,19 @@ export function ProjectScreen({
               <span>
                 Patrocinador: <b>{view.general.sponsor}</b>
               </span>
+            )}
+            {transfer === null ? null : (
+              <>
+                <span className="tc-hd">
+                  {TEXTS.t001}{' '}
+                  <Pill tone={transfer.verdictTransfer.ok ? 'good' : 'warn'}>
+                    {transfer.verdictTransfer.ok ? TEXTS.t041 : TEXTS.t002}
+                  </Pill>
+                </span>
+                <span>
+                  {TEXTS.t003} <b>{transfer.critical.pending}</b>
+                </span>
+              </>
             )}
             <span>
               Fecha de corte: <b>{longDate(today)}</b>
@@ -195,6 +211,17 @@ export function ProjectScreen({
         </div>
       </div>
       <ExportNotice outcome={exported} />
+      {view.computed.finalReadyNotClosed ? (
+        <div className="notice" style={{ marginTop: 16 }} role="status">
+          <Pill tone="good">{TEXTS.t041}</Pill>
+          <p>{TEXTS.t177}</p>
+          <div className="act">
+            <a className="btn" href={hrefOf.project(view.id, 'transferencia')}>
+              {TEXTS.t178}
+            </a>
+          </div>
+        </div>
+      ) : null}
       {view.notices.map((notice) => (
         <div className="notice" key={notice} style={{ marginTop: 16 }} role="status">
           <Pill tone="neutral">Aviso</Pill>

@@ -6,6 +6,9 @@ import type { Client, ProjectView } from '../../../renderer/api';
 import { err, expectNoViolations, fakeClient, ok, renderApp, setupState } from '../../../renderer/test-utils';
 import { ProjectScreen } from './ProjectScreen';
 import { scadaView, TODAY } from './test-fixtures';
+import { newTransfer } from '../transfer/template';
+import { allCriticalDone } from '../transfer/test-fixtures';
+import type { TransferData } from '../transfer/types';
 
 afterEach(() => {
   window.location.hash = '';
@@ -470,5 +473,66 @@ describe('T427: pestaña «Transferencia y cierre» (D1)', () => {
     show(clientFor(scadaView()), 'transferencia');
     expect(await screen.findByText('Transferencia creada')).toBeTruthy();
     expect(screen.getByText('0 de 44 puntos activos')).toBeTruthy();
+  });
+});
+
+const readyToSign = (): TransferData => {
+  const t = allCriticalDone(newTransfer());
+  return { ...t, phases: t.phases.map((f) => ({ ...f, transferActSigned: true })) };
+};
+
+describe('T433: encabezado y aviso de la transferencia (CT-21)', () => {
+  it('sin transferencia no hay veredicto en el encabezado ni aviso', async () => {
+    show(clientFor(scadaView()));
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByText('Acta de Transferencia:')).toBeNull();
+    expect(screen.queryByText('Críticos pendientes:')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Ir a Transferencia y cierre' })).toBeNull();
+  });
+
+  it('con la transferencia empezada, cualquier pestaña muestra el veredicto del Acta de Transferencia y los críticos pendientes', async () => {
+    show(clientFor(scadaView({ transfer: newTransfer() })), 'raid');
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.getByText('Acta de Transferencia:')).toBeTruthy();
+    expect(screen.getByText('Aún no')).toBeTruthy();
+    expect(screen.getByText('Críticos pendientes:').textContent).toContain('28');
+  });
+
+  it('con el Acta de Transferencia lista, el encabezado lo dice con texto', async () => {
+    show(clientFor(scadaView({ transfer: readyToSign() })), 'raid');
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.getByText('Acta de Transferencia:').textContent).toContain('Lista para firmar');
+    expect(screen.getByText('Críticos pendientes:').textContent).toContain('0');
+  });
+
+  it('si el acta final se puede firmar y el proyecto no está «Cerrado», avisa con texto y un botón; no cambia el estado, el PC6 ni la salud', async () => {
+    const without = scadaView();
+    const withTransfer = scadaView({ transfer: readyToSign() });
+    show(clientFor(withTransfer));
+    const link = await screen.findByRole('link', { name: 'Ir a Transferencia y cierre' });
+    expect(link.getAttribute('href')).toBe('#/p/P-014/transferencia');
+    const notice = link.closest('.notice') as HTMLElement;
+    expect(notice.textContent).toContain(
+      'El Acta de Aceptación Final se puede firmar y el proyecto no está «Cerrado».',
+    );
+    expect(notice.textContent).toContain('La app no cambia su estado ni el PC6');
+    // el aviso no toca nada de lo calculado: mismo estado, mismo PC y misma salud que sin transferencia
+    expect(withTransfer.general.status).toBe(without.general.status);
+    expect(withTransfer.computed.health).toEqual(without.computed.health);
+    expect(withTransfer.computed.nextControlPoint).toEqual(without.computed.nextControlPoint);
+    expect(withTransfer.computed.controlPoints).toEqual(without.computed.controlPoints);
+  });
+
+  it('con el proyecto «Cerrado» no hay aviso', async () => {
+    const base = scadaView();
+    show(clientFor(scadaView({ transfer: readyToSign(), general: { ...base.general, status: 'Cerrado' } })));
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByRole('link', { name: 'Ir a Transferencia y cierre' })).toBeNull();
+  });
+
+  it('el veredicto final «NO todavía» no avisa', async () => {
+    show(clientFor(scadaView({ transfer: allCriticalDone(newTransfer()) })));
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByRole('link', { name: 'Ir a Transferencia y cierre' })).toBeNull();
   });
 });
