@@ -51,7 +51,12 @@ export function fromWorkbook(read: WorkbookRead, meta: FileMeta): Normalized {
     projects,
     info: {
       ...source,
-      kind: read.scheduleBook === undefined ? 'proyectos' : 'cronograma',
+      kind:
+        read.scheduleBook !== undefined
+          ? 'cronograma'
+          : read.transferBook !== undefined
+            ? 'transferencia'
+            : 'proyectos',
       projectCount: projects.length,
       idRange: read.idRange,
     },

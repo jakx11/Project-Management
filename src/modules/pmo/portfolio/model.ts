@@ -79,8 +79,8 @@ export interface PortfolioProject extends ProjectContent {
   transferIssue: string | null;
 }
 
-/** Qué trae un archivo de la carpeta: proyectos, o un libro de cronograma (se reconoce y no se muestra; CR-45). */
-export type FileKind = 'proyectos' | 'cronograma';
+/** Qué trae un archivo de la carpeta: proyectos, o un libro de cronograma o de transferencia (se reconocen y no se muestran). */
+export type FileKind = 'proyectos' | 'cronograma' | 'transferencia';
 
 export interface FileInfo {
   file: string;

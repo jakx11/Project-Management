@@ -18,6 +18,7 @@ import type { PublishedCopyV1 } from '../main/published-copy';
 import { createLoaderState, loadPortfolio, type LoaderIo } from './loader';
 import { LIMITS } from './read-workbook';
 import type { ScanCandidate, ScanResult } from './scan';
+import { transferWorkbookBytes } from '../export/transfer-test-book';
 import { buildScheduleBook } from '../schedule-import/test-book';
 import { buildWorkbook, sampleProject } from './test-fixtures';
 
@@ -703,6 +704,17 @@ describe('loadPortfolio — libro de cronograma en la carpeta (CR-45)', () => {
     expect(r.projects).toEqual([]);
     expect(r.problems).toEqual([]);
     expect(r.files).toEqual([expect.objectContaining({ file: '25.xlsx', kind: 'cronograma' })]);
+  });
+
+  it('CT-24: un libro de transferencia se reconoce (kind «transferencia», 0 proyectos, sin problemas ni avisos) y no pisa la última lectura', async () => {
+    const f = fake({ [`${ROOT}/27.xlsx`]: await transferWorkbookBytes() });
+    const r = await loadPortfolio(ROOT, deps(f));
+    expect(r.projects).toEqual([]);
+    expect(r.problems).toEqual([]);
+    expect(r.warnings).toEqual([]);
+    expect(r.files).toEqual([
+      expect.objectContaining({ file: '27.xlsx', kind: 'transferencia', projectCount: 0, idRange: null }),
+    ]);
   });
 
   // Decisión del responsable (2026-12-10): un libro de cronograma no cuenta como lectura válida del Tablero.
