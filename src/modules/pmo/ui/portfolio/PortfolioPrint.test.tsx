@@ -66,9 +66,20 @@ describe('T119: el botón', () => {
     expect(exportPdf).toHaveBeenCalledTimes(1);
     expect(exportPdf).toHaveBeenCalledWith({
       tab: 'portafolio',
-      filters: { ...NO_FILTERS, includeClosed: false },
+      filters: {
+        file: null,
+        manager: null,
+        projectType: null,
+        level: null,
+        health: null,
+        includeClosed: false,
+      },
       cutoff: '2026-12-06',
     });
+    // El contrato de impresión es estricto: `readyToSign` no viaja (si viajara, el PDF se rechazaría).
+    expect(Object.keys((exportPdf.mock.calls[0]?.[0] as { filters: object }).filters)).not.toContain(
+      'readyToSign',
+    );
   });
 
   it('manda la pestaña visible, los filtros activos, «Incluir cerrados» y el corte elegido', async () => {
@@ -85,7 +96,14 @@ describe('T119: el botón', () => {
     await user.click(printButton());
     expect(exportPdf).toHaveBeenCalledWith({
       tab: 'riesgos',
-      filters: { ...NO_FILTERS, manager: 'Ana', level: 'Estándar', includeClosed: true },
+      filters: {
+        file: null,
+        manager: 'Ana',
+        projectType: null,
+        level: 'Estándar',
+        health: null,
+        includeClosed: true,
+      },
       cutoff: '2027-01-15',
     });
   });
