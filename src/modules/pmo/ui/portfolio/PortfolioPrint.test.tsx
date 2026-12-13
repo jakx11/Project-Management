@@ -233,7 +233,14 @@ describe('T119: printFiltersText', () => {
     const text = printFiltersText(
       'riesgos',
       {
-        filters: { file: 'a.xlsx', manager: 'Ana', projectType: 'TI', level: 'Simple', health: 'Crítico' },
+        filters: {
+          file: 'a.xlsx',
+          manager: 'Ana',
+          projectType: 'TI',
+          level: 'Simple',
+          health: 'Crítico',
+          readyToSign: false,
+        },
         includeClosed: true,
       },
       opts,

@@ -16,6 +16,9 @@ import { NO_FILTERS, type Filters, type SummaryOptions } from './aggregate-types
 import type { PortfolioProject } from './model';
 import type { ScheduleDigest } from '../schedule/vigentes';
 import { standardRanges, standardWeights } from './team-params';
+import { digest as transferDigestOf } from '../transfer/digest';
+import { newTransfer } from '../transfer/template';
+import type { TransferDigest, Verdict } from '../transfer/types';
 
 // Proyectos construidos con el modelo real; el dominio no se simula. Todo es inventado.
 
@@ -1377,5 +1380,94 @@ describe('resolveVigentes y agregados (CR-14, CR-16)', () => {
       milestones: 'referencia',
       progress: 'referencia',
     });
+  });
+});
+
+// T441 (CT-22, CT-07): fila de transferencia, filtro «listos para firmar» y salud intacta.
+describe('transferencia en el Tablero (CT-22, CT-07, T441)', () => {
+  const OK: Verdict = { ok: true, text: 'SÍ, listo para firmar', reasons: [] };
+  const NO: Verdict = { ok: false, text: 'NO, faltan requisitos', reasons: ['Faltan críticos'] };
+  const digestWith = (over: Partial<TransferDigest> = {}): TransferDigest => ({
+    ...transferDigestOf(newTransfer()),
+    verdictTransfer: NO,
+    verdictFinal: NO,
+    ...over,
+  });
+  const opts = (filters: Partial<Filters> = {}, cutoff = '2027-03-01'): SummaryOptions => ({
+    cutoff,
+    filters: { ...NO_FILTERS, ...filters },
+    includeClosed: true,
+  });
+  const three = (): PortfolioProject[] => [
+    proj('P-001', { transferDigest: digestWith({ verdictTransfer: OK }) }),
+    proj('P-002', { transferDigest: digestWith() }),
+    proj('P-003'),
+  ];
+
+  it('CT-22: tres proyectos y uno listo: el filtro «listos para firmar» deja solo ese', () => {
+    const all = summarize(three(), opts());
+    expect(all.rows.map((r) => r.key).sort()).toEqual(['P-001', 'P-002', 'P-003']);
+    const ready = summarize(three(), opts({ readyToSign: true }));
+    expect(ready.rows.map((r) => r.key)).toEqual(['P-001']);
+    expect(ready.rows[0]?.transfer?.ready).toBe(true);
+  });
+
+  it('«listo» es el veredicto de Transferencia o el Final en «SÍ»', () => {
+    const list = [
+      proj('P-001', { transferDigest: digestWith({ verdictFinal: OK }) }),
+      proj('P-002', { transferDigest: digestWith({ verdictTransfer: OK, verdictFinal: OK }) }),
+    ];
+    const rows = summarize(list, opts({ readyToSign: true })).rows;
+    expect(rows.map((r) => r.key).sort()).toEqual(['P-001', 'P-002']);
+  });
+
+  it('la fila trae avance, críticos pendientes, pendientes Altos y los dos veredictos; sin transferencia, null', () => {
+    const d = digestWith({
+      packagePct: 63,
+      critical: { active: 20, done: 14, pending: 6 },
+      open: { total: 5, high: 2, medium: 2, low: 1 },
+    });
+    const rows = summarize([proj('P-001', { transferDigest: d }), proj('P-002')], opts()).rows;
+    const byKey = new Map(rows.map((r) => [r.key, r]));
+    expect(byKey.get('P-001')?.transfer).toMatchObject({
+      packagePct: 63,
+      criticalPending: 6,
+      openHigh: 2,
+      verdictTransfer: NO,
+      verdictFinal: NO,
+      ready: false,
+    });
+    expect(byKey.get('P-002')?.transfer).toBeNull();
+  });
+
+  it('CT-07: contratos por vencer y vencidos se resuelven con el corte del Tablero', () => {
+    const d = digestWith({ contractEnds: ['2027-02-20', '2027-03-15', '2027-09-01'], contractsTotal: 3 });
+    const at = (cutoff: string) =>
+      summarize([proj('P-001', { transferDigest: d })], opts({}, cutoff)).rows[0]?.transfer;
+    expect(at('2027-03-01')).toMatchObject({ expired: 1, dueSoon: 1 });
+    expect(at('2027-04-01')).toMatchObject({ expired: 2, dueSoon: 0 });
+    expect(at('2027-06-15')).toMatchObject({ expired: 2, dueSoon: 1 });
+  });
+
+  it('la salud y el nivel de cada proyecto son idénticos con y sin transferencia', () => {
+    const base = [proj('P-001'), proj('P-002', { milestones: [] })];
+    const withTransfer = [
+      proj('P-001', { transferDigest: digestWith({ verdictTransfer: OK }) }),
+      proj('P-002', { milestones: [], transferDigest: digestWith(), transferIssue: null }),
+    ];
+    const a = summarize(base, opts()).rows;
+    const b = summarize(withTransfer, opts()).rows;
+    expect(b.map((r) => [r.key, r.health, r.healthCause, r.level, r.signals])).toEqual(
+      a.map((r) => [r.key, r.health, r.healthCause, r.level, r.signals]),
+    );
+  });
+
+  it('una transferencia ilegible no tiene fila de transferencia y el proyecto sigue en el Tablero', () => {
+    const rows = summarize(
+      [proj('P-001', { transferIssue: 'La transferencia no se puede leer.' })],
+      opts(),
+    ).rows;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.transfer).toBeNull();
   });
 });
