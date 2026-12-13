@@ -66,6 +66,8 @@ export function portfolioProject(id: string, patch: Patch = {}): PortfolioProjec
     tests: [],
     benefits: [],
     scheduleDigest: null,
+    transferDigest: null,
+    transferIssue: null,
     warnings: [],
     ...rest,
   };

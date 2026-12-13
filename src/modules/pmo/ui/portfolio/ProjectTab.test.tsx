@@ -75,6 +75,8 @@ function toPortfolio(p: Project): PortfolioProject {
     tests: p.tests,
     benefits: p.benefits,
     scheduleDigest: null,
+    transferDigest: null,
+    transferIssue: null,
     warnings: [],
   };
 }

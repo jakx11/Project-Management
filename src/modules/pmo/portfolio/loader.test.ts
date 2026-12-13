@@ -578,6 +578,43 @@ describe('loadPortfolio — carpeta temporal real (AC1, AC3)', () => {
     expect(r.files.map((x) => x.format)).toEqual(['json', 'json', 'json']);
   });
 
+  it('CT-25: una copia v3 con la transferencia ilegible aparece con su motivo y las demás no cambian', async () => {
+    const root = path.join(base, 'v3-ilegible');
+    mkdirSync(root);
+    const v3 = path.resolve(__dirname, '../../../../fixtures/copia-publicada-v3/ana/pmo-proyecto');
+    const bad = JSON.parse(readFileSync(path.join(v3, 'P-002.json'), 'utf8')) as {
+      data: { transfer: Record<string, unknown> };
+    };
+    bad.data.transfer = { ...bad.data.transfer, inventado: true };
+    put(root, 'ana/pmo-proyecto/P-001.json', readFileSync(path.join(v3, 'P-001.json'), 'utf8'));
+    put(root, 'ana/pmo-proyecto/P-002.json', JSON.stringify(bad));
+
+    const r = await loadPortfolio(root, { state: createLoaderState() });
+
+    expect(r.problems).toEqual([]);
+    const byKey = new Map(r.projects.map((p) => [p.key, p]));
+    expect(byKey.get('P-002')?.transferDigest).toBeNull();
+    expect(byKey.get('P-002')?.transferIssue).toMatch(/no se puede leer/);
+    expect(byKey.get('P-001')?.transferDigest).not.toBeNull();
+    expect(byKey.get('P-001')?.transferIssue).toBeNull();
+  });
+
+  it('una copia v2 se carga sin transferencia (transferDigest y transferIssue en null)', async () => {
+    const root = path.join(base, 'v2-sin-transfer');
+    mkdirSync(root);
+    put(
+      root,
+      'ana/pmo-proyecto/P-001.json',
+      readFileSync(
+        path.resolve(__dirname, '../../../../fixtures/copia-publicada-v2/ana/pmo-proyecto/P-001.json'),
+        'utf8',
+      ),
+    );
+    const r = await loadPortfolio(root, { state: createLoaderState() });
+    expect(r.projects[0]?.transferDigest).toBeNull();
+    expect(r.projects[0]?.transferIssue).toBeNull();
+  });
+
   it('un archivo modificado en disco se relee; uno intacto no (fecha real)', async () => {
     const root = path.join(base, 'cambio');
     mkdirSync(root);

@@ -83,6 +83,8 @@ function proj(id: string, patch: Patch = {}): PortfolioProject {
     tests: [],
     benefits: [],
     scheduleDigest: null,
+    transferDigest: null,
+    transferIssue: null,
     warnings: [],
     ...rest,
   };

@@ -11,6 +11,7 @@ import type {
   TestRecord,
 } from '../model';
 import type { ScheduleDigest, VigenteSource } from '../schedule/vigentes';
+import type { TransferDigest } from '../transfer/types';
 
 /** Límites superiores (incluidos) de los puntajes 1 a 4 de Presupuesto (USD) y de Duración (meses). */
 export interface Ranges {
@@ -72,6 +73,10 @@ export interface PortfolioProject extends ProjectContent {
   /** ID mostrado: igual a `sourceId`, o con sufijo ·A/·B si está repetido. */
   key: string;
   source: ProjectSource;
+  /** Lo que el Tablero muestra de la transferencia (T439). `null` sin transferencia, en libros y en copias v1 y v2. */
+  transferDigest: TransferDigest | null;
+  /** Motivo en español de una transferencia ilegible en una copia v3; el proyecto se muestra igual. */
+  transferIssue: string | null;
 }
 
 /** Qué trae un archivo de la carpeta: proyectos, o un libro de cronograma (se reconoce y no se muestra; CR-45). */

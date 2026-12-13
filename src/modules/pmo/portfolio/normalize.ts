@@ -2,6 +2,7 @@ import { WEIGHTED_FACTORS } from '../domain/types';
 import type { PublishedCopy } from '../main/published-copy';
 import type { ClassificationData } from '../model';
 import { digest } from '../schedule/vigentes';
+import { digest as transferDigest } from '../transfer/digest';
 import type { FileInfo, PortfolioProject, ProjectContent, Ranges } from './model';
 import type { WorkbookRead } from './read-workbook';
 import { standardRanges, standardWeights, validLimits, validWeights } from './team-params';
@@ -43,6 +44,8 @@ export function fromWorkbook(read: WorkbookRead, meta: FileMeta): Normalized {
     ...p,
     key: p.sourceId,
     source: { ...source },
+    transferDigest: null,
+    transferIssue: null,
   }));
   return {
     projects,
@@ -111,6 +114,8 @@ export function fromPublishedCopy(copy: PublishedCopy, file: string): Normalized
     benefits: data.benefits,
     // Una v1 no tiene cronograma (`upgradeV1` lo deja vacío): sus hitos y % son la referencia (CR-47).
     scheduleDigest: meta.schemaVersion === 1 ? null : digest(data.schedule),
+    transferDigest: copy.transfer === null ? null : transferDigest(copy.transfer),
+    transferIssue: copy.transferIssue,
     warnings,
   };
   return { projects: [project], info: { ...source, kind: 'proyectos', projectCount: 1, idRange: null } };

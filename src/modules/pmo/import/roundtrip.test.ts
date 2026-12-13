@@ -275,6 +275,8 @@ describe('AC13 — copia publicada y mismas cifras que el Tablero', () => {
       ...content,
       key: content.sourceId,
       source: { file: 'libro.xlsx', label: 'Libro', author: null, updatedAt: NOW, format: 'xlsx' },
+      transferDigest: null,
+      transferIssue: null,
     };
     const row = summarize([portfolio], { cutoff: TODAY, filters: NO_FILTERS, includeClosed: true }).rows[0];
     if (row === undefined) throw new Error('sin fila');
