@@ -81,6 +81,8 @@ Sin corregir, para el responsable: `changeType` del contrato deja campos de «Se
 4. Anchos de columna, congelado y colores de pestaña del Excel son provisionales (Q-5: se miden del libro 27 real); el verde de lo calculado sigue la propuesta Q-2 y las dos filas añadidas del Resumen la Q-1.
 5. Las actas se imprimen desde la copia en pantalla del renderer; el Excel, desde la base. Ambas exigen transferencia guardada y sin cambios pendientes.
 
+**Decisiones 1 a 5: aprobadas y confirmadas por el responsable en el chat, 2026-12-13** («apruebo, confirmo»). Los textos del punto 3 quedan aprobados; los anchos, el congelado y los colores del punto 4 se mantienen como provisionales hasta medirlos del libro 27 real (Q-5).
+
 ### Panel ronda 2 de E2 (2026-12-13)
 
 - **correctness y security:** sin bloqueantes ni should-fix; las cuatro correcciones de la ronda 1 verificadas en el código. Nits nuevos: si el usuario cambia de pestaña entre montar el acta y imprimir, el PDF saldría de otra vista (improbable; no cubierto por CT-23/CT-24).
