@@ -2567,6 +2567,146 @@ describe('T402: transfer.exportExcel y transfer.exportPdf (provisionales, plan p
   });
 });
 
+describe('CT-23, T436: transfer.exportPdf', () => {
+  let landscapes: boolean[];
+
+  beforeEach(async () => {
+    landscapes = [];
+    app.close();
+    app = start(undefined, {
+      printPdf: (opts) => {
+        landscapes.push(opts.landscape);
+        pdfRenders += 1;
+        return pdfRender();
+      },
+    });
+    await ok('setup.chooseTeamFolder');
+    await ok('projects.create', 'P-001', COPY.data.general);
+  });
+  const exportPdf = (act: string) => app.handle('transfer.exportPdf', [{ projectId: 'P-001', act }]);
+  const start1 = () => ok('projects.update', 'P-001', 'transfer', newTransfer());
+
+  it('CT-23: sin transferencia guardada responde NotStarted y no pide destino ni imprime', async () => {
+    expect(await exportPdf('transferencia')).toMatchObject({ ok: false, code: 'NotStarted' });
+    expect(pdfNames).toEqual([]);
+    expect(pdfRenders).toBe(0);
+  });
+
+  it('CT-23: la Transferencia sale horizontal y la Final vertical, con su nombre de archivo', async () => {
+    await start1();
+    expect(await exportPdf('transferencia')).toEqual({ ok: true, value: { saved: true } });
+    expect(await exportPdf('final')).toEqual({ ok: true, value: { saved: true } });
+    expect(pdfNames).toEqual(['P-001-acta-transferencia.pdf', 'P-001-acta-aceptacion-final.pdf']);
+    expect(landscapes).toEqual([true, false]);
+    expect(readFileSync(pdfChoice as string, 'utf8')).toContain('%PDF');
+  });
+
+  it('CT-23: cancelar el cuadro responde { saved: false } sin imprimir ni escribir', async () => {
+    await start1();
+    pdfChoice = null;
+    expect(await exportPdf('final')).toEqual({ ok: true, value: { saved: false } });
+    expect(pdfRenders).toBe(0);
+  });
+
+  it('CT-23: destino que no se puede escribir → CannotWrite; generación fallida o vacía → PdfFailed', async () => {
+    await start1();
+    pdfChoice = dir; // una carpeta: no se puede escribir como archivo
+    expect(await exportPdf('final')).toMatchObject({ ok: false, code: 'CannotWrite' });
+    pdfChoice = path.join(dir, 'acta.pdf');
+    pdfRender = () => Promise.reject(new Error('C:\\secreto\\pila'));
+    const failed = await exportPdf('final');
+    expect(failed).toMatchObject({ ok: false, code: 'PdfFailed' });
+    expect(JSON.stringify(failed)).not.toContain('secreto');
+    pdfRender = () => Promise.resolve(new Uint8Array(0));
+    expect(await exportPdf('transferencia')).toMatchObject({ ok: false, code: 'PdfFailed' });
+  });
+
+  it('CT-23: el PDF del Tablero y el del cronograma siguen saliendo horizontales', async () => {
+    await ok('portfolio.exportPdf', PDF_REQUEST);
+    await ok('schedule.exportPdf', { projectId: 'P-001', view: 'tabla' });
+    expect(landscapes).toEqual([true, true]);
+  });
+
+  it('CT-23: exportar no cambia nada en la base', async () => {
+    await start1();
+    const before = await ok('projects.get', 'P-001');
+    await exportPdf('final');
+    expect(await ok('projects.get', 'P-001')).toEqual(before);
+  });
+});
+
+describe('CT-24, T437: transfer.exportExcel', () => {
+  let names: string[];
+  beforeEach(async () => {
+    names = [];
+    app.close();
+    app = start(undefined, {
+      dialogs: {
+        chooseFolder: () => Promise.resolve(folderChoice),
+        chooseSavePath: (name) => {
+          names.push(name);
+          return Promise.resolve(saveChoice);
+        },
+        choosePdfPath: () => Promise.resolve(null),
+        chooseWorkbook: () => Promise.resolve(null),
+      },
+    });
+    await ok('setup.chooseTeamFolder');
+    await ok('projects.create', 'P-001', COPY.data.general);
+    saveChoice = path.join(dir, 'P-001-transferencia.xlsx');
+  });
+
+  it('CT-24: sin transferencia guardada responde NotStarted y no abre el cuadro', async () => {
+    expect(await app.handle('transfer.exportExcel', ['P-001'])).toMatchObject({
+      ok: false,
+      code: 'NotStarted',
+    });
+    expect(names).toEqual([]);
+  });
+
+  it('CT-24: con transferencia escribe {ID}-transferencia.xlsx y el libro abre con exceljs con las hojas del libro 27', async () => {
+    await ok('projects.update', 'P-001', 'transfer', newTransfer());
+    expect(await app.handle('transfer.exportExcel', ['P-001'])).toEqual({ ok: true, value: { saved: true } });
+    expect(names).toEqual(['P-001-transferencia.xlsx']);
+    const ExcelJS = (await import('exceljs')).default;
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.readFile(saveChoice as string);
+    expect(wb.worksheets.map((w) => w.name)).toEqual([
+      'Instrucciones',
+      'Resumen',
+      'Entrega',
+      'Fases',
+      'Paquete',
+      'Pendientes',
+      'Contratos y servicios',
+      'Cierre y firmas',
+      'Listas',
+      '_meta',
+    ]);
+    expect(wb.getWorksheet('_meta')?.getCell('B3').value).toBe('pmo-transferencia');
+    expect(wb.getWorksheet('Resumen')?.getCell('A28').value).toBe('Fecha de corte usada');
+    expect(wb.getWorksheet('Resumen')?.getCell('B28').value).toEqual(new Date('2027-03-01T00:00:00.000Z'));
+    expect(wb.getWorksheet('Paquete')?.getCell('A5').value).toBe('ID');
+    expect(wb.getWorksheet('Cierre y firmas')?.getCell('A5').value).toBe('Indicador');
+  });
+
+  it('CT-24: cancelar → { saved: false }; destino abierto → CannotWrite; no cambia la base', async () => {
+    await ok('projects.update', 'P-001', 'transfer', newTransfer());
+    const before = await ok('projects.get', 'P-001');
+    saveChoice = null;
+    expect(await app.handle('transfer.exportExcel', ['P-001'])).toEqual({
+      ok: true,
+      value: { saved: false },
+    });
+    saveChoice = dir;
+    expect(await app.handle('transfer.exportExcel', ['P-001'])).toMatchObject({
+      ok: false,
+      code: 'CannotWrite',
+    });
+    expect(await ok('projects.get', 'P-001')).toEqual(before);
+  });
+});
+
 describe('T418: tope del borrador de la transferencia (D-8, CT-27)', () => {
   const draftOf = (kib: number) => ({ text: 'x'.repeat(kib * 1024) });
   const bytes = (v: unknown) => JSON.stringify(v).length;

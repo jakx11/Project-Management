@@ -1,0 +1,176 @@
+{
+  "fuente": "02-DOCS/wiki/pmo/formato-excel-transferencia.md (pmo-transferencia v1), escrito a mano desde la página; las partes «Por confirmar» no están aquí.",
+  "hojas": [
+    { "nombre": "Instrucciones", "oculta": false },
+    { "nombre": "Resumen", "oculta": false },
+    { "nombre": "Entrega", "oculta": false },
+    { "nombre": "Fases", "oculta": false },
+    { "nombre": "Paquete", "oculta": false },
+    { "nombre": "Pendientes", "oculta": false },
+    { "nombre": "Contratos y servicios", "oculta": false },
+    { "nombre": "Cierre y firmas", "oculta": false },
+    { "nombre": "Listas", "oculta": false },
+    { "nombre": "_meta", "oculta": true }
+  ],
+  "filaEncabezado": 5,
+  "resumen": {
+    "encabezado": ["Indicador", "Valor", "Detalle"],
+    "indicadores": [
+      "Puntos del paquete activos",
+      "Puntos cumplidos",
+      "Avance del paquete",
+      "Puntos críticos activos",
+      "Puntos críticos cumplidos",
+      "Puntos críticos pendientes",
+      "Pendientes abiertos (punch list)",
+      "Pendientes abiertos de severidad Alta",
+      "Pendientes abiertos de severidad Media",
+      "Pendientes abiertos de severidad Baja",
+      "Pendientes cerrados",
+      "Contratos, garantías y servicios registrados",
+      "Por vencer en los próximos 90 días",
+      "Vencidos",
+      "Servicios con monitoreo entregados",
+      "Servicios entregados en la plataforma de monitoreo",
+      "Servicios entregados sin monitoreo",
+      "Fases o módulos de entrega",
+      "Actas de Transferencia firmadas",
+      "Firmas recogidas",
+      "¿Se puede firmar el acta?"
+    ],
+    "anadidos": ["¿Se puede firmar el Acta de Aceptación Final?", "Fecha de corte usada"],
+    "bloqueGrupos": {
+      "titulo": "Avance del paquete por grupo",
+      "encabezado": ["Grupo", "Cumplidos / activos", "Barra de avance", "% cumplido"]
+    },
+    "bloqueFases": {
+      "titulo": "Avance por fase o módulo de entrega",
+      "encabezado": [
+        "Fase o módulo",
+        "Estado",
+        "Fecha de transferencia",
+        "Pendientes abiertos",
+        "Acta firmada"
+      ]
+    }
+  },
+  "entrega": {
+    "encabezado": ["Campo", "Valor", "Ayuda"],
+    "campos": [
+      "Proyecto",
+      "Sistema, servicio o activo entregado",
+      "Tipo de proyecto",
+      "Ubicación o ámbito (sitio, área o unidad)",
+      "Modalidad de entrega",
+      "Fecha de entrada en operación (Go-Live)",
+      "Entrega · Gerente de proyecto",
+      "Entrega · Líder técnico (TI/OT)",
+      "Entrega · Líder de Ciberseguridad",
+      "Recibe · Dueño del servicio (Operaciones)",
+      "Recibe · Responsable de soporte y mantenimiento",
+      "Recibe · Responsable técnico de operación (TI/OT)",
+      "Sponsor Ejecutivo",
+      "Versión y fecha del documento"
+    ],
+    "modalidades": ["Parcial (por fases o módulos)", "Definitiva (one-shot)"]
+  },
+  "fases": [
+    "#",
+    "Fase o módulo",
+    "Alcance",
+    "Fecha de transferencia",
+    "Fecha Go-Live",
+    "Estado",
+    "Acta de Transferencia firmada",
+    "Fecha del acta",
+    "Aceptación",
+    "Acta de Aceptación Final firmada",
+    "Fecha FAC"
+  ],
+  "paquete": [
+    "ID",
+    "Grupo",
+    "Punto de verificación",
+    "Crítico",
+    "Responsable",
+    "Fase o módulo",
+    "Estado",
+    "Fecha",
+    "Evidencia (documento o ubicación)",
+    "Notas",
+    "Carpeta sugerida"
+  ],
+  "pendientes": [
+    "ID",
+    "Descripción del pendiente",
+    "Severidad",
+    "Fase o módulo",
+    "Responsable",
+    "Fecha compromiso",
+    "Impacto en la operación",
+    "Estado",
+    "Fecha de cierre",
+    "Notas"
+  ],
+  "contratos": [
+    "ID",
+    "Tipo",
+    "Proveedor",
+    "Equipo o servicio",
+    "Inicio",
+    "Fin",
+    "SLA",
+    "Contacto de escalamiento 24/7",
+    "Clase de servicio",
+    "Capacidad (Mbps, usuarios u otra)",
+    "Fecha de entrega del servicio",
+    "¿En monitoreo?",
+    "Fecha de alta en monitoreo",
+    "Notas"
+  ],
+  "cierre": {
+    "indicadores": {
+      "encabezado": ["Indicador", "Valor", "Ayuda"],
+      "filas": [
+        "Disponibilidad del sistema durante el periodo de estabilización (%)",
+        "Incidentes de ciberseguridad durante el proyecto (n.º)",
+        "Cumplimiento del cronograma (real contra planeado, %)",
+        "Cumplimiento del presupuesto (real contra planeado, %)",
+        "Presupuesto aprobado",
+        "Costo real",
+        "Variación del costo (automática)"
+      ]
+    },
+    "firmas": {
+      "filaEncabezado": 15,
+      "encabezado": ["Rol", "Nombre", "Fecha de firma", "Firmado"]
+    },
+    "lecciones": {
+      "filaEncabezado": 24,
+      "encabezado": ["Paso (o tema)", "Lección aprendida", "Responsable de actualizar", "Fecha"]
+    }
+  },
+  "listas": {
+    "encabezado": ["Grupos del paquete", "Tipos de proyecto"],
+    "tiposDeProyecto": [
+      "Analítica",
+      "Redes OT",
+      "Tecnología e innovación",
+      "Aplicaciones",
+      "Telecomunicaciones",
+      "Oficina de proyectos",
+      "Infraestructura",
+      "Servicios TI",
+      "Ciberseguridad",
+      "Presupuesto",
+      "Gerencia de sistemas",
+      "Otros"
+    ]
+  },
+  "meta": {
+    "claves": ["schemaVersion", "type", "projectId", "author", "generatedAt"],
+    "type": "pmo-transferencia",
+    "schemaVersion": "1"
+  },
+  "minimoDeFilas": { "Paquete": 85, "Pendientes": 65, "Contratos y servicios": 65, "Fases": 17, "Grupos": 17 }
+}

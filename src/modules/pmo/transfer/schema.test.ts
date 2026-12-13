@@ -105,6 +105,20 @@ describe('transferSchema — IDs acotados y contadores', () => {
       false,
     );
   });
+
+  it('las fronteras son 1000 elementos por lista y 1 000 000 por contador', () => {
+    expect(MAX_ITEMS).toBe(1000);
+    const t = clone();
+    const point = t.points[0];
+    if (point === undefined) throw new Error('la plantilla trae puntos');
+    const exactly = Array.from({ length: 1000 }, (_, i) => ({
+      ...point,
+      pointId: `T-${String(i + 1).padStart(4, '0')}`,
+    }));
+    expect(parse({ ...t, points: exactly, counters: { ...t.counters, point: 1001 } }).success).toBe(true);
+    expect(parse({ ...t, counters: { ...t.counters, punch: 1_000_000 } }).success).toBe(true);
+    expect(parse({ ...t, counters: { ...t.counters, punch: 1_000_001 } }).success).toBe(false);
+  });
 });
 
 function pendiente() {
