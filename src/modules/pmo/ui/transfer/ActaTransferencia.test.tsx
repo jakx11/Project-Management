@@ -120,4 +120,19 @@ describe('<ActaTransferencia /> · CT-23', () => {
     expect(model.groups[0]?.progress).toBe('10 de 10');
     expect(model.phases[0]?.signed).toBe('☑');
   });
+
+  it('el glifo de un punto pendiente es ☐ y el de uno que no aplica es N/A', () => {
+    const t = newTransfer();
+    const first = t.points[0];
+    const second = t.points[1];
+    const model = buildActaTransferencia(
+      actaInput({
+        ...t,
+        points: t.points.map((p) => (p.pointId === second?.pointId ? { ...p, status: 'na' as const } : p)),
+      }),
+    );
+    const rows = model.groups.flatMap((g) => g.points);
+    expect(rows.find((p) => p.id === first?.pointId)?.status).toBe('☐');
+    expect(rows.find((p) => p.id === second?.pointId)?.status).toBe('N/A');
+  });
 });

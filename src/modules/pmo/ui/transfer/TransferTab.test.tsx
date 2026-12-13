@@ -300,6 +300,35 @@ describe('T437 · exportar e imprimir (CT-24, CT-23)', () => {
     expect(c.exportExcel).toHaveBeenCalledTimes(2);
   });
 
+  it('CT-24: un rechazo de la llamada (no un error devuelto) también se dice con el mensaje genérico', async () => {
+    const c = setup({
+      get: () => ok(viewOf({ transfer: stored() })),
+      exportExcel: () => Promise.reject(new Error('boom')),
+    });
+    show(c.client);
+    await userEvent.click(await screen.findByRole('button', { name: TEXTS.t007 }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('No se pudo exportar la transferencia. Vuelve a intentarlo.');
+    expect(alert.textContent).not.toContain('boom');
+  });
+
+  it('CT-24: al reintentar y cancelar el cuadro, el aviso de error anterior desaparece', async () => {
+    let calls = 0;
+    const c = setup({
+      get: () => ok(viewOf({ transfer: stored() })),
+      exportExcel: () => {
+        calls += 1;
+        return calls === 1 ? err('CannotWrite', 'No se pudo guardar el archivo.') : ok({ saved: false });
+      },
+    });
+    show(c.client);
+    await userEvent.click(await screen.findByRole('button', { name: TEXTS.t007 }));
+    await screen.findByRole('alert');
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    await waitFor(() => expect(c.exportExcel).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
   it('CT-24: un error técnico (ruta, pila) se cambia por el mensaje genérico', async () => {
     const c = setup({
       get: () => ok(viewOf({ transfer: stored() })),

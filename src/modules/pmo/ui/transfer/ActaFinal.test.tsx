@@ -152,4 +152,11 @@ describe('<ActaFinal /> · CT-23', () => {
     expect(ind['Costo real']).toBe('105,000');
     expect(model.background[0]?.signed).toBe('☑');
   });
+
+  it('la variación del costo negativa sale con su signo, sin «+»', () => {
+    const input = actaInput();
+    const model = buildActaFinal({ ...input, summary: { ...input.summary, costVariationPct: -3 } });
+    const row = model.indicators.find((r) => r.label === 'Variación del costo');
+    expect(row?.value).toBe('-3,0 %');
+  });
 });

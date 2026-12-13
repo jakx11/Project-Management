@@ -80,3 +80,9 @@ Sin corregir, para el responsable: `changeType` del contrato deja campos de «Se
 3. Textos fuera de `texts.ts`, por aprobar: «No se pudo exportar la transferencia. Vuelve a intentarlo.», «PDF guardado.» (ya existe en cronograma), «Exportar no cambia nada en la app.», «Sin pendientes abiertos.», las ayudas y la hoja Instrucciones del Excel (texto «Por confirmar» en la página), y los rótulos de las actas que no vienen del apéndice.
 4. Anchos de columna, congelado y colores de pestaña del Excel son provisionales (Q-5: se miden del libro 27 real); el verde de lo calculado sigue la propuesta Q-2 y las dos filas añadidas del Resumen la Q-1.
 5. Las actas se imprimen desde la copia en pantalla del renderer; el Excel, desde la base. Ambas exigen transferencia guardada y sin cambios pendientes.
+
+### Panel ronda 2 de E2 (2026-12-13)
+
+- **correctness y security:** sin bloqueantes ni should-fix; las cuatro correcciones de la ronda 1 verificadas en el código. Nits nuevos: si el usuario cambia de pestaña entre montar el acta y imprimir, el PDF saldría de otra vista (improbable; no cubierto por CT-23/CT-24).
+- **tests:** sin bloqueantes. De 59 mutantes con resultado sobrevivían 33, casi todos valores de celda de las actas (fechas, severidad, contratos, firmas). Se añadieron pruebas para los cuatro should-fix (signo negativo de la variación, glifos ☐ y N/A, rechazo de la promesa de exportar, aviso viejo al reintentar tras cancelar). Quedan como nits sin prueba: valores de celda del acta, guardia de doble clic, `author`/`now`/carpeta inicial del Excel en api.
+- `vitest` completo tras todo: 147 archivos, 3145 pruebas verdes, 5 omitidas; prettier, eslint y tsc limpios.
