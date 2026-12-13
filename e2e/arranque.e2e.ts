@@ -35,14 +35,14 @@ describe('e2e: arranque ≤ 5 s (constitución 21)', () => {
   });
 
   // T365 (CR-18, L-5 del análisis): una base v2 (la de las 7 personas) migra a v3 con respaldo previo, sin pasar de 5 s.
-  it('migra una base v2 a v3 con respaldo previo y arranca en 5 s o menos, también la segunda vez', async () => {
+  it('migra una base v2 a v4 con respaldo previo y arranca en 5 s o menos, también la segunda vez', async () => {
     const userData = sandbox.make('perfil-v2');
     const teamFolder = sandbox.make('equipo-v2');
     copyFileSync(
       path.join(import.meta.dirname, '..', 'fixtures', 'base-v2', 'pulse.db'),
       path.join(userData, 'pulse.db'),
     );
-    const backups = (): string[] => readdirSync(userData).filter((n) => /^pulse\.antes-v3-.*\.db$/.test(n));
+    const backups = (): string[] => readdirSync(userData).filter((n) => /^pulse\.antes-v4-.*\.db$/.test(n));
     const versionOf = (): number => {
       const db = new DatabaseSync(path.join(userData, 'pulse.db'), { readOnly: true });
       try {
@@ -55,7 +55,7 @@ describe('e2e: arranque ≤ 5 s (constitución 21)', () => {
 
     const first = await launch({ userData, teamFolder });
     await closeGracefully(first);
-    expect(versionOf()).toBe(3);
+    expect(versionOf()).toBe(4);
     expect(backups()).toHaveLength(1);
     // El respaldo es la base v2 intacta: abre, sigue en v2 y tiene las mismas tablas de datos que la original.
     const tablesOf = (file: string): { version: number; tables: string[] } => {
@@ -84,7 +84,7 @@ describe('e2e: arranque ≤ 5 s (constitución 21)', () => {
     expect(backups()).toHaveLength(1);
 
     process.stdout.write(
-      `arranque con migración: base v2 → v3 ${Math.round(first.startupMs)} ms; segundo arranque (ya v3) ${Math.round(second.startupMs)} ms (límite ${String(LIMIT_MS)} ms)
+      `arranque con migración: base v2 → v4 ${Math.round(first.startupMs)} ms; segundo arranque (ya v4) ${Math.round(second.startupMs)} ms (límite ${String(LIMIT_MS)} ms)
 `,
     );
     expect(first.startupMs).toBeLessThanOrEqual(LIMIT_MS);
