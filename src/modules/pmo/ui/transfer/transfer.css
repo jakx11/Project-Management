@@ -840,3 +840,20 @@ table.data td .mono,
 .portfolio table.data td:first-child {
   min-width: 260px;
 }
+
+/* T437 · exportar e imprimir */
+.tc-export {
+  margin: 0 0 16px;
+}
+.tc-export-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tc-export .hint {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+.tc-export .notice {
+  margin-top: 8px;
+}

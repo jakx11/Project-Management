@@ -3,9 +3,12 @@ import type { Client, ProjectView } from '../../../../renderer/api';
 import { Pill } from '../../../../renderer/ui/Pill';
 import { TEXTS } from '../../transfer/texts';
 import { SaveBar } from '../fields';
+import { ActaFinal } from './ActaFinal';
+import { ActaTransferencia } from './ActaTransferencia';
 import { CloseView } from './CloseView';
 import { ContractsView } from './ContractsView';
 import { DeliveryView } from './DeliveryView';
+import { ExportBar, useTransferExport } from './ExportBar';
 import { PackageView } from './PackageView';
 import { PunchView } from './PunchView';
 import { SummaryView } from './SummaryView';
@@ -95,6 +98,14 @@ function TransferEditor({
   const [shown, setShown] = useState<TransferViewKey>('resumen');
   const [published, setPublished] = useState(view.publicationStatus);
   const errorList = Object.values(state.errors);
+  const exporter = useTransferExport(client, view.id);
+  const actaInput = {
+    id: view.id,
+    general: view.general,
+    transfer: state.transfer,
+    summary: state.summary,
+    today,
+  };
 
   const props: TransferViewProps = {
     transfer: state.transfer,
@@ -165,12 +176,20 @@ function TransferEditor({
           ))}
         </div>
       </div>
+      <ExportBar
+        enabled={state.started && state.changes === 0}
+        job={exporter.job}
+        note={exporter.note}
+        run={(job) => void exporter.run(job)}
+      />
       {shown === 'resumen' ? <SummaryView {...props} /> : null}
       {shown === 'entrega' ? <DeliveryView {...props} /> : null}
       {shown === 'paquete' ? <PackageView {...props} /> : null}
       {shown === 'pendientes' ? <PunchView {...props} /> : null}
       {shown === 'contratos' ? <ContractsView {...props} /> : null}
       {shown === 'cierre' ? <CloseView {...props} /> : null}
+      {exporter.printing === 'transferencia' ? <ActaTransferencia input={actaInput} /> : null}
+      {exporter.printing === 'final' ? <ActaFinal input={actaInput} /> : null}
       {readOnly ? null : (
         <SaveBar
           label={TEXTS.t065}

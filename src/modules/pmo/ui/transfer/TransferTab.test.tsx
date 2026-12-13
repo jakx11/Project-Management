@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { Client, ProjectView } from '../../../../renderer/api';
@@ -11,6 +11,7 @@ import { newTransfer } from '../../transfer/template';
 import type { TransferData } from '../../transfer/types';
 import { TEXTS } from '../../transfer/texts';
 import { scadaProject, TODAY } from '../test-fixtures';
+import { ExportBar } from './ExportBar';
 import { TransferTab } from './TransferTab';
 
 // T427 · la pestaña: estados cargando / error al abrir / listo, plantilla sin guardar (CT-01), barra de guardar,
@@ -26,6 +27,8 @@ function setup(
     get?: () => Promise<unknown>;
     update?: (id: string, section: string, rows: unknown) => Promise<unknown>;
     draft?: Record<string, unknown> | null;
+    exportExcel?: (id: string) => Promise<unknown>;
+    exportPdf?: (args: { projectId: string; act: string }) => Promise<unknown>;
   } = {},
 ) {
   const update = vi.fn(
@@ -34,14 +37,20 @@ function setup(
   );
   const saveDraft = vi.fn(() => ok(null));
   const get = vi.fn(opts.get ?? (() => ok(viewOf())));
+  const exportExcel = vi.fn(opts.exportExcel ?? (() => ok({ saved: true })));
+  const exportPdf = vi.fn(opts.exportPdf ?? (() => ok({ saved: true })));
   const client: Client = fakeClient({
+    transfer: {
+      exportExcel: exportExcel as unknown as Client['transfer']['exportExcel'],
+      exportPdf: exportPdf as unknown as Client['transfer']['exportPdf'],
+    },
     projects: {
       get: get as Client['projects']['get'],
       update: update as unknown as Client['projects']['update'],
     },
     drafts: { get: () => ok(opts.draft ?? null), save: saveDraft, discard: () => ok(null) },
   });
-  return { client, update, saveDraft, get };
+  return { client, update, saveDraft, get, exportExcel, exportPdf };
 }
 
 function show(client: Client, props: { readOnly?: boolean; onSaved?: (v: ProjectView) => void } = {}) {
@@ -202,5 +211,191 @@ describe('T427: accesibilidad', () => {
     show(c.client);
     await screen.findByText(TEXTS.t005);
     await expectNoViolations();
+  });
+});
+
+describe('T437 · exportar e imprimir (CT-24, CT-23)', () => {
+  const stored = (): TransferData => newTransfer();
+  const NOT_SAVED = 'Esta transferencia aún no está guardada. Guárdala para exportarla o imprimirla.';
+  const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
+
+  it('CT-24: sin transferencia guardada los tres botones están deshabilitados y la explicación se ve', async () => {
+    const c = setup();
+    show(c.client);
+    await screen.findByText(TEXTS.t005);
+    for (const name of [TEXTS.t007, TEXTS.t008, TEXTS.t009]) {
+      expect(button(name).disabled).toBe(true);
+      expect(button(name).getAttribute('aria-describedby')).toBe('tc-export-why');
+    }
+    expect(document.getElementById('tc-export-why')?.textContent).toBe(NOT_SAVED);
+    expect(c.exportExcel).not.toHaveBeenCalled();
+  });
+
+  it('CT-24: con cambios sin guardar también se deshabilitan (el libro sale de lo guardado)', async () => {
+    const edited: TransferData = {
+      ...stored(),
+      points: stored().points.map((p) => (p.pointId === 'T-01' ? { ...p, status: 'cumplido' as const } : p)),
+    };
+    const c = setup({
+      get: () => ok(viewOf({ transfer: stored() })),
+      draft: edited as unknown as Record<string, unknown>,
+    });
+    show(c.client);
+    await screen.findByText(TEXTS.t208);
+    expect(button(TEXTS.t007).disabled).toBe(true);
+    expect(document.getElementById('tc-export-why')?.textContent).toBe(NOT_SAVED);
+  });
+
+  it('CT-24: guardada, «Exportar a Excel» pide el libro solo con el ID, dice «Preparando…» y confirma', async () => {
+    let finish: (v: unknown) => void = () => undefined;
+    const c = setup({
+      get: () => ok(viewOf({ transfer: stored() })),
+      exportExcel: () => new Promise((resolve) => (finish = resolve)),
+    });
+    show(c.client);
+    await screen.findByRole('button', { name: TEXTS.t007 });
+    expect(button(TEXTS.t007).disabled).toBe(false);
+    expect(document.getElementById('tc-export-why')).toBeNull();
+    await userEvent.click(button(TEXTS.t007));
+    expect(c.exportExcel).toHaveBeenCalledWith('P-014');
+    expect(screen.getByRole('button', { name: TEXTS.t175 }).getAttribute('aria-disabled')).toBe('true');
+    finish(await ok({ saved: true }));
+    expect(await screen.findByText(TEXTS.t200)).toBeTruthy();
+    expect(c.update).not.toHaveBeenCalled();
+  });
+
+  it('CT-24: cancelar el cuadro no muestra ninguna confirmación', async () => {
+    const c = setup({
+      get: () => ok(viewOf({ transfer: stored() })),
+      exportExcel: () => ok({ saved: false }),
+    });
+    show(c.client);
+    await userEvent.click(await screen.findByRole('button', { name: TEXTS.t007 }));
+    await waitFor(() => expect(c.exportExcel).toHaveBeenCalled());
+    await waitFor(() => expect(button(TEXTS.t007).getAttribute('aria-disabled')).toBeNull());
+    expect(screen.queryByText(TEXTS.t200)).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('CT-24: un error se dice en español con «Reintentar» y reintentar vuelve a pedir', async () => {
+    let calls = 0;
+    const c = setup({
+      get: () => ok(viewOf({ transfer: stored() })),
+      exportExcel: () => {
+        calls += 1;
+        return calls === 1
+          ? err(
+              'CannotWrite',
+              'No se pudo guardar el archivo. Si está abierto en Excel, ciérralo y vuelve a intentarlo.',
+            )
+          : ok({ saved: true });
+      },
+    });
+    show(c.client);
+    await userEvent.click(await screen.findByRole('button', { name: TEXTS.t007 }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('No se pudo guardar el archivo.');
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText(TEXTS.t200)).toBeTruthy();
+    expect(c.exportExcel).toHaveBeenCalledTimes(2);
+  });
+
+  it('CT-24: un rechazo de la llamada (no un error devuelto) también se dice con el mensaje genérico', async () => {
+    const c = setup({
+      get: () => ok(viewOf({ transfer: stored() })),
+      exportExcel: () => Promise.reject(new Error('boom')),
+    });
+    show(c.client);
+    await userEvent.click(await screen.findByRole('button', { name: TEXTS.t007 }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('No se pudo exportar la transferencia. Vuelve a intentarlo.');
+    expect(alert.textContent).not.toContain('boom');
+  });
+
+  it('CT-24: al reintentar y cancelar el cuadro, el aviso de error anterior desaparece', async () => {
+    let calls = 0;
+    const c = setup({
+      get: () => ok(viewOf({ transfer: stored() })),
+      exportExcel: () => {
+        calls += 1;
+        return calls === 1 ? err('CannotWrite', 'No se pudo guardar el archivo.') : ok({ saved: false });
+      },
+    });
+    show(c.client);
+    await userEvent.click(await screen.findByRole('button', { name: TEXTS.t007 }));
+    await screen.findByRole('alert');
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    await waitFor(() => expect(c.exportExcel).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
+  it('CT-24: un error técnico (ruta, pila) se cambia por el mensaje genérico', async () => {
+    const c = setup({
+      get: () => ok(viewOf({ transfer: stored() })),
+      exportExcel: () => err('Unexpected', 'Error: EPERM C:\\Users\\ana\\x.xlsx at Object.open'),
+    });
+    show(c.client);
+    await userEvent.click(await screen.findByRole('button', { name: TEXTS.t007 }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).not.toMatch(/EPERM|C:/);
+    expect(alert.textContent).toContain('No se pudo exportar la transferencia. Vuelve a intentarlo.');
+  });
+
+  it('CT-23: imprimir monta el acta mientras se genera el PDF y la quita después', async () => {
+    const seen: { act: string; orientation: string | null | undefined }[] = [];
+    const c = setup({
+      get: () => ok(viewOf({ transfer: stored() })),
+      exportPdf: (args) => {
+        seen.push({
+          act: args.act,
+          orientation: document.querySelector('.acta-sheet')?.getAttribute('data-orientation'),
+        });
+        return ok({ saved: true });
+      },
+    });
+    show(c.client);
+    await screen.findByRole('button', { name: TEXTS.t008 });
+    expect(document.querySelector('.acta-sheet')).toBeNull();
+    await userEvent.click(button(TEXTS.t008));
+    await waitFor(() => expect(c.exportPdf).toHaveBeenCalledTimes(1));
+    await userEvent.click(button(TEXTS.t009));
+    await waitFor(() => expect(c.exportPdf).toHaveBeenCalledTimes(2));
+    expect(c.exportPdf).toHaveBeenNthCalledWith(1, { projectId: 'P-014', act: 'transferencia' });
+    expect(c.exportPdf).toHaveBeenNthCalledWith(2, { projectId: 'P-014', act: 'final' });
+    expect(seen).toEqual([
+      { act: 'transferencia', orientation: 'landscape' },
+      { act: 'final', orientation: 'portrait' },
+    ]);
+    await waitFor(() => expect(document.querySelector('.acta-sheet')).toBeNull());
+    expect(await screen.findByText('PDF guardado.')).toBeTruthy();
+  });
+
+  it('CT-23: si el PDF falla, el acta se quita, se dice y se puede reintentar', async () => {
+    const c = setup({
+      get: () => ok(viewOf({ transfer: stored() })),
+      exportPdf: () => err('PdfFailed', 'No se pudo guardar el PDF. Vuelve a intentarlo.'),
+    });
+    show(c.client);
+    await userEvent.click(await screen.findByRole('button', { name: TEXTS.t008 }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('No se pudo guardar el PDF.');
+    expect(document.querySelector('.acta-sheet')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+  });
+
+  it('CT-23: con cambios sin guardar el aviso de error no ofrece «Reintentar» (no se imprime lo no guardado)', () => {
+    const note = {
+      kind: 'error',
+      text: 'No se pudo guardar el PDF. Vuelve a intentarlo.',
+      job: 'final',
+    } as const;
+    const { container, rerender } = render(
+      <ExportBar enabled job={null} note={note} run={() => undefined} />,
+    );
+    const scope = within(container);
+    expect(scope.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
+    rerender(<ExportBar enabled={false} job={null} note={note} run={() => undefined} />);
+    expect(scope.queryByRole('button', { name: 'Reintentar' })).toBeNull();
+    expect(scope.getByRole('alert').textContent).toContain('No se pudo guardar el PDF.');
   });
 });
