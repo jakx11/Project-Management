@@ -5,14 +5,18 @@ import type { Project, SectionRows } from '../model';
 import { taskKey } from '../schedule/compute';
 import { emptySchedule } from '../schedule/types';
 import { MAX_KEY_DATES, MAX_TASKS, scheduleIssues } from '../schedule/validate';
+import { transferSchema } from '../transfer/schema';
+import type { TransferData } from '../transfer/types';
+import { transferIssues } from '../transfer/validate';
+import { parseCopyText } from '../../../shared/team-folder/read';
 import { PROJECT_ID_PATTERN } from './ids';
 
 // Copia publicada (plan §3.3 y pmo-cronograma §4.2). `data` es la fuente para recuperar (CA-18); `computed` es
 // informativo para lectores como el Portafolio y nunca se lee de vuelta como verdad. La v1 trae siete secciones; la
-// v2 agrega el cronograma. La app escribe la v2 y lee las dos (una v1 se lee con el cronograma vacío).
+// v2 agrega el cronograma; la v3 (pmo-transferencia-cierre) suma la transferencia y cierre. La app escribe la v2 para
+// un proyecto sin transferencia (byte a byte como antes) y la v3 para uno con ella, y lee las tres.
 
 export const COPY_MODULE = 'pmo-proyecto';
-export const COPY_SCHEMA_VERSION = 2;
 
 const text = z.string().nullable();
 const isoDate = z
@@ -242,7 +246,35 @@ const computedSchema = computedV1Schema.extend({
   milestonesSource: z.enum(['cronograma', 'referencia']),
 });
 
-const metaOf = <V extends number>(version: V) =>
+/** Lo informativo de la copia v3: lo de la v2 y el resumen de la transferencia (T419). */
+const computedV3Schema = computedSchema.extend({
+  transfer: z
+    .strictObject({
+      started: z.boolean(),
+      packagePct: z.number().finite(),
+      criticalPending: z.number().finite(),
+      openHigh: z.number().finite(),
+      contractsDueSoon: z.number().finite(),
+      contractsExpired: z.number().finite(),
+      verdictTransfer: z.string(),
+      verdictFinal: z.string(),
+    })
+    .optional(),
+});
+
+/**
+ * Los datos de la v3: las secciones de la v2 y `transfer` **opaco** (nulo u objeto). Su contenido no se valida aquí:
+ * una transferencia ilegible no debe volver ilegible el proyecto entero (CT-25). Se lee en un segundo paso
+ * (`resolveCopyTransfer`). Todo lo demás sigue siendo estricto.
+ */
+const dataV3Schema = z
+  .strictObject({
+    ...SECTION_SCHEMAS,
+    transfer: z.union([z.null(), z.record(z.string(), z.unknown())]),
+  })
+  .superRefine((data, ctx) => copyScheduleLimits(data.schedule as CopyData['schedule'], ctx));
+
+const metaOf = <V extends 1 | 2 | 3>(version: V) =>
   z.strictObject({
     module: z.literal(COPY_MODULE),
     schemaVersion: z.literal(version),
@@ -261,19 +293,44 @@ export const publishedCopyV1Schema = z.strictObject({
 export type PublishedCopyV1 = z.infer<typeof publishedCopyV1Schema>;
 
 export const publishedCopyV2Schema = z.strictObject({
-  meta: metaOf(COPY_SCHEMA_VERSION),
+  meta: metaOf(2),
   paramsUsed: paramsUsedSchema,
   computed: computedSchema,
   data: z.preprocess(withLegacyTechFields, dataSchema) as unknown as typeof dataSchema,
 });
 export type PublishedCopyV2 = z.infer<typeof publishedCopyV2Schema>;
 
+export const publishedCopyV3Schema = z.strictObject({
+  meta: metaOf(3),
+  paramsUsed: paramsUsedSchema,
+  computed: computedV3Schema,
+  data: dataV3Schema,
+});
+
+/** La copia v3 tal como la escribe la app: `data.transfer` es el documento (o `null`). */
+export interface PublishedCopyV3 {
+  meta: Omit<PublishedCopyV2['meta'], 'schemaVersion'> & { schemaVersion: 3 };
+  paramsUsed: PublishedCopyV2['paramsUsed'];
+  computed: CopyComputed;
+  data: CopyData & { transfer: TransferData | null };
+}
+/** Lo que la app escribe: la v2 (proyecto sin transferencia) o la v3 (con ella). */
+export type PublishedCopyFile = PublishedCopyV2 | PublishedCopyV3;
+
+/** La versión que se publica para un proyecto: la 3 solo si tiene transferencia; si no, la v2 de siempre. */
+export const versionFor = (project: Project): 2 | 3 => (project.transfer === null ? 2 : 3);
+
 /**
- * La copia tal como la usan los lectores, sea cual sea su versión: la forma de la v2 (con cronograma). Una v1 se lee
- * con el cronograma vacío y su `meta.schemaVersion` sigue diciendo 1 (qué había en el archivo).
+ * La copia tal como la usan los lectores, sea cual sea su versión: la forma de la v2 (con cronograma) y, de la v3, la
+ * transferencia ya leída. Una v1 se lee con el cronograma vacío y su `meta.schemaVersion` sigue diciendo 1 (qué había
+ * en el archivo). `transfer` es `null` sin transferencia **o** con una ilegible; en ese caso `transferIssue` trae el
+ * motivo en español y el proyecto se lee igual.
  */
-export type PublishedCopy = Omit<PublishedCopyV2, 'meta'> & {
-  meta: Omit<PublishedCopyV2['meta'], 'schemaVersion'> & { schemaVersion: 1 | 2 };
+export type PublishedCopy = Omit<PublishedCopyV2, 'meta' | 'computed'> & {
+  meta: Omit<PublishedCopyV2['meta'], 'schemaVersion'> & { schemaVersion: 1 | 2 | 3 };
+  computed: CopyComputed;
+  transfer: TransferData | null;
+  transferIssue: string | null;
 };
 
 /** Una v1 con la forma de la v2: cronograma vacío, y los hitos y el % que traía quedan como referencia (CR-47). */
@@ -282,6 +339,8 @@ export function upgradeV1(copy: PublishedCopyV1): PublishedCopy {
   return {
     ...copy,
     data: { ...copy.data, schedule: emptySchedule() },
+    transfer: null,
+    transferIssue: null,
     computed: {
       ...copy.computed,
       scheduleProgressPct: reference,
@@ -296,11 +355,93 @@ export function upgradeV1(copy: PublishedCopyV1): PublishedCopy {
  * `problemsOf` la usan, así una versión nueva entra en un solo sitio. Los IDs ocupados (`ids.ts`) leen solo la
  * identidad y tienen su propia tabla.
  */
+/** Segundo paso de la lectura de una v3: la transferencia, con su esquema y las reglas de `transferIssues` (T409). */
+export function resolveCopyTransfer(raw: unknown): { transfer: TransferData | null; issue: string | null } {
+  if (raw === null || raw === undefined) return { transfer: null, issue: null };
+  const parsed = transferSchema.safeParse(raw);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    const field = issue === undefined ? '' : issue.path.map(String).join('.');
+    const why =
+      issue?.code === 'custom'
+        ? issue.message
+        : issue?.code === 'unrecognized_keys'
+          ? `tiene campos desconocidos (${issue.keys.slice(0, 5).join(', ').slice(0, 200)}).`
+          : `el campo «${field === '' ? 'raíz' : field}» no es válido.`;
+    return {
+      transfer: null,
+      issue: `La transferencia de esta copia no se puede leer: ${why} El resto del proyecto sí se lee.`,
+    };
+  }
+  const [first] = transferIssues(parsed.data);
+  if (first !== undefined)
+    return {
+      transfer: null,
+      issue: `La transferencia de esta copia no cumple las reglas: ${first.message} El resto del proyecto sí se lee.`,
+    };
+  return { transfer: parsed.data, issue: null };
+}
+
+const readyV2 = (copy: PublishedCopyV2): PublishedCopy => ({ ...copy, transfer: null, transferIssue: null });
+
+/**
+ * Tabla única de versiones de la copia que la app lee (T305, T420): publicador, recuperación, cargador del Tablero y
+ * `problemsOf` la usan, así una versión nueva entra en un solo sitio. Los IDs ocupados (`ids.ts`) leen solo la
+ * identidad y tienen su propia tabla. La v3 se lee en dos pasos: las secciones (estrictas) y después la transferencia
+ * (`resolveCopyTransfer`), que si es ilegible deja `transfer: null` y su motivo en `transferIssue`.
+ */
 export const COPY_SCHEMAS: Readonly<Record<number, ZodType<PublishedCopy>>> = {
   1: publishedCopyV1Schema.transform(upgradeV1) as unknown as ZodType<PublishedCopy>,
-  2: publishedCopyV2Schema as unknown as ZodType<PublishedCopy>,
+  2: publishedCopyV2Schema.transform(readyV2) as unknown as ZodType<PublishedCopy>,
+  3: publishedCopyV3Schema.transform((copy): PublishedCopy => {
+    const { transfer: raw, ...data } = copy.data;
+    const { transfer, issue } = resolveCopyTransfer(raw);
+    return {
+      ...copy,
+      data: data as unknown as CopyData,
+      computed: copy.computed as CopyComputed,
+      transfer,
+      transferIssue: issue,
+    };
+  }) as unknown as ZodType<PublishedCopy>,
 };
-export type CopyComputed = z.infer<typeof computedSchema>;
+
+/** Lee una copia ya convertida en JSON, de cualquier versión: `{ copy, transferIssue }` o el motivo en español. */
+export function readCopy(
+  raw: unknown,
+): { ok: true; copy: PublishedCopy; transferIssue: string | null } | { ok: false; reason: string } {
+  const projectId =
+    typeof raw === 'object' &&
+    raw !== null &&
+    'meta' in raw &&
+    typeof raw.meta === 'object' &&
+    raw.meta !== null
+      ? (raw.meta as { projectId?: unknown }).projectId
+      : undefined;
+  const read = parseCopyText(
+    JSON.stringify(raw) ?? 'null',
+    `${typeof projectId === 'string' ? projectId : ''}.json`,
+    {
+      module: COPY_MODULE,
+      schemas: COPY_SCHEMAS,
+    },
+  );
+  return 'copy' in read
+    ? { ok: true, copy: read.copy, transferIssue: read.copy.transferIssue }
+    : { ok: false, reason: read.reason };
+}
+/** Resumen informativo de la transferencia en la copia v3 (plan pmo-transferencia-cierre T419); nunca se lee de vuelta. */
+export interface CopyTransferComputed {
+  started: boolean;
+  packagePct: number;
+  criticalPending: number;
+  openHigh: number;
+  contractsDueSoon: number;
+  contractsExpired: number;
+  verdictTransfer: string;
+  verdictFinal: string;
+}
+export type CopyComputed = z.infer<typeof computedSchema> & { transfer?: CopyTransferComputed };
 
 export interface CopyContext {
   computed: CopyComputed;
@@ -310,32 +451,43 @@ export interface CopyContext {
   appVersion: string;
 }
 
-/** Arma la copia v2 de un proyecto. Solo los datos capturados van en `data`. */
-export function buildPublishedCopy(project: Project, context: CopyContext): PublishedCopyV2 {
+/** Arma la copia de un proyecto: la v3 si tiene transferencia y, si no, la v2 de siempre. Solo lo capturado va en `data`. */
+export function buildPublishedCopy(project: Project, context: CopyContext): PublishedCopyFile {
+  // El orden de las claves es el de siempre: la copia v2 de un proyecto sin transferencia queda byte a byte igual.
+  const meta = (schemaVersion: 2 | 3) => ({
+    module: COPY_MODULE as typeof COPY_MODULE,
+    schemaVersion,
+    projectId: project.id,
+    author: context.author,
+    publishedAt: context.publishedAt,
+    appVersion: context.appVersion,
+  });
+  const paramsUsed = {
+    weights: { ...context.paramsUsed.weights },
+    budgetRanges: [...context.paramsUsed.budgetRanges] as [number, number, number, number],
+    durationRanges: [...context.paramsUsed.durationRanges] as [number, number, number, number],
+  };
+  const data: CopyData = {
+    general: project.general,
+    classification: project.classification,
+    controlPoints: project.controlPoints,
+    milestones: project.milestones,
+    raid: project.raid,
+    tests: project.tests,
+    benefits: project.benefits,
+    schedule: project.schedule,
+  };
+  if (versionFor(project) === 3)
+    return {
+      meta: { ...meta(3), schemaVersion: 3 as const },
+      paramsUsed,
+      computed: context.computed,
+      data: { ...data, transfer: project.transfer },
+    };
   return {
-    meta: {
-      module: COPY_MODULE,
-      schemaVersion: COPY_SCHEMA_VERSION,
-      projectId: project.id,
-      author: context.author,
-      publishedAt: context.publishedAt,
-      appVersion: context.appVersion,
-    },
-    paramsUsed: {
-      weights: { ...context.paramsUsed.weights },
-      budgetRanges: [...context.paramsUsed.budgetRanges],
-      durationRanges: [...context.paramsUsed.durationRanges],
-    },
-    computed: context.computed,
-    data: {
-      general: project.general,
-      classification: project.classification,
-      controlPoints: project.controlPoints,
-      milestones: project.milestones,
-      raid: project.raid,
-      tests: project.tests,
-      benefits: project.benefits,
-      schedule: project.schedule,
-    },
+    meta: { ...meta(2), schemaVersion: 2 as const },
+    paramsUsed,
+    computed: context.computed as PublishedCopyV2['computed'],
+    data,
   };
 }

@@ -6,13 +6,18 @@ import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import { WEIGHTED_FACTORS, type TeamParams } from '../modules/pmo/domain/types';
 import { exportScheduleToXlsx } from '../modules/pmo/export/schedule-xlsx';
+import { buildTransferWorkbook } from '../modules/pmo/export/transfer-xlsx';
 import { exportProjectToXlsx } from '../modules/pmo/export/xlsx';
 import { createIdService, PROJECT_ID_PATTERN, readPublishedIds } from '../modules/pmo/main/ids';
 import { readTeamParams, saveTeamParams } from '../modules/pmo/main/params';
 import { COPY_MODULE, COPY_SCHEMAS } from '../modules/pmo/main/published-copy';
 import { createPublisher, type Publisher } from '../modules/pmo/main/publisher';
 import { createRecovery, findOwnSubfolder } from '../modules/pmo/main/recovery';
-import { createProjectRepository, type ProjectRepository } from '../modules/pmo/main/repository';
+import {
+  createProjectRepository,
+  TransferUnreadableError,
+  type ProjectRepository,
+} from '../modules/pmo/main/repository';
 import { pmoMigrations } from '../modules/pmo/main/schema';
 import { createProjectService, makeBuildCopy, type ProjectService } from '../modules/pmo/main/service';
 import { readBook } from '../modules/pmo/import/read-book';
@@ -75,7 +80,7 @@ export interface AppOptions {
    * PDF de lo que la ventana muestra ahora (T119): en la app real, `webContents.printToPDF` en horizontal sobre la
    * maquetación `@media print` del Tablero. El renderer nunca toca el disco: el principal pide el PDF y lo escribe.
    */
-  printPdf(): Promise<Uint8Array>;
+  printPdf(opts: { landscape: boolean }): Promise<Uint8Array>;
   /** Solo para pruebas: forzar una migración que falla. */
   migrations?: readonly Migration[];
   /** Solo para pruebas: forzar que apartar un archivo falle (por defecto, `fs.renameSync`). */
@@ -268,6 +273,9 @@ const MAX_DRAFT_CHARS = 256 * 1024;
 /** El borrador del cronograma (250 tareas con todos sus campos) es el único que necesita más (D-5). */
 const MAX_SCHEDULE_DRAFT_CHARS = 2 * 1024 * 1024;
 const isScheduleDraft = (key: string): boolean => key.endsWith(':schedule');
+/** El borrador de la transferencia (44 puntos, pendientes y contratos con sus textos) tiene tope propio de 1 MiB (D-8). */
+const MAX_TRANSFER_DRAFT_CHARS = 1024 * 1024;
+const isTransferDraft = (key: string): boolean => key.endsWith(':transfer');
 
 const isOperation = (value: string): value is Operation => (OPERATIONS as readonly string[]).includes(value);
 
@@ -566,6 +574,9 @@ export function createApp(options: AppOptions): App {
       if (isScheduleDraft(key)) {
         if (size > MAX_SCHEDULE_DRAFT_CHARS)
           return failure('DraftTooLarge', 'El borrador es demasiado grande para guardarse (más de 2 MB).');
+      } else if (isTransferDraft(key)) {
+        if (size > MAX_TRANSFER_DRAFT_CHARS)
+          return failure('DraftTooLarge', 'El borrador es demasiado grande para guardarse (más de 1 MB).');
       } else if (size > MAX_DRAFT_CHARS) return failure('DraftTooLarge');
       r.repo.saveDraft(key, values);
       return success(null);
@@ -607,7 +618,7 @@ export function createApp(options: AppOptions): App {
       );
       if (destination === null) return success({ saved: false });
       try {
-        const pdf = await options.printPdf();
+        const pdf = await options.printPdf({ landscape: true });
         if (pdf.byteLength === 0) return failure('PdfFailed');
         await writeFile(destination, pdf);
         return success({ saved: true });
@@ -639,7 +650,7 @@ export function createApp(options: AppOptions): App {
       if (destination === null) return success({ saved: false });
       let pdf: Uint8Array;
       try {
-        pdf = await options.printPdf();
+        pdf = await options.printPdf({ landscape: true });
       } catch {
         // Nunca el error crudo: trae rutas y pila de llamadas.
         return failure('PdfFailed');
@@ -668,12 +679,49 @@ export function createApp(options: AppOptions): App {
       // Destino abierto en otro programa o sin permiso: el texto aprobado, sin ruta.
       return exported.ok ? success({ saved: true }) : failure('CannotWrite');
     },
-    // Transferencia y cierre (plan pmo-transferencia-cierre §3.3). Provisionales (T402): sin transferencia guardada
-    // todo es `NotStarted`; T436 y T437 escriben el libro y las actas. Ninguna cambia la base.
-    'transfer.exportExcel': (r, [id]: [string]) =>
-      r.repo.get(id) === null ? failure('NotFound') : failure('NotStarted'),
-    'transfer.exportPdf': (r, [args]: [{ projectId: string; act: string }]) =>
-      r.repo.get(args.projectId) === null ? failure('NotFound') : failure('NotStarted'),
+    // Transferencia y cierre (plan pmo-transferencia-cierre §3.3). El principal lee el proyecto de la base: el renderer
+    // solo manda el ID (y el acta); nunca una ruta ni datos. Ninguna cambia la base ni la revisión de datos.
+    'transfer.exportExcel': async (r, [id]: [string]) => {
+      const project = r.repo.get(id);
+      if (project === null) return failure('NotFound');
+      if (project.transfer === null) return failure('NotStarted');
+      const destination = await dialogs.chooseSavePath(`${id}-transferencia.xlsx`, exportStartFolder(r));
+      if (destination === null) return success({ saved: false });
+      try {
+        const book = await buildTransferWorkbook(project, project.transfer, {
+          today: today(),
+          author,
+          now: now(),
+        });
+        await writeFile(destination, book);
+      } catch {
+        // Destino abierto en otro programa o sin permiso: el texto aprobado, sin ruta.
+        return failure('CannotWrite');
+      }
+      return success({ saved: true });
+    },
+    'transfer.exportPdf': async (r, [args]: [{ projectId: string; act: 'transferencia' | 'final' }]) => {
+      const project = r.repo.get(args.projectId);
+      if (project === null) return failure('NotFound');
+      if (project.transfer === null) return failure('NotStarted');
+      const name = args.act === 'transferencia' ? 'acta-transferencia' : 'acta-aceptacion-final';
+      const destination = await dialogs.choosePdfPath(`${args.projectId}-${name}.pdf`);
+      if (destination === null) return success({ saved: false });
+      let pdf: Uint8Array;
+      try {
+        pdf = await options.printPdf({ landscape: args.act === 'transferencia' });
+      } catch {
+        // Nunca el error crudo: trae rutas y pila de llamadas.
+        return failure('PdfFailed');
+      }
+      if (pdf.byteLength === 0) return failure('PdfFailed');
+      try {
+        await writeFile(destination, pdf);
+      } catch {
+        return failure('CannotWrite');
+      }
+      return success({ saved: true });
+    },
     // Importar el cronograma (T348). `apply` es síncrono, como `import.apply`: `handle` sube la revisión solo si
     // `value.applied`. El renderer lleva solo el token; nunca ve la ruta ni el libro.
     'scheduleImport.inspect': async (r, [args]: [{ projectId: string }]) =>
@@ -852,7 +900,12 @@ export function createApp(options: AppOptions): App {
         // Único escritor de la revisión (plan §3.1): una vez, tras la respuesta, solo si cambió datos.
         if (changedData(operation, result)) dataRevision += 1;
         return result;
-      } catch {
+      } catch (error) {
+        // El documento de la transferencia guardado no se pudo leer: error visible y tipado, con el motivo en español.
+        if (error instanceof TransferUnreadableError) {
+          if (DATA_CHANGING_OPERATIONS.includes(operation)) dataRevision += 1;
+          return failure(error.code, error.message);
+        }
         // Lanzó a medias: pudo haber confirmado datos antes de lanzar (p. ej. `projects.create` escribe y luego
         // recalcula). Ante la duda, una operación de datos sube la revisión: invalida vista previa y deshacer abiertos
         // (PreviewStale/UndoStale) en vez de dejar que pisen lo que quizá cambió. Los `Unexpected` que devuelve el

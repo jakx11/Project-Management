@@ -2,12 +2,18 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  COPY_SCHEMA_VERSION,
+  COPY_MODULE,
   COPY_SCHEMAS,
+  type PublishedCopyV2,
   publishedCopyV1Schema,
+  readCopy,
   SECTION_SCHEMAS,
   upgradeV1,
+  versionFor,
 } from './published-copy';
+import { baseProject, BROKEN, copyJsonOf, sampleTransfer } from './test-copy-v3';
+import { ANNEX_A_PARAMS } from '../domain/types';
+import type { Project } from '../model';
 import { validateSection } from './validation';
 
 const FIXTURE = path.resolve(
@@ -117,12 +123,6 @@ const v2 = () =>
   };
 
 describe('COPY_SCHEMAS', () => {
-  it('la app escribe la v2, lee la v1 y la v2, y ninguna versión posterior', () => {
-    expect(COPY_SCHEMA_VERSION).toBe(2);
-    expect(Object.keys(COPY_SCHEMAS).sort()).toEqual(['1', '2']);
-    expect(COPY_SCHEMAS[COPY_SCHEMA_VERSION]).toBeDefined();
-  });
-
   it('CR-47: una copia v1 se lee con el cronograma vacío y sus hitos y su % como referencia', () => {
     const parsed = COPY_SCHEMAS[1]?.safeParse(JSON.parse(readFileSync(FIXTURE, 'utf8')));
     if (parsed?.success !== true) throw new Error('la copia v1 de ejemplo debe leerse');
@@ -219,5 +219,192 @@ describe('COPY_SCHEMAS', () => {
     expect(upgradeV1(publishedCopyV1Schema.parse(v1)).computed.progressSource).toBe('referencia');
     v1.data.general.scheduleProgressPct = null;
     expect(upgradeV1(publishedCopyV1Schema.parse(v1)).computed.progressSource).toBeNull();
+  });
+});
+
+// ── Copia publicada v3: la transferencia y cierre (plan pmo-transferencia-cierre T420, CT-18, CT-25) ──────────────
+const V2_FIXTURE = path.resolve(
+  __dirname,
+  '../../../../fixtures/copia-publicada-v2/ana/pmo-proyecto/P-001.json',
+);
+const V3_DIR = path.resolve(__dirname, '../../../../fixtures/copia-publicada-v3/ana/pmo-proyecto');
+const v3File = (id: string): unknown => JSON.parse(readFileSync(path.join(V3_DIR, `${id}.json`), 'utf8'));
+
+/** El cuerpo de `buildPublishedCopy` antes de la v3 (v2 sin transferencia): referencia congelada para CT-18. */
+function legacyBuild(project: Project, computed: PublishedCopyV2['computed']): PublishedCopyV2 {
+  return {
+    meta: {
+      module: COPY_MODULE,
+      schemaVersion: 2,
+      projectId: project.id,
+      author: baseProject().meta.author,
+      publishedAt: baseProject().meta.publishedAt,
+      appVersion: '0.1.0',
+    },
+    paramsUsed: {
+      weights: { ...ANNEX_A_PARAMS.weights },
+      budgetRanges: [...ANNEX_A_PARAMS.budgetRanges],
+      durationRanges: [...ANNEX_A_PARAMS.durationRanges],
+    },
+    computed,
+    data: {
+      general: project.general,
+      classification: project.classification,
+      controlPoints: project.controlPoints,
+      milestones: project.milestones,
+      raid: project.raid,
+      tests: project.tests,
+      benefits: project.benefits,
+      schedule: project.schedule,
+    },
+  };
+}
+
+describe('copia publicada v3 — la tabla única de versiones', () => {
+  it('la app lee la v1, la v2 y la v3, y ninguna posterior', () => {
+    expect(Object.keys(COPY_SCHEMAS).sort()).toEqual(['1', '2', '3']);
+  });
+
+  it('`versionFor`: 3 solo si el proyecto tiene transferencia; si no, la v2 de siempre', () => {
+    const { project } = baseProject();
+    expect(versionFor(project)).toBe(2);
+    expect(versionFor({ ...project, transfer: sampleTransfer() })).toBe(3);
+  });
+
+  it('CT-18: un proyecto sin transferencia publica la v2 **byte a byte igual** que antes', () => {
+    const { project } = baseProject();
+    const built = copyJsonOf(project, '2027-03-01');
+    // Lo que escribía `buildPublishedCopy` antes de la v3 (copia congelada de su cuerpo).
+    const legacy = legacyBuild(project, built.computed as PublishedCopyV2['computed']);
+    expect(JSON.stringify(built)).toBe(JSON.stringify(legacy));
+    expect((built.meta as { schemaVersion: number }).schemaVersion).toBe(2);
+    expect('transfer' in (built.data as object)).toBe(false);
+    expect('transfer' in (built.computed as object)).toBe(false);
+  });
+
+  it('CT-18: y tiene las mismas claves y en el mismo orden que el ejemplo de fixtures/copia-publicada-v2', () => {
+    const { project } = baseProject();
+    const built = copyJsonOf(project, '2027-03-01');
+    const stored = JSON.parse(readFileSync(V2_FIXTURE, 'utf8')) as Record<string, Record<string, unknown>>;
+    expect(Object.keys(built)).toEqual(Object.keys(stored));
+    for (const part of ['meta', 'paramsUsed', 'computed'])
+      expect(Object.keys(built[part] as object)).toEqual(Object.keys(stored[part] ?? {}));
+    // `data`: las mismas secciones (el ejemplo es anterior a la lista de verificación y no trae sus dos campos).
+    expect(Object.keys(built.data as object)).toEqual(Object.keys(stored.data ?? {}));
+  });
+
+  it('con transferencia publica la v3: `data.transfer` es el documento y `computed.transfer` el resumen informativo', () => {
+    const { project } = baseProject();
+    const built = copyJsonOf({ ...project, transfer: sampleTransfer() }) as {
+      meta: { schemaVersion: number };
+      data: { transfer: unknown };
+      computed: { transfer: Record<string, unknown> };
+    };
+    expect(built.meta.schemaVersion).toBe(3);
+    expect(built.data.transfer).toEqual(sampleTransfer());
+    expect(Object.keys(built.computed.transfer).sort()).toEqual(
+      [
+        'contractsDueSoon',
+        'contractsExpired',
+        'criticalPending',
+        'openHigh',
+        'packagePct',
+        'started',
+        'verdictFinal',
+        'verdictTransfer',
+      ].sort(),
+    );
+  });
+});
+
+describe('copia publicada v3 — leer en dos pasos (`readCopy`)', () => {
+  it('el ejemplo con transferencia se lee, con la transferencia igual y sin motivo', () => {
+    const read = readCopy(v3File('P-001'));
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.transferIssue).toBeNull();
+    expect(read.copy.transfer).toEqual(sampleTransfer());
+    expect(read.copy.meta.schemaVersion).toBe(3);
+    // La transferencia no se queda también dentro de `data`: `data` son las secciones de siempre.
+    expect('transfer' in read.copy.data).toBe(false);
+  });
+
+  it.each(BROKEN.map(([id, label]) => [id, label] as const))(
+    'CT-25: el ejemplo ilegible «%s» (%s) se lee: el proyecto está, sin transferencia y con el motivo en español',
+    (id) => {
+      const read = readCopy(v3File(id));
+      if (!read.ok) throw new Error(read.reason);
+      expect(read.copy.transfer).toBeNull();
+      expect(read.transferIssue).toMatch(/transferencia/i);
+      expect(read.transferIssue).not.toMatch(/zod|Expected|Invalid|undefined|\bnull\b/i);
+      expect(read.copy.data.general.name).toBe(baseProject().project.general.name);
+      expect(read.copy.data.schedule.tasks.length).toBeGreaterThan(0);
+    },
+  );
+
+  it('el texto largo se explica con la regla de T409, no con un error de forma', () => {
+    const read = readCopy(v3File('P-006'));
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.transferIssue).toContain('demasiado largo');
+  });
+
+  it('una v3 con `transfer: null` se lee sin transferencia y sin motivo', () => {
+    const read = readCopy(v3File('P-007'));
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.copy.transfer).toBeNull();
+    expect(read.transferIssue).toBeNull();
+  });
+
+  it('una v3 con un campo inválido FUERA de la transferencia sigue siendo ilegible entera', () => {
+    const bad = v3File('P-001') as { data: { general: { startDate: unknown } } };
+    bad.data.general.startDate = 'ayer';
+    expect(readCopy(bad).ok).toBe(false);
+    const extra = v3File('P-001') as { data: Record<string, unknown> };
+    extra.data.inventado = 1;
+    expect(readCopy(extra).ok).toBe(false);
+    const meta = v3File('P-001') as { meta: { projectId: string } };
+    meta.meta.projectId = 'proyecto uno';
+    expect(readCopy(meta).ok).toBe(false);
+  });
+
+  it('una v3 sin la clave `transfer` en `data` es ilegible entera (no se confunde con «sin transferencia»)', () => {
+    const bad = v3File('P-001') as { data: Record<string, unknown> };
+    delete bad.data.transfer;
+    expect(readCopy(bad).ok).toBe(false);
+  });
+
+  it('una v3 con `transfer` que no es objeto ni null (texto, lista) es ilegible entera', () => {
+    for (const weird of ['texto', 7, [], true]) {
+      const bad = v3File('P-001') as { data: Record<string, unknown> };
+      bad.data.transfer = weird;
+      expect(readCopy(bad).ok).toBe(false);
+    }
+  });
+
+  it('una v2 y una v1 siguen leyéndose, sin transferencia y sin motivo', () => {
+    for (const file of [V2_FIXTURE, FIXTURE]) {
+      const read = readCopy(JSON.parse(readFileSync(file, 'utf8')));
+      if (!read.ok) throw new Error(read.reason);
+      expect(read.copy.transfer).toBeNull();
+      expect(read.transferIssue).toBeNull();
+    }
+  });
+
+  it('una versión desconocida o un texto que no es una copia no se lee, con motivo en español', () => {
+    const future = v3File('P-001') as { meta: { schemaVersion: number } };
+    future.meta.schemaVersion = 4;
+    const read = readCopy(future);
+    expect(read.ok).toBe(false);
+    if (!read.ok) expect(read.reason).toMatch(/versión/i);
+    expect(readCopy('hola').ok).toBe(false);
+    expect(readCopy(null).ok).toBe(false);
+  });
+
+  it('el contador de la transferencia que no cubre sus IDs la vuelve ilegible (un alta reutilizaría un ID)', () => {
+    const bad = v3File('P-001') as { data: { transfer: { counters: { point: number } } } };
+    bad.data.transfer.counters.point = 3;
+    const read = readCopy(bad);
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.copy.transfer).toBeNull();
+    expect(read.transferIssue).toMatch(/contador/i);
   });
 });

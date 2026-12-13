@@ -6,7 +6,7 @@ import { classify } from '../domain/classify';
 import { controlPoints, nextControlPoint } from '../domain/control-points';
 import { health } from '../domain/health';
 import { ANNEX_A_PARAMS, type TeamParams } from '../domain/types';
-import { buildPublishedCopy, publishedCopyV2Schema, type PublishedCopyV2 } from '../main/published-copy';
+import { buildPublishedCopy, publishedCopyV2Schema, type PublishedCopy } from '../main/published-copy';
 import type { ClassificationData, Project } from '../model';
 import { COPY_SCHEMAS, type PublishedCopyV1 } from '../main/published-copy';
 import { digest } from '../schedule/vigentes';
@@ -62,8 +62,9 @@ const asProject = (p: SyntheticProject): Project => {
   };
 };
 
-const copyOf = (p: SyntheticProject, author = 'ana.prueba'): PublishedCopyV2 =>
-  publishedCopyV2Schema.parse(
+/** La copia v2 tal como la entregan los lectores: sin transferencia (la v3 es de T439). */
+const copyOf = (p: SyntheticProject, author = 'ana.prueba'): PublishedCopy => ({
+  ...publishedCopyV2Schema.parse(
     buildPublishedCopy(asProject(p), {
       computed: {
         level: null,
@@ -79,7 +80,10 @@ const copyOf = (p: SyntheticProject, author = 'ana.prueba'): PublishedCopyV2 =>
       publishedAt: '2027-03-01T10:00:00.000Z',
       appVersion: '0.1.0',
     }),
-  );
+  ),
+  transfer: null,
+  transferIssue: null,
+});
 
 async function fromBook(layout: 'app' | 'original', p: SyntheticProject): Promise<PortfolioProject> {
   const bytes = await buildWorkbook({ layout, projects: [p], author: 'ana.prueba' });
@@ -275,7 +279,7 @@ describe('fromWorkbook', () => {
 });
 
 describe('scheduleDigest (CR-14, CR-16, CR-47; T356)', () => {
-  const withTasks = (): PublishedCopyV2 => {
+  const withTasks = (): PublishedCopy => {
     const copy = copyOf(fullProject());
     return {
       ...copy,

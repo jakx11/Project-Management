@@ -18,6 +18,23 @@ import type {
 import { COPY_SECTIONS, SECTIONS } from '../model';
 import type { CopyData } from './published-copy';
 import type { KeyDate, PhaseNumber, ScheduleData, Task } from '../schedule/types';
+import { transferSchema } from '../transfer/schema';
+import type { TransferData } from '../transfer/types';
+
+/**
+ * El documento de la transferencia guardado en la base no se puede leer (plan pmo-transferencia-cierre T416). Nunca
+ * se responde «vacío»: un proyecto con transferencia dañada no puede parecer uno sin transferencia, porque la
+ * siguiente vez que se guardara se pisaría sin que nadie lo supiera. `message` va en español y sin texto técnico.
+ */
+export class TransferUnreadableError extends Error {
+  readonly code = 'TransferUnreadable';
+  constructor(readonly projectId: string) {
+    super(
+      `La transferencia de ${projectId} está guardada pero no se puede leer. El resto del proyecto no cambió. Recupera el proyecto desde su copia publicada o guarda la transferencia de nuevo.`,
+    );
+    this.name = 'TransferUnreadableError';
+  }
+}
 
 export type RepoResult<T> =
   { ok: true; value: T } | { ok: false; code: 'InvalidId' | 'DuplicateId' | 'NotFound' };
@@ -32,9 +49,15 @@ export const draftKey = (projectId: string, section: Section): string => `${proj
  */
 export interface ProjectRepository {
   create(id: string, general: GeneralData): RepoResult<Project>;
+  /** Carga el proyecto con su transferencia (`null` sin fila). Lanza `TransferUnreadableError` si el documento
+   * guardado no se puede leer. */
   get(id: string): Project | null;
+  /** Como `get`, para todos los proyectos. */
   list(): Project[];
   listIds(): string[];
+  /** El proyecto **sin leer** su transferencia (`transfer: null`): para listarlo o sobrescribir un documento dañado.
+   * Quien lo use no debe mostrar ese `null` como «sin transferencia». */
+  getIgnoringTransfer(id: string): Project | null;
   /** Escribe la sección y borra su borrador en **una** transacción (plan, T011). */
   updateSection<S extends Section>(id: string, section: S, rows: SectionRows[S]): RepoResult<Project>;
   saveSnapshot(id: string, paramsSnapshot: TeamParams, lastLevel: Level | null): RepoResult<null>;
@@ -46,7 +69,7 @@ export interface ProjectRepository {
    * datos de su copia publicada, en una sola transacción. Queda «Publicado» en `publishedAt`. */
   restore(
     id: string,
-    data: CopyData,
+    data: CopyData & { transfer?: TransferData | null },
     paramsUsed: TeamParams,
     publishedAt: string,
     lastLevel?: string | null,
@@ -404,12 +427,38 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
     }
   };
 
+  // Transferencia y cierre: un documento JSON por proyecto (plan pmo-transferencia-cierre §4.5). Sin fila = `null`.
+  const readTransfer = (id: string): TransferData | null => {
+    const row = db.prepare('SELECT document FROM transfer WHERE project_id = ?').get(id) as
+      { document: string } | undefined;
+    if (row === undefined) return null;
+    let raw: unknown;
+    try {
+      raw = JSON.parse(row.document);
+    } catch {
+      throw new TransferUnreadableError(id);
+    }
+    const parsed = transferSchema.safeParse(raw);
+    if (!parsed.success) throw new TransferUnreadableError(id);
+    return parsed.data;
+  };
+
+  const writeTransfer = (id: string, data: TransferData | null): void => {
+    db.prepare('DELETE FROM transfer WHERE project_id = ?').run(id);
+    if (data === null) return;
+    db.prepare('INSERT INTO transfer (project_id, document, updated_at) VALUES (?, ?, ?)').run(
+      id,
+      JSON.stringify(data),
+      now(),
+    );
+  };
+
   const writeGeneral = (id: string, general: GeneralData): void => {
     const sets = GENERAL_COLUMNS.map(([, column]) => `${column} = ?`).join(', ');
     db.prepare(`UPDATE project SET ${sets} WHERE id = ?`).run(...values(general, GENERAL_COLUMNS), id);
   };
 
-  const get = (id: string): Project | null => {
+  const load = (id: string, withTransfer: boolean): Project | null => {
     const row = db.prepare('SELECT * FROM project WHERE id = ?').get(id) as Row | undefined;
     if (row === undefined) return null;
     return {
@@ -422,8 +471,7 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
       tests: readList(id, TESTS),
       benefits: readList(id, BENEFITS),
       schedule: readSchedule(id),
-      // Provisional (T414): la tabla de la transferencia llega con la migración; sin fila = `null`.
-      transfer: null,
+      transfer: withTransfer ? readTransfer(id) : null,
       publicationStatus: row.publication_status as PublicationStatus,
       lastPublishedAt: (row.last_published_at ?? null) as string | null,
       paramsSnapshot: parseStoredJson<TeamParams>(row.params_snapshot),
@@ -432,6 +480,8 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
       updatedAt: String(row.updated_at),
     };
   };
+
+  const get = (id: string): Project | null => load(id, true);
 
   const writers: { [S in Section]: (id: string, rows: SectionRows[S]) => void } = {
     general: writeGeneral,
@@ -442,11 +492,13 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
     tests: (id, rows) => writeList(id, TESTS, rows),
     benefits: (id, rows) => writeList(id, BENEFITS, rows),
     schedule: writeSchedule,
-    transfer: () => undefined,
+    transfer: writeTransfer,
   };
 
+  /** Solo la importación de libros de portafolio escribe por aquí: la transferencia no viaja en ellos y no se toca. */
   const writeSections = (id: string, rows: Partial<SectionRows>): void => {
     for (const section of SECTIONS) {
+      if (section === 'transfer') continue;
       const value = rows[section];
       if (value !== undefined)
         (writers[section] as (id: string, rows: SectionRows[Section]) => void)(id, value);
@@ -494,6 +546,8 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
     },
 
     get,
+
+    getIgnoringTransfer: (id) => load(id, false),
 
     list() {
       return listIds()
@@ -568,6 +622,8 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
         for (const section of COPY_SECTIONS) {
           (writers[section] as (id: string, rows: SectionRows[Section]) => void)(id, data[section]);
         }
+        // La novena sección: una copia v1 o v2 no la trae y el proyecto queda sin transferencia.
+        writeTransfer(id, data.transfer ?? null);
       });
       return ok(null);
     },

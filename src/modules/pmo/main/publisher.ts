@@ -3,8 +3,8 @@ import path from 'node:path';
 import { MAX_COPY_BYTES } from '../../../shared/team-folder/read';
 import type { Project, PublicationStatus } from '../model';
 import { PROJECT_ID_PATTERN } from './ids';
-import { COPY_MODULE, COPY_SCHEMA_VERSION, COPY_SCHEMAS, type PublishedCopyV2 } from './published-copy';
-import type { ProjectRepository } from './repository';
+import { COPY_MODULE, COPY_SCHEMAS, type PublishedCopyFile } from './published-copy';
+import { TransferUnreadableError, type ProjectRepository } from './repository';
 
 // Publicador (T015; escribe la copia v2, pmo-cronograma T325): cada guardado deja una copia de solo lectura en la carpeta del equipo. Si la carpeta
 // no está, el proyecto queda «Pendiente de publicar» y `retryPending` lo publica cuando vuelve (CA-17).
@@ -18,11 +18,14 @@ export interface Destination {
 
 export interface PublisherDeps {
   /** `getPreference`/`setPreference` guardan lo que falta retirar de una subcarpeta anterior (hallazgo (b)). */
-  repo: Pick<ProjectRepository, 'get' | 'list' | 'setPublication' | 'getPreference' | 'setPreference'>;
+  repo: Pick<
+    ProjectRepository,
+    'get' | 'getIgnoringTransfer' | 'listIds' | 'setPublication' | 'getPreference' | 'setPreference'
+  >;
   /** `null` si no hay carpeta del equipo elegida. */
   destination(): Destination | null;
   /** Arma la copia con lo calculado (lo provee el servicio, T018). */
-  buildCopy(project: Project): PublishedCopyV2;
+  buildCopy(project: Project): PublishedCopyFile;
   now(): string;
   /**
    * Usuario de la sesión: `unpublish` solo borra copias suyas (decisión 2026-12-11). Sin él (pruebas de otros
@@ -181,7 +184,7 @@ function ownerOf(file: string): Owner {
 }
 
 /** Escritura atómica: temporal + renombrar, para que un lector nunca vea una copia a medias. */
-function writeCopy(folder: string, copy: PublishedCopyV2): void {
+function writeCopy(folder: string, copy: PublishedCopyFile): void {
   // Solo se crean la subcarpeta propia y `pmo-proyecto`; la carpeta del equipo ya se comprobó que existe.
   mkdirSync(folder, { recursive: true });
   const target = path.join(folder, `${copy.meta.projectId}.json`);
@@ -204,9 +207,19 @@ export function createPublisher({ repo, destination, buildCopy, now, author }: P
       moves.length === 0 && only.length === 0 ? '' : JSON.stringify({ moves, retireOnly: only }),
     );
   };
+  /**
+   * Los proyectos **sin leer su transferencia**: para decidir qué publicar o mover basta lo capturado en el
+   * proyecto. Un documento de transferencia dañado (T416) no debe tumbar la cola de todos los demás.
+   */
+  const listMeta = (): Project[] =>
+    repo.listIds().flatMap((id) => {
+      const project = repo.getIgnoringTransfer(id);
+      return project === null ? [] : [project];
+    });
+
   /** Olvida lo pendiente de IDs que ya no están en la app (revisión 1). */
   const purge = (): void => {
-    const ids = new Set(repo.list().map((p) => p.id));
+    const ids = new Set(repo.listIds());
     const state = readMoves();
     writeMoves({
       moves: state.moves.filter((m) => ids.has(m.id)),
@@ -285,17 +298,16 @@ export function createPublisher({ repo, destination, buildCopy, now, author }: P
     const folder = copiesFolder(destination());
     if (folder === null) return pending();
 
-    let copy: PublishedCopyV2;
+    let copy: PublishedCopyFile;
     try {
       copy = buildCopy(project);
     } catch {
       return pending();
     }
-    // Se valida con el esquema de la versión que se publica, tomado de la tabla única (T305).
-    if (
-      COPY_SCHEMAS[COPY_SCHEMA_VERSION]?.safeParse(copy).success !== true ||
-      copy.meta.projectId !== project.id
-    )
+    // Se valida con el esquema de la versión que se acaba de escribir, tomado de la tabla única (T305, T421). Una v3
+    // cuya transferencia no se lee de vuelta (`transferIssue`) tampoco se publica: sería una copia que pierde datos.
+    const check = COPY_SCHEMAS[copy.meta.schemaVersion]?.safeParse(copy);
+    if (check?.success !== true || check.data.transferIssue !== null || copy.meta.projectId !== project.id)
       return pending();
 
     // Nunca se pisa la copia de otra persona con el mismo ID (choque de ID, CA-26): el proyecto queda pendiente y
@@ -336,8 +348,18 @@ export function createPublisher({ repo, destination, buildCopy, now, author }: P
     const retireOnly = new Set(readMoves().retireOnly);
     const published: string[] = [];
     const pending: string[] = [];
-    for (const project of repo.list()) {
-      if (project.publicationStatus !== 'Pendiente de publicar') continue;
+    for (const meta of listMeta()) {
+      if (meta.publicationStatus !== 'Pendiente de publicar') continue;
+      let project: Project;
+      try {
+        project = repo.get(meta.id) ?? meta;
+      } catch (error) {
+        // Sin poder leer su transferencia no se publica: la copia perdería esa sección y es la que se recupera.
+        // Queda pendiente hasta que se repare o se recupere el proyecto.
+        if (!(error instanceof TransferUnreadableError)) throw error;
+        pending.push(meta.id);
+        continue;
+      }
       const status =
         author !== undefined && retireOnly.has(project.id)
           ? finishRetire(project, author)
@@ -349,7 +371,17 @@ export function createPublisher({ repo, destination, buildCopy, now, author }: P
 
   return {
     publish(id) {
-      const project = repo.get(id);
+      let project: Project | null;
+      try {
+        project = repo.get(id);
+      } catch (error) {
+        // Misma regla que al reintentar: sin poder leer su transferencia no se publica; queda pendiente.
+        if (!(error instanceof TransferUnreadableError)) throw error;
+        const meta = repo.getIgnoringTransfer(id);
+        if (meta === null) throw new Error(`El proyecto ${id} no existe.`, { cause: error });
+        repo.setPublication(id, 'Pendiente de publicar', meta.lastPublishedAt);
+        return 'Pendiente de publicar';
+      }
       if (project === null) throw new Error(`El proyecto ${id} no existe.`);
       return publishProject(project);
     },
@@ -376,8 +408,7 @@ export function createPublisher({ repo, destination, buildCopy, now, author }: P
       const moved = !invalidPrevious && (old === null || current === null || !samePath(old, current));
       if (moved) {
         purge();
-        const ids = repo
-          .list()
+        const ids = listMeta()
           .filter((p) => p.lastPublishedAt !== null)
           .map((p) => p.id);
         const state = readMoves();
@@ -392,7 +423,7 @@ export function createPublisher({ repo, destination, buildCopy, now, author }: P
           retireOnly: state.retireOnly.filter((id) => !ids.includes(id)),
         });
         // Quedan pendientes: si la carpeta no está ahora, se mueven cuando vuelva.
-        for (const project of repo.list())
+        for (const project of listMeta())
           if (project.lastPublishedAt !== null)
             repo.setPublication(project.id, 'Pendiente de publicar', project.lastPublishedAt);
       }
