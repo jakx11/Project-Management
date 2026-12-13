@@ -181,6 +181,7 @@ describe('T023: pantalla del proyecto con los datos SCADA del boceto (CA-20)', (
       'RAID',
       'Pruebas',
       'Beneficios',
+      'Transferencia y cierre',
     ]);
     expect(links[0]?.getAttribute('aria-current')).toBe('page');
     expect(links[5]?.getAttribute('href')).toBe('#/p/P-014/raid');
@@ -450,5 +451,24 @@ describe('T233: «Importar desde Excel» en la pantalla del proyecto (D2, EDGE-3
     await user.click(await screen.findByRole('button', { name: 'Elegir archivo .xlsx' }));
     expect(inspect).toHaveBeenCalledWith({ target: 'P-014' });
     expect(update).not.toHaveBeenCalled();
+  });
+});
+
+describe('T427: pestaña «Transferencia y cierre» (D1)', () => {
+  it('es la última pestaña, tras Beneficios', async () => {
+    show(clientFor(scadaView()));
+    await screen.findByRole('navigation', { name: 'Secciones del proyecto' });
+    const links = within(screen.getByRole('navigation', { name: 'Secciones del proyecto' })).getAllByRole(
+      'link',
+    );
+    expect(links.at(-1)?.textContent).toBe('Transferencia y cierre');
+    expect(links.at(-1)?.getAttribute('href')).toBe('#/p/P-014/transferencia');
+    expect(links.at(-2)?.textContent).toBe('Beneficios');
+  });
+
+  it('con la pestaña abierta, muestra la transferencia del proyecto (plantilla sin guardar, CT-01)', async () => {
+    show(clientFor(scadaView()), 'transferencia');
+    expect(await screen.findByText('Transferencia creada')).toBeTruthy();
+    expect(screen.getByText('0 de 44 puntos activos')).toBeTruthy();
   });
 });

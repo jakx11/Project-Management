@@ -21,6 +21,7 @@ export const TABS = [
   'raid',
   'pruebas',
   'beneficios',
+  'transferencia',
   'datos',
 ] as const;
 export type Tab = (typeof TABS)[number];

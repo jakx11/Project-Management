@@ -24,6 +24,7 @@ const TABS: [string, string][] = [
   ['raid', 'RAID'],
   ['pruebas', 'Pruebas'],
   ['beneficios', 'Beneficios'],
+  ['transferencia', 'Transferencia y cierre'],
 ];
 
 type Load =
