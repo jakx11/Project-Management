@@ -148,7 +148,8 @@ describe('projects.delete (CA-03)', () => {
     teamFolder = null;
     expect(service.delete('P-001')).toEqual({ ok: true, value: null });
     expect(service.get('P-001')).toBeNull();
-    expect(created('P-001').id).toBe('P-001');
+    teamFolder = team;
+    expect(service.list()).toEqual([]);
   });
 });
 
