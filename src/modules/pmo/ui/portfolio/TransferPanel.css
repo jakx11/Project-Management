@@ -1,0 +1,18 @@
+/* Panel «Transferencia y cierre por proyecto» del Tablero (T442). Lo compartido (.panel, table.data, .sub1, .warnline,
+   .pctbar) está en portfolio-common.css y los estilos globales. */
+.portfolio .tc-board-chips {
+  display: flex;
+  gap: var(--s2);
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0 0 var(--s3);
+}
+.portfolio .tc-board-chips .chip {
+  min-height: 32px;
+  padding: 0 12px;
+}
+.portfolio .fnote {
+  margin: var(--s3) 0 0;
+  color: var(--ink-2, inherit);
+  font-size: 12px;
+}

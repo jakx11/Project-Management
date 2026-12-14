@@ -122,7 +122,7 @@ async function doLoad(
   // Un libro de cronograma no cuenta como lectura válida (decisión del responsable, 2026-12-10): solo una lectura con
   // algún libro o copia de proyectos reemplaza la última buena. Con archivos ilegibles y sin ninguno de proyectos se
   // conserva lo último leído y los dañados siguen listados.
-  const hasProjectSource = readable.some((o) => o.normalized.info.kind !== 'cronograma');
+  const hasProjectSource = readable.some((o) => o.normalized.info.kind === 'proyectos');
   if (!hasProjectSource && uniqueProblems.length > 0 && state.lastGood !== null) {
     return {
       ...state.lastGood,

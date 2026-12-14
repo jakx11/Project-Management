@@ -21,6 +21,11 @@ import { COPY_MODULE, COPY_SCHEMAS } from '../main/published-copy';
 import { readTeamFolder } from '../../../shared/team-folder/read';
 import { createLoaderState, loadPortfolio } from './loader';
 import { buildWorkbook, sampleProject } from './test-fixtures';
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
+import { digest } from '../transfer/digest';
+import { TransferPanel } from '../ui/portfolio/TransferPanel';
+import { createRng, randomTransfer } from '../transfer/test-fixtures';
 
 // Rendimiento (T113, AC13): 200 proyectos mezclados (libros originales con varios proyectos, libros exportados de uno
 // y copias JSON) en una carpeta temporal REAL cargan y se agregan en 5 s o menos; la segunda carga, con la caché,
@@ -276,4 +281,104 @@ describe('Tablero con 200 copias v2 de 250 tareas (T358, CR-46)', () => {
     expect(cold).toBeLessThanOrEqual(COLD_BUDGET_MS);
     expect(extra).toBeLessThanOrEqual(IPC_EXTRA_BYTES);
   }, 60_000);
+});
+
+// T438 (pmo-transferencia-cierre, R3, CT-20): primer corte, antes del panel. 200 copias v3 con transferencia de 80
+// puntos, 60 pendientes y 60 contratos y cronograma de 250 tareas, en una carpeta temporal REAL: leer, analizar,
+// validar (tabla de versiones real, con la transferencia en su segundo paso) y sacar el `digest` en 5 s o menos
+// (meta 3,5 s). Si no cumple, T439 precalcula el digest en `computed.transfer`.
+describe('transferencia: 200 copias v3 (T438, R3, CT-20)', () => {
+  const BUDGET_MS = 5_000;
+  const GOAL_MS = 3_500;
+  let v3Dir: string;
+  let bytes = 0;
+
+  beforeAll(() => {
+    v3Dir = mkdtempSync(path.join(tmpdir(), 'pulse-perf-v3-'));
+    const template = JSON.parse(
+      readFileSync(path.join(ROOT, 'fixtures/copia-publicada-v3/ana/pmo-proyecto/P-001.json'), 'utf8'),
+    ) as {
+      meta: { projectId: string; author: string };
+      data: { schedule: { tasks: Record<string, unknown>[] }; transfer: unknown };
+    };
+    const base = (
+      JSON.parse(
+        readFileSync(path.join(ROOT, 'fixtures/copia-publicada-v2/ana/pmo-proyecto/P-001.json'), 'utf8'),
+      ) as { data: { schedule: { tasks: Record<string, unknown>[] } } }
+    ).data.schedule.tasks[0] as Record<string, unknown>;
+    template.data.schedule.tasks = Array.from({ length: 250 }, (_, i) => ({
+      ...base,
+      id: `T-${String(i + 1).padStart(3, '0')}`,
+      phase: (i % 7) + 1,
+      activity: `Actividad ${String(i + 1)} del cronograma de ejemplo`,
+      dependsOn: null,
+      progressPct: i % 101,
+    }));
+    template.data.transfer = randomTransfer(createRng(438), { points: 80, punch: 60, contracts: 60 });
+    for (let c = 0; c < 200; c++) {
+      const pid = id(c + 1);
+      const author = `copia.${String(c)}`;
+      const folder = path.join(v3Dir, author, 'pmo-proyecto');
+      mkdirSync(folder, { recursive: true });
+      template.meta.projectId = pid;
+      template.meta.author = author;
+      const text = JSON.stringify(template);
+      bytes += text.length;
+      writeFileSync(path.join(folder, `${pid}.json`), text);
+    }
+  }, 120_000);
+
+  afterAll(() => {
+    rmSync(v3Dir, { recursive: true, force: true });
+  });
+
+  it(`lee, analiza, valida y saca el digest en ${String(BUDGET_MS)} ms o menos (transferencia)`, () => {
+    const t0 = performance.now();
+    const read = readTeamFolder(v3Dir, { module: COPY_MODULE, schemas: COPY_SCHEMAS });
+    const t1 = performance.now();
+    const digests = read.copies.map((c) => (c.copy.transfer === null ? null : digest(c.copy.transfer)));
+    const t2 = performance.now();
+    const total = t2 - t0;
+    process.stdout.write(
+      `[T438] transferencia: ${String(read.copies.length)} copias v3 (${(bytes / 1_048_576).toFixed(1)} MiB) · leer, analizar y validar ${(t1 - t0).toFixed(0)} ms + digest ${(t2 - t1).toFixed(0)} ms = ${total.toFixed(0)} ms (meta ${String(GOAL_MS)}, tope ${String(BUDGET_MS)})
+`,
+    );
+    expect(read.problems).toEqual([]);
+    expect(read.copies).toHaveLength(200);
+    expect(digests.every((d) => d !== null)).toBe(true);
+    expect(read.copies.every((c) => c.copy.transferIssue === null)).toBe(true);
+    expect(total).toBeLessThanOrEqual(BUDGET_MS);
+  });
+
+  // T443: el Tablero completo con el panel montado (carga en frío con digest, agregados y el panel de 200 filas).
+  it(`T443: Tablero con 200 copias v3 y el panel montado ≤ ${String(BUDGET_MS)} ms (meta ${String(GOAL_MS)})`, async () => {
+    const opts = { cutoff: '2027-03-01', filters: NO_FILTERS, includeClosed: true };
+    const t0 = performance.now();
+    const loaded = await loadPortfolio(v3Dir, { state: createLoaderState() });
+    const t1 = performance.now();
+    const projects = resolveVigentes(loaded.projects, opts.cutoff);
+    const summary = summarize(projects, opts);
+    scatterPoints(projects, opts);
+    lifecycleCounts(projects, opts);
+    nextControlPoints(projects, opts);
+    topRisks(projects, opts);
+    riskMatrix(projects, opts);
+    calendarEntries(projects, opts);
+    milestoneAlerts(projects, opts);
+    benefitsByType(projects, opts);
+    benefitsByProject(projects, opts);
+    const t2 = performance.now();
+    const html = renderToString(createElement(TransferPanel, { summary, openProject: () => undefined }));
+    const t3 = performance.now();
+    const total = t3 - t0;
+    process.stdout.write(
+      `[T443] transferencia: Tablero con 200 copias v3 · carga ${(t1 - t0).toFixed(0)} ms + agregados ${(t2 - t1).toFixed(0)} ms + panel (200 filas) ${(t3 - t2).toFixed(0)} ms = ${total.toFixed(0)} ms (meta ${String(GOAL_MS)}, tope ${String(BUDGET_MS)})
+`,
+    );
+    expect(loaded.problems).toEqual([]);
+    expect(loaded.projects).toHaveLength(200);
+    expect(summary.rows.every((r) => r.transfer !== null)).toBe(true);
+    expect((html.match(/<tr/g) ?? []).length).toBe(201);
+    expect(total).toBeLessThanOrEqual(BUDGET_MS);
+  });
 });

@@ -176,6 +176,8 @@ function toPortfolio(p: Project): PortfolioProject {
     tests: p.tests,
     benefits: p.benefits,
     scheduleDigest: digest(p.schedule),
+    transferDigest: null,
+    transferIssue: null,
     warnings: [],
   };
 }

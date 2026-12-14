@@ -20,6 +20,7 @@ import type { PortfolioProject } from '../../portfolio/model';
 import { classificationInputOf, teamParamsOf } from '../../portfolio/team-params';
 import { Dash } from '../list-parts';
 import { daysBetween, longDate } from '../format';
+import { ProjectTransfer } from './ProjectTransfer';
 import type { TabProps } from './tab-types';
 import './ProjectTab.css';
 
@@ -111,6 +112,7 @@ function ProjectDetail({ project, cutoff }: { project: PortfolioProject; cutoff:
         <TestsPanel project={project} />
         <BenefitsPanel benefits={view.benefits} />
       </div>
+      <ProjectTransfer project={project} row={row} />
     </>
   );
 }

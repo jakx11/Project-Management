@@ -8,6 +8,7 @@ import { health, type HealthInput } from '../domain/health';
 import { riskLevel } from '../domain/risk';
 import { levelRank, PHASES, type HealthStatus, type Level } from '../domain/types';
 import { resolve } from '../schedule/vigentes';
+import { resolveTransfer } from '../transfer/digest';
 import {
   NO_MANAGER,
   NO_TYPE,
@@ -43,6 +44,7 @@ import {
   type Summary,
   type SummaryOptions,
   type TopRisk,
+  type TransferRow,
 } from './aggregate-types';
 import type { PortfolioProject } from './model';
 import { classificationInputOf, teamParamsOf } from './team-params';
@@ -117,6 +119,22 @@ interface Computed {
   risks: RiskItem[];
   /** Promedio (0 a 100) del avance de sus beneficios; `null` si ninguno se puede medir. */
   benefitProgressPct: number | null;
+}
+
+function transferRowOf(project: PortfolioProject, cutoff: string): TransferRow | null {
+  const d = project.transferDigest;
+  if (d === null) return null;
+  const { dueSoon, expired } = resolveTransfer(d, cutoff);
+  return {
+    packagePct: d.packagePct,
+    criticalPending: d.critical.pending,
+    openHigh: d.open.high,
+    dueSoon,
+    expired,
+    verdictTransfer: d.verdictTransfer,
+    verdictFinal: d.verdictFinal,
+    ready: d.verdictTransfer.ok || d.verdictFinal.ok,
+  };
 }
 
 function computeProject(project: PortfolioProject, cutoff: string): Computed {
@@ -213,6 +231,8 @@ function computeProject(project: PortfolioProject, cutoff: string): Computed {
     highRisks: risks.filter((r) => isVigente(r) && r.level === 'Alto').length,
     overdueMilestones,
     pendingDecision: general.pendingDecision,
+    transfer: transferRowOf(project, cutoff),
+    transferIssue: project.transferIssue,
     warnings,
   };
   return {
@@ -233,7 +253,8 @@ function matches(row: ProjectRow, f: Filters): boolean {
     (f.manager === null || managerOf(row) === f.manager) &&
     (f.projectType === null || typeOf(row) === f.projectType) &&
     (f.level === null || (row.level ?? 'Sin clasificar') === f.level) &&
-    (f.health === null || row.health === f.health)
+    (f.health === null || row.health === f.health) &&
+    (!f.readyToSign || row.transfer?.ready === true)
   );
 }
 

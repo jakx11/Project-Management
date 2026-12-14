@@ -13,6 +13,9 @@ import { summarize } from '../../portfolio/aggregate';
 import { NO_FILTERS } from '../../portfolio/aggregate-types';
 import type { PortfolioProject } from '../../portfolio/model';
 import { classificationInputOf, teamParamsOf } from '../../portfolio/team-params';
+import { digest as transferDigestOf } from '../../transfer/digest';
+import { newTransfer } from '../../transfer/template';
+import type { TransferDigest, Verdict } from '../../transfer/types';
 import { kpiFigures } from '../Kpis';
 import { scadaProject, TODAY } from '../test-fixtures';
 import { ProjectTab } from './ProjectTab';
@@ -75,6 +78,8 @@ function toPortfolio(p: Project): PortfolioProject {
     tests: p.tests,
     benefits: p.benefits,
     scheduleDigest: null,
+    transferDigest: null,
+    transferIssue: null,
     warnings: [],
   };
 }
@@ -513,5 +518,94 @@ describe('T117: encabezado, avisos y solo lectura', () => {
     sin.unmount();
     const vacio = show([], null);
     await expectNoViolations(vacio.container);
+  });
+});
+
+describe('T450: ficha «Transferencia y cierre» de solo lectura (D-11; CT-25, CT-26)', () => {
+  const OK: Verdict = { ok: true, text: 'SÍ: se puede firmar (con pendientes registrados)', reasons: [] };
+  const NO: Verdict = { ok: false, text: 'NO todavía', reasons: ['Faltan 6 puntos críticos por cumplir'] };
+  const digest: TransferDigest = {
+    ...transferDigestOf(newTransfer()),
+    packagePct: 63,
+    critical: { active: 20, done: 14, pending: 6 },
+    open: { total: 3, high: 2, medium: 1, low: 0 },
+    unmonitored: 2,
+    phases: 3,
+    phasesSigned: 1,
+    signaturesDone: 4,
+    contractEnds: ['2027-02-20', '2027-03-15'],
+    contractsTotal: 2,
+    verdictTransfer: NO,
+    verdictFinal: OK,
+  };
+  const withTransfer = (): PortfolioProject => portfolioProject('P-050', { transferDigest: digest });
+  const section = () => screen.getByRole('region', { name: 'Transferencia y cierre' });
+
+  it('con transferencia: «Solo lectura», los dos veredictos con sus motivos y las cifras del Tablero', () => {
+    const project = withTransfer();
+    show([project], 'P-050', '2027-03-01');
+    const row = summarize([project], { cutoff: '2027-03-01', filters: NO_FILTERS, includeClosed: true })
+      .rows[0];
+    const t = row?.transfer;
+    if (t === null || t === undefined) throw new Error('sin fila de transferencia');
+    const text = section().textContent ?? '';
+    expect(within(section()).getByText('Solo lectura')).toBeTruthy();
+    expect(text).toContain(NO.text);
+    expect(text).toContain('Faltan 6 puntos críticos por cumplir');
+    expect(text).toContain(OK.text);
+    expect(text).toContain(`${String(t.packagePct)} %`);
+    expect(within(section()).getByText('Críticos pendientes').nextElementSibling?.textContent).toBe(
+      String(t.criticalPending),
+    );
+    expect(within(section()).getByText('Pendientes Altos abiertos').nextElementSibling?.textContent).toBe(
+      String(t.openHigh),
+    );
+    expect(within(section()).getByText('Contratos por vencer').nextElementSibling?.textContent).toBe(
+      String(t.dueSoon),
+    );
+    expect(within(section()).getByText('Contratos vencidos').nextElementSibling?.textContent).toBe(
+      String(t.expired),
+    );
+    expect(within(section()).getByText('Servicios sin monitoreo').nextElementSibling?.textContent).toBe('2');
+    expect(within(section()).getByText('Fases firmadas').nextElementSibling?.textContent).toBe('1 de 3');
+    expect(within(section()).getByText('Firmas').nextElementSibling?.textContent).toBe('4');
+  });
+
+  it('la ficha sigue el corte: los contratos por vencer y vencidos cambian con la fecha de corte', () => {
+    show([withTransfer()], 'P-050', '2027-04-01');
+    expect(within(section()).getByText('Contratos vencidos').nextElementSibling?.textContent).toBe('2');
+    expect(within(section()).getByText('Contratos por vencer').nextElementSibling?.textContent).toBe('0');
+  });
+
+  it('no tiene ningún control: ni botones, ni campos, ni enlaces', () => {
+    show([withTransfer()], 'P-050');
+    expect(within(section()).queryAllByRole('button')).toHaveLength(0);
+    expect(within(section()).queryAllByRole('link')).toHaveLength(0);
+    expect(within(section()).queryAllByRole('textbox')).toHaveLength(0);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('sin transferencia: «Sin transferencia guardada.»', () => {
+    show([portfolioProject('P-051')], 'P-051');
+    expect(within(section()).getByText('Sin transferencia guardada.')).toBeTruthy();
+  });
+
+  it('CT-25: con la transferencia ilegible, la ficha dice el motivo en español', () => {
+    const issue = 'La transferencia de esta copia no se puede leer: el campo «points» no es válido.';
+    show([portfolioProject('P-052', { transferIssue: issue })], 'P-052');
+    expect(within(section()).getByText(issue)).toBeTruthy();
+    expect(within(section()).queryByText('Sin transferencia guardada.')).toBeNull();
+  });
+
+  it('CT-26: 0 violaciones de axe en los tres estados', async () => {
+    for (const project of [
+      withTransfer(),
+      portfolioProject('P-051'),
+      portfolioProject('P-052', { transferIssue: 'La transferencia no se puede leer.' }),
+    ]) {
+      const { container, unmount } = show([project], project.key);
+      await expectNoViolations(container);
+      unmount();
+    }
   });
 });

@@ -19,6 +19,7 @@ const FORMAT_LABEL: Record<FileInfo['format'], string> = {
 };
 
 const SCHEDULE_BOOK_LABEL = 'Libro de cronograma (.xlsx)';
+const TRANSFER_BOOK_LABEL = 'Libro de transferencia (.xlsx)';
 /** Debajo del nombre de un libro de cronograma (spec pmo-cronograma, *El Tablero y los libros del cronograma*). */
 const SCHEDULE_BOOK_NOTE = 'Libro de cronograma: no se muestra en el Tablero.';
 
@@ -104,7 +105,11 @@ function FilesTable({ load, cutoff, headingId }: { load: LoadResult; cutoff: str
                 </td>
                 <td>
                   <span className="dtab-fmt">
-                    {scheduleBook ? SCHEDULE_BOOK_LABEL : FORMAT_LABEL[f.format]}
+                    {scheduleBook
+                      ? SCHEDULE_BOOK_LABEL
+                      : f.kind === 'transferencia'
+                        ? TRANSFER_BOOK_LABEL
+                        : FORMAT_LABEL[f.format]}
                   </span>
                 </td>
                 <td>{f.author ?? <span className="soon">Sin autor</span>}</td>

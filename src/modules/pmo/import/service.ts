@@ -153,6 +153,7 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
         if ('unreadable' in read)
           return fail('Unreadable', errorText('Unreadable', { reason: read.unreadable }));
         if (read.scheduleBook !== undefined) return fail('ScheduleBook', errorText('ScheduleBook'));
+        if (read.transferBook !== undefined) return fail('TransferBook', errorText('TransferBook'));
         if (read.projects.length === 0) return fail('NoProjects');
         if (target !== null && !read.projects.some((p) => p.sourceId.trim() === target))
           return fail('TargetNotInBook', errorText('TargetNotInBook', { id: target }));
