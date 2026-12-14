@@ -133,3 +133,34 @@ describe('T338 Resumen: avance vigente con su origen', () => {
     expect(within(panel()).getByText('sin cronograma ni valor de referencia')).toBeTruthy();
   });
 });
+
+describe('CA-19 modo sin cronograma: el avance sale de las fechas', () => {
+  const sinView = (general: Record<string, unknown>) => {
+    const base = scadaView();
+    return scadaView({
+      general: {
+        ...base.general,
+        scheduleMode: 'sin',
+        scheduleProgressPct: null,
+        startDate: '2026-11-01',
+        plannedEndDate: '2027-12-31',
+        ...general,
+      },
+      milestones: [],
+    });
+  };
+
+  it('muestra el % estimado con su origen y la frase que lo explica', async () => {
+    mount(sinView({}));
+    await screen.findByLabelText('Nombre del proyecto');
+    expect(screen.getByText(/Estimado por las fechas del proyecto/)).toBeTruthy();
+    expect(screen.getByText(/Se estima con el plazo planificado transcurrido/)).toBeTruthy();
+  });
+
+  it('sin fechas completas dice que falta de dónde sacarlo', async () => {
+    mount(sinView({ startDate: null }));
+    await screen.findByLabelText('Nombre del proyecto');
+    expect(screen.getByText(/Sin dato/)).toBeTruthy();
+    expect(screen.getByText(/Captura el inicio y el fin planificado/)).toBeTruthy();
+  });
+});

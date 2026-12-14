@@ -12,7 +12,7 @@ import {
   type GeneralForm as GeneralValues,
 } from './general-form';
 import { fmt1 } from './format';
-import { NO_PROGRESS, ORIGIN_TEXT } from './origin';
+import { NO_PROGRESS, NO_PROGRESS_DATES, ORIGIN_TEXT } from './origin';
 import { useDraft } from './useDraft';
 
 // Datos generales (boceto captura.html #datos, #datos-error; CA-16). Cada campo se guarda solo como borrador;
@@ -106,37 +106,41 @@ export function GeneralForm({
         field={text}
         scheduleMode={view.general.scheduleMode}
         afterBudget={
-          view.general.scheduleMode === 'sin' ? null : (
-            <div className="field">
-              <span className="label-l">Avance del cronograma</span>
-              <span className="ro" style={{ padding: '8px 0' }}>
-                {progress === null ? (
-                  <span className="muted">Sin dato · {NO_PROGRESS}</span>
-                ) : (
-                  <>
-                    <b className="num">{Number.isInteger(progress) ? String(progress) : fmt1(progress)} %</b>{' '}
-                    · {ORIGIN_TEXT[view.computed.vigentes.progressSource ?? 'referencia']}
-                    {view.computed.vigentes.progressSource === 'cronograma' ? (
-                      <>
-                        {' '}
-                        ·{' '}
-                        <a className="link" href={hrefOf.project(view.id, 'cronograma')}>
-                          Ver el cronograma
-                        </a>
-                      </>
-                    ) : null}
-                  </>
-                )}
-              </span>
-              <span className="hint">
-                Se calcula del cronograma; no se captura.
-                {view.computed.vigentes.progressSource === 'cronograma' &&
-                view.general.scheduleProgressPct !== null
-                  ? ` El ${Number.isInteger(view.general.scheduleProgressPct) ? String(view.general.scheduleProgressPct) : fmt1(view.general.scheduleProgressPct)} % capturado antes queda como referencia.`
-                  : ''}
-              </span>
-            </div>
-          )
+          <div className="field">
+            <span className="label-l">Avance del cronograma</span>
+            <span className="ro" style={{ padding: '8px 0' }}>
+              {progress === null ? (
+                <span className="muted">
+                  Sin dato · {view.general.scheduleMode === 'sin' ? NO_PROGRESS_DATES : NO_PROGRESS}
+                </span>
+              ) : (
+                <>
+                  <b className="num">{Number.isInteger(progress) ? String(progress) : fmt1(progress)} %</b> ·{' '}
+                  {ORIGIN_TEXT[view.computed.vigentes.progressSource ?? 'referencia']}
+                  {view.computed.vigentes.progressSource === 'cronograma' ? (
+                    <>
+                      {' '}
+                      ·{' '}
+                      <a className="link" href={hrefOf.project(view.id, 'cronograma')}>
+                        Ver el cronograma
+                      </a>
+                    </>
+                  ) : null}
+                </>
+              )}
+            </span>
+            <span className="hint">
+              {view.general.scheduleMode !== 'sin'
+                ? 'Se calcula del cronograma; no se captura.'
+                : progress === null
+                  ? 'No se captura. Captura el inicio y el fin planificado para estimarlo.'
+                  : 'Se estima con el plazo planificado transcurrido (inicio y fin planificado); con el fin real vale 100 %. No se captura.'}
+              {view.computed.vigentes.progressSource === 'cronograma' &&
+              view.general.scheduleProgressPct !== null
+                ? ` El ${Number.isInteger(view.general.scheduleProgressPct) ? String(view.general.scheduleProgressPct) : fmt1(view.general.scheduleProgressPct)} % capturado antes queda como referencia.`
+                : ''}
+            </span>
+          </div>
         }
       />
 

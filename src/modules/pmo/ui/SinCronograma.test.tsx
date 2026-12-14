@@ -24,6 +24,7 @@ describe('CA-12 pestaña Cronograma de un proyecto «sin cronograma»', () => {
     showSection(sectionClient().client, 'cronograma', sinView());
     expect(screen.getByText(/Este proyecto no usa cronograma/)).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.getByText(/alimentan la salud y el Portafolio/)).toBeTruthy();
     await expectNoViolations();
   });
 

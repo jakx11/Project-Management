@@ -5,6 +5,7 @@ import type { VigenteSource } from '../schedule/vigentes';
 export const ORIGIN_TEXT: Readonly<Record<VigenteSource, string>> = {
   cronograma: 'Del cronograma',
   referencia: 'Referencia (capturado a mano)',
+  fechas: 'Estimado por las fechas del proyecto',
 };
 
 export const MILESTONES_FROM_SCHEDULE =
@@ -12,3 +13,4 @@ export const MILESTONES_FROM_SCHEDULE =
 export const NO_SCHEDULE_YET =
   'Este proyecto aún no tiene cronograma: valen los hitos y el % de avance capturados a mano. Al agregar la primera tarea pasarán a calcularse del cronograma.';
 export const NO_PROGRESS = 'sin cronograma ni valor de referencia';
+export const NO_PROGRESS_DATES = 'sin fechas suficientes ni valor de referencia';

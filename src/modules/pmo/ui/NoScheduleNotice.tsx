@@ -45,7 +45,8 @@ export function NoScheduleNotice({
         <Pill tone="neutral">Aviso</Pill>
         <p>
           Este proyecto no usa cronograma: sus fechas y sus hitos se capturan a mano en Datos generales y en
-          Hitos. Si lo activas, no se pierde nada de lo capturado.
+          Hitos, y esas fechas alimentan la salud y el Portafolio. Si lo activas, no se pierde nada de lo
+          capturado.
         </p>
         <div className="act">
           <button className="btn" type="button" disabled={busy} onClick={() => void activate()}>
