@@ -93,7 +93,7 @@ describe('CA-12 Hitos de un proyecto «sin cronograma»', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
     // Quitar: pide confirmación y guarda la lista sin ese hito.
     const first = view.milestones[0];
-    await userEvent.click(screen.getByRole('button', { name: `Quitar el hito ${first?.milestoneId ?? ''}` }));
+    await userEvent.click(screen.getByRole('button', { name: `Eliminar hito ${first?.milestoneId ?? ''}` }));
     const dialog = await screen.findByRole('dialog', { name: 'Quitar hito' });
     expect(update).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Sí, quitar el hito' }));
@@ -105,7 +105,7 @@ describe('CA-12 Hitos de un proyecto «sin cronograma»', () => {
     const { client, update } = sectionClient();
     showSection(client, 'hitos', view);
     await userEvent.click(
-      screen.getByRole('button', { name: `Quitar el hito ${view.milestones[0]?.milestoneId ?? ''}` }),
+      screen.getByRole('button', { name: `Eliminar hito ${view.milestones[0]?.milestoneId ?? ''}` }),
     );
     await userEvent.click(await screen.findByRole('button', { name: 'No, conservarlo' }));
     expect(update).not.toHaveBeenCalled();
@@ -115,6 +115,6 @@ describe('CA-12 Hitos de un proyecto «sin cronograma»', () => {
   it('con cronograma siguen siendo de solo lectura (sin agregar ni quitar)', () => {
     showSection(sectionClient().client, 'hitos', scadaView());
     expect(screen.queryByRole('button', { name: /Agregar hito/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /Quitar el hito/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Eliminar hito/ })).toBeNull();
   });
 });

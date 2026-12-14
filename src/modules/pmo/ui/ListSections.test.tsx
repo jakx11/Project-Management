@@ -25,7 +25,7 @@ const rate = (group: string, value: number) =>
 describe('T024 RAID (CA-09, CA-10)', () => {
   it('tabla con cabeceras fijas; abiertos primero por puntaje; el cerrado dice que no cuenta para la salud', async () => {
     showSection(sectionClient().client, 'raid');
-    expect(headers()).toEqual(['ID', 'Tipo', 'Descripción', 'P × I', 'Nivel', 'Estado']);
+    expect(headers()).toEqual(['ID', 'Tipo', 'Descripción', 'P × I', 'Nivel', 'Estado', 'Acciones']);
     expect(bodyRows().map((r) => r.textContent?.slice(0, 4))).toEqual(['R-03', 'R-01', 'R-02', 'R-05']);
     expect(bodyRows()[0]?.textContent).toContain('3 × 3 = 9');
     expect(within(bodyRows()[0] as HTMLElement).getByText('Medio')).toBeTruthy();
@@ -186,7 +186,7 @@ describe('T024 pruebas (CA-13)', () => {
       },
     ];
     showSection(sectionClient().client, 'pruebas', scadaView({ tests }));
-    expect(headers()).toEqual(['ID', 'Prueba', 'Resultado', 'Severidad', 'Comentario']);
+    expect(headers()).toEqual(['ID', 'Prueba', 'Resultado', 'Severidad', 'Comentario', 'Acciones']);
     expect(bodyRows()[0]?.textContent).toContain('No pasa');
     expect(bodyRows()[0]?.textContent).toContain('Alta');
     expect(screen.getByText('1 prueba · señal de calidad Crítico')).toBeTruthy();
@@ -257,7 +257,16 @@ const withBenefits = (): ProjectView => scadaView({ benefits: benefits() });
 describe('T024 beneficios (CA-15)', () => {
   it('tabla con cabeceras fijas y avance: con valor real es un %, sin valor real queda vacío (no 0 %)', async () => {
     showSection(sectionClient().client, 'beneficios', withBenefits());
-    expect(headers()).toEqual(['Beneficio', 'KPI', 'Línea base', 'Meta', 'Real', 'Avance', 'Medición']);
+    expect(headers()).toEqual([
+      'Beneficio',
+      'KPI',
+      'Línea base',
+      'Meta',
+      'Real',
+      'Avance',
+      'Medición',
+      'Acciones',
+    ]);
     expect(
       screen.getByText('3 beneficios · 2 en dinero · avance = (real − línea base) ÷ (meta − línea base)'),
     ).toBeTruthy();

@@ -16,7 +16,7 @@ import {
   MILESTONE_STATUSES,
   milestoneToForm,
 } from './row-forms';
-import { AddRowButton } from './row-kit';
+import { AddRowButton, RowActions } from './row-kit';
 
 // Hitos de un proyecto SIN cronograma (S7 de la 1.2, CA-12): se capturan, editan y quitan a mano. Con cronograma los
 // hitos son los vigentes y no se editan (`ProjectMilestones`).
@@ -193,18 +193,15 @@ export function MilestonesForm({
                         <StatusCell status={m.status} />
                       </td>
                       <td className="r">
-                        <button
-                          className="btn small ghost"
-                          type="button"
-                          aria-label={`Quitar el hito ${m.milestoneId ?? m.name}`}
-                          onClick={() => {
+                        <RowActions
+                          what={`hito ${m.milestoneId ?? m.name}`}
+                          onEdit={() => editor.openRow(i)}
+                          onRemove={() => {
                             setRemovedName(null);
                             setRemoveFailure(null);
                             setRemoving(i);
                           }}
-                        >
-                          Quitar
-                        </button>
+                        />
                       </td>
                     </tr>
                   ))}

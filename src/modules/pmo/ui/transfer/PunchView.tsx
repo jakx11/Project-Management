@@ -6,7 +6,7 @@ import { TEXTS } from '../../transfer/texts';
 import type { PunchItem, PunchSeverity, PunchStatus } from '../../transfer/types';
 import { PunchDialog } from './PunchDialog';
 import type { TransferViewProps } from './view-props';
-import { AddRowButton } from '../row-kit';
+import { AddRowButton, RowActions } from '../row-kit';
 
 // T431 · Pendientes (punch list, boceto 16–18): severidad y estado en texto con glifo; agregar, editar y quitar en
 // un diálogo. Los IDs `P-nn` salen de `nextId` (nunca se reutilizan) y cerrar sin fecha toma la de hoy (CT-13).
@@ -108,6 +108,9 @@ export function PunchView({ transfer, summary, today, readOnly, edit }: Transfer
                 <th scope="col" className="r">
                   Cierre
                 </th>
+                <th scope="col">
+                  <span className="vh">Acciones</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -143,6 +146,13 @@ export function PunchView({ transfer, summary, today, readOnly, edit }: Transfer
                   </td>
                   <td className="r l2 nw" data-label="Cierre">
                     {i.closeDate ?? dash('Sin fecha')}
+                  </td>
+                  <td className="r">
+                    <RowActions
+                      what={`pendiente ${i.itemId}`}
+                      onEdit={() => setOpen(i.itemId)}
+                      onRemove={() => remove(i.itemId)}
+                    />
                   </td>
                 </tr>
               ))}

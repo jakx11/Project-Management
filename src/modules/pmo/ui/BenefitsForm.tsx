@@ -13,7 +13,7 @@ import {
   EMPTY_BENEFIT,
   formToBenefit,
 } from './row-forms';
-import { AddRowButton } from './row-kit';
+import { AddRowButton, RowActions } from './row-kit';
 
 // Beneficios (boceto captura.html #beneficios; CA-15, CA-16). Avance = (real − línea base) ÷ (meta − línea base),
 // entre 0 y 100; sin valor real queda vacío, no es 0 %. El editor lo muestra en vivo mientras se escribe.
@@ -94,6 +94,9 @@ export function BenefitsForm({
                     <th className="r">Real</th>
                     <th className="r">Avance</th>
                     <th className="r">Medición</th>
+                    <th>
+                      <span className="vh">Acciones</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -134,6 +137,9 @@ export function BenefitsForm({
                         </td>
                         <td className="r l2" data-label="Medición">
                           {b.measurementDate}
+                        </td>
+                        <td className="r">
+                          <RowActions what={`beneficio ${b.name}`} onEdit={() => editor.openRow(i)} />
                         </td>
                       </tr>
                     );

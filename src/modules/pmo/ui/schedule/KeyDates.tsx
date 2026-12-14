@@ -9,7 +9,7 @@ import { SelectField, TextField } from '../fields';
 import { blankKeyDate, formToKeyDate, keyDateToForm, signed, type KeyDateForm } from './key-date-form';
 import { Dash, KeyDatePill } from './parts';
 import type { ViewProps } from './ScheduleTab';
-import { AddRowButton } from '../row-kit';
+import { AddRowButton, RowActions } from '../row-kit';
 
 // Fechas clave (boceto 18–20): fase de la tarea ligada, fin plan de la actividad, margen y estado. Cada fecha clave
 // se edita en su diálogo y pasa al borrador al aplicarla (CR-09, CR-21).
@@ -162,6 +162,9 @@ export function KeyDates({
                 <th className="r">Fin plan de la actividad</th>
                 <th className="r">Margen (días)</th>
                 <th>Estado</th>
+                <th scope="col">
+                  <span className="vh">Acciones</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -208,6 +211,9 @@ export function KeyDates({
                       )}
                     </td>
                     <td>{c === undefined ? null : <KeyDatePill status={c.status} />}</td>
+                    <td className="r">
+                      <RowActions what={`fecha clave ${k.name}`} onEdit={() => open(i)} />
+                    </td>
                   </tr>
                 );
               })}

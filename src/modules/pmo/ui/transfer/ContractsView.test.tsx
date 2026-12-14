@@ -157,6 +157,18 @@ describe('T431: Contratos y servicios', () => {
     expect(last.contracts[3]?.end).toBe('2027-04-10');
   });
 
+  it('CA-16: lápiz y papelera por fila en lugar de texto', async () => {
+    const user = userEvent.setup();
+    show(spec());
+    const del = screen.getByRole('button', { name: 'Eliminar contrato C-01' });
+    expect(del.getAttribute('title')).toBe('Eliminar contrato C-01');
+    await user.click(screen.getByRole('button', { name: 'Editar contrato C-01' }));
+    expect(screen.getByRole('dialog', { name: 'Editar contrato C-01' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await user.click(del);
+    expect(last.contracts.some((c) => c.contractId === 'C-01')).toBe(false);
+  });
+
   it('CA-15: «+ Agregar contrato» arriba y debajo de la última fila', () => {
     show(spec());
     const adds = screen.getAllByRole('button', { name: 'Agregar contrato' });

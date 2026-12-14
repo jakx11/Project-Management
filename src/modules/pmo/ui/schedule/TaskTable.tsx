@@ -9,7 +9,7 @@ import { Dash, MilestoneMark, TaskPill } from './parts';
 import { taskErrors, TaskEditor } from './TaskEditor';
 import { blankTask, taskToForm } from './task-form';
 import type { ViewProps } from './ScheduleTab';
-import { AddRowButton } from '../row-kit';
+import { AddRowButton, RowActions } from '../row-kit';
 
 // Tabla de tareas (boceto 01–08): solo lectura; cada tarea se edita en su diálogo (D-4). Agregar propone el ID, avisa
 // del tope (CR-21), pide confirmar la primera tarea cuando hay valores de referencia (CR-19) y Quitar nombra lo
@@ -155,6 +155,9 @@ export function TaskTable({
                 <th className="r">Fin plan</th>
                 <th className="r">% avance</th>
                 <th>Estado</th>
+                <th scope="col">
+                  <span className="vh">Acciones</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -217,6 +220,13 @@ export function TaskTable({
                       )}
                     </td>
                     <td>{c === undefined ? null : <TaskPill status={c.status} />}</td>
+                    <td className="r">
+                      <RowActions
+                        what={`tarea ${t.id}`}
+                        onEdit={() => open(i)}
+                        onRemove={() => setAsk({ kind: 'remove', taskId: t.id })}
+                      />
+                    </td>
                   </tr>
                 );
               })}

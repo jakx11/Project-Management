@@ -8,7 +8,7 @@ import { SelectField, TextField } from '../fields';
 import './DeliveryView.css';
 import { DefinitiveDialog, PhaseDialog, RemovePhaseDialog } from './PhaseDialog';
 import type { TransferViewProps } from './view-props';
-import { AddRowButton } from '../row-kit';
+import { AddRowButton, RowActions } from '../row-kit';
 
 // T429 · Entrega y fases (boceto 07, 08, 09 y 41; CT-09, CT-16, CT-28). Los datos del proyecto se leen de «Datos
 // generales» y no se editan aquí; los de la entrega y las fases sí. La estructura la cambia solo `edit.ts`.
@@ -253,6 +253,9 @@ export function DeliveryView({ transfer, summary, view, readOnly, errors, edit, 
                 <th>Acta de Transferencia</th>
                 <th>Aceptación</th>
                 <th>Acta de Aceptación Final</th>
+                <th scope="col">
+                  <span className="vh">Acciones</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -291,6 +294,13 @@ export function DeliveryView({ transfer, summary, view, readOnly, errors, edit, 
                   </td>
                   <td className="l2" data-label="Acta de Aceptación Final">
                     <Signed signed={f.finalActSigned} date={f.finalActDate} />
+                  </td>
+                  <td className="r">
+                    <RowActions
+                      what={`fase ${f.name}`}
+                      onEdit={() => setDialog({ kind: 'edit', phaseId: f.phaseId })}
+                      onRemove={() => setDialog({ kind: 'remove', phaseId: f.phaseId })}
+                    />
                   </td>
                 </tr>
               ))}

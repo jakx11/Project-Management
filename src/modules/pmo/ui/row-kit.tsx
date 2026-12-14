@@ -39,26 +39,33 @@ export function RowActions({
   what,
   onEdit,
   onRemove,
+  disabled,
 }: {
   what: string;
-  onEdit: () => void;
+  /** Sin él no hay lápiz (filas que ya se editan en su sitio). */
+  onEdit?: () => void;
   onRemove?: () => void;
+  disabled?: boolean;
 }) {
   return (
     <span className="row-actions">
-      <button
-        className="btn small icon edit"
-        type="button"
-        aria-label={`Editar ${what}`}
-        title={`Editar ${what}`}
-        onClick={onEdit}
-      >
-        <PencilIcon />
-      </button>
+      {onEdit === undefined ? null : (
+        <button
+          className="btn small icon edit"
+          type="button"
+          disabled={disabled}
+          aria-label={`Editar ${what}`}
+          title={`Editar ${what}`}
+          onClick={onEdit}
+        >
+          <PencilIcon />
+        </button>
+      )}
       {onRemove === undefined ? null : (
         <button
           className="btn small icon danger"
           type="button"
+          disabled={disabled}
           aria-label={`Eliminar ${what}`}
           title={`Eliminar ${what}`}
           onClick={onRemove}

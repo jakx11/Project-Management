@@ -46,7 +46,7 @@ const rowOf = (id: string) => tableRows().find((r) => within(r).queryAllByText(i
 
 async function openEditor(id: string) {
   const row = rowOf(id);
-  await userEvent.click(within(row).getByRole('button', { name: /./ }));
+  await userEvent.click(within(row).getAllByRole('button')[0] as HTMLElement);
   return screen.getByRole('dialog');
 }
 
@@ -65,6 +65,7 @@ describe('T333: tabla de tareas y editor de fila', () => {
       'Fin plan',
       '% avance',
       'Estado',
+      'Acciones',
     ]);
     expect(tableRows()).toHaveLength(3);
     expect(within(rowOf('8')).getByText('4 · Ejecución')).toBeTruthy();
@@ -201,6 +202,17 @@ describe('T333: tabla de tareas y editor de fila', () => {
     const confirm = screen.getByRole('dialog', { name: '¿Quitar la tarea 9?' });
     expect(within(confirm).queryByText(/Deja de ser hito/)).toBeNull();
     expect(within(confirm).queryByText(/Depende de ella/)).toBeNull();
+  });
+
+  it('CA-16: cada fila lleva lápiz y papelera con nombre y title; la papelera pide la confirmación de siempre', async () => {
+    showSchedule(scheduleClient().client, base());
+    const edit = screen.getByRole('button', { name: 'Editar tarea 9' });
+    expect(edit.getAttribute('title')).toBe('Editar tarea 9');
+    await userEvent.click(screen.getByRole('button', { name: 'Eliminar tarea 9' }));
+    expect(screen.getByRole('dialog', { name: '¿Quitar la tarea 9?' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await userEvent.click(edit);
+    expect(screen.getByRole('dialog', { name: 'Editar tarea 9' })).toBeTruthy();
   });
 
   it('CR-19: con hitos o % de referencia, la primera tarea pide confirmación y Cancelar no abre el editor', async () => {

@@ -146,7 +146,7 @@ describe('T332: ruta y armazón de la pestaña Cronograma', () => {
 describe('CR-32: abrir y cerrar un editor sin cambios no deja un borrador fantasma', () => {
   const openFirstRow = async () => {
     const row = screen.getAllByRole('row')[1] as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: /./ }));
+    await userEvent.click(within(row).getAllByRole('button')[0] as HTMLElement);
     return screen.getByRole('dialog');
   };
   const settle = () => new Promise((resolve) => setTimeout(resolve, 600));

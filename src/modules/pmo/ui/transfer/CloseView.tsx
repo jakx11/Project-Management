@@ -9,7 +9,7 @@ import { NumberField, TextField } from '../fields';
 import './transfer.css';
 import './CloseView.css';
 import type { TransferViewProps } from './view-props';
-import { AddRowButton } from '../row-kit';
+import { AddRowButton, RowActions } from '../row-kit';
 
 // T432 · Cierre y firmas (boceto estados 22–26; D6, D7): indicadores al cierre sin umbrales ni metas, las seis
 // firmas (registro: no cambian ningún veredicto) y las lecciones aprendidas. Lo calculado sale de `summary`.
@@ -368,17 +368,14 @@ export function CloseView({
                 }}
                 onBlur={blur}
               />
-              <button
-                className="btn small danger"
-                type="button"
+              <RowActions
+                what={`lección ${String(i + 1)}`}
                 disabled={readOnly}
-                onClick={() => {
+                onRemove={() => {
                   edit((t) => ({ ...t, lessons: t.lessons.filter((_, k) => k !== i) }));
                   blur();
                 }}
-              >
-                {`Quitar lección ${String(i + 1)}`}
-              </button>
+              />
             </div>
           ))
         )}

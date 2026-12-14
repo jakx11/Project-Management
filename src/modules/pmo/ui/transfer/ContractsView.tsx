@@ -8,7 +8,7 @@ import type { Contract, TransferData } from '../../transfer/types';
 import { daysBetween } from '../../schedule/dates';
 import { ContractDialog } from './ContractDialog';
 import type { TransferViewProps } from './view-props';
-import { AddRowButton } from '../row-kit';
+import { AddRowButton, RowActions } from '../row-kit';
 
 // T431 · Contratos y servicios (boceto 19–21, D12): pastillas con glifo y texto, resumen con «hoy», y alta, edición
 // y baja en un diálogo. Antes de aplicar se valida el documento candidato: con errores no se guarda nada (CT-29).
@@ -97,6 +97,9 @@ export function ContractsView({ transfer, summary, today, readOnly, edit }: Tran
               </th>
               <th scope="col">SLA y contacto 24/7</th>
               <th scope="col">Estado</th>
+              <th scope="col">
+                <span className="vh">Acciones</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -135,6 +138,13 @@ export function ContractsView({ transfer, summary, today, readOnly, edit }: Tran
                       {c.monitoringDate === null ? '' : ` · alta ${c.monitoringDate}`}
                     </small>
                   ) : null}
+                </td>
+                <td className="r">
+                  <RowActions
+                    what={`contrato ${c.contractId}`}
+                    onEdit={() => setOpen(c.contractId)}
+                    onRemove={() => remove(c.contractId)}
+                  />
                 </td>
               </tr>
             ))}

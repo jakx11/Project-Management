@@ -14,7 +14,7 @@ import {
   TEST_RESULTS,
   testToForm,
 } from './row-forms';
-import { AddRowButton } from './row-kit';
+import { AddRowButton, RowActions } from './row-kit';
 
 // Pruebas (boceto captura.html #pruebas; CA-13, CA-16). Una prueba «No pasa» de severidad Crítica o Alta pone la
 // calidad en Crítico; el editor muestra en vivo cómo queda la señal de calidad del proyecto.
@@ -112,6 +112,9 @@ export function TestsForm({
                     <th>Resultado</th>
                     <th>Severidad</th>
                     <th>Comentario</th>
+                    <th>
+                      <span className="vh">Acciones</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -131,6 +134,9 @@ export function TestsForm({
                       </td>
                       <td className="cut l2" data-label="Comentario">
                         {t.comment}
+                      </td>
+                      <td className="r">
+                        <RowActions what={`prueba ${t.testId}`} onEdit={() => editor.openRow(i)} />
                       </td>
                     </tr>
                   ))}

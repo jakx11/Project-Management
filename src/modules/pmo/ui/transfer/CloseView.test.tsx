@@ -161,7 +161,7 @@ describe('T432: firmas y lecciones', () => {
     expect(screen.getByText('2 registradas')).toBeTruthy();
     await userEvent.type(screen.getAllByLabelText('Lección aprendida')[0] as HTMLElement, 'Probar antes');
     expect(last?.transfer.lessons[0]?.lesson).toBe('Probar antes');
-    await userEvent.click(screen.getAllByRole('button', { name: /Quitar lección/ })[0] as HTMLElement);
+    await userEvent.click(screen.getAllByRole('button', { name: /Eliminar lección/ })[0] as HTMLElement);
     expect(screen.getByText('1 registradas')).toBeTruthy();
   });
 });

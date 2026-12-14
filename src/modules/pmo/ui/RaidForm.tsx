@@ -17,7 +17,7 @@ import {
   RAID_TYPES,
   raidToForm,
 } from './row-forms';
-import { AddRowButton } from './row-kit';
+import { AddRowButton, RowActions } from './row-kit';
 
 // RAID (boceto captura.html #raid, #raid-editar, #raid-borrador; CA-09, CA-10, CA-16). Riesgo, Incidencia,
 // Dependencia y Supuesto se puntúan igual: probabilidad × impacto, y un ancla afectada da Alto sin importar el
@@ -147,6 +147,9 @@ export function RaidForm({
                       onToggle={() => setOrder(order === 'asc' ? 'desc' : 'asc')}
                     />
                     <th>Estado</th>
+                    <th>
+                      <span className="vh">Acciones</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -186,6 +189,9 @@ export function RaidForm({
                         </td>
                         <td className="l2" data-label="Estado" style={{ width: 120 }}>
                           {r.status ?? 'Sin estado'}
+                        </td>
+                        <td className="r">
+                          <RowActions what={`fila ${r.itemId}`} onEdit={() => editor.openRow(i)} />
                         </td>
                       </tr>
                     );
