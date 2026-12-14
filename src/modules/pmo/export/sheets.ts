@@ -74,6 +74,7 @@ const UNCLASSIFIED = 'Sin clasificar';
 const ORIGIN_TEXT: Record<VigenteSource, string> = {
   cronograma: 'Del cronograma',
   referencia: 'Referencia (capturado a mano)',
+  fechas: 'Estimado por las fechas del proyecto',
 };
 
 export function buildSheets(project: Project, context: ExportContext): SheetContent[] {

@@ -246,7 +246,7 @@ const computedV1Schema = z.strictObject({
 /** Informativo (`computed`): de dónde salen el % de avance y los hitos que la copia declara (CR-19, plan §4.2). */
 const computedSchema = computedV1Schema.extend({
   scheduleProgressPct: z.number().nullable(),
-  progressSource: z.enum(['cronograma', 'referencia']).nullable(),
+  progressSource: z.enum(['cronograma', 'referencia', 'fechas']).nullable(),
   milestonesSource: z.enum(['cronograma', 'referencia']),
 });
 

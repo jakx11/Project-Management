@@ -1337,7 +1337,10 @@ describe('modo sin cronograma (S7 de la 1.2, CA-12)', () => {
     const result = service.update('P-001', 'milestones', COPY.data.milestones.slice(0, 2));
     if (!result.ok) throw new Error(JSON.stringify(result));
     expect(result.value.computed.vigentes.milestonesSource).toBe('referencia');
-    expect(result.value.computed.vigentes.milestones).toHaveLength(2);
+    // Los dos a mano y el sintético «Fin planificado del proyecto» (CA-19), si el proyecto tiene fin planificado.
+    const ids = result.value.computed.vigentes.milestones.map((m) => m.milestoneId);
+    expect(ids).toHaveLength(GENERAL.plannedEndDate === null ? 2 : 3);
+    if (GENERAL.plannedEndDate !== null) expect(ids[2]).toBe('FIN-PLAN');
     expect(result.value.computed.health.status).toBeDefined();
   });
 });

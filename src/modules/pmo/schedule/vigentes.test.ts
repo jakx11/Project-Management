@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { health } from '../domain/health';
 import type { MilestoneRecord } from '../model';
 import { schedule, task } from './test-fixtures';
-import { digest, of, resolve, STATUS_TO_MILESTONE } from './vigentes';
+import { digest, of, resolve, STATUS_TO_MILESTONE, type Reference } from './vigentes';
 
 // T312: hitos y % vigentes (spec pmo-cronograma, *Hitos y % de avance del proyecto*; CR-13, CR-14, CR-15, CR-17).
 
@@ -205,5 +205,86 @@ describe('vigentes', () => {
       ],
     });
     expect(digest(schedule([]))).toEqual({ taskCount: 0, globalPct: null, milestones: [] });
+  });
+});
+
+// CA-19 (enmienda 2026-12-14): en modo «sin» cronograma las fechas manuales alimentan los hitos y el % vigentes.
+describe('vigentes · fechas manuales (modo sin cronograma)', () => {
+  const dates = (o: Partial<NonNullable<Reference['manualDates']>> = {}) => ({
+    startDate: '2027-01-01',
+    plannedEndDate: '2027-01-11',
+    actualEndDate: null,
+    ...o,
+  });
+  const noRef = (manualDates: Reference['manualDates']): Reference => ({ ...NO_REF, manualDates });
+  const pct = (m: Reference['manualDates'], cutoff: string, ref: number | null = null) =>
+    resolve(null, { milestones: [], progressPct: ref, manualDates: m }, cutoff);
+
+  it('sin manualDates nada cambia (modo con)', () => {
+    expect(resolve(null, REF, '2027-01-05')).toEqual(
+      resolve(null, { ...REF, manualDates: undefined }, '2027-01-05'),
+    );
+    expect(resolve(null, REF, '2027-01-05').progressSource).toBe('referencia');
+  });
+
+  it('agrega el hito sintético «Fin planificado del proyecto» tras los manuales', () => {
+    const v = resolve(null, { ...REF, manualDates: dates() }, '2027-01-05');
+    expect(v.milestones).toHaveLength(3);
+    expect(v.milestones[2]).toEqual({
+      milestoneId: 'FIN-PLAN',
+      name: 'Fin planificado del proyecto',
+      owner: null,
+      date: '2027-01-11',
+      acceptanceCriteria: null,
+      status: 'Saludable',
+      source: 'fechas',
+    });
+  });
+
+  it('con fin real el hito queda Completado; sin fin planificado no se agrega', () => {
+    const done = noRef(dates({ actualEndDate: '2027-01-09' }));
+    expect(resolve(null, done, '2027-03-01').milestones[0]?.status).toBe('Completado');
+    expect(resolve(null, noRef(dates({ plannedEndDate: null })), '2027-01-05').milestones).toEqual([]);
+  });
+
+  it('hoy después del fin sin fin real: hito vencido => salud Atención en Hitos', () => {
+    const v = resolve(null, noRef(dates()), '2027-02-01');
+    expect(
+      healthWith(v.milestones.map((m) => ({ status: m.status ?? 'Saludable', date: m.date }))),
+    ).toMatchObject({
+      status: 'Atención',
+    });
+  });
+
+  it('% con fin real: 100 de las fechas', () => {
+    expect(pct(dates({ actualEndDate: '2027-01-05' }), '2027-01-02')).toMatchObject({
+      progressPct: 100,
+      progressSource: 'fechas',
+    });
+  });
+
+  it('% estimado por plazo transcurrido, a 1 decimal, acotado 0–100', () => {
+    expect(pct(dates(), '2026-12-01')).toMatchObject({ progressPct: 0, progressSource: 'fechas' });
+    expect(pct(dates(), '2027-01-01').progressPct).toBe(0);
+    expect(pct(dates(), '2027-01-04').progressPct).toBe(30);
+    expect(pct(dates({ plannedEndDate: '2027-01-04' }), '2027-01-02').progressPct).toBe(33.3);
+    expect(pct(dates(), '2027-01-11').progressPct).toBe(100);
+    expect(pct(dates(), '2027-06-01').progressPct).toBe(100);
+  });
+
+  it('el % de referencia capturado gana sobre el estimado, no sobre el fin real', () => {
+    expect(pct(dates(), '2027-01-04', 55)).toMatchObject({ progressPct: 55, progressSource: 'referencia' });
+    expect(pct(dates({ actualEndDate: '2027-01-05' }), '2027-01-04', 55).progressPct).toBe(100);
+  });
+
+  it('fechas invertidas, iguales, ausentes o no válidas: sin estimado', () => {
+    for (const d of [
+      dates({ startDate: '2027-02-01' }),
+      dates({ plannedEndDate: '2027-01-01' }),
+      dates({ startDate: null }),
+      dates({ plannedEndDate: null }),
+      dates({ startDate: '2027-02-31' }),
+    ])
+      expect(pct(d, '2027-01-05')).toMatchObject({ progressPct: null, progressSource: null });
   });
 });

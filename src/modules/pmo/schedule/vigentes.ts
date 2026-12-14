@@ -1,5 +1,6 @@
 import type { MilestoneStatus } from '../domain/health';
 import type { MilestoneRecord } from '../model';
+import { addDays, daysBetween } from './dates';
 import { effectivePctOf, statusAt, weightedPct } from './compute';
 import type { IsoDay, ScheduleData, TaskStatus } from './types';
 
@@ -16,7 +17,7 @@ export const STATUS_TO_MILESTONE: Readonly<Record<TaskStatus, MilestoneStatus>> 
   'No iniciada': 'Saludable',
 };
 
-export type VigenteSource = 'cronograma' | 'referencia';
+export type VigenteSource = 'cronograma' | 'referencia' | 'fechas';
 
 export interface DigestMilestone {
   id: string;
@@ -36,9 +37,69 @@ export interface ScheduleDigest {
   milestones: DigestMilestone[];
 }
 
+/** Fechas manuales del proyecto; solo se pasan en modo «sin cronograma» (CA-19). */
+export interface ManualDates {
+  startDate: string | null;
+  plannedEndDate: string | null;
+  actualEndDate: string | null;
+}
+
 export interface Reference {
   milestones: MilestoneRecord[];
   progressPct: number | null;
+  /** Presente solo en modo «sin cronograma»: sus fechas alimentan un hito de fin planificado y el % de avance. */
+  manualDates?: ManualDates | null | undefined;
+}
+
+/** Las fechas manuales del proyecto si está en modo «sin cronograma»; `null` en modo «con». */
+export function manualDatesOf(g: {
+  scheduleMode: 'con' | 'sin';
+  startDate: string | null;
+  plannedEndDate: string | null;
+  actualEndDate: string | null;
+}): ManualDates | null {
+  return g.scheduleMode === 'sin'
+    ? { startDate: g.startDate, plannedEndDate: g.plannedEndDate, actualEndDate: g.actualEndDate }
+    : null;
+}
+
+export const PLANNED_END_MILESTONE_ID = 'FIN-PLAN';
+export const PLANNED_END_MILESTONE_NAME = 'Fin planificado del proyecto';
+
+const isRealDay = (d: string | null): d is string => {
+  if (d === null || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  return addDays(d, 0) === d;
+};
+
+/** Avance estimado por el plazo planificado transcurrido al corte (0 a 100, un decimal); `null` si las fechas no sirven. */
+export function progressByDates(start: string | null, end: string | null, cutoff: IsoDay): number | null {
+  if (!isRealDay(start) || !isRealDay(end) || daysBetween(start, end) <= 0) return null;
+  const elapsed = daysBetween(start, cutoff);
+  if (elapsed <= 0) return 0;
+  const total = daysBetween(start, end);
+  if (elapsed >= total) return 100;
+  return Math.round((elapsed / total) * 1000) / 10;
+}
+
+function withManualDates(base: Vigentes, m: ManualDates, cutoff: IsoDay): Vigentes {
+  const milestones: VigenteMilestone[] = [...base.milestones];
+  if (isRealDay(m.plannedEndDate)) {
+    milestones.push({
+      milestoneId: PLANNED_END_MILESTONE_ID,
+      name: PLANNED_END_MILESTONE_NAME,
+      owner: null,
+      date: m.plannedEndDate,
+      acceptanceCriteria: null,
+      status: isRealDay(m.actualEndDate) ? 'Completado' : 'Saludable',
+      source: 'fechas',
+    });
+  }
+  if (isRealDay(m.actualEndDate)) return { ...base, milestones, progressPct: 100, progressSource: 'fechas' };
+  if (base.progressPct !== null) return { ...base, milestones };
+  const estimate = progressByDates(m.startDate, m.plannedEndDate, cutoff);
+  return estimate === null
+    ? { ...base, milestones }
+    : { ...base, milestones, progressPct: estimate, progressSource: 'fechas' };
 }
 
 export type VigenteMilestone = MilestoneRecord & { source: VigenteSource };
@@ -47,7 +108,7 @@ export interface Vigentes {
   progressPct: number | null;
   progressSource: VigenteSource | null;
   milestones: VigenteMilestone[];
-  milestonesSource: VigenteSource;
+  milestonesSource: 'cronograma' | 'referencia';
 }
 
 /** Reduce el cronograma a su digest: % global exacto y las tareas hito con lo que su estado necesita. */
@@ -76,12 +137,13 @@ export function digest(s: ScheduleData): ScheduleDigest {
  */
 export function resolve(d: ScheduleDigest | null, ref: Reference, cutoff: IsoDay): Vigentes {
   if (d === null || d.taskCount === 0) {
-    return {
+    const base: Vigentes = {
       progressPct: ref.progressPct,
       progressSource: ref.progressPct === null ? null : 'referencia',
       milestones: ref.milestones.map((m) => ({ ...m, source: 'referencia' })),
       milestonesSource: 'referencia',
     };
+    return ref.manualDates ? withManualDates(base, ref.manualDates, cutoff) : base;
   }
   return {
     progressPct: d.globalPct,

@@ -9,7 +9,7 @@ import {
 import { health, type Health } from '../domain/health';
 import type { TeamParams } from '../domain/types';
 import type { Project } from '../model';
-import { of as vigentesOf, type Vigentes } from '../schedule/vigentes';
+import { manualDatesOf, of as vigentesOf, type Vigentes } from '../schedule/vigentes';
 import { summarize } from '../transfer/summary';
 import type { TransferSummary } from '../transfer/types';
 import { toClassificationInput } from './params';
@@ -50,7 +50,12 @@ export function computeProject(project: Project, params: TeamParams, today: stri
   // Hitos y % vigentes (una sola regla, con el corte como argumento): sin cronograma valen los capturados a mano.
   const vigentes = vigentesOf(
     project.schedule,
-    { milestones: project.milestones, progressPct: project.general.scheduleProgressPct },
+    {
+      milestones: project.milestones,
+      progressPct: project.general.scheduleProgressPct,
+      // CA-19: en modo «sin» las fechas manuales alimentan el hito de fin planificado y el % por plazo.
+      manualDates: manualDatesOf(project.general),
+    },
     today,
   );
 
