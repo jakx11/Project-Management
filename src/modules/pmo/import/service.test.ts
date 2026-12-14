@@ -27,7 +27,7 @@ import {
 import { createPublisher, type Publisher } from '../main/publisher';
 import { createProjectRepository, draftKey, type ProjectRepository } from '../main/repository';
 import { pmoMigrations } from '../main/schema';
-import { COPY_SECTIONS, type Project } from '../model';
+import { COPY_SECTIONS, DEFAULT_SCHEDULE_FIELDS, type Project } from '../model';
 import { createProjectService, makeBuildCopy, type ProjectService } from '../main/service';
 import { buildWorkbook, importBooks, sampleProject, type SyntheticProject } from '../portfolio/test-fixtures';
 import { transferWorkbookBytes } from '../export/transfer-test-book';
@@ -1047,7 +1047,12 @@ function copyMatches(id: string): void {
   const copy = readCopy(id);
   const saved = repo.get(id);
   if (saved === null) throw new Error(`${id} no existe`);
-  for (const section of COPY_SECTIONS) expect(copy.data[section]).toEqual(saved[section]);
+  for (const section of COPY_SECTIONS) {
+    // La copia no escribe el modo de cronograma ni las fechas reales cuando valen lo de siempre: al leerla valen el defecto.
+    const written =
+      section === 'general' ? { ...DEFAULT_SCHEDULE_FIELDS, ...copy.data.general } : copy.data[section];
+    expect(written).toEqual(saved[section]);
+  }
 }
 
 describe('ImportService.undo (T220)', () => {

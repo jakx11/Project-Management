@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -556,5 +558,133 @@ describe('CA-17: «Nuevo proyecto» pregunta si es de Plantas Nuevas', () => {
     await userEvent.click(toggle);
     expect(within(dialog).queryByText('Módulo disponible hasta v2.0')).toBeNull();
     expect(submit.disabled).toBe(false);
+  });
+});
+
+describe('CA-04, CA-12: «Nuevo proyecto» lleva todos los datos generales y el modo de cronograma', () => {
+  const open = async () => {
+    const create = vi.fn(() => ok({ id: 'P-019' }));
+    const client = fakeClient({
+      setup: { getState: () => ok(READY) },
+      projects: { list: () => ok([]), proposeId: () => ok('P-019'), create: create as never },
+      teamFolder: { problems: () => ok([]) },
+    });
+    renderApp(client, '#/');
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuevo proyecto' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nuevo proyecto' });
+    await waitFor(() =>
+      expect((within(dialog).getByLabelText('ID del proyecto') as HTMLInputElement).value).toBe('P-019'),
+    );
+    return { dialog, create };
+  };
+
+  it('CA-04: trae los campos de Datos generales, agrupados como allí', async () => {
+    const { dialog } = await open();
+    for (const group of ['Proyecto', 'Personas', 'Fechas y presupuesto', 'Seguimiento'])
+      expect(within(dialog).getByText(group)).toBeTruthy();
+    for (const label of [
+      'Nombre del proyecto',
+      'Tipo de proyecto',
+      'Fase actual',
+      'Estado',
+      'Ubicación',
+      'Dueño del negocio',
+      'Patrocinador',
+      'Gerente de proyecto',
+      'Socio de negocio de TI',
+      'Fecha de inicio',
+      'Fin planificado',
+      'Presupuesto aprobado',
+      'Presupuesto ejecutado',
+      'Decisión pendiente',
+      'Comentario de estado',
+    ])
+      expect(within(dialog).getByLabelText(label)).toBeTruthy();
+    await expectNoViolations();
+  });
+
+  it('CA-04: con todos los campos se guarda lo mismo que guardaría «Datos generales»', async () => {
+    const { dialog, create } = await open();
+    const type = (label: string, text: string) => userEvent.type(within(dialog).getByLabelText(label), text);
+    await type('Nombre del proyecto', 'Red nueva');
+    await type('Tipo de proyecto', 'Infraestructura OT');
+    await userEvent.selectOptions(within(dialog).getByLabelText('Fase actual'), 'Ejecución');
+    await userEvent.selectOptions(within(dialog).getByLabelText('Estado'), 'En pausa');
+    await type('Ubicación', 'Planta Umaña');
+    await type('Dueño del negocio', 'Ana Pérez');
+    await type('Patrocinador', 'Luis Mora');
+    await type('Gerente de proyecto', 'Rosa Díaz');
+    await type('Socio de negocio de TI', 'Kevin Matute');
+    await type('Fecha de inicio', '2027-01-04');
+    await type('Fin planificado', '2027-07-03');
+    await type('Presupuesto aprobado', '420.000');
+    await type('Presupuesto ejecutado', '31,5');
+    await type('Decisión pendiente', 'Aprobar FAT');
+    await type('Comentario de estado', 'En pruebas');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Crear proyecto' }));
+    expect(create).toHaveBeenCalledWith('P-019', {
+      name: 'Red nueva',
+      projectType: 'Infraestructura OT',
+      phase: 'Ejecución',
+      status: 'En pausa',
+      location: 'Planta Umaña',
+      businessOwner: 'Ana Pérez',
+      sponsor: 'Luis Mora',
+      projectManager: 'Rosa Díaz',
+      itBusinessPartner: 'Kevin Matute',
+      startDate: '2027-01-04',
+      plannedEndDate: '2027-07-03',
+      approvedBudgetUsd: 420000,
+      executedBudgetUsd: 31.5,
+      pendingDecision: 'Aprobar FAT',
+      statusComment: 'En pruebas',
+      scheduleProgressPct: null,
+      scheduleMode: 'con',
+      actualStartDate: null,
+      actualEndDate: null,
+    });
+  });
+
+  it('CA-04: un número mal escrito se marca bajo su campo y no llama al servicio', async () => {
+    const { dialog, create } = await open();
+    await userEvent.type(within(dialog).getByLabelText('Nombre del proyecto'), 'Red');
+    await userEvent.type(within(dialog).getByLabelText('Presupuesto aprobado'), 'mucho');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Crear proyecto' }));
+    expect(create).not.toHaveBeenCalled();
+    expect(within(dialog).getByLabelText('Presupuesto aprobado').getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('CA-04: el diálogo se desplaza por dentro en pantallas bajas (el cuadro no se sale de la ventana)', async () => {
+    const { dialog } = await open();
+    // jsdom no calcula estilos de hojas CSS: se comprueba que el cuadro es el `.dialog` con desplazamiento propio.
+    expect(dialog.className).toContain('dialog');
+    const css = readFileSync(path.resolve(__dirname, '../../../renderer/pulse.css'), 'utf8');
+    expect(css).toMatch(/\.dialog \{[^}]*max-height: calc\(100vh - 32px\);[^}]*overflow: auto;/);
+  });
+
+  it('CA-12: por defecto es «Con cronograma», accesible como grupo de opciones, y no pide fechas reales', async () => {
+    const { dialog } = await open();
+    const group = within(dialog).getByRole('group', { name: 'Cronograma del proyecto' });
+    expect((within(group).getByLabelText('Con cronograma') as HTMLInputElement).checked).toBe(true);
+    expect((within(group).getByLabelText('Sin cronograma') as HTMLInputElement).checked).toBe(false);
+    expect(within(dialog).queryByLabelText('Inicio real')).toBeNull();
+    expect(within(dialog).queryByLabelText('Fin real')).toBeNull();
+  });
+
+  it('CA-12: con «Sin cronograma» aparecen Inicio real y Fin real y el proyecto se crea en modo «sin»', async () => {
+    const { dialog, create } = await open();
+    await userEvent.type(within(dialog).getByLabelText('Nombre del proyecto'), 'Sin plan');
+    await userEvent.click(within(dialog).getByLabelText('Sin cronograma'));
+    await userEvent.type(within(dialog).getByLabelText('Inicio real'), '2027-02-01');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Crear proyecto' }));
+    expect(create).toHaveBeenCalledWith(
+      'P-019',
+      expect.objectContaining({
+        name: 'Sin plan',
+        scheduleMode: 'sin',
+        actualStartDate: '2027-02-01',
+        actualEndDate: null,
+      }),
+    );
   });
 });

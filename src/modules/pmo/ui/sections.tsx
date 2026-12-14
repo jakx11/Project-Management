@@ -2,6 +2,8 @@ import type { Client, ProjectView } from '../../../renderer/api';
 import { BenefitsForm } from './BenefitsForm';
 import { ClassificationForm } from './ClassificationForm';
 import { ControlPointsForm } from './ControlPointsForm';
+import { MilestonesForm } from './MilestonesForm';
+import { NoScheduleNotice } from './NoScheduleNotice';
 import { ProjectMilestones } from './ProjectMilestones';
 import { RaidForm } from './RaidForm';
 import { ScheduleTab } from './schedule/ScheduleTab';
@@ -26,8 +28,13 @@ export function SectionView({ client, view, tab, today, onSaved }: SectionProps)
     case 'pc':
       return <ControlPointsForm client={client} view={view} onSaved={onSaved} />;
     case 'cronograma':
+      if (view.general.scheduleMode === 'sin')
+        return <NoScheduleNotice client={client} view={view} onSaved={onSaved} />;
       return <ScheduleTab client={client} view={view} today={today} onSaved={onSaved} />;
     case 'hitos':
+      // Sin cronograma los hitos se capturan a mano; con cronograma son los vigentes, solo lectura.
+      if (view.general.scheduleMode === 'sin')
+        return <MilestonesForm client={client} view={view} today={today} onSaved={onSaved} />;
       return <ProjectMilestones client={client} view={view} onSaved={onSaved} />;
     case 'raid':
       return <RaidForm client={client} view={view} onSaved={onSaved} />;

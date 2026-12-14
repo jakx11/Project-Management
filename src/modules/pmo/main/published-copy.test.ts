@@ -11,7 +11,7 @@ import {
   upgradeV1,
   versionFor,
 } from './published-copy';
-import { baseProject, BROKEN, copyJsonOf, sampleTransfer } from './test-copy-v3';
+import { baseProject, BROKEN, copyJsonOf, sampleTransfer, withoutScheduleFields } from './test-copy-v3';
 import { ANNEX_A_PARAMS } from '../domain/types';
 import type { Project } from '../model';
 import { validateSection } from './validation';
@@ -231,12 +231,6 @@ const V3_DIR = path.resolve(__dirname, '../../../../fixtures/copia-publicada-v3/
 const v3File = (id: string): unknown => JSON.parse(readFileSync(path.join(V3_DIR, `${id}.json`), 'utf8'));
 
 /** El cuerpo de `buildPublishedCopy` antes de la v3 (v2 sin transferencia): referencia congelada para CT-18. */
-/** Lo que llevaba `general` antes de la 1.2: sin el modo de cronograma ni las fechas reales. */
-function withoutScheduleFields(general: Project['general']): PublishedCopyV2['data']['general'] {
-  const { scheduleMode: _m, actualStartDate: _s, actualEndDate: _e, ...rest } = general;
-  return rest as PublishedCopyV2['data']['general'];
-}
-
 function legacyBuild(project: Project, computed: PublishedCopyV2['computed']): PublishedCopyV2 {
   return {
     meta: {
@@ -254,7 +248,7 @@ function legacyBuild(project: Project, computed: PublishedCopyV2['computed']): P
     },
     computed,
     data: {
-      general: withoutScheduleFields(project.general),
+      general: withoutScheduleFields(project.general) as PublishedCopyV2['data']['general'],
       classification: project.classification,
       controlPoints: project.controlPoints,
       milestones: project.milestones,
@@ -456,9 +450,15 @@ describe('copia publicada — modo de cronograma y fechas reales (S7 de la 1.2)'
   it('la forma sigue siendo estricta: un modo desconocido o una fecha mal escrita no se aceptan', () => {
     const { project } = baseProject();
     const built = copyJsonOf(project) as { data: { general: Record<string, unknown> } };
-    expect(readCopy({ ...built, data: { ...built.data, general: { ...built.data.general, scheduleMode: 'x' } } }).ok).toBe(false);
     expect(
-      readCopy({ ...built, data: { ...built.data, general: { ...built.data.general, actualStartDate: '10/01/2027' } } }).ok,
+      readCopy({ ...built, data: { ...built.data, general: { ...built.data.general, scheduleMode: 'x' } } })
+        .ok,
+    ).toBe(false);
+    expect(
+      readCopy({
+        ...built,
+        data: { ...built.data, general: { ...built.data.general, actualStartDate: '10/01/2027' } },
+      }).ok,
     ).toBe(false);
   });
 

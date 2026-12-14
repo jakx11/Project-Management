@@ -6,9 +6,18 @@ import { PageHeader } from '../../../renderer/ui/PageHeader';
 import { SortIcon, StateIcon, TrashIcon } from '../../../renderer/ui/icons';
 import { HealthPill, Pill } from '../../../renderer/ui/Pill';
 import type { HealthStatus } from '../domain/types';
+import type { ScheduleMode } from '../model';
 import { UI_TEXTS } from '../import/reasons';
 import { DeleteProjectDialogs } from './DeleteProjectDialogs';
 import { longDate, todayIso, when } from './format';
+import { GeneralFields, type GeneralFieldProps } from './GeneralFields';
+import {
+  formToGeneral,
+  GENERAL_FIELDS,
+  issuesToErrors,
+  type GeneralField,
+  type GeneralForm as GeneralValues,
+} from './general-form';
 
 // «Mis proyectos» (boceto mis-proyectos.html, CA-01). Pregunta: «¿Cuál de mis proyectos necesita atención primero?».
 // La responden el orden por salud y la frase bajo el título.
@@ -497,29 +506,10 @@ function Skeleton() {
   );
 }
 
-/** Los datos generales que el servicio exige completos: lo no capturado va `null` (se llena en la pantalla del proyecto). */
-export const newGeneral = (v: {
-  name: string;
-  projectType: string;
-  businessOwner: string;
-  sponsor: string;
-}) => ({
-  name: v.name.trim(),
-  businessOwner: v.businessOwner.trim() || null,
-  itBusinessPartner: null,
-  projectManager: null,
-  sponsor: v.sponsor.trim() || null,
-  location: null,
-  phase: null,
+/** Una hoja «Nuevo proyecto» vacía: todo en blanco y el estado «Activo» (como nacía antes). */
+const emptyNewForm = (): GeneralValues => ({
+  ...(Object.fromEntries(GENERAL_FIELDS.map((f) => [f, ''])) as GeneralValues),
   status: 'Activo',
-  startDate: null,
-  plannedEndDate: null,
-  approvedBudgetUsd: null,
-  executedBudgetUsd: null,
-  scheduleProgressPct: null,
-  pendingDecision: null,
-  statusComment: null,
-  projectType: v.projectType.trim() || null,
 });
 
 function NewProjectDialog({
@@ -535,9 +525,10 @@ function NewProjectDialog({
   onCreated: (id: string) => void;
 }) {
   const [id, setId] = useState('');
-  const [fields, setFields] = useState({ name: '', projectType: '', businessOwner: '', sponsor: '' });
+  const [fields, setFields] = useState<GeneralValues>(emptyNewForm);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<GeneralField, string>>>({});
+  const [scheduleMode, setScheduleMode] = useState<ScheduleMode>('con');
   const [idError, setIdError] = useState<string | null>(null);
-  const [nameError, setNameError] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [newPlants, setNewPlants] = useState(false);
@@ -554,22 +545,31 @@ function NewProjectDialog({
     };
   }, [client]);
 
-  const set = (key: keyof typeof fields) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setFields((f) => ({ ...f, [key]: e.target.value }));
+  const field = (name: GeneralField): GeneralFieldProps => ({
+    value: fields[name],
+    onChange: (value) => {
+      setFields((f) => ({ ...f, [name]: value }));
+      setFieldErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => k !== name)));
+    },
+    onBlur: () => undefined,
+    error: fieldErrors[name],
+  });
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy || newPlants) return;
     setIdError(null);
-    setNameError(null);
+    setFieldErrors({});
     setFailure(null);
-    if (fields.name.trim() === '') {
-      setNameError('El nombre del proyecto es obligatorio.');
+    // El mismo formulario y las mismas reglas que «Datos generales»; solo el nombre es obligatorio.
+    const converted = formToGeneral(fields, null, scheduleMode);
+    if (!converted.ok) {
+      setFieldErrors(converted.errors);
       return;
     }
     setBusy(true);
     try {
-      const result = await client.projects.create(id.trim(), newGeneral(fields));
+      const result = await client.projects.create(id.trim(), converted.value);
       if (result.ok) {
         onCreated(id.trim());
         return;
@@ -582,7 +582,9 @@ function NewProjectDialog({
             : result.message,
         );
       } else if (result.code === 'Validation') {
-        setNameError(result.issues?.map((i) => i.message).join(' ') ?? result.message);
+        const mine = issuesToErrors(result.issues ?? []);
+        if (Object.keys(mine).length > 0) setFieldErrors(mine);
+        else setFailure(result.issues?.map((i) => i.message).join(' ') ?? result.message);
       } else setFailure(result.message);
     } finally {
       setBusy(false);
@@ -610,8 +612,8 @@ function NewProjectDialog({
       }
     >
       <p className="sub">
-        Con el nombre basta para empezar. La clasificación y los demás datos se capturan después, en la
-        pantalla del proyecto.
+        Con el nombre basta para empezar. Todo lo demás es opcional y se puede completar o cambiar después, en
+        la pantalla del proyecto.
       </p>
       <div className="notice" style={{ marginBottom: 'var(--s4)' }}>
         <Pill tone="acc">{UI_TEXTS.fromExcelPill}</Pill>
@@ -622,81 +624,87 @@ function NewProjectDialog({
           </button>
         </div>
       </div>
-      <form id="form-nuevo" className="form" onSubmit={(e) => void submit(e)} noValidate>
-        <div className="field">
-          <label htmlFor="f-id">ID del proyecto</label>
-          <input
-            className="input mono"
-            id="f-id"
-            value={id}
-            onChange={(e) => setId(e.target.value)}
-            aria-invalid={idError !== null}
-            aria-describedby="h-id"
-            autoComplete="off"
-          />
-          {idError === null ? (
-            <span className="hint" id="h-id">
-              Siguiente libre entre la carpeta del equipo y tu app. Puedes escribir otro con el formato P-000.
-            </span>
-          ) : (
-            <span className="err" id="h-id">
-              <StateIcon glyph="crit" />
-              {idError}
-            </span>
-          )}
-        </div>
-        <NewPlantsToggle value={newPlants} onChange={setNewPlants} />
-        <div className="field">
-          <label htmlFor="f-tipo">Tipo de proyecto</label>
-          <input
-            className="input"
-            id="f-tipo"
-            placeholder="Por ejemplo: Infraestructura OT"
-            value={fields.projectType}
-            onChange={set('projectType')}
-          />
-        </div>
-        <div className="field wide">
-          <label htmlFor="f-nombre">Nombre del proyecto</label>
-          <input
-            className="input"
-            id="f-nombre"
-            value={fields.name}
-            onChange={set('name')}
-            aria-invalid={nameError !== null}
-            aria-describedby={nameError === null ? undefined : 'e-nombre'}
-            autoComplete="off"
-          />
-          {nameError === null ? null : (
-            <span className="err" id="e-nombre">
-              <StateIcon glyph="crit" />
-              {nameError}
-            </span>
-          )}
-        </div>
-        <div className="field">
-          <label htmlFor="f-dueno">Dueño del negocio</label>
-          <input
-            className="input"
-            id="f-dueno"
-            value={fields.businessOwner}
-            onChange={set('businessOwner')}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="f-patro">Patrocinador</label>
-          <input className="input" id="f-patro" value={fields.sponsor} onChange={set('sponsor')} />
-        </div>
-        {failure === null ? null : (
-          <div className="field wide">
-            <span className="err" role="alert">
-              <StateIcon glyph="crit" />
-              {failure}
-            </span>
+      <form id="form-nuevo" onSubmit={(e) => void submit(e)} noValidate>
+        <div className="form">
+          <div className="field">
+            <label htmlFor="f-id">ID del proyecto</label>
+            <input
+              className="input mono"
+              id="f-id"
+              value={id}
+              onChange={(e) => setId(e.target.value)}
+              aria-invalid={idError !== null}
+              aria-describedby="h-id"
+              autoComplete="off"
+            />
+            {idError === null ? (
+              <span className="hint" id="h-id">
+                Siguiente libre entre la carpeta del equipo y tu app. Puedes escribir otro con el formato
+                P-000.
+              </span>
+            ) : (
+              <span className="err" id="h-id">
+                <StateIcon glyph="crit" />
+                {idError}
+              </span>
+            )}
           </div>
-        )}
+          <NewPlantsToggle value={newPlants} onChange={setNewPlants} />
+          <ScheduleModeToggle value={scheduleMode} onChange={setScheduleMode} />
+        </div>
+        <GeneralFields field={field} scheduleMode={scheduleMode} />
+        <div className="form">
+          {failure === null ? null : (
+            <div className="field wide">
+              <span className="err" role="alert">
+                <StateIcon glyph="crit" />
+                {failure}
+              </span>
+            </div>
+          )}
+        </div>
       </form>
     </Dialog>
+  );
+}
+
+/** «Con cronograma / Sin cronograma» (CA-12). Sin cronograma: fechas e hitos se capturan a mano. */
+function ScheduleModeToggle({
+  value,
+  onChange,
+}: {
+  value: ScheduleMode;
+  onChange: (next: ScheduleMode) => void;
+}) {
+  return (
+    <fieldset className="field wide" style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+      <legend className="label-l">Cronograma del proyecto</legend>
+      <div className="toggle-row" style={{ justifyContent: 'flex-start', gap: 'var(--s5)' }}>
+        <label>
+          <input
+            type="radio"
+            name="schedule-mode"
+            checked={value === 'con'}
+            onChange={() => onChange('con')}
+          />{' '}
+          Con cronograma
+        </label>
+        <label>
+          <input
+            type="radio"
+            name="schedule-mode"
+            checked={value === 'sin'}
+            onChange={() => onChange('sin')}
+          />{' '}
+          Sin cronograma
+        </label>
+      </div>
+      <span className="hint">
+        {value === 'sin'
+          ? 'Las fechas del proyecto y los hitos se capturan a mano; no hay tareas.'
+          : 'Las fechas y los hitos salen de las tareas del cronograma.'}
+      </span>
+    </fieldset>
   );
 }
 

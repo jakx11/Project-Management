@@ -2,13 +2,12 @@ import { useState } from 'react';
 import type { Client, ProjectView } from '../../../renderer/api';
 import { hrefOf } from '../../../renderer/route';
 import { Pill } from '../../../renderer/ui/Pill';
-import { PHASES } from '../domain/types';
-import { NumberField, SaveBar, SelectField, TextAreaField, TextField } from './fields';
+import { SaveBar } from './fields';
+import { GeneralFields } from './GeneralFields';
 import {
   formToGeneral,
   generalToForm,
   issuesToErrors,
-  STATUSES,
   type GeneralField,
   type GeneralForm as GeneralValues,
 } from './general-form';
@@ -37,7 +36,7 @@ export function GeneralForm({
   const progress = view.computed.vigentes.progressPct;
 
   const text = (field: GeneralField) => ({
-    value: v[field],
+    value: v[field] ?? '',
     onChange: (value: string) => {
       setSaved(false);
       if (errors[field] !== undefined)
@@ -52,7 +51,7 @@ export function GeneralForm({
     if (busy) return;
     setFailure(null);
     const sent = v;
-    const converted = formToGeneral(v, view.general.scheduleProgressPct);
+    const converted = formToGeneral(v, view.general.scheduleProgressPct, view.general.scheduleMode);
     if (!converted.ok) {
       setErrors(converted.errors);
       return;
@@ -103,71 +102,43 @@ export function GeneralForm({
         </div>
       ) : null}
 
-      <p className="grp-h">Proyecto</p>
-      <div className="form">
-        <TextField id="d-nombre" label="Nombre del proyecto" {...text('name')} />
-        <TextField id="d-tipo" label="Tipo de proyecto" {...text('projectType')} />
-        <SelectField id="d-fase" label="Fase actual" options={PHASES} empty="Sin fase" {...text('phase')} />
-        <SelectField id="d-estado" label="Estado" options={STATUSES} empty="Sin estado" {...text('status')} />
-        <TextField id="d-ubic" label="Ubicación" {...text('location')} />
-      </div>
-
-      <p className="grp-h mt">Personas</p>
-      <div className="form">
-        <TextField id="d-dueno" label="Dueño del negocio" {...text('businessOwner')} />
-        <TextField id="d-patro" label="Patrocinador" {...text('sponsor')} />
-        <TextField id="d-gp" label="Gerente de proyecto" {...text('projectManager')} />
-        <TextField id="d-socio" label="Socio de negocio de TI" {...text('itBusinessPartner')} />
-      </div>
-
-      <p className="grp-h mt">Fechas y presupuesto</p>
-      <div className="form">
-        <TextField id="d-ini" label="Fecha de inicio" type="date" {...text('startDate')} />
-        <TextField id="d-fin" label="Fin planificado" type="date" {...text('plannedEndDate')} />
-        <NumberField
-          id="d-apr"
-          label="Presupuesto aprobado"
-          unit="USD"
-          hint="Define el puntaje de Presupuesto de la clasificación."
-          {...text('approvedBudgetUsd')}
-        />
-        <NumberField id="d-eje" label="Presupuesto ejecutado" unit="USD" {...text('executedBudgetUsd')} />
-        <div className="field">
-          <span className="label-l">Avance del cronograma</span>
-          <span className="ro" style={{ padding: '8px 0' }}>
-            {progress === null ? (
-              <span className="muted">Sin dato · {NO_PROGRESS}</span>
-            ) : (
-              <>
-                <b className="num">{Number.isInteger(progress) ? String(progress) : fmt1(progress)} %</b> ·{' '}
-                {ORIGIN_TEXT[view.computed.vigentes.progressSource ?? 'referencia']}
-                {view.computed.vigentes.progressSource === 'cronograma' ? (
+      <GeneralFields
+        field={text}
+        scheduleMode={view.general.scheduleMode}
+        afterBudget={
+          view.general.scheduleMode === 'sin' ? null : (
+            <div className="field">
+              <span className="label-l">Avance del cronograma</span>
+              <span className="ro" style={{ padding: '8px 0' }}>
+                {progress === null ? (
+                  <span className="muted">Sin dato · {NO_PROGRESS}</span>
+                ) : (
                   <>
-                    {' '}
-                    ·{' '}
-                    <a className="link" href={hrefOf.project(view.id, 'cronograma')}>
-                      Ver el cronograma
-                    </a>
+                    <b className="num">{Number.isInteger(progress) ? String(progress) : fmt1(progress)} %</b>{' '}
+                    · {ORIGIN_TEXT[view.computed.vigentes.progressSource ?? 'referencia']}
+                    {view.computed.vigentes.progressSource === 'cronograma' ? (
+                      <>
+                        {' '}
+                        ·{' '}
+                        <a className="link" href={hrefOf.project(view.id, 'cronograma')}>
+                          Ver el cronograma
+                        </a>
+                      </>
+                    ) : null}
                   </>
-                ) : null}
-              </>
-            )}
-          </span>
-          <span className="hint">
-            Se calcula del cronograma; no se captura.
-            {view.computed.vigentes.progressSource === 'cronograma' &&
-            view.general.scheduleProgressPct !== null
-              ? ` El ${Number.isInteger(view.general.scheduleProgressPct) ? String(view.general.scheduleProgressPct) : fmt1(view.general.scheduleProgressPct)} % capturado antes queda como referencia.`
-              : ''}
-          </span>
-        </div>
-      </div>
-
-      <p className="grp-h mt">Seguimiento</p>
-      <div className="form">
-        <TextField id="d-dec" label="Decisión pendiente" wide {...text('pendingDecision')} />
-        <TextAreaField id="d-com" label="Comentario de estado" wide {...text('statusComment')} />
-      </div>
+                )}
+              </span>
+              <span className="hint">
+                Se calcula del cronograma; no se captura.
+                {view.computed.vigentes.progressSource === 'cronograma' &&
+                view.general.scheduleProgressPct !== null
+                  ? ` El ${Number.isInteger(view.general.scheduleProgressPct) ? String(view.general.scheduleProgressPct) : fmt1(view.general.scheduleProgressPct)} % capturado antes queda como referencia.`
+                  : ''}
+              </span>
+            </div>
+          )
+        }
+      />
 
       <SaveBar
         label="Guardar datos generales"

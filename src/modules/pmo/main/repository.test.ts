@@ -18,6 +18,7 @@ import {
   type ProjectRepository,
 } from './repository';
 import { pmoMigrations } from './schema';
+import { withoutScheduleFields } from './test-copy-v3';
 
 let dir: string;
 let file: string;
@@ -1055,14 +1056,19 @@ describe('modo de cronograma y fechas reales (S7 de la 1.2)', () => {
   it('guardar los datos generales escribe y devuelve el modo y las fechas reales', () => {
     const { repo } = openRepo();
     repo.create('P-001', general);
-    const sin = { ...general, scheduleMode: 'sin', actualStartDate: '2027-01-10', actualEndDate: '2027-06-30' } as const;
+    const sin = {
+      ...general,
+      scheduleMode: 'sin',
+      actualStartDate: '2027-01-10',
+      actualEndDate: '2027-06-30',
+    } as const;
     repo.updateSection('P-001', 'general', sin);
     expect(repo.get('P-001')?.general).toEqual(sin);
   });
 
   it('un registro sin modo (importación, datos viejos) se guarda «con», no falla', () => {
     const { repo } = openRepo();
-    const { scheduleMode: _omit, ...legacy } = general;
+    const legacy = withoutScheduleFields(general);
     expect(repo.create('P-001', legacy as never).ok).toBe(true);
     expect(repo.get('P-001')?.general.scheduleMode).toBe('con');
   });

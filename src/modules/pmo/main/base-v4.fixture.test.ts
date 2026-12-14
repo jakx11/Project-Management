@@ -64,8 +64,7 @@ describe('ejemplo fixtures/base-v4/pulse.db (8a)', () => {
     const { project: newProject, ...newRest } = after.tables;
     expect({ ...newRest, schema_version: [] }).toEqual({ ...oldRest, schema_version: [] });
     (newProject as Record<string, unknown>[]).forEach((row, i) => {
-      const copy = { ...row };
-      for (const column of V5_PROJECT_COLUMNS) delete copy[column];
+      const copy = Object.fromEntries(Object.entries(row).filter(([k]) => !V5_PROJECT_COLUMNS.includes(k)));
       expect(copy).toEqual((oldProject as Record<string, unknown>[])[i]);
       expect(row.schedule_mode).toBe('con');
       expect(row.actual_start_date).toBeNull();

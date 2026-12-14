@@ -461,7 +461,10 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
   const writeGeneral = (id: string, general: GeneralData): void => {
     const sets = GENERAL_COLUMNS.map(([, column]) => `${column} = ?`).join(', ');
     // Un registro sin modo (importación, borrador viejo) se guarda «con»: la columna no admite nulo.
-    const normalized: GeneralData = { ...general, scheduleMode: general.scheduleMode === 'sin' ? 'sin' : 'con' };
+    const normalized: GeneralData = {
+      ...general,
+      scheduleMode: general.scheduleMode === 'sin' ? 'sin' : 'con',
+    };
     db.prepare(`UPDATE project SET ${sets} WHERE id = ?`).run(...values(normalized, GENERAL_COLUMNS), id);
   };
 

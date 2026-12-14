@@ -11,6 +11,7 @@ import { createProjectRepository } from './repository';
 import { pmoMigrations } from './schema';
 import { dumpAll, seedBaseV2, V3_TABLES } from './test-base-v2';
 import { seedBaseV3, V4_TABLES } from './test-base-v3';
+import { V5_PROJECT_COLUMNS } from './test-base-v4';
 
 let dir: string;
 const open: DatabaseSync[] = [];
@@ -503,7 +504,7 @@ describe('migración 5 — modo de cronograma y fechas reales (S7 de la 1.2)', (
     const old = (beforeProject as Record<string, unknown>[]).length;
     expect(afterProject).toHaveLength(old);
     (afterProject as Record<string, unknown>[]).forEach((row, i) => {
-      const { schedule_mode: _m, actual_start_date: _s, actual_end_date: _e, ...rest } = row;
+      const rest = Object.fromEntries(Object.entries(row).filter(([k]) => !V5_PROJECT_COLUMNS.includes(k)));
       expect(rest).toEqual((beforeProject as Record<string, unknown>[])[i]);
     });
   });
@@ -512,7 +513,9 @@ describe('migración 5 — modo de cronograma y fechas reales (S7 de la 1.2)', (
     const db = baseV2();
     expect(migrate(db, pmoMigrations)).toMatchObject({ ok: true, from: 2, to: 5 });
     expect(
-      (db.prepare('SELECT DISTINCT schedule_mode AS m FROM project').all() as { m: string }[]).map((r) => r.m),
+      (db.prepare('SELECT DISTINCT schedule_mode AS m FROM project').all() as { m: string }[]).map(
+        (r) => r.m,
+      ),
     ).toEqual(['con']);
   });
 

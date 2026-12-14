@@ -1,5 +1,5 @@
 import { PHASES } from '../domain/types';
-import type { GeneralData, ProjectStatus } from '../model';
+import type { GeneralData, ProjectStatus, ScheduleMode } from '../model';
 import { parseNumber } from './format';
 
 // Datos generales como texto de formulario (CA-16: el borrador guarda lo que la persona escribió, también a medias).
@@ -19,6 +19,8 @@ export const GENERAL_FIELDS = [
   'itBusinessPartner',
   'startDate',
   'plannedEndDate',
+  'actualStartDate',
+  'actualEndDate',
   'approvedBudgetUsd',
   'executedBudgetUsd',
   'pendingDecision',
@@ -46,20 +48,28 @@ export type GeneralResult =
 
 export const NUMBER_HINT = 'Escribe un número con coma decimal, por ejemplo 420.000 o 31,5.';
 
-/** `progressPct`: el valor de referencia guardado; el formulario no lo toca (D-6). */
-export function formToGeneral(form: GeneralForm, progressPct: number | null): GeneralResult {
+/**
+ * `progressPct`: el valor de referencia guardado; el formulario no lo toca (D-6). `scheduleMode`: el modo del
+ * proyecto (no se cambia desde el formulario; solo «Activar cronograma» lo cambia). Un borrador de antes de la 1.2 no
+ * trae las fechas reales: valen vacío.
+ */
+export function formToGeneral(
+  form: GeneralForm,
+  progressPct: number | null,
+  scheduleMode: ScheduleMode = 'con',
+): GeneralResult {
   const errors: Partial<Record<GeneralField, string>> = {};
-  const text = (field: GeneralField): string | null => form[field].trim() || null;
-  const value: Record<string, unknown> = { scheduleProgressPct: progressPct };
+  const text = (field: GeneralField): string | null => (form[field] ?? '').trim() || null;
+  const value: Record<string, unknown> = { scheduleProgressPct: progressPct, scheduleMode };
   for (const field of GENERAL_FIELDS) {
     if (NUMERIC.has(field)) {
-      const n = parseNumber(form[field]);
+      const n = parseNumber(form[field] ?? '');
       if (Number.isNaN(n)) errors[field] = NUMBER_HINT;
       value[field] = n;
     } else value[field] = text(field);
   }
   if (text('name') === null) errors.name = 'El nombre del proyecto es obligatorio.';
-  value.name = form.name.trim();
+  value.name = (form.name ?? '').trim();
   if (value.phase !== null && !(PHASES as readonly string[]).includes(value.phase as string))
     errors.phase = 'Elige una de las 7 fases PULSE.';
   if (value.status !== null && !(STATUSES as readonly string[]).includes(value.status as string))

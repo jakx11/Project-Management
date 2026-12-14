@@ -62,7 +62,7 @@ function toRows(
     const pct = parseNumber(str(draft.scheduleProgressPct));
     if (Number.isNaN(pct))
       return { ok: false, message: 'El % de avance del borrador no es un número válido.' };
-    const converted = formToGeneral(form, pct);
+    const converted = formToGeneral(form, pct, view.general.scheduleMode);
     return converted.ok
       ? { ok: true, rows: converted.value }
       : { ok: false, message: 'El borrador tiene datos no válidos. Descártalo.' };

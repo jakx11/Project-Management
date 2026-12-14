@@ -117,3 +117,14 @@ export function v3Fixtures(): Record<string, string> {
 }
 
 export { COPY_MODULE };
+
+/** Quita de un registro los campos de la 1.2 (modo de cronograma y fechas reales): la forma de antes. */
+export function withoutScheduleFields<T extends object>(
+  general: T,
+): Omit<T, 'scheduleMode' | 'actualStartDate' | 'actualEndDate'> {
+  return Object.fromEntries(
+    Object.entries(general).filter(
+      ([k]) => !['scheduleMode', 'actualStartDate', 'actualEndDate'].includes(k),
+    ),
+  ) as never;
+}

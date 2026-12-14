@@ -16,7 +16,7 @@ import { createPublisher } from '../main/publisher';
 import { createProjectRepository, type ProjectRepository } from '../main/repository';
 import { pmoMigrations } from '../main/schema';
 import { createProjectService, makeBuildCopy, type ProjectService } from '../main/service';
-import { COPY_SECTIONS, type Project, type SectionRows } from '../model';
+import { COPY_SECTIONS, DEFAULT_SCHEDULE_FIELDS, type Project, type SectionRows } from '../model';
 import { summarize } from '../portfolio/aggregate';
 import { NO_FILTERS } from '../portfolio/aggregate-types';
 import type { PortfolioProject, ProjectContent } from '../portfolio/model';
@@ -294,8 +294,13 @@ describe('AC13 — copia publicada y mismas cifras que el Tablero', () => {
       readFileSync(path.join(team, 'ana', 'pmo-proyecto', `${imported.id}.json`), 'utf8'),
     );
     expect(publishedCopyV2Schema.safeParse(copy).success).toBe(true);
-    for (const section of COPY_SECTIONS)
-      expect((copy as { data: SectionRows }).data[section]).toEqual(imported[section]);
+    for (const section of COPY_SECTIONS) {
+      const written = (copy as { data: SectionRows }).data[section];
+      // Con los valores de siempre (modo «con», sin fechas reales) la copia no escribe esas claves: valen el defecto.
+      expect(section === 'general' ? { ...DEFAULT_SCHEDULE_FIELDS, ...written } : written).toEqual(
+        imported[section],
+      );
+    }
   });
 
   it('AC10, R6: con parámetros del equipo distintos de los del libro, la vista previa avisa («params»)', async () => {

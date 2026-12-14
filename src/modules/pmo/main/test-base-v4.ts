@@ -6,7 +6,11 @@ import { seedBaseV3 } from './test-base-v3';
 // transferencia guardada) para probar que migrar a la 5 no cambia nada de lo que ya había.
 
 /** Columnas que agrega la migración 5 a `project`; todo lo demás debe quedar idéntico. */
-export const V5_PROJECT_COLUMNS: readonly string[] = ['schedule_mode', 'actual_start_date', 'actual_end_date'];
+export const V5_PROJECT_COLUMNS: readonly string[] = [
+  'schedule_mode',
+  'actual_start_date',
+  'actual_end_date',
+];
 
 /** Llena una base en v4: todo lo de `seedBaseV3` y la transferencia (vacía de plantilla) de P-001. */
 export function seedBaseV4(db: DatabaseSync): void {

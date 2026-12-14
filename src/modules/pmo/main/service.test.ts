@@ -36,6 +36,7 @@ import {
   type ProjectRepository,
 } from './repository';
 import { pmoMigrations } from './schema';
+import { withoutScheduleFields } from './test-copy-v3';
 import { createProjectService, makeBuildCopy, type ProjectService } from './service';
 
 const ROOT = path.resolve(__dirname, '../../../..');
@@ -179,8 +180,7 @@ describe('projects.create / get (CA-01)', () => {
       appVersion: '0.1.0',
     });
     // Con los valores de siempre (modo «con», sin fechas reales) la copia no lleva las claves nuevas.
-    const { scheduleMode: _m, actualStartDate: _s, actualEndDate: _e, ...stored } = GENERAL;
-    expect(copy.data.general).toEqual({ ...stored, scheduleProgressPct: null });
+    expect(copy.data.general).toEqual({ ...withoutScheduleFields(GENERAL), scheduleProgressPct: null });
   });
 
   it('CA-01: lo calculado viaja en la vista y en la copia (nivel, puntaje, salud, próximo PC)', () => {
