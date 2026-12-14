@@ -24,7 +24,7 @@ export function fakeClient(overrides: Overrides = {}): Client {
     ) as Client[G];
   return {
     setup: group('setup', ['getState', 'chooseTeamFolder', 'setTheme', 'setSidebar', 'setSubfolder']),
-    projects: group('projects', ['list', 'proposeId', 'create', 'get', 'update', 'reassignId']),
+    projects: group('projects', ['list', 'proposeId', 'create', 'get', 'update', 'reassignId', 'delete']),
     drafts: group('drafts', ['save', 'get', 'discard']),
     params: group('params', ['get', 'save']),
     export: group('export', ['toExcel']),

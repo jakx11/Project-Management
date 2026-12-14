@@ -322,6 +322,31 @@ describe('repositorio — lista de verificación de Complejidad tecnológica', (
   });
 });
 
+describe('repositorio — remove (CA-03)', () => {
+  it('borra el proyecto, sus hijos y sus borradores, y deja libre el ID', () => {
+    const { db, repo } = openRepo();
+    repo.create('P-001', general);
+    repo.create('P-002', general);
+    repo.updateSection('P-001', 'classification', sections.classification);
+    repo.saveDraft('P-001:general', { name: 'x' });
+    repo.saveDraft('P-002:general', { name: 'y' });
+
+    expect(repo.remove('P-001')).toEqual({ ok: true, value: null });
+
+    expect(repo.get('P-001')).toBeNull();
+    expect(repo.getDraft('P-001:general')).toBeNull();
+    expect(repo.getDraft('P-002:general')).toEqual({ name: 'y' });
+    expect(repo.listIds()).toEqual(['P-002']);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM classification').get()).toEqual({ n: 0 });
+    expect(repo.create('P-001', general).ok).toBe(true);
+  });
+
+  it('un ID que no existe → NotFound', () => {
+    const { repo } = openRepo();
+    expect(repo.remove('P-009')).toEqual({ ok: false, code: 'NotFound' });
+  });
+});
+
 describe('repositorio — borradores y preferencias (CA-16)', () => {
   it('CA-16: el borrador se guarda por campo y lo ve otra conexión sin cerrar la primera (cierre inesperado)', () => {
     const { repo } = openRepo();

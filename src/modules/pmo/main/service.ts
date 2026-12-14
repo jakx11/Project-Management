@@ -60,6 +60,8 @@ export interface ProjectService {
   list(): ProjectSummary[];
   update(id: string, section: Section, rows: unknown): ServiceResult<ProjectView>;
   reassignId(oldId: string, newId: string): ServiceResult<null>;
+  /** Elimina el proyecto de la base local (con hijos y borradores) y su copia publicada propia (CA-03). */
+  delete(id: string): ServiceResult<null>;
   /** Recalcula con los parámetros actuales, guarda la instantánea, deja «Pendiente de publicar» y publica. Lo usa
    * la importación tras escribir en la base (plan pmo-importacion §3.3, T215). */
   refresh(id: string): ServiceResult<ProjectView>;
@@ -254,6 +256,19 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
         return { ok: false, code: 'CannotWrite' };
       }
       publisher.publish(newId);
+      return { ok: true, value: null };
+    },
+
+    delete(id) {
+      const removed = repo.remove(id);
+      if (!removed.ok) return { ok: false, code: 'NotFound' };
+      // La base local ya no tiene el proyecto: sin carpeta del equipo (o con la copia bloqueada) no se falla; la
+      // copia de otras personas nunca se toca (`unpublish` solo borra la propia).
+      try {
+        publisher.unpublish(id);
+      } catch {
+        // Nada que hacer: la copia propia queda y se podrá retirar a mano.
+      }
       return { ok: true, value: null };
     },
 

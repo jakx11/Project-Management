@@ -119,6 +119,39 @@ const created = (id = 'P-001', general: unknown = GENERAL): Project => {
   return result.value;
 };
 
+describe('projects.delete (CA-03)', () => {
+  it('borra el proyecto y su copia propia; la copia de otra persona queda intacta', () => {
+    created('P-001');
+    created('P-002');
+    const theirsDir = path.join(team, 'luis', 'pmo-proyecto');
+    mkdirSync(theirsDir, { recursive: true });
+    const theirs = JSON.stringify({ ...readCopy('P-001'), meta: { ...readCopy('P-001').meta, author: 'luis.mora' } });
+    writeFileSync(path.join(theirsDir, 'P-001.json'), theirs);
+
+    expect(service.delete('P-001')).toEqual({ ok: true, value: null });
+
+    expect(service.get('P-001')).toBeNull();
+    expect(service.list().map((p) => p.id)).toEqual(['P-002']);
+    expect(existsSync(path.join(copiesDir(), 'P-001.json'))).toBe(false);
+    expect(existsSync(path.join(copiesDir(), 'P-002.json'))).toBe(true);
+    expect(readFileSync(path.join(theirsDir, 'P-001.json'), 'utf8')).toBe(theirs);
+    // La copia ajena sigue ocupando su ID: no se puede recrear.
+    expect(service.create('P-001', GENERAL)).toEqual({ ok: false, code: 'DuplicateId' });
+  });
+
+  it('inexistente → NotFound', () => {
+    expect(service.delete('P-404')).toEqual({ ok: false, code: 'NotFound' });
+  });
+
+  it('sin carpeta del equipo borra igual la base local y no falla', () => {
+    created('P-001');
+    teamFolder = null;
+    expect(service.delete('P-001')).toEqual({ ok: true, value: null });
+    expect(service.get('P-001')).toBeNull();
+    expect(created('P-001').id).toBe('P-001');
+  });
+});
+
 describe('projects.create / get (CA-01)', () => {
   it('CA-01: crear, cerrar y reabrir → mismos datos, y una copia publicada con módulo, versión, ID, autor y fecha', () => {
     const project = created();

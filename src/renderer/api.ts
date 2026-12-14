@@ -118,6 +118,7 @@ export interface Client {
     get(id: string): Promise<Result<ProjectView>>;
     update(id: string, section: Section, rows: unknown): Promise<Result<ProjectView>>;
     reassignId(oldId: string, newId: string): Promise<Result<null>>;
+    delete(id: string): Promise<Result<null>>;
   };
   drafts: {
     save(key: string, values: Record<string, unknown>): Promise<Result<null>>;

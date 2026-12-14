@@ -242,6 +242,7 @@ const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
   'projects.get': z.tuple([projectId]),
   'projects.update': z.tuple([projectId, section, rows]),
   'projects.reassignId': z.tuple([projectId, projectId]),
+  'projects.delete': z.tuple([projectId]),
   'drafts.save': z.tuple([formKey, fieldValues]),
   'drafts.get': z.tuple([formKey]),
   'drafts.discard': z.tuple([formKey]),
@@ -569,6 +570,7 @@ export function createApp(options: AppOptions): App {
       fromService(r.service.update(id, sec, rows)),
     'projects.reassignId': (r, [oldId, newId]: [string, string]) =>
       fromService(r.service.reassignId(oldId, newId)),
+    'projects.delete': (r, [id]: [string]) => fromService(r.service.delete(id)),
     'drafts.save': (r, [key, values]: [string, Record<string, unknown>]) => {
       const size = JSON.stringify(values).length;
       if (isScheduleDraft(key)) {

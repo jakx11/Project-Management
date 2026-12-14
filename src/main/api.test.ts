@@ -160,6 +160,7 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     'projects.get': [[], ['../P-001'], [7]],
     'projects.update': [['P-001'], ['P-001', 'otra', []], ['x', 'general', {}]],
     'projects.reassignId': [['P-001'], ['P-001', 'P-1']],
+    'projects.delete': [[], ['P-1'], ['../P-001'], [7], ['P-001', 'sobra']],
     'drafts.save': [
       ['P-001:general'],
       ['C:/x', {}],
@@ -282,8 +283,8 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     ],
   };
 
-  it('la tabla cubre las 33 operaciones del contrato', () => {
-    expect(OPERATIONS).toHaveLength(33);
+  it('la tabla cubre las 34 operaciones del contrato', () => {
+    expect(OPERATIONS).toHaveLength(34);
     expect(Object.keys(BAD).sort()).toEqual([...OPERATIONS].sort());
   });
 
@@ -316,12 +317,13 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     }
   });
 
-  it('DATA_CHANGING_OPERATIONS: las ocho que cambian datos (plan §3.1 y pmo-cronograma §3.2), todas del contrato', () => {
+  it('DATA_CHANGING_OPERATIONS: las nueve que cambian datos (plan §3.1 y pmo-cronograma §3.2), todas del contrato', () => {
     expect([...DATA_CHANGING_OPERATIONS].sort()).toEqual(
       [
         'projects.create',
         'projects.update',
         'projects.reassignId',
+        'projects.delete',
         'recovery.apply',
         'recovery.rebuild',
         'import.apply',
@@ -1198,6 +1200,26 @@ describe('publicación y choques de ID (hallazgos (a) y (b), decisiones del 2026
     expect(await ok('projects.get', 'P-001')).toMatchObject({ publicationStatus: 'Publicado' });
     const problems = await ok<{ duplicateId?: string }[]>('teamFolder.problems');
     expect(problems.map((p) => p.duplicateId)).toEqual(['P-001', 'P-001']);
+  });
+
+  it('CA-03: projects.delete borra el proyecto y su copia propia, deja la ajena, y el ID vuelve a estar libre', async () => {
+    await ok('setup.chooseTeamFolder');
+    await ok('projects.create', 'P-001', COPY.data.general);
+    const mine = copyFile([], 'P-001');
+    const theirs = writeCopyOf(['luis'], 'P-001', 'luis.mora');
+    expect(existsSync(mine)).toBe(true);
+
+    await ok('projects.delete', 'P-001');
+
+    expect(existsSync(mine)).toBe(false);
+    expect(readFileSync(copyFile(['luis'], 'P-001'), 'utf8')).toBe(theirs);
+    expect(await ok<{ id: string }[]>('projects.list')).toEqual([]);
+    expect(await app.handle('projects.get', ['P-001'])).toMatchObject({ ok: false, code: 'NotFound' });
+    expect(await app.handle('projects.delete', ['P-001'])).toMatchObject({ ok: false, code: 'NotFound' });
+    // El ID de la copia ajena sigue ocupado; uno propio borrado se libera.
+    await ok('projects.create', 'P-002', COPY.data.general);
+    await ok('projects.delete', 'P-002');
+    await ok('projects.create', 'P-002', COPY.data.general);
   });
 });
 

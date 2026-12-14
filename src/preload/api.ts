@@ -9,7 +9,7 @@ type Call = (...args: unknown[]) => Promise<IpcResult<unknown>>;
 
 export interface PulseApi {
   setup: { getState: Call; chooseTeamFolder: Call; setTheme: Call; setSidebar: Call; setSubfolder: Call };
-  projects: { list: Call; proposeId: Call; create: Call; get: Call; update: Call; reassignId: Call };
+  projects: { list: Call; proposeId: Call; create: Call; get: Call; update: Call; reassignId: Call; delete: Call };
   drafts: { save: Call; get: Call; discard: Call };
   params: { get: Call; save: Call };
   export: { toExcel: Call };
@@ -42,6 +42,7 @@ export function createPulseApi(invoke: Invoke): PulseApi {
       get: call('projects.get'),
       update: call('projects.update'),
       reassignId: call('projects.reassignId'),
+      delete: call('projects.delete'),
     },
     drafts: { save: call('drafts.save'), get: call('drafts.get'), discard: call('drafts.discard') },
     params: { get: call('params.get'), save: call('params.save') },

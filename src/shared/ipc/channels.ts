@@ -14,6 +14,7 @@ export const OPERATIONS = [
   'projects.get',
   'projects.update',
   'projects.reassignId',
+  'projects.delete',
   'drafts.save',
   'drafts.get',
   'drafts.discard',
@@ -48,6 +49,7 @@ export const DATA_CHANGING_OPERATIONS: readonly Operation[] = [
   'projects.create',
   'projects.update',
   'projects.reassignId',
+  'projects.delete',
   'recovery.apply',
   // Se mantiene como defensa: `recovery.rebuild` solo corre sin base, cuando no hay vista previa ni deshacer
   // abiertos, y `wire` crea un importador nuevo; subir la revisión no tiene efecto observable hoy. La prueba que

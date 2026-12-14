@@ -65,6 +65,8 @@ export interface ProjectRepository {
   /** Cambia el ID (solo para resolver un choque, CA-26): cascada a las tablas hijas, mueve los borradores y
    * deja el proyecto «Pendiente de publicar». Quién puede llamarlo lo decide el servicio de IDs (T013). */
   renameId(oldId: string, newId: string): RepoResult<null>;
+  /** Borra el proyecto, sus hijos y sus borradores (CA-03). `NotFound` si no existe. */
+  remove(id: string): RepoResult<null>;
   /** Recuperación (CA-18): reemplaza por completo el proyecto `id` (si existe, con sus borradores) por los
    * datos de su copia publicada, en una sola transacción. Queda «Publicado» en `publishedAt`. */
   restore(
@@ -584,6 +586,14 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
         publishedAt,
         id,
       );
+      return ok(null);
+    },
+
+    remove(id) {
+      if (!exists(id)) return notFound;
+      inTransaction(() => {
+        removeProject(id);
+      });
       return ok(null);
     },
 
