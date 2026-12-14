@@ -150,3 +150,9 @@ CT-01..06, 08, 09, 11, 12, 12b: `transfer/summary.test.ts` y `ui/transfer/Summar
 **Fixtures de todas las versiones se leen**: copia v1, v2 y v3 (con transferencia, sin ella y 6 ilegibles), base v1..v3 y libro de transferencia v1 (`published-copy.fixture.test.ts`, `migrate`, e2e de arranque). **Plan de vuelta atrás**: el respaldo `pulse.antes-v4-*.db` previo a la migración permite volver a la app anterior; una app v2 rechaza la copia v3 y no pisa nada (plan §4.7).
 
 Estado: **bloque G listo; falta la prueba manual del responsable (T448) y sus decisiones.** Sin push ni PR.
+
+### Seguimiento del 2026-12-13 (aprobado «haz todo lo que falta»)
+- **Hojas de las actas: se deja como está.** Diagnóstico corregido: la Transferencia tiene 4 hojas **por diseño**, no por un defecto: la tabla del paquete (44 puntos y 7 grupos) no cabe en una hoja A4 horizontal, así que ocupa dos, más la hoja de declaración y firmas (con 80 puntos, 5). El plan esperaba 3 por error. El Acta Final se quedó en 3: probé reducir letra, relleno y firmas (en `acta.css`); solo bajó a 2 con letra de 5 pt y firmas casi sin espacio, ilegible, así que **no se cambió el CSS**. La prueba fija 4 y 3.
+- **Panel del Tablero a 1440 px:** el desplazamiento horizontal es el patrón ya usado por las tablas del Tablero (`tablewrap`) y el del boceto aprobado; no se cambió.
+- **`npm audit`:** sin cambio (exige instalar y bajar `exceljs`, fuera del encargo).
+
