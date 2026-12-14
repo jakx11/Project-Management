@@ -7,8 +7,10 @@ import { DECLARATIONS, TEXTS, text } from './texts';
 
 const BOCETO = resolve(__dirname, '../../../../02-DOCS/wiki/sdd/progress/pmo-transferencia-cierre-boceto.md');
 const src = readFileSync(BOCETO, 'utf8');
-const appendix = src
-  .slice(src.indexOf('## Apéndice — Textos nuevos'))
+// Solo hasta el subtítulo «### Textos añadidos tras el plan» (T452): esos cuatro textos no viven en `texts.ts`.
+const appendixText = src.slice(src.indexOf('## Apéndice — Textos nuevos'));
+const appendix = appendixText
+  .slice(0, appendixText.indexOf('\n### '))
   .split('\n')
   .filter((l) => l.startsWith('- '))
   .map((l) => l.slice(2).replace(/\s*_\(estado \d+\)_\s*$/, ''));
