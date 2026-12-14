@@ -742,3 +742,11 @@ Detalle y el resto (D-5, D-7, D-9, D-10) en [el plan](plans/pmo-transferencia-ci
 | D-12 Contenido de las actas | Modelo de la vista + páginas, orientación y no vacío del PDF real | Extraer el texto del PDF con una dependencia | Principio 18: sin dependencia nueva; así lo hace el cronograma. |
 
 Detalle en [el plan](plans/pmo-transferencia-cierre.md) §7 y en el [análisis](analysis/pmo-transferencia-cierre.md).
+
+## 2026-12-14 · Entrega de la v1.0.0 y firma de TI
+
+| Decisión | Por qué |
+| --- | --- |
+| La firma del instalador por TI se pide **al terminar la v2.0**, no antes. | Decisión del responsable; mientras tanto se instala con «Ejecutar de todas formas». |
+| Siguiente versión: **1.1.0**, con una lista de elementos que entregará el responsable. | Decisión del responsable. |
+| A los usuarios se entrega la carpeta `entrega/PULSE PMO 1.0.0/` (instalador + guía en HTML) o su `.zip`; también está en la release v1.0.0 de GitHub. | Un solo paquete, sin herramientas extra; `entrega/` queda fuera de git por su tamaño. |

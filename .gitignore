@@ -82,3 +82,6 @@ Thumbs.db
 
 # Vistas previas de los iconos (las genera scripts/build-icons.mjs; no se versionan)
 assets/icon/preview-*.png
+
+# Paquetes de entrega a usuarios (instalador + guía); se regeneran, no se versionan
+entrega/
