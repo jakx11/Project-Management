@@ -18,6 +18,7 @@
 | Modelo de la transferencia y el cierre — aprobado 2026-12-11 (principio 24 (a)) | `02-DOCS/wiki/pmo/modelo-transferencia-cierre.md` |
 | Formato del Excel exportado de la transferencia (`pmo-transferencia` v1) — aprobado 2026-12-11 (principio 24 (b)) | `02-DOCS/wiki/pmo/formato-excel-transferencia.md` |
 | Cambios por la transferencia a la copia publicada, la recuperación, el Tablero y la base — aprobado 2026-12-11 (principio 24 (c)) | `02-DOCS/wiki/pmo/cambios-copia-y-tablero-transferencia.md` |
+| Guía de instalación de PULSE PMO 1.0 (para cada persona del equipo) | `02-DOCS/wiki/pmo/guia-instalacion.md` |
 | Paquete de contexto PULSE y la app PMO (fuente) | `02-DOCS/raw/paquete-contexto-pulse-app-pmo.md` |
 | Principios de diseño (PULSE + Hallmark adaptado) | `02-DOCS/wiki/design/principios-de-diseno.md` |
 | Boceto aprobado: pantalla del proyecto (`pmo-proyecto`) | `02-DOCS/wiki/design/bocetos/pmo-proyecto.html` |
