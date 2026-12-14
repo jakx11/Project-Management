@@ -1,7 +1,7 @@
 import type { PhaseNumber, Task } from './types';
 
 // Las 4 tareas macro con que nace un proyecto nuevo con cronograma (spec pmo-v1-2-cambios C-08, CA-10, S11):
-// sin fechas ni duración; la persona las completa o las reemplaza (importar un cronograma las sustituye).
+// sin fechas ni duración; la persona las completa o las borra (importar un cronograma agrega por ID: no las sustituye).
 
 const MACRO: readonly { id: string; activity: string; phase: PhaseNumber }[] = [
   { id: 'M-1', activity: 'Inicio', phase: 2 },

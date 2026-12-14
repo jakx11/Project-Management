@@ -226,7 +226,7 @@ export function MilestonesForm({
           <div className="form">
             <TextField id="m-id" label="ID" {...set('milestoneId')} />
             <TextField id="m-name" label="Hito" {...set('name')} />
-            <TextField id="m-owner" kind="name" label="Responsable" {...set('owner')} />
+            <TextField id="m-owner" kind="text" label="Responsable" {...set('owner')} />
             <TextField id="m-date" label="Fecha" type="date" {...set('date')} />
             <SelectField
               id="m-status"

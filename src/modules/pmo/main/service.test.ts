@@ -157,13 +157,14 @@ describe('projects.delete (CA-03)', () => {
     expect(service.delete('P-404')).toEqual({ ok: false, code: 'NotFound' });
   });
 
-  it('sin carpeta del equipo borra igual la base local y no falla', () => {
+  it('si no se puede retirar la copia propia, no borra nada y responde CannotWrite', () => {
     created('P-001');
     teamFolder = null;
-    expect(service.delete('P-001')).toEqual({ ok: true, value: null });
-    expect(service.get('P-001')).toBeNull();
+    expect(service.delete('P-001')).toEqual({ ok: false, code: 'CannotWrite' });
     teamFolder = team;
-    expect(service.list()).toEqual([]);
+    expect(service.get('P-001')).not.toBeNull();
+    expect(existsSync(path.join(copiesDir(), 'P-001.json'))).toBe(true);
+    expect(service.delete('P-001')).toEqual({ ok: true, value: null });
   });
 });
 

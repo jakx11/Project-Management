@@ -570,7 +570,15 @@ export function createApp(options: AppOptions): App {
       fromService(r.service.update(id, sec, rows)),
     'projects.reassignId': (r, [oldId, newId]: [string, string]) =>
       fromService(r.service.reassignId(oldId, newId)),
-    'projects.delete': (r, [id]: [string]) => fromService(r.service.delete(id)),
+    'projects.delete': (r, [id]: [string]) => {
+      const result = r.service.delete(id);
+      return !result.ok && result.code === 'CannotWrite'
+        ? failure(
+            'CannotWrite',
+            'No se pudo retirar la copia publicada del proyecto. Revisa que la carpeta del equipo esté disponible y vuelve a intentarlo; no se eliminó nada.',
+          )
+        : fromService(result);
+    },
     'drafts.save': (r, [key, values]: [string, Record<string, unknown>]) => {
       const size = JSON.stringify(values).length;
       if (isScheduleDraft(key)) {
