@@ -27,6 +27,8 @@ Cada duda se resolvió como suposición, con su base; el responsable puede corre
 | S12 | Encabezados fijos en las tablas largas con columnas que importan (Mis proyectos, tareas del cronograma, Portafolio, RAID, hitos, pruebas, transferencia). | «Tablas cuyos nombres de columna importan». | merge a main |
 | S13 | Se quitan solo los avisos informativos de parámetros por defecto; se conservan «archivo no válido» y «cambió de nivel». | Esos piden una acción. | merge a main |
 | S14 | Para release en GitHub solo queda el instalador 1.2.0; retirar la release v1.0.0 es destructivo y se pregunta aparte. | Instrucción del encargo. | release |
+| S15 | Eliminar retira primero la copia publicada propia; si no se puede (carpeta desconectada, archivo bloqueado) no se borra nada y se avisa para reintentar. Así la copia no reaparece en «Recuperar». Costo: sin la carpeta del equipo no se puede eliminar. | Hallazgo bloqueante del panel de correctitud. | release |
+| S16 | Importar un cronograma a un proyecto nuevo agrega por ID: las macro M-1…M-4 quedan junto a lo importado y se borran con la papelera. | Comportamiento actual de la importación; no se tocó. | release |
 
 ## Bloques
 
