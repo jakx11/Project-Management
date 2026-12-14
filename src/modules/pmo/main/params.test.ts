@@ -36,23 +36,21 @@ const teamParams: TeamParams = {
   ...ANNEX_A_PARAMS,
   weights: { ...ANNEX_A_PARAMS.weights, businessImpact: 20, vendorCount: 3 },
 };
-const DEFAULT_NOTICE =
-  'Se usan los valores por defecto (Anexo A): la carpeta del equipo no tiene parámetros guardados.';
 
 describe('readTeamParams (CA-28)', () => {
-  it('CA-28: sin archivo de parámetros usa el Anexo A y lo dice', () => {
+  it('CA-11: sin archivo de parámetros usa el Anexo A sin aviso (nada que hacer)', () => {
     expect(readTeamParams(team)).toEqual({
       params: ANNEX_A_PARAMS,
       source: 'por defecto (Anexo A)',
-      notice: DEFAULT_NOTICE,
+      notice: null,
     });
   });
 
-  it('CA-28: sin carpeta del equipo también usa el Anexo A', () => {
+  it('CA-11: sin carpeta del equipo también usa el Anexo A, sin aviso', () => {
     expect(readTeamParams(null)).toEqual({
       params: ANNEX_A_PARAMS,
       source: 'por defecto (Anexo A)',
-      notice: 'Se usan los valores por defecto (Anexo A): no hay carpeta del equipo disponible.',
+      notice: null,
     });
   });
 

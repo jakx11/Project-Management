@@ -41,6 +41,8 @@ export interface SetupState {
   /** La persona escondió la barra lateral (se recuerda por persona, como el tema). */
   sidebarCollapsed: boolean;
   author: string;
+  /** Versión de la app empaquetada (la lee el proceso principal). */
+  appVersion: string;
   dbState: 'ok' | 'MigrationFailed';
   dbError?: string;
   /**

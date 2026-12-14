@@ -183,6 +183,11 @@ export function FirstRun({
                     <button className="btn" type="button" onClick={() => void choose()} disabled={busy}>
                       Cambiar carpeta
                     </button>
+                    {state.subfolderMissing === true ? null : (
+                      <a className="btn ghost" href={hrefOf.projects}>
+                        Cancelar y volver
+                      </a>
+                    )}
                   </div>
                 </>
               )}

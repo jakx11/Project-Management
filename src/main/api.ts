@@ -864,6 +864,7 @@ export function createApp(options: AppOptions): App {
         theme: 'dark',
         sidebarCollapsed: false,
         author,
+        appVersion: options.appVersion,
         dbState: 'MigrationFailed',
         dbError: dbError ?? MESSAGES.Unexpected,
         dbCause: dbCause ?? 'transient',
@@ -878,6 +879,7 @@ export function createApp(options: AppOptions): App {
       theme: ready.repo.getPreference('theme') === 'light' ? 'light' : 'dark',
       sidebarCollapsed: ready.repo.getPreference('sidebarCollapsed') === '1',
       author,
+      appVersion: options.appVersion,
       dbState: 'ok',
     });
   };

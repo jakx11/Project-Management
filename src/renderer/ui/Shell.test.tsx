@@ -135,3 +135,35 @@ describe('barra lateral con botón para esconderla', () => {
     await expectNoViolations();
   });
 });
+
+describe('v1.2 (CA-18, CA-02, CA-06)', () => {
+  it('CA-18: muestra la versión de la app abajo de la columna izquierda', async () => {
+    const { side } = await open({ appVersion: '1.0.0' });
+    expect(within(side).getByText('v1.0.0')).toBeTruthy();
+  });
+
+  it.each([
+    ['conectada', {}],
+    ['sin elegir', { teamFolder: undefined, teamFolderAvailable: false }],
+    ['no disponible', { teamFolderAvailable: false }],
+  ])('CA-02: botón «Cambiar» junto al estatus (%s) que lleva a elegir carpeta', async (_n, patch) => {
+    const { side } = await open(patch, {});
+    const button = within(side).getByRole('link', { name: 'Cambiar carpeta del equipo' });
+    expect(button.getAttribute('href')).toBe('#/carpeta');
+    expect(button.textContent).toBe('Cambiar');
+  });
+
+  it('CA-06: «Volver arriba» aparece tras bajar ~300 px y lleva al inicio', async () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    window.scrollTo = scrollTo as never;
+    await open();
+    expect(screen.queryByRole('button', { name: 'Volver arriba' })).toBeNull();
+    Object.defineProperty(window, 'scrollY', { value: 400, configurable: true });
+    window.dispatchEvent(new Event('scroll'));
+    const button = await screen.findByRole('button', { name: 'Volver arriba' });
+    await userEvent.click(button);
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }));
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+  });
+});

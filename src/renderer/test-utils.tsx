@@ -43,6 +43,7 @@ export const setupState = (patch: Partial<SetupState> = {}): SetupState => ({
   theme: 'dark',
   sidebarCollapsed: false,
   author: 'landino',
+  appVersion: '1.0.0',
   dbState: 'ok',
   ...patch,
 });

@@ -9,6 +9,7 @@ import { ImportScreen } from '../modules/pmo/ui/import/ImportScreen';
 import { RecoverScreen } from '../modules/pmo/ui/RecoverScreen';
 import { FirstRun } from './screens/FirstRun';
 import { PageHeader } from './ui/PageHeader';
+import { LoadingScreen } from './ui/LoadingScreen';
 import { Shell } from './ui/Shell';
 
 // Raíz de la interfaz: lee el estado de la app, aplica el tema y elige la pantalla por ruta.
@@ -71,12 +72,7 @@ export function App({ client }: { client: Client }) {
     );
   }
   if (state === null) {
-    return (
-      <main className="canvas" aria-busy="true">
-        <PageHeader eyebrow="PULSE · PMO TI Energía" lead="PULSE " accent="PMO" />
-        <p className="sub">Abriendo la app…</p>
-      </main>
-    );
+    return <LoadingScreen />;
   }
 
   const needsFolder =

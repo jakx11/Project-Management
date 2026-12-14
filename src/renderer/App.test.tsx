@@ -332,3 +332,20 @@ describe('T032: tras reconstruir la base sin saber la subcarpeta', () => {
     expect(screen.queryByText(/no se pudo saber en qué subcarpeta publicabas/)).toBeNull();
   });
 });
+
+describe('CA-02: cambiar carpeta con una ya elegida', () => {
+  it('muestra la elegida, ofrece «Cancelar y volver» sin tocar nada y cancelar el diálogo no cambia nada', async () => {
+    const chooseTeamFolder = vi.fn(() => err('Cancelled', 'Cancelado'));
+    const client = fakeClient({
+      setup: { getState: () => ok(withFolder()), chooseTeamFolder },
+      projects: { proposeId: () => ok('P-001') },
+      teamFolder: { problems: () => ok([]) },
+    });
+    renderApp(client, '#/carpeta');
+    await userEvent.click(await screen.findByRole('button', { name: 'Cambiar carpeta' }));
+    expect(chooseTeamFolder).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('alert')).toBeNull();
+    const cancel = screen.getByRole('link', { name: 'Cancelar y volver' });
+    expect(cancel.getAttribute('href')).toBe('#/');
+  });
+});

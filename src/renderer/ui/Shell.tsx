@@ -34,6 +34,12 @@ const activeNav = (route: Route): NavKey | null =>
         ? 'recuperar'
         : 'proyectos';
 
+const ChangeFolder = () => (
+  <a className="btn ghost" href={hrefOf.folder} aria-label="Cambiar carpeta del equipo">
+    Cambiar
+  </a>
+);
+
 function FolderStatus({ state }: { state: SetupState }) {
   if (state.teamFolder === undefined) {
     return (
@@ -42,6 +48,7 @@ function FolderStatus({ state }: { state: SetupState }) {
         <div className="v">
           <Pill tone="neutral">Sin elegir</Pill>
         </div>
+        <ChangeFolder />
       </>
     );
   }
@@ -52,6 +59,7 @@ function FolderStatus({ state }: { state: SetupState }) {
         <div className="v">
           <Pill tone="warn">No disponible</Pill>
         </div>
+        <ChangeFolder />
         <div className="k" style={{ marginTop: 6 }}>
           Lo capturado está guardado en la app. Se publica cuando vuelva.
         </div>
@@ -66,7 +74,33 @@ function FolderStatus({ state }: { state: SetupState }) {
         <Pill tone="good">Conectada</Pill>
         <span title={state.teamFolder}>{name}</span>
       </div>
+      <ChangeFolder />
     </>
+  );
+}
+
+const SCROLL_THRESHOLD = 300;
+const reducedMotion = (): boolean =>
+  typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** «Volver arriba» (CA-06): la página hace scroll en la ventana; aparece tras ~300 px y vuelve al inicio. */
+function ToTop() {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setShown(window.scrollY > SCROLL_THRESHOLD);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  if (!shown) return null;
+  return (
+    <button
+      className="btn to-top"
+      type="button"
+      aria-label="Volver arriba"
+      onClick={() => window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' })}
+    >
+      ↑ Arriba
+    </button>
   );
 }
 
@@ -182,9 +216,11 @@ export function Shell({
                 <small>Sesión de Windows</small>
               </span>
             </div>
+            <div className="app-version">v{state.appVersion}</div>
           </div>
         </aside>
         <main className="canvas">{children}</main>
+        <ToTop />
       </div>
     </ShellToolsContext.Provider>
   );

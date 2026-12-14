@@ -888,6 +888,7 @@ describe('recorrido completo por window.pulse', () => {
       theme: 'dark',
       sidebarCollapsed: false,
       author: 'ana.perez',
+      appVersion: '0.1.0',
       dbState: 'ok',
     });
   });

@@ -1866,3 +1866,70 @@ textarea.input {
     max-height: none;
   }
 }
+
+/* Pantalla de carga (CA-01) */
+.loading-screen {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--s4);
+  min-height: 100vh;
+}
+.loading-logo {
+  width: min(240px, 60vw);
+  height: auto;
+  border-radius: 12px;
+}
+.loading-bar {
+  width: min(240px, 60vw);
+  height: 4px;
+  border-radius: 4px;
+  background: var(--raised);
+  overflow: hidden;
+}
+.loading-bar i {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+  animation: loading-slide 1.2s ease-in-out infinite;
+}
+@keyframes loading-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-bar i {
+    animation: none;
+    width: 100%;
+  }
+}
+
+/* Versión de la app, abajo de la columna izquierda (CA-18) */
+.sb .app-version {
+  padding: 6px 8px 0;
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+/* Volver arriba (CA-06) */
+.to-top {
+  position: fixed;
+  right: var(--s5);
+  bottom: var(--s5);
+  z-index: 10;
+}
+
+/* Encabezado fijo reutilizable para tablas (CA-07) */
+.sticky-head th,
+.sticky-head thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--raised);
+}

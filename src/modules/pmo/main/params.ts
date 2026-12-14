@@ -23,8 +23,6 @@ export type ParamsErrorCode = 'WeightsNot100' | 'OutOfRange' | 'NoTeamFolder' | 
 export type ParamsResult = { ok: true; value: null } | { ok: false; code: ParamsErrorCode };
 
 const NOTICES = {
-  noFolder: 'Se usan los valores por defecto (Anexo A): no hay carpeta del equipo disponible.',
-  noFile: 'Se usan los valores por defecto (Anexo A): la carpeta del equipo no tiene parámetros guardados.',
   invalid: 'Se usan los valores por defecto (Anexo A): el archivo de parámetros del equipo no es válido.',
 } as const;
 
@@ -52,7 +50,7 @@ const toParams = (p: TeamParams): TeamParams => ({
   durationRanges: p.durationRanges,
 });
 
-const defaults = (notice: string): TeamParamsRead => ({
+const defaults = (notice: string | null): TeamParamsRead => ({
   params: ANNEX_A_PARAMS,
   source: DEFAULT_SOURCE,
   notice,
@@ -60,13 +58,13 @@ const defaults = (notice: string): TeamParamsRead => ({
 
 /** Lee los parámetros del equipo. Nunca lanza. Pesos que no suman 100 se respetan: la clasificación lo dice. */
 export function readTeamParams(teamFolder: string | null): TeamParamsRead {
-  if (teamFolder === null) return defaults(NOTICES.noFolder);
+  if (teamFolder === null) return defaults(null);
   let text: string;
   try {
     text = readFileSync(path.join(teamFolder, PARAMS_FILE), 'utf8');
   } catch (error) {
     const missing = typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT';
-    return defaults(missing ? NOTICES.noFile : NOTICES.invalid);
+    return defaults(missing ? null : NOTICES.invalid);
   }
   let json: unknown;
   try {
