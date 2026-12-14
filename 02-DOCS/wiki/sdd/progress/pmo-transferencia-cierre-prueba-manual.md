@@ -11,7 +11,7 @@ slug: pmo-transferencia-cierre
 # Prueba manual de transferencia y cierre (T448)
 
 Esta prueba la hace el responsable, **antes de instalar en los 7 equipos** (plan §4.7). Las pruebas automáticas usan datos
-sintéticos; aquí se prueba una base **real**. Tiempo: unos 20 minutos. **Veredicto: pendiente.**
+sintéticos; aquí se prueba una base **real**. Tiempo: unos 20 minutos. **Veredicto: pasa (2026-12-13).**
 
 ## Antes de empezar
 
@@ -40,9 +40,9 @@ cd "C:\Users\yankel.hernandez\Claude\PMO App pulse\.worktrees\spec-pmo-proyecto"
 
 ## Preguntas para el responsable
 
-- **R7 — declaraciones de aceptación.** Confirma el texto literal de las dos declaraciones (puntos 8 y 10 de las actas, en `src/modules/pmo/transfer/texts.ts`, t148 y t172). Respuesta: ______
-- **R4 — pendientes «por confirmar» del Excel.** Confirma o corrige cada texto marcado «Por confirmar» en la hoja Instrucciones y las ayudas del libro 27 (anchos de columna, congelado y colores siguen provisionales hasta medirlos del libro real, Q-5). Respuesta: ______
+- **R7 — declaraciones de aceptación.** Confirma el texto literal de las dos declaraciones (puntos 8 y 10 de las actas, en `src/modules/pmo/transfer/texts.ts`, t148 y t172). Respuesta: **confirmado por el responsable, 2026-12-13.**
+- **R4 — pendientes «por confirmar» del Excel.** Confirma o corrige cada texto marcado «Por confirmar» en la hoja Instrucciones y las ayudas del libro 27 (anchos de columna, congelado y colores siguen provisionales hasta medirlos del libro real, Q-5). Respuesta: **está bien como está (el responsable, 2026-12-13).**
 
 ## Veredicto
 
-Fecha: ______ · Veredicto del responsable («pasa» / «no pasa»): ______ · Observaciones: ______
+Fecha: 2026-12-13 · Veredicto del responsable («pasa» / «no pasa»): **pasa** · Observaciones: ninguna.
