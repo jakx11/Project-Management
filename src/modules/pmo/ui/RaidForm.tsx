@@ -224,7 +224,7 @@ export function RaidForm({
               hint="Con un ancla, el nivel es Alto sin importar el puntaje."
               {...set('affectedAnchor')}
             />
-            <TextField id="r-resp" label="Responsable" {...set('owner')} />
+            <TextField id="r-resp" kind="name" label="Responsable" {...set('owner')} />
             <Live>
               {live.level === null ? (
                 'Califica probabilidad e impacto, o marca un ancla afectada, para ver el nivel.'

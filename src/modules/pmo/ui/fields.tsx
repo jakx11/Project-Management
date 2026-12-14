@@ -3,6 +3,7 @@ import { StateIcon } from '../../../renderer/ui/icons';
 import { Pill } from '../../../renderer/ui/Pill';
 import { Tip } from '../../../renderer/ui/Tip';
 import type { Rating } from '../domain/types';
+import { filterName, filterNumber } from './input-filters';
 
 // Campos de captura (DESIGN.md «Campos»): etiqueta arriba, control de 34 px, error bajo el campo con ✕ y la regla en
 // palabras. Cada campo avisa al salir (`onBlur`) para que el borrador se guarde (CA-16).
@@ -51,6 +52,8 @@ export function TextField(
     onChange: (value: string) => void;
     onBlur: () => void;
     type?: 'text' | 'date';
+    /** `name`: nombre de persona (solo letras y `. - ' ,`; CA-14). */
+    kind?: 'text' | 'name';
     placeholder?: string;
   },
 ) {
@@ -62,7 +65,7 @@ export function TextField(
         type={c.type ?? 'text'}
         value={c.value}
         placeholder={c.placeholder}
-        onChange={(e) => c.onChange(e.target.value)}
+        onChange={(e) => c.onChange(c.kind === 'name' ? filterName(e.target.value) : e.target.value)}
         onBlur={c.onBlur}
         aria-invalid={c.error ? true : undefined}
         aria-describedby={describedBy(c.id, c)}
@@ -73,7 +76,14 @@ export function TextField(
 }
 
 export function NumberField(
-  c: Common & { value: string; unit: string; onChange: (value: string) => void; onBlur: () => void },
+  c: Common & {
+    value: string;
+    unit: string;
+    /** El campo admite signo `-` (CA-14). */
+    negative?: boolean;
+    onChange: (value: string) => void;
+    onBlur: () => void;
+  },
 ) {
   return (
     <Wrap {...c}>
@@ -83,7 +93,7 @@ export function NumberField(
           id={c.id}
           inputMode="decimal"
           value={c.value}
-          onChange={(e) => c.onChange(e.target.value)}
+          onChange={(e) => c.onChange(filterNumber(e.target.value, { negative: c.negative === true }))}
           onBlur={c.onBlur}
           aria-invalid={c.error ? true : undefined}
           aria-describedby={describedBy(c.id, c)}

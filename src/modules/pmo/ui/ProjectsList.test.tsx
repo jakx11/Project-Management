@@ -648,7 +648,7 @@ describe('CA-04, CA-12: «Nuevo proyecto» lleva todos los datos generales y el 
   it('CA-04: un número mal escrito se marca bajo su campo y no llama al servicio', async () => {
     const { dialog, create } = await open();
     await userEvent.type(within(dialog).getByLabelText('Nombre del proyecto'), 'Red');
-    await userEvent.type(within(dialog).getByLabelText('Presupuesto aprobado'), 'mucho');
+    await userEvent.type(within(dialog).getByLabelText('Presupuesto aprobado'), '1.2');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Crear proyecto' }));
     expect(create).not.toHaveBeenCalled();
     expect(within(dialog).getByLabelText('Presupuesto aprobado').getAttribute('aria-invalid')).toBe('true');

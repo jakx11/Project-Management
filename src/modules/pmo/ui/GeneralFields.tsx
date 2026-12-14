@@ -44,10 +44,10 @@ export function GeneralFields({
 
       <p className="grp-h mt">Personas</p>
       <div className="form">
-        <TextField id="d-dueno" label="Dueño del negocio" {...field('businessOwner')} />
-        <TextField id="d-patro" label="Patrocinador" {...field('sponsor')} />
-        <TextField id="d-gp" label="Gerente de proyecto" {...field('projectManager')} />
-        <TextField id="d-socio" label="Socio de negocio de TI" {...field('itBusinessPartner')} />
+        <TextField id="d-dueno" kind="name" label="Dueño del negocio" {...field('businessOwner')} />
+        <TextField id="d-patro" kind="name" label="Patrocinador" {...field('sponsor')} />
+        <TextField id="d-gp" kind="name" label="Gerente de proyecto" {...field('projectManager')} />
+        <TextField id="d-socio" kind="name" label="Socio de negocio de TI" {...field('itBusinessPartner')} />
       </div>
 
       <p className="grp-h mt">Fechas y presupuesto</p>

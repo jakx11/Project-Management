@@ -268,6 +268,7 @@ export function CloseView({
             />
             <TextField
               id={`s-n${String(i)}`}
+              kind="name"
               label="Nombre"
               value={str(s.name)}
               error={errors[`signatures.${String(i)}.name`]}
@@ -355,6 +356,7 @@ export function CloseView({
               />
               <TextField
                 id={`l-o${String(i)}`}
+                kind="name"
                 label="Responsable de actualizar"
                 value={str(l.owner)}
                 error={errors[`lessons.${String(i)}.owner`]}

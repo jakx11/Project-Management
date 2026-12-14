@@ -131,6 +131,7 @@ export function PunchDialog({
           <TextField
             id="pe-r"
             error={errors.owner}
+            kind="name"
             label="Responsable"
             value={d.owner}
             onChange={(v) => set('owner', v)}

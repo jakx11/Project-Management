@@ -308,7 +308,7 @@ describe('T024 beneficios (CA-15)', () => {
     showSection(client, 'beneficios');
     await user.click(screen.getAllByRole('button', { name: 'Agregar beneficio' })[0] as HTMLElement);
     await user.type(field('Beneficio'), 'Ahorro');
-    await user.type(field('Meta'), 'abc');
+    await user.type(field('Meta'), '1.2');
     await user.click(within(dialog()).getByRole('button', { name: /^Guardar/ }));
     expect(update).not.toHaveBeenCalled();
     expect(within(dialog()).getByText(/Escribe un número con coma decimal/)).toBeTruthy();

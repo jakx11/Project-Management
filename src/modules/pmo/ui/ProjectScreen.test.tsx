@@ -325,7 +325,7 @@ describe('T023: datos generales con borrador por campo (CA-16)', () => {
     show(clientFor(scadaView(), { projects: { get: () => ok(scadaView()), update } }), 'datos');
     const budget = await screen.findByLabelText('Presupuesto aprobado');
     await userEvent.clear(budget);
-    await userEvent.type(budget, '420 mil');
+    await userEvent.type(budget, '1.2');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar datos generales' }));
     expect(update).not.toHaveBeenCalled();
     expect(budget.getAttribute('aria-invalid')).toBe('true');

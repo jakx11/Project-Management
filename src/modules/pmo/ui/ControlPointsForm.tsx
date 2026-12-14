@@ -402,6 +402,7 @@ export function ControlPointsForm({
         <div className="form section-gap">
           <TextField
             id="pc-apr"
+            kind="name"
             label={`PC${String(detail)} · Aprobó (nombre)`}
             placeholder="Quién firmó la decisión"
             hint={`Según el Anexo C aprueba ${detailPoint.approvers}.`}

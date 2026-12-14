@@ -7,6 +7,7 @@ import { Pill } from '../../../renderer/ui/Pill';
 import { FACTOR_LABELS, WEIGHTED_FACTORS, ANNEX_A_PARAMS, type WeightedFactor } from '../domain/types';
 import { SavedPill } from './fields';
 import { fmt1, fmt2, fmtInt } from './format';
+import { filterNumber } from './input-filters';
 import {
   draftToParams,
   isHundred,
@@ -205,7 +206,7 @@ function ParamsEditor({
           value={draft[key] ?? ''}
           readOnly={readOnly}
           onChange={(e) => {
-            edit(key, e.target.value);
+            edit(key, filterNumber(e.target.value));
           }}
           aria-invalid={error === undefined ? undefined : true}
           aria-describedby={error === undefined ? undefined : `e-${id}`}
@@ -279,7 +280,7 @@ function ParamsEditor({
                         value={draft[key] ?? ''}
                         readOnly={readOnly}
                         onChange={(e) => {
-                          edit(key, e.target.value);
+                          edit(key, filterNumber(e.target.value));
                         }}
                         aria-invalid={error === undefined ? undefined : true}
                         aria-describedby={error === undefined ? undefined : `e-${id}`}

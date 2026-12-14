@@ -4,6 +4,7 @@ import { StateIcon } from '../../../../renderer/ui/icons';
 import { PHASE_NAMES, effectivePctOf, OWNERS, statusAt, taskKey, weightOf } from '../../schedule/compute';
 import { PHASE_NUMBERS, type ScheduleData, type Task } from '../../schedule/types';
 import { scheduleIssues } from '../../schedule/validate';
+import { filterName } from '../input-filters';
 import { NumberField, SelectField, TextAreaField, TextField } from '../fields';
 import { Pill } from '../../../../renderer/ui/Pill';
 import { TASK_TONE } from './parts';
@@ -265,7 +266,7 @@ function OwnerField(props: {
         id={props.id}
         list={list}
         value={props.value}
-        onChange={(e) => props.onChange(e.target.value)}
+        onChange={(e) => props.onChange(filterName(e.target.value))}
         onBlur={props.onBlur}
         autoComplete="off"
         aria-invalid={props.error ? true : undefined}

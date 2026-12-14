@@ -131,6 +131,7 @@ export function PointDialog({
         />
         <TextField
           id="pt-own"
+          kind="name"
           label="Responsable"
           value={draft.owner ?? ''}
           onChange={(v) => set({ owner: orNull(v) }, 'owner')}

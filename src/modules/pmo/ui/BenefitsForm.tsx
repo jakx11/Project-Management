@@ -165,14 +165,23 @@ export function BenefitsForm({
             <TextField id="b-kpi" tip={BENEFITS_HELP.kpi} label="KPI" {...set('kpi')} />
             <NumberField
               id="b-base"
+              negative
               tip={BENEFITS_HELP.baseline}
               label="Línea base"
               unit=""
               {...set('baseline')}
             />
-            <NumberField id="b-meta" tip={BENEFITS_HELP.target} label="Meta" unit="" {...set('target')} />
+            <NumberField
+              id="b-meta"
+              negative
+              tip={BENEFITS_HELP.target}
+              label="Meta"
+              unit=""
+              {...set('target')}
+            />
             <NumberField
               id="b-real"
+              negative
               tip={BENEFITS_HELP.actual}
               label="Valor real medido"
               unit=""

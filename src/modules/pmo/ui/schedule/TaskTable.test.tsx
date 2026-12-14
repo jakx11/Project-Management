@@ -117,7 +117,7 @@ describe('T333: tabla de tareas y editor de fila', () => {
   it('un valor que no es número se dice en español y no rompe el editor', async () => {
     showSchedule(scheduleClient().client, base());
     const dialog = await openEditor('6');
-    fireEvent.change(within(dialog).getByLabelText('% avance'), { target: { value: 'mucho' } });
+    fireEvent.change(within(dialog).getByLabelText('% avance'), { target: { value: '.' } });
     expect(within(dialog).getByText(/% avance: escribe un número/)).toBeTruthy();
   });
 
