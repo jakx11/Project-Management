@@ -9,6 +9,7 @@ import { TEXTS } from '../transfer/texts';
 import { splitTitle } from '../../../renderer/ui/title';
 import { GeneralTab } from './GeneralTab';
 import { Kpis } from './Kpis';
+import { nextStep } from './next-step';
 import { daysBetween, longDate, todayIso, when } from './format';
 import { SectionView } from './sections';
 import { Summary } from './Summary';
@@ -131,13 +132,7 @@ export function ProjectScreen({
   }
 
   const view = load.view;
-  const next = view.computed.nextControlPoint;
-  const primary =
-    view.computed.classification.kind === 'unclassified'
-      ? { label: 'Completar clasificación', tab: 'clasificacion' }
-      : next !== null && next.kind === 'next'
-        ? { label: `Registrar decisión de PC${String(next.n)}`, tab: 'pc' }
-        : null;
+  const primary = nextStep(view);
   const published = view.publicationStatus === 'Publicado';
 
   const classification = view.computed.classification;

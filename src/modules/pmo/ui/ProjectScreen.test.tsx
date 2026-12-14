@@ -171,6 +171,35 @@ describe('T023: pantalla del proyecto con los datos SCADA del boceto (CA-20)', (
     expect(screen.queryByRole('link', { name: /Registrar decisión/ })).toBeNull();
   });
 
+  it('todos los PC aprobados y proyecto abierto: el botón principal lleva a Transferencia y cierre (S9)', async () => {
+    const base = scadaView();
+    show(
+      clientFor(
+        scadaView({
+          controlPoints: base.controlPoints.map((c) => ({ ...c, decision: 'Aprobar' as const })),
+        }),
+      ),
+    );
+    const link = await screen.findByRole('link', { name: 'Ir a Transferencia y cierre' });
+    expect(link.getAttribute('href')).toBe('#/p/P-014/transferencia');
+    expect(link.className).toContain('primary');
+  });
+
+  it('proyecto cerrado: sin botón principal de siguiente paso', async () => {
+    const base = scadaView();
+    show(
+      clientFor(
+        scadaView({
+          general: { ...base.general, status: 'Cerrado' },
+          controlPoints: base.controlPoints.map((c) => ({ ...c, decision: 'Aprobar' as const })),
+        }),
+      ),
+    );
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByRole('link', { name: 'Ir a Transferencia y cierre' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Registrar decisión/ })).toBeNull();
+  });
+
   it('las pestañas son enlaces con teclado y marcan la actual', async () => {
     show(clientFor(scadaView()));
     const nav = await screen.findByRole('navigation', { name: 'Secciones del proyecto' });

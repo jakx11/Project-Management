@@ -3,6 +3,8 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoViolations } from '../../../renderer/test-utils';
+import { FACTOR_GUIDE } from '../domain/factor-guide';
+import { ANCHOR_LABELS, ANCHORS, FACTOR_LABELS, WEIGHTED_FACTORS, type AnchorName } from '../domain/types';
 import { sectionClient, showSection } from './section-test-utils';
 import { scadaView } from './test-fixtures';
 
@@ -236,5 +238,35 @@ describe('T024 clasificación: sin datos de presupuesto o fechas', () => {
     const factors = within(panel('Factores')).getAllByRole('listitem');
     expect(factors[1]?.textContent).toContain('Falta el presupuesto aprobado');
     expect(lead()).toBe('Sin clasificar');
+  });
+});
+
+describe('T513 ayudas de los factores y anclas (CA-05, S8)', () => {
+  const NAMES = [...WEIGHTED_FACTORS, ...ANCHORS] as const;
+  const label = (k: (typeof NAMES)[number]) =>
+    (FACTOR_LABELS as Record<string, string>)[k] ?? ANCHOR_LABELS[k as AnchorName];
+
+  it('cada uno de los 14 muestra al pasar el mouse el texto exacto de FACTOR_GUIDE', async () => {
+    const user = userEvent.setup();
+    showSection(sectionClient().client, 'clasificacion');
+    expect(NAMES).toHaveLength(14);
+    for (const key of NAMES) {
+      const trigger = screen.getByRole('button', { name: `Qué evalúa: ${label(key)}` });
+      await user.hover(trigger);
+      expect(screen.getByRole('tooltip').textContent).toBe(FACTOR_GUIDE[key]);
+      await user.unhover(trigger);
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    }
+  });
+
+  it('con teclado: el foco la muestra y Esc la cierra', async () => {
+    const user = userEvent.setup();
+    showSection(sectionClient().client, 'clasificacion');
+    const trigger = screen.getByRole('button', { name: 'Qué evalúa: Presupuesto' });
+    trigger.focus();
+    expect(await screen.findByRole('tooltip')).toBeTruthy();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    await expectNoViolations();
   });
 });

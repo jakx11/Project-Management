@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StateIcon } from '../../../renderer/ui/icons';
 import { Pill } from '../../../renderer/ui/Pill';
+import { Tip } from '../../../renderer/ui/Tip';
 import type { Rating } from '../domain/types';
 
 // Campos de captura (DESIGN.md «Campos»): etiqueta arriba, control de 34 px, error bajo el campo con ✕ y la regla en
@@ -12,14 +13,23 @@ interface Common {
   hint?: string;
   error?: string | undefined;
   wide?: boolean;
+  /** Ayuda flotante junto a la etiqueta: qué va en el campo. */
+  tip?: string;
 }
 
 const describedBy = (id: string, c: Common) => (c.error ? `e-${id}` : c.hint ? `h-${id}` : undefined);
 
-function Wrap({ id, label, hint, error, wide, children }: Common & { children: ReactNode }) {
+function Wrap({ id, label, hint, error, wide, tip, children }: Common & { children: ReactNode }) {
   return (
     <div className={`field${wide ? ' wide' : ''}`}>
-      <label htmlFor={id}>{label}</label>
+      {tip === undefined ? (
+        <label htmlFor={id}>{label}</label>
+      ) : (
+        <div className="label-row">
+          <label htmlFor={id}>{label}</label>
+          <Tip label={`Qué va en: ${label}`} text={tip} />
+        </div>
+      )}
       {children}
       {error ? (
         <span className="err" id={`e-${id}`}>

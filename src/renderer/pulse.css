@@ -1266,7 +1266,8 @@ table.data a.rowlink:hover {
   min-width: 0;
 }
 .field > label,
-.field > .label {
+.field > .label,
+.field > .label-row > label {
   font-size: 11px;
   line-height: 16px;
   font-weight: 700;
@@ -1956,4 +1957,60 @@ textarea.input {
   align-items: center;
   justify-content: space-between;
   gap: var(--s3);
+}
+
+/* Tip: ayuda flotante (WCAG 1.4.13). El texto flotante cuelga bajo el disparador, sin tapar el campo. */
+.tip {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 6px;
+}
+.tip-btn {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--control);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  font:
+    italic 700 11px/1 Georgia,
+    serif;
+  cursor: help;
+}
+.tip-btn:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+.tip-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.tip-pop {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  width: max-content;
+  max-width: 260px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
+}
+.label-row {
+  display: flex;
+  align-items: center;
+}
+.label-row .tip {
+  margin-left: 8px;
 }

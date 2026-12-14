@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { ProjectView } from '../../../renderer/api';
 import { expectNoViolations } from '../../../renderer/test-utils';
 import type { BenefitRecord, RaidRecord, TestRecord } from '../model';
+import { BENEFITS_HELP, type BenefitHelpKey } from './benefits-help';
 import { benefitToForm, raidToForm } from './row-forms';
 import { sectionClient, showSection } from './section-test-utils';
 import { scadaProject, scadaView } from './test-fixtures';
@@ -413,6 +414,34 @@ describe('T034 ID de fila: obligatorio y único dentro de la sección', () => {
     await user.click(within(dialog()).getByRole('button', { name: /^Guardar/ }));
     expect(within(dialog()).getByText('El ID PR-01 ya está en otra fila.')).toBeTruthy();
     expect(update).not.toHaveBeenCalled();
+    await expectNoViolations();
+  });
+});
+
+describe('T514 ayudas de los campos de beneficios (CA-13)', () => {
+  const FIELDS: [string, BenefitHelpKey][] = [
+    ['Beneficio', 'name'],
+    ['Tipo de beneficio', 'type'],
+    ['KPI', 'kpi'],
+    ['Línea base', 'baseline'],
+    ['Meta', 'target'],
+    ['Valor real medido', 'actual'],
+    ['Fecha de medición', 'measurementDate'],
+    ['Estado', 'status'],
+  ];
+
+  it('cada campo del editor lleva su ayuda con el texto de benefits-help', async () => {
+    const user = userEvent.setup();
+    showSection(sectionClient().client, 'beneficios');
+    await user.click(screen.getAllByRole('button', { name: 'Agregar beneficio' })[0] as HTMLElement);
+    expect(Object.keys(BENEFITS_HELP)).toHaveLength(FIELDS.length);
+    for (const [label, key] of FIELDS) {
+      const trigger = within(dialog()).getByRole('button', { name: `Qué va en: ${label}` });
+      await user.hover(trigger);
+      expect(screen.getByRole('tooltip').textContent).toBe(BENEFITS_HELP[key]);
+      await user.unhover(trigger);
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    }
     await expectNoViolations();
   });
 });

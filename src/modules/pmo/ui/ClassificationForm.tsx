@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import type { Client, ProjectView } from '../../../renderer/api';
 import { Pill } from '../../../renderer/ui/Pill';
+import { Tip } from '../../../renderer/ui/Tip';
+import { FACTOR_GUIDE } from '../domain/factor-guide';
 import {
   anchorLevel,
   classify,
@@ -287,6 +289,7 @@ export function ClassificationForm({
       <li key={f} className={rating === null && isManual(f) ? 'missing' : undefined}>
         <span className="name">
           {FACTOR_LABELS[f]}
+          <Tip label={`Qué evalúa: ${FACTOR_LABELS[f]}`} text={FACTOR_GUIDE[f]} />
           {isManual(f) ? (
             note === null ? null : (
               <small>{note}</small>
@@ -351,6 +354,7 @@ export function ClassificationForm({
                 >
                   <span className="name">
                     {ANCHOR_LABELS[a]}
+                    <Tip label={`Qué evalúa: ${ANCHOR_LABELS[a]}`} text={FACTOR_GUIDE[a]} />
                     <small>{ANCHOR_RULES[a]}</small>
                     {errors[`anchors.${a}`] ? (
                       <FieldError id={`e-a-${a}`}>{errors[`anchors.${a}`]}</FieldError>

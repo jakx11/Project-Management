@@ -1,5 +1,6 @@
 import type { Client, ProjectView } from '../../../renderer/api';
 import { BENEFIT_TYPES, benefitProgress, isMonetaryBenefit, type BenefitType } from '../domain/benefits';
+import { BENEFITS_HELP } from './benefits-help';
 import { NumberField, SelectField, TextField } from './fields';
 import { fmt1, parseNumber } from './format';
 import { AddBar, Dash, EmptyList, Live, plural, RowLink } from './list-parts';
@@ -152,20 +153,39 @@ export function BenefitsForm({
           saveLabel="Guardar beneficio"
         >
           <div className="form">
-            <TextField id="b-name" label="Beneficio" wide {...set('name')} />
+            <TextField id="b-name" tip={BENEFITS_HELP.name} label="Beneficio" wide {...set('name')} />
             <SelectField
               id="b-type"
+              tip={BENEFITS_HELP.type}
               label="Tipo de beneficio"
               options={BENEFIT_TYPES}
               empty="Sin tipo"
               {...set('type')}
             />
-            <TextField id="b-kpi" label="KPI" {...set('kpi')} />
-            <NumberField id="b-base" label="Línea base" unit="" {...set('baseline')} />
-            <NumberField id="b-meta" label="Meta" unit="" {...set('target')} />
-            <NumberField id="b-real" label="Valor real medido" unit="" {...set('actual')} />
-            <TextField id="b-date" label="Fecha de medición" type="date" {...set('measurementDate')} />
-            <TextField id="b-estado" label="Estado" {...set('status')} />
+            <TextField id="b-kpi" tip={BENEFITS_HELP.kpi} label="KPI" {...set('kpi')} />
+            <NumberField
+              id="b-base"
+              tip={BENEFITS_HELP.baseline}
+              label="Línea base"
+              unit=""
+              {...set('baseline')}
+            />
+            <NumberField id="b-meta" tip={BENEFITS_HELP.target} label="Meta" unit="" {...set('target')} />
+            <NumberField
+              id="b-real"
+              tip={BENEFITS_HELP.actual}
+              label="Valor real medido"
+              unit=""
+              {...set('actual')}
+            />
+            <TextField
+              id="b-date"
+              tip={BENEFITS_HELP.measurementDate}
+              label="Fecha de medición"
+              type="date"
+              {...set('measurementDate')}
+            />
+            <TextField id="b-estado" tip={BENEFITS_HELP.status} label="Estado" {...set('status')} />
             <Live>
               {liveProgress === null ? (
                 <>
