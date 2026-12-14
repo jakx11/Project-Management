@@ -29,3 +29,10 @@ Cada duda se resolvió como suposición, con su base; el responsable puede corre
 | S14 | Para release en GitHub solo queda el instalador 1.2.0; retirar la release v1.0.0 es destructivo y se pregunta aparte. | Instrucción del encargo. | release |
 
 ## Bloques
+
+### Bloque B (T506-T508): eliminar proyecto y «Plantas Nuevas»
+
+- T506 (CA-03, tier 2: toca `src/main` y `src/preload`): operación IPC `projects.delete(id)` (34 operaciones; entra en `DATA_CHANGING_OPERATIONS`). `ProjectRepository.remove` (hijos y borradores en una transacción), `ProjectService.delete` (NotFound si no existe; retira la copia publicada propia con `publisher.unpublish`, que nunca borra copias de otros autores; sin carpeta del equipo o con la copia bloqueada borra igual la base local y no falla).
+- T507 (CA-03): columna final con papelera en «Mis proyectos» y `DeleteProjectDialogs.tsx` (dos confirmaciones; «Guardar en Excel» no elimina; foco inicial en «No»/«Cancelar»).
+- T508 (CA-17): `NewPlantsToggle` (role="switch", No por defecto) en «Nuevo proyecto»; con «Sí» muestra «Módulo disponible hasta v2.0» y deshabilita «Crear proyecto». Subcomponente aparte para moverlo en el bloque C.
+- Gates: prettier, eslint (--max-warnings 0), `tsc --noEmit` y vitest de main, preload, shared, renderer y pmo/main y pmo/ui, en verde. Pendiente: aprobación humana de T506 (REVIEW.md).
