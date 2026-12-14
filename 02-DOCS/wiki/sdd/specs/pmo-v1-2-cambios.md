@@ -47,3 +47,13 @@ Módulo Plantas Nuevas (v2.0); firma del instalador; cambios de formato de Excel
 
 ## Suposiciones tomadas (clarify en autopiloto)
 Ver `## Decision queue` de [progress/pmo-v1-2-cambios.md](../progress/pmo-v1-2-cambios.md): S2–S14, cada una con su base y `review-after`.
+
+## Enmienda 2026-12-14: fechas manuales alimentan salud y Portafolio
+
+Cambio pedido por el usuario sobre C-10 (versión 1.2.1). Antes (suposición 3 del bloque C) las fechas de un proyecto «sin cronograma» no entraban en la salud ni en el Portafolio.
+
+**CA-19.** En un proyecto en modo «sin cronograma», las fechas manuales alimentan la salud y el Portafolio:
+1. Hitos: además de los hitos manuales hay un hito sintético «Fin planificado del proyecto» (`FIN-PLAN`) con la fecha de fin planificado; «Completado» si hay fin real y, si no, «Saludable» (la regla existente lo marca vencido si su fecha ya pasó). Sin fin planificado no se agrega.
+2. % de avance vigente: con fin real, 100; si hay un % de referencia capturado, ese; si no, con inicio < fin planificado, el plazo transcurrido al corte (0 antes del inicio, 100 después del fin, un decimal). Su origen es `fechas` («Estimado por las fechas del proyecto»). Fechas inválidas, invertidas o incompletas: sin estimado.
+3. El Portafolio, «Mis proyectos», el Excel del proyecto y la copia publicada muestran lo mismo; las copias anteriores se siguen leyendo y la copia de un proyecto «con» no cambia.
+4. Datos generales muestra el avance con su origen y una frase clara; el aviso de la pestaña Cronograma dice que las fechas alimentan la salud.
