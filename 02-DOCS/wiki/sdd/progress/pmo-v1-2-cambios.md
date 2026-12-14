@@ -29,6 +29,9 @@ Cada duda se resolvió como suposición, con su base; el responsable puede corre
 | S14 | Para release en GitHub solo queda el instalador 1.2.0; retirar la release v1.0.0 es destructivo y se pregunta aparte. | Instrucción del encargo. | release |
 | S15 | Eliminar retira primero la copia publicada propia; si no se puede (carpeta desconectada, archivo bloqueado) no se borra nada y se avisa para reintentar. Así la copia no reaparece en «Recuperar». Costo: sin la carpeta del equipo no se puede eliminar. | Hallazgo bloqueante del panel de correctitud. | release |
 | S16 | Importar un cronograma a un proyecto nuevo agrega por ID: las macro M-1…M-4 quedan junto a lo importado y se borran con la papelera. | Comportamiento actual de la importación; no se tocó. | release |
+| S17 | Fechas manuales (modo «sin»): el avance estimado por fechas usa solo inicio y fin planificado; el inicio real no entra. El fin real da 100 aun si hay un % de referencia; fuera de eso, el % de referencia capturado gana al estimado. | Regla del encargo; el inicio real no cambia el plazo planificado. | release |
+| S18 | La copia publicada de un proyecto «sin» con avance por fechas lleva `progressSource: 'fechas'`; una app 1.2.0 la rechazaría como archivo no válido hasta actualizar a 1.2.1 (la 1.1 ya rechazaba los «sin»). Las copias de proyectos «con» no cambian. | Esquema estricto del campo `computed`; solo afecta a proyectos «sin» con fechas. | release |
+| S19 | El hito sintético no se guarda ni se edita: se calcula al leer (salud, KPIs, Portafolio, Excel). Si la persona captura además un hito manual con la misma fecha, ambos cuentan. | Evita tocar la base; no se deduplica para no inventar reglas. | merge a main |
 
 ## Bloques
 
@@ -75,3 +78,10 @@ Cada duda se resolvió como suposición, con su base; el responsable puede corre
 - Versión 1.2.0 (`package.json`, `package-lock.json`). Verificación: `eslint --max-warnings 0` y `tsc --noEmit` limpios; `vitest run` 159 archivos, 3308 pruebas verdes, 6 omitidas. `prettier --check .` avisa de 8 JSON de `fixtures/copia-publicada-v*/` que este trabajo no tocó.
 - Instalador: `npm run make` → `entrega/PULSE PMO 1.2.0/` (instalador + guía); la 1.0.0 intacta. No se probó la app a mano ni con `npm run e2e`.
 - Requiere aprobación humana (REVIEW.md): T506 (`src/main`, `src/preload`) y T509 (`schema.ts`, `src/main`).
+
+## Enmienda 2026-12-14 (versión 1.2.1): fechas manuales alimentan salud y Portafolio (CA-19)
+
+- `schedule/vigentes.ts`: `Reference.manualDates` (solo en modo «sin»), `manualDatesOf`, `progressByDates`; `VigenteSource` suma `'fechas'`. `compute.ts` y `portfolio/aggregate.ts` pasan las fechas; el esquema de `computed` de la copia acepta la fuente nueva (sin tocar `schema.ts` ni `src/main`).
+- UI: Datos generales muestra el avance en modo «sin» con su origen y frase; `ORIGIN_TEXT` (UI y Excel) suma «Estimado por las fechas del proyecto»; `NoScheduleNotice` menciona la salud.
+- Pruebas: dominio (`vigentes.test.ts`), `compute.dates.test.ts`, ida y vuelta `portfolio/dates-roundtrip.test.ts`, UI.
+- Suposiciones S17 a S19 (arriba). Pendiente: revisión de S18 (compatibilidad con 1.2.0).
