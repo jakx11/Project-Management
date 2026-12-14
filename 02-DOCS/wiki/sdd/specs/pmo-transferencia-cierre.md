@@ -6,8 +6,8 @@ tags: [sdd, spec, pmo, transferencia, cierre]
 timestamp: 2026-12-11T15:00:00Z
 topic: sdd
 slug: pmo-transferencia-cierre
-status: clarified
-branch: claude/transferencia-decisiones-post-pr9
+status: implemented
+branch: claude/transferencia-cierre-final
 ---
 
 # Spec — Núcleo PMO · Transferencia y Cierre del proyecto
@@ -415,3 +415,4 @@ proyecto en el Tablero (copia publicada de otra persona) lo ve en solo lectura.
 | 2026-12-11 | Plan aprobado; la fase `tasks` añade `branch: spec-pmo-proyecto` a la cabecera (requisito de `rsc` para tareas tier 2). | `analyze`; implementación por bloques. |
 | 2026-12-11 | Aclaraciones M-2 y L-1 del análisis de coherencia (cuándo «empezó» la transferencia; operaciones del contrato). | Re-correr `analyze` tras las correcciones del plan y las tareas. |
 | 2026-12-13 | Bloques A a F implementados y aprobados por el responsable; T446: los cambios aprobados se fusionaron en `formato-lectura-portafolio`, `importacion-excel` y `cambios-excel-proyecto-y-copia` (libro de transferencia, `transferDigest` y `transferIssue`, rechazo `TransferBook`, tabla de versiones con copia v3 y base v4). Q-6 cerrada con el texto de rechazo propuesto. | Prueba manual del responsable (T448) y cierre (T449). |
+| 2026-12-13 | Implementada y cerrada: bloques A a G fusionados (PR 5, 6, 9 y 10 de `jakx11/Project-Management`); prueba manual del responsable «pasa»; R7 confirmado y R4 aceptado como está. | — |

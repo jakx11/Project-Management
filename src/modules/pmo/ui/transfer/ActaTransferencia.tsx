@@ -1,4 +1,5 @@
 import { TEXTS } from '../../transfer/texts';
+import { EXTRA_TEXTS } from '../../transfer/texts-extra';
 import { buildActaTransferencia, type ActaInput } from './acta-model';
 import { ActaHead, ActaSheet, Boxes, Pairs, Signatures, VerdictLine } from './acta-parts';
 
@@ -49,7 +50,7 @@ export function ActaTransferencia({ input }: { input: ActaInput }) {
         <section>
           <h2>{pendientes?.title}</h2>
           {m.punch.length === 0 ? (
-            <p className="empty">Sin pendientes abiertos.</p>
+            <p className="empty">{EXTRA_TEXTS.noOpenPunch}</p>
           ) : (
             <table className="acta-table" aria-label={pendientes?.title}>
               <thead>
