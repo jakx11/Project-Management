@@ -81,6 +81,13 @@ describe('T024 Puntos de Control: captura (CA-06, CA-07, CA-08, CA-14)', () => {
     expect(within(row(1)).getByText('No aplica')).toBeTruthy();
   });
 
+  it('CA-14: «Aprobó» es un campo de nombre: dígitos y símbolos no entran', async () => {
+    showSection(sectionClient().client, 'pc');
+    const approver = control('PC3 · Aprobó (nombre)');
+    await userEvent.type(approver, 'Ana3#');
+    expect(approver.value).toBe('Ana');
+  });
+
   it('el próximo PC va resaltado y sus campos «Aprobó» y «Observaciones» son los de ese PC', () => {
     showSection(sectionClient().client, 'pc');
     expect(row(3).className).toContain('pcrow-next');
