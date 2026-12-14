@@ -132,6 +132,12 @@ describe('e2e: arranque ≤ 5 s (constitución 21)', () => {
     expect(backup).toEqual(dump(original));
     const projects = read<{ id: string }>('SELECT id FROM project');
     expect(projects.length).toBeGreaterThan(0);
+    // Los proyectos migrados son los mismos que los del original (la migración solo agrega la tabla de transferencia).
+    expect(read<{ id: string }>('SELECT * FROM project ORDER BY id')).toEqual(
+      dump(original)
+        .rows.project?.slice()
+        .sort((a, b) => String((a as { id: string }).id).localeCompare(String((b as { id: string }).id))),
+    );
     const withTransfer = read<{ n: number }>('SELECT COUNT(*) AS n FROM transfer')[0]?.n;
     expect(withTransfer).toBe(0);
 

@@ -53,7 +53,7 @@ export function DataNotices({ load, goTab }: { load: LoadResult; goTab: (tab: Ta
       {unreadable.map((p) => (
         <div className="notice" key={p.key}>
           <Pill tone="warn">{TEXTS.t187}</Pill>
-          <p>{TEXTS.t188.replace('P-030', p.key)}</p>
+          <p>{TEXTS.t188.replace('P-030', () => p.key)}</p>
           <span className="act">
             <button className="link-btn" type="button" onClick={() => goTab('datos')}>
               {TEXTS.t189}
