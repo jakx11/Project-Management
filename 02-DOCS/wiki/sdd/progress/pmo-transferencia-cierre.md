@@ -158,3 +158,8 @@ Estado: **bloque G listo; falta la prueba manual del responsable (T448) y sus de
 
 ### Panel de revisión del bloque G (corrección, seguridad, pruebas)
 Sin bloqueantes. Atendido: el aviso de `PortfolioNotices` ya no interpreta patrones `$` en el ID (reemplazo con función; dos revisores) y el e2e de arranque compara también los proyectos migrados con los del original. Aceptado sin cambio: el filtro «Listos para firmar» del e2e solo ve un proyecto (el caso negativo lo cubren `aggregate.test.ts` y `TransferPanel.test.tsx`); CT-20 solo corre con `npm run perf`, no con `vitest run`; el anillo de foco acepta cualquier `box-shadow` y las hojas 4 y 3 son valores medidos.
+
+### Decisiones del responsable tras el PR 9 (2026-12-14)
+- **`npm audit` (2 altas): riesgo aceptado, sin cambio de dependencias.** `unzipper` solo lo usa `exceljs` en su lector por flujo (`lib/stream/xlsx/workbook-reader.js`); la app no lo usa (no hay `WorkbookReader` ni `stream.xlsx` en `src/`) y lee los libros en memoria, sin extraer nada a disco, que es donde actúa el Zip Slip. Bajar `exceljs` a 1.7.0 sería un cambio incompatible sin beneficio. Reabrir si algún día se lee un libro por flujo o se actualiza `exceljs`.
+- **Hojas de las actas: no se recorta contenido.** Quedan 4 (Transferencia) y 3 (Final); la prueba las fija.
+- **Prueba manual (T448):** guía revisada contra el código (44 puntos, 28 críticos, 7 grupos, 10 contratos, 6 firmas y los textos t148 y t172 coinciden). Lista para que el responsable la ejecute; veredicto, R4 y R7 siguen suyos.
