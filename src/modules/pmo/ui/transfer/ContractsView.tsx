@@ -8,6 +8,7 @@ import type { Contract, TransferData } from '../../transfer/types';
 import { daysBetween } from '../../schedule/dates';
 import { ContractDialog } from './ContractDialog';
 import type { TransferViewProps } from './view-props';
+import { AddRowButton } from '../row-kit';
 
 // T431 · Contratos y servicios (boceto 19–21, D12): pastillas con glifo y texto, resumen con «hoy», y alta, edición
 // y baja en un diálogo. Antes de aplicar se valida el documento candidato: con errores no se guarda nada (CT-29).
@@ -81,11 +82,7 @@ export function ContractsView({ transfer, summary, today, readOnly, edit }: Tran
         <h2 id="h-con">{TEXTS.t105}</h2>
         <div className="tc-right">
           <span className="meta">{`${String(total)} registrados · ${String(dueSoon)} por vencer · ${String(expired)} vencidos`}</span>
-          {readOnly ? null : (
-            <button className="btn small" type="button" onClick={() => setOpen('new')}>
-              {TEXTS.t107}
-            </button>
-          )}
+          {readOnly ? null : <AddRowButton label={TEXTS.t107} onClick={() => setOpen('new')} />}
         </div>
       </div>
       <p className="tc-sub">{TEXTS.t108.replace('2027-03-01', today)}</p>
@@ -144,6 +141,11 @@ export function ContractsView({ transfer, summary, today, readOnly, edit }: Tran
           </tbody>
         </table>
       </div>
+      {readOnly || transfer.contracts.length === 0 ? null : (
+        <div className="add-row-foot">
+          <AddRowButton label={TEXTS.t107} onClick={() => setOpen('new')} />
+        </div>
+      )}
       {open === 'new' ? (
         <ContractDialog
           contract={{

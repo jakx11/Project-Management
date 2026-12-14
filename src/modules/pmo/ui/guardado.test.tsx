@@ -122,7 +122,7 @@ describe('bloque 8: «Guardado exitosamente» en cada sección', () => {
     raid: (user) =>
       user.click(document.querySelector<HTMLElement>('table.data button.rowlink') as HTMLElement),
     pruebas: async (user) => {
-      await user.click(screen.getByRole('button', { name: 'Agregar prueba' }));
+      await user.click(screen.getAllByRole('button', { name: 'Agregar prueba' })[0] as HTMLElement);
       await user.type(within(screen.getByRole('dialog')).getByLabelText('Prueba'), 'Lazo');
     },
     beneficios: async (user) => {

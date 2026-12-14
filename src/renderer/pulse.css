@@ -785,6 +785,7 @@ h1 .id {
 .panel-h .meta {
   font-size: var(--fs-small);
   color: var(--muted);
+  margin-left: auto;
 }
 .link {
   color: var(--accent-text);
@@ -1943,6 +1944,20 @@ textarea.input {
 .btn.icon:hover {
   color: var(--crit);
   border-color: var(--crit);
+}
+.btn.icon.edit:hover {
+  color: var(--accent-text);
+  border-color: var(--accent-text);
+}
+/* Íconos de lápiz y papelera de una fila (CA-16) y «+ Agregar …» bajo la última fila (CA-15). */
+.row-actions {
+  display: inline-flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.add-row-foot {
+  display: flex;
+  padding: 8px 0 0;
 }
 .vh {
   position: absolute;

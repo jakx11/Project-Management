@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { ProjectView } from '../../../renderer/api';
@@ -86,7 +86,7 @@ describe('T024 RAID (CA-09, CA-10)', () => {
     const user = userEvent.setup();
     const { client, update } = sectionClient();
     showSection(client, 'raid');
-    await user.click(screen.getByRole('button', { name: 'Agregar fila' }));
+    await user.click(screen.getAllByRole('button', { name: 'Agregar fila' })[0] as HTMLElement);
     expect(screen.getByRole('dialog', { name: 'Agregar fila' })).toBeTruthy();
     expect(field('ID').value).toBe('R-06');
     expect(within(dialog()).getByRole('status').textContent).toContain('Califica probabilidad e impacto');
@@ -171,7 +171,7 @@ describe('T024 pruebas (CA-13)', () => {
     showSection(sectionClient().client, 'pruebas');
     expect(screen.getByText('0 pruebas · señal de calidad Saludable')).toBeTruthy();
     expect(screen.getByText(/Sin pruebas todavía/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Agregar prueba' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Agregar prueba' })[0] as HTMLElement).toBeTruthy();
     await expectNoViolations();
   });
 
@@ -196,7 +196,7 @@ describe('T024 pruebas (CA-13)', () => {
     const user = userEvent.setup();
     const { client, update } = sectionClient();
     showSection(client, 'pruebas');
-    await user.click(screen.getByRole('button', { name: 'Agregar prueba' }));
+    await user.click(screen.getAllByRole('button', { name: 'Agregar prueba' })[0] as HTMLElement);
     expect(field('ID').value).toBe('PR-01');
     await user.type(field('Prueba'), 'Lazo de señales');
     await user.selectOptions(field('Resultado'), 'No pasa');
@@ -211,7 +211,7 @@ describe('T024 pruebas (CA-13)', () => {
   it('el nombre de la prueba es obligatorio y el foco va ahí', async () => {
     const user = userEvent.setup();
     showSection(sectionClient().client, 'pruebas');
-    await user.click(screen.getByRole('button', { name: 'Agregar prueba' }));
+    await user.click(screen.getAllByRole('button', { name: 'Agregar prueba' })[0] as HTMLElement);
     await user.click(within(dialog()).getByRole('button', { name: 'Guardar PR-01' }));
     expect(within(dialog()).getByText('El nombre de la prueba es obligatorio.')).toBeTruthy();
     expect(document.activeElement).toBe(field('Prueba'));
@@ -269,6 +269,14 @@ describe('T024 beneficios (CA-15)', () => {
     expect(b.textContent).not.toContain('0 %');
     expect(c.textContent).toContain('0,0 %');
     await expectNoViolations();
+  });
+
+  it('CA-15: con filas, «+ Agregar fila» arriba y debajo de la tabla; vacía, uno solo', () => {
+    showSection(sectionClient().client, 'raid');
+    expect(screen.getAllByRole('button', { name: 'Agregar fila' })).toHaveLength(2);
+    cleanup();
+    showSection(sectionClient().client, 'beneficios');
+    expect(screen.getAllByRole('button', { name: 'Agregar beneficio' })).toHaveLength(1);
   });
 
   it('sin beneficios: estado vacío', async () => {
@@ -404,7 +412,7 @@ describe('T034 ID de fila: obligatorio y único dentro de la sección', () => {
     ];
     const { client, update } = sectionClient();
     showSection(client, 'pruebas', scadaView({ tests }));
-    await user.click(screen.getByRole('button', { name: 'Agregar prueba' }));
+    await user.click(screen.getAllByRole('button', { name: 'Agregar prueba' })[0] as HTMLElement);
     await user.type(field('Prueba'), 'FAT');
     await user.clear(field('ID'));
     await user.click(within(dialog()).getByRole('button', { name: /^Guardar/ }));

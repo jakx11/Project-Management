@@ -157,10 +157,17 @@ describe('T431: Contratos y servicios', () => {
     expect(last.contracts[3]?.end).toBe('2027-04-10');
   });
 
+  it('CA-15: «+ Agregar contrato» arriba y debajo de la última fila', () => {
+    show(spec());
+    const adds = screen.getAllByRole('button', { name: 'Agregar contrato' });
+    expect(adds).toHaveLength(2);
+    expect(adds[1]?.textContent).toContain('+');
+  });
+
   it('agregar contrato de servicio con monitoreo: empieza con «No», muestra sus campos y usa el siguiente ID', async () => {
     const user = userEvent.setup();
     show(spec());
-    await user.click(screen.getByRole('button', { name: 'Agregar contrato' }));
+    await user.click(screen.getAllByRole('button', { name: 'Agregar contrato' })[0] as HTMLElement);
     const dlg = screen.getByRole('dialog', { name: 'Agregar contrato' });
     expect(within(dlg).queryByLabelText('¿En monitoreo?')).toBeNull();
     await user.selectOptions(within(dlg).getByLabelText('Tipo'), 'Servicio con monitoreo');

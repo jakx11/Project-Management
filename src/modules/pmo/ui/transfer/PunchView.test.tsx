@@ -124,7 +124,7 @@ describe('T431: Pendientes', () => {
     const user = userEvent.setup();
     const base = three();
     show({ ...base, counters: { ...base.counters, punch: 7 } });
-    await user.click(screen.getByRole('button', { name: 'Agregar pendiente' }));
+    await user.click(screen.getAllByRole('button', { name: 'Agregar pendiente' })[0] as HTMLElement);
     const dlg = screen.getByRole('dialog', { name: 'Agregar pendiente' });
     await user.type(within(dlg).getByLabelText('Descripción del pendiente'), 'Falta licencia');
     await user.selectOptions(within(dlg).getByLabelText('Severidad'), 'Alta');
@@ -173,7 +173,7 @@ describe('T431: «Aplicar» valida el pendiente antes de cerrar (hallazgo del re
   it('sin descripción no se aplica y el error sale junto al campo', async () => {
     const user = userEvent.setup();
     show(three());
-    await user.click(screen.getByRole('button', { name: 'Agregar pendiente' }));
+    await user.click(screen.getAllByRole('button', { name: 'Agregar pendiente' })[0] as HTMLElement);
     const dlg = screen.getByRole('dialog', { name: 'Agregar pendiente' });
     await user.click(within(dlg).getByRole('button', { name: /^Aplicar al pendiente/ }));
     expect(screen.getByRole('dialog', { name: 'Agregar pendiente' })).toBeTruthy();

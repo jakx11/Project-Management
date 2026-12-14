@@ -144,7 +144,7 @@ describe('T430: editor de punto', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByText(TEXTS.t085)).toBeTruthy();
 
-    await userEvent.click(screen.getByRole('button', { name: TEXTS.t076 }));
+    await userEvent.click(screen.getAllByRole('button', { name: TEXTS.t076 })[0] as HTMLElement);
     const dlg = within(dialog());
     expect(dlg.getByText('T-45')).toBeTruthy();
     await userEvent.type(dlg.getByLabelText('Punto de verificación'), 'Punto nuevo de prueba');
@@ -214,7 +214,8 @@ describe('T430: solo lectura y accesibilidad', () => {
     show({ readOnly: true });
     for (const s of rowSelects()) expect((s as HTMLSelectElement).disabled).toBe(true);
     for (const name of [TEXTS.t075, TEXTS.t076, 'Editar punto T-08']) {
-      expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true);
+      for (const b of screen.getAllByRole('button', { name }))
+        expect((b as HTMLButtonElement).disabled).toBe(true);
     }
   });
 

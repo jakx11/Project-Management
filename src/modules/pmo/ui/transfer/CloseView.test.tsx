@@ -156,8 +156,8 @@ describe('T432: firmas y lecciones', () => {
   it('agregar y quitar lecciones, con contador', async () => {
     show({ view: viewOf() });
     expect(screen.getByText('0 registradas')).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: TEXTS.t131 }));
-    await userEvent.click(screen.getByRole('button', { name: TEXTS.t131 }));
+    await userEvent.click(screen.getAllByRole('button', { name: TEXTS.t131 })[0] as HTMLElement);
+    await userEvent.click(screen.getAllByRole('button', { name: TEXTS.t131 })[0] as HTMLElement);
     expect(screen.getByText('2 registradas')).toBeTruthy();
     await userEvent.type(screen.getAllByLabelText('Lección aprendida')[0] as HTMLElement, 'Probar antes');
     expect(last?.transfer.lessons[0]?.lesson).toBe('Probar antes');
@@ -188,7 +188,9 @@ describe('T432: errores, solo lectura y accesibilidad', () => {
     const main = screen.getByRole('main');
     for (const el of within(main).getAllByRole('textbox')) expect(el.matches(':disabled')).toBe(true);
     for (const el of within(main).getAllByRole('checkbox')) expect(el.matches(':disabled')).toBe(true);
-    expect(screen.getByRole('button', { name: TEXTS.t131 }).matches(':disabled')).toBe(true);
+    expect((screen.getAllByRole('button', { name: TEXTS.t131 })[0] as HTMLElement).matches(':disabled')).toBe(
+      true,
+    );
   });
 
   it('0 violaciones de axe (con lecciones y errores)', async () => {

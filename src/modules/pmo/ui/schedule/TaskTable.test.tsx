@@ -74,10 +74,15 @@ describe('T333: tabla de tareas y editor de fila', () => {
     expect(screen.getByText('3 tareas · tope 250')).toBeTruthy();
   });
 
+  it('CA-15: «+ Agregar tarea» arriba y debajo de la última fila', () => {
+    showSchedule(scheduleClient().client, base());
+    expect(screen.getAllByRole('button', { name: 'Agregar tarea' })).toHaveLength(2);
+  });
+
   it('CR-21: con 250 tareas, agregar una más no abre el editor y dice el tope', async () => {
     const tasks = Array.from({ length: 250 }, (_, i) => task({ id: String(i + 1) }));
     showSchedule(scheduleClient().client, viewWith(schedule(tasks)));
-    await userEvent.click(screen.getByRole('button', { name: 'Agregar tarea' }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Agregar tarea' })[0] as HTMLElement);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(
       screen.getByText('El cronograma tiene 250 tareas, el tope. Para agregar otra, quita una.'),
@@ -136,7 +141,7 @@ describe('T333: tabla de tareas y editor de fila', () => {
 
   it('Agregar propone el siguiente ID, Hito es No y el criterio solo sale en un hito', async () => {
     showSchedule(scheduleClient().client, base());
-    await userEvent.click(screen.getByRole('button', { name: 'Agregar tarea' }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Agregar tarea' })[0] as HTMLElement);
     const dialog = screen.getByRole('dialog', { name: 'Agregar tarea' });
     expect((within(dialog).getByLabelText('ID') as HTMLInputElement).value).toBe('10');
     expect((within(dialog).getByRole('radio', { name: 'No' }) as HTMLInputElement).checked).toBe(true);
@@ -152,7 +157,7 @@ describe('T333: tabla de tareas y editor de fila', () => {
 
   it('una tarea sin actividad no se agrega: «Actividad: es obligatoria.»', async () => {
     showSchedule(scheduleClient().client, base());
-    await userEvent.click(screen.getByRole('button', { name: 'Agregar tarea' }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Agregar tarea' })[0] as HTMLElement);
     const dialog = screen.getByRole('dialog');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Agregar tarea 10' }));
     expect(within(dialog).getByText(/Actividad: es obligatoria/)).toBeTruthy();
@@ -200,21 +205,23 @@ describe('T333: tabla de tareas y editor de fila', () => {
 
   it('CR-19: con hitos o % de referencia, la primera tarea pide confirmación y Cancelar no abre el editor', async () => {
     showSchedule(scheduleClient().client, viewWith(schedule([])));
-    await userEvent.click(screen.getByRole('button', { name: 'Agregar tarea' }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Agregar tarea' })[0] as HTMLElement);
     const confirm = screen.getByRole('dialog', { name: '¿Agregar la primera tarea?' });
     expect(within(confirm).getByText(/pasarán a calcularse del cronograma/)).toBeTruthy();
     expect(within(confirm).getByText('4 hitos (H-01 a H-04) y 31 % de avance')).toBeTruthy();
     await userEvent.click(within(confirm).getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByRole('dialog')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Agregar tarea' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Agregar la primera tarea' }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Agregar tarea' })[0] as HTMLElement);
+    await userEvent.click(
+      screen.getAllByRole('button', { name: 'Agregar la primera tarea' })[0] as HTMLElement,
+    );
     expect(screen.getByRole('dialog', { name: 'Agregar tarea' })).toBeTruthy();
     expect((screen.getByLabelText('ID') as HTMLInputElement).value).toBe('1');
   });
 
   it('CR-19: sin valores de referencia la primera tarea abre el editor sin confirmar', async () => {
     showSchedule(scheduleClient().client, viewWith(schedule([]), noReference));
-    await userEvent.click(screen.getByRole('button', { name: 'Agregar tarea' }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Agregar tarea' })[0] as HTMLElement);
     expect(screen.getByRole('dialog', { name: 'Agregar tarea' })).toBeTruthy();
   });
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { SortIcon } from '../../../renderer/ui/icons';
 import './capture.css';
+import { AddRowButton } from './row-kit';
 
 // Piezas de las listas de captura (hitos, RAID, pruebas, beneficios): raya con nombre accesible, columna ordenable,
 // nombre de fila que abre su editor y pie con la acción de agregar.
@@ -44,9 +45,7 @@ export function AddBar({ message, label, onAdd }: { message: string; label: stri
   return (
     <div className="savebar">
       <span className="msg">{message}</span>
-      <button className="btn" type="button" onClick={onAdd}>
-        {label}
-      </button>
+      <AddRowButton label={label} onClick={onAdd} />
     </div>
   );
 }
@@ -55,9 +54,7 @@ export function EmptyList({ text, label, onAdd }: { text: string; label: string;
   return (
     <div className="empty">
       <p>{text}</p>
-      <button className="btn" type="button" onClick={onAdd}>
-        {label}
-      </button>
+      <AddRowButton label={label} onClick={onAdd} />
     </div>
   );
 }

@@ -158,7 +158,7 @@ describe('T429: fases', () => {
   it('con Definitiva «Agregar fase» sigue visible, sin acción y con su explicación', async () => {
     const user = userEvent.setup();
     show({ initial: setModality(newTransfer(), 'Definitiva') });
-    const add = screen.getByRole('button', { name: TEXTS.t063 });
+    const add = screen.getAllByRole('button', { name: TEXTS.t063 })[0] as HTMLElement;
     expect(add.getAttribute('aria-disabled')).toBe('true');
     expect(add.getAttribute('aria-describedby')).not.toBeNull();
     expect(screen.getByText(TEXTS.t064)).toBeTruthy();
@@ -169,14 +169,16 @@ describe('T429: fases', () => {
 
   it('sin modalidad definida tampoco se puede agregar', () => {
     show({ initial: newTransfer() });
-    expect(screen.getByRole('button', { name: TEXTS.t063 }).getAttribute('aria-disabled')).toBe('true');
+    expect(
+      (screen.getAllByRole('button', { name: TEXTS.t063 })[0] as HTMLElement).getAttribute('aria-disabled'),
+    ).toBe('true');
     expect(screen.getByText(/Define la modalidad para agregar fases/)).toBeTruthy();
   });
 
   it('con Parcial se agrega una fase con su diálogo, validada antes de aplicar', async () => {
     const user = userEvent.setup();
     show({ initial: parcial() });
-    await user.click(screen.getByRole('button', { name: TEXTS.t063 }));
+    await user.click(screen.getAllByRole('button', { name: TEXTS.t063 })[0] as HTMLElement);
     const dialog = screen.getByRole('dialog');
     const name = within(dialog).getByLabelText('Fase o módulo');
     expect(document.activeElement).toBe(name);

@@ -9,6 +9,7 @@ import { NumberField, TextField } from '../fields';
 import './transfer.css';
 import './CloseView.css';
 import type { TransferViewProps } from './view-props';
+import { AddRowButton } from '../row-kit';
 
 // T432 · Cierre y firmas (boceto estados 22–26; D6, D7): indicadores al cierre sin umbrales ni metas, las seis
 // firmas (registro: no cambian ningún veredicto) y las lecciones aprendidas. Lo calculado sale de `summary`.
@@ -123,6 +124,9 @@ export function CloseView({
   };
   const setLesson = (i: number, patch: Partial<Lesson>) => {
     edit((t) => ({ ...t, lessons: t.lessons.map((l, k) => (k === i ? { ...l, ...patch } : l)) }));
+  };
+  const addLesson = () => {
+    edit((t) => ({ ...t, lessons: [...t.lessons, { topic: '', lesson: '', owner: null, date: null }] }));
   };
   const blur = () => {
     void flush();
@@ -312,19 +316,7 @@ export function CloseView({
           <h2 id="h-les">{TEXTS.t129}</h2>
           <div className="tc-right">
             <span className="meta">{`${String(transfer.lessons.length)} registradas`}</span>
-            <button
-              className="btn small"
-              type="button"
-              disabled={readOnly}
-              onClick={() => {
-                edit((t) => ({
-                  ...t,
-                  lessons: [...t.lessons, { topic: '', lesson: '', owner: null, date: null }],
-                }));
-              }}
-            >
-              {TEXTS.t131}
-            </button>
+            <AddRowButton label={TEXTS.t131} disabled={readOnly} onClick={addLesson} />
           </div>
         </div>
         {transfer.lessons.length === 0 ? (
@@ -389,6 +381,11 @@ export function CloseView({
               </button>
             </div>
           ))
+        )}
+        {transfer.lessons.length === 0 ? null : (
+          <div className="add-row-foot">
+            <AddRowButton label={TEXTS.t131} disabled={readOnly} onClick={addLesson} />
+          </div>
         )}
       </section>
     </fieldset>

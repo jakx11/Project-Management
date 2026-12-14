@@ -14,6 +14,7 @@ import {
   TEST_RESULTS,
   testToForm,
 } from './row-forms';
+import { AddRowButton } from './row-kit';
 
 // Pruebas (boceto captura.html #pruebas; CA-13, CA-16). Una prueba «No pasa» de severidad Crítica o Alta pone la
 // calidad en Crítico; el editor muestra en vivo cómo queda la señal de calidad del proyecto.
@@ -90,6 +91,9 @@ export function TestsForm({
             {plural(view.tests.length, 'prueba', 'pruebas')}
             {quality !== undefined && quality.computed ? ` · señal de calidad ${quality.status}` : ''}
           </span>
+          {view.tests.length === 0 ? null : (
+            <AddRowButton label="Agregar prueba" onClick={() => editor.openRow('new')} />
+          )}
         </div>
         {view.tests.length === 0 ? (
           <EmptyList

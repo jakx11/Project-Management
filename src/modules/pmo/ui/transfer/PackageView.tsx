@@ -9,6 +9,7 @@ import { GroupsDialog, type GroupsResult } from './GroupsDialog';
 import { PointDialog, STATUS_LABELS, type PointErrors, type PointField } from './PointDialog';
 import type { TransferViewProps } from './view-props';
 import './PackageView.css';
+import { AddRowButton } from '../row-kit';
 
 // Paquete de verificación (T430; boceto 10–15, 42, 43; D4, D13): lista con filtros, estado desde la lista, editor de
 // punto, grupos y quitar con confirmación. Toda la edición estructural pasa por `edit.ts`; el ID quitado no vuelve (CT-15).
@@ -167,14 +168,11 @@ export function PackageView({ transfer, summary, readOnly, edit }: TransferViewP
           >
             {TEXTS.t075}
           </button>
-          <button
-            className="btn small"
-            type="button"
+          <AddRowButton
+            label={TEXTS.t076}
             disabled={readOnly || transfer.groups.length === 0}
             onClick={() => setLayer({ kind: 'add' })}
-          >
-            {TEXTS.t076}
-          </button>
+          />
         </div>
       </div>
 
@@ -350,6 +348,15 @@ export function PackageView({ transfer, summary, readOnly, edit }: TransferViewP
           </tbody>
         </table>
       </div>
+      {visible.length === 0 ? null : (
+        <div className="add-row-foot">
+          <AddRowButton
+            label={TEXTS.t076}
+            disabled={readOnly || transfer.groups.length === 0}
+            onClick={() => setLayer({ kind: 'add' })}
+          />
+        </div>
+      )}
 
       {layer?.kind === 'add' ? (
         <PointDialog

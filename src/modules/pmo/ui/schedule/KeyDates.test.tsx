@@ -19,7 +19,7 @@ describe('T334: editor de fechas clave', () => {
     const keyDates = Array.from({ length: 12 }, (_, i) => keyDate({ name: `Fecha ${String(i + 1)}` }));
     showSchedule(scheduleClient().client, viewWith(schedule([task({ id: '1' })], { keyDates })));
     await open();
-    await userEvent.click(screen.getByRole('button', { name: 'Agregar fecha clave' }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Agregar fecha clave' })[0] as HTMLElement);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByText(/12 fechas clave, el tope/)).toBeTruthy();
   });
@@ -42,7 +42,7 @@ describe('T334: editor de fechas clave', () => {
   it('un nombre repetido o vacío no se aplica y lo dice junto al campo', async () => {
     showSchedule(scheduleClient().client, base());
     await open();
-    await userEvent.click(screen.getByRole('button', { name: 'Agregar fecha clave' }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Agregar fecha clave' })[0] as HTMLElement);
     const dialog = screen.getByRole('dialog', { name: 'Agregar fecha clave' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Agregar fecha clave' }));
     expect(within(dialog).getByText(/Nombre: es obligatorio/)).toBeTruthy();

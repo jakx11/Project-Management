@@ -9,6 +9,7 @@ import { Dash, MilestoneMark, TaskPill } from './parts';
 import { taskErrors, TaskEditor } from './TaskEditor';
 import { blankTask, taskToForm } from './task-form';
 import type { ViewProps } from './ScheduleTab';
+import { AddRowButton } from '../row-kit';
 
 // Tabla de tareas (boceto 01–08): solo lectura; cada tarea se edita en su diálogo (D-4). Agregar propone el ID, avisa
 // del tope (CR-21), pide confirmar la primera tarea cuando hay valores de referencia (CR-19) y Quitar nombra lo
@@ -125,9 +126,7 @@ export function TaskTable({
         <h2 id="h-tareas">Tareas</h2>
         <div className="cr-right">
           <span className="meta">{`${String(count)} tareas · tope ${String(MAX_TASKS)}`}</span>
-          <button className="btn small" type="button" onClick={add}>
-            Agregar tarea
-          </button>
+          <AddRowButton label="Agregar tarea" onClick={add} />
         </div>
       </div>
       {capNotice ? (
@@ -223,6 +222,11 @@ export function TaskTable({
               })}
             </tbody>
           </table>
+        </div>
+      )}
+      {count === 0 ? null : (
+        <div className="add-row-foot">
+          <AddRowButton label="Agregar tarea" onClick={add} />
         </div>
       )}
 

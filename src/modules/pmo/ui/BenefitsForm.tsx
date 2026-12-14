@@ -13,6 +13,7 @@ import {
   EMPTY_BENEFIT,
   formToBenefit,
 } from './row-forms';
+import { AddRowButton } from './row-kit';
 
 // Beneficios (boceto captura.html #beneficios; CA-15, CA-16). Avance = (real − línea base) ÷ (meta − línea base),
 // entre 0 y 100; sin valor real queda vacío, no es 0 %. El editor lo muestra en vivo mientras se escribe.
@@ -70,6 +71,9 @@ export function BenefitsForm({
             {plural(view.benefits.length, 'beneficio', 'beneficios')} · {moneyCount} en dinero · avance =
             (real − línea base) ÷ (meta − línea base)
           </span>
+          {view.benefits.length === 0 ? null : (
+            <AddRowButton label="Agregar beneficio" onClick={() => editor.openRow('new')} />
+          )}
         </div>
         {view.benefits.length === 0 ? (
           <EmptyList

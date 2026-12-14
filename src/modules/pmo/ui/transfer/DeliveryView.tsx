@@ -8,6 +8,7 @@ import { SelectField, TextField } from '../fields';
 import './DeliveryView.css';
 import { DefinitiveDialog, PhaseDialog, RemovePhaseDialog } from './PhaseDialog';
 import type { TransferViewProps } from './view-props';
+import { AddRowButton } from '../row-kit';
 
 // T429 · Entrega y fases (boceto 07, 08, 09 y 41; CT-09, CT-16, CT-28). Los datos del proyecto se leen de «Datos
 // generales» y no se editan aquí; los de la entrega y las fases sí. La estructura la cambia solo `edit.ts`.
@@ -227,17 +228,14 @@ export function DeliveryView({ transfer, summary, view, readOnly, errors, edit, 
               {transfer.phases.length === 1 ? TEXTS.t062 : `${String(transfer.phases.length)} fases`}
             </span>
             {readOnly ? null : (
-              <button
-                className="btn small"
-                type="button"
-                aria-disabled={canAdd ? undefined : true}
-                aria-describedby="h-fas-n"
+              <AddRowButton
+                label={TEXTS.t063}
+                ariaDisabled={!canAdd}
+                describedBy="h-fas-n"
                 onClick={() => {
-                  if (canAdd) setDialog({ kind: 'new' });
+                  setDialog({ kind: 'new' });
                 }}
-              >
-                {TEXTS.t063}
-              </button>
+              />
             )}
           </div>
         </div>
@@ -299,6 +297,18 @@ export function DeliveryView({ transfer, summary, view, readOnly, errors, edit, 
             </tbody>
           </table>
         </div>
+        {readOnly || transfer.phases.length === 0 ? null : (
+          <div className="add-row-foot">
+            <AddRowButton
+              label={TEXTS.t063}
+              ariaDisabled={!canAdd}
+              describedBy="h-fas-n"
+              onClick={() => {
+                setDialog({ kind: 'new' });
+              }}
+            />
+          </div>
+        )}
       </section>
 
       {dialog?.kind === 'new' || (dialog?.kind === 'edit' && target !== null) ? (

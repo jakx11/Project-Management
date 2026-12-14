@@ -9,6 +9,7 @@ import { SelectField, TextField } from '../fields';
 import { blankKeyDate, formToKeyDate, keyDateToForm, signed, type KeyDateForm } from './key-date-form';
 import { Dash, KeyDatePill } from './parts';
 import type { ViewProps } from './ScheduleTab';
+import { AddRowButton } from '../row-kit';
 
 // Fechas clave (boceto 18–20): fase de la tarea ligada, fin plan de la actividad, margen y estado. Cada fecha clave
 // se edita en su diálogo y pasa al borrador al aplicarla (CR-09, CR-21).
@@ -134,9 +135,7 @@ export function KeyDates({
         <h2 id="h-fc">Fechas clave</h2>
         <div className="cr-right">
           <span className="meta">{`${String(count)} fechas clave · tope ${String(MAX_KEY_DATES)}`}</span>
-          <button className="btn small" type="button" onClick={add}>
-            Agregar fecha clave
-          </button>
+          <AddRowButton label="Agregar fecha clave" onClick={add} />
         </div>
       </div>
       {capNotice ? (
@@ -214,6 +213,11 @@ export function KeyDates({
               })}
             </tbody>
           </table>
+        </div>
+      )}
+      {count === 0 ? null : (
+        <div className="add-row-foot">
+          <AddRowButton label="Agregar fecha clave" onClick={add} />
         </div>
       )}
 

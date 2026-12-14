@@ -6,6 +6,7 @@ import { TEXTS } from '../../transfer/texts';
 import type { PunchItem, PunchSeverity, PunchStatus } from '../../transfer/types';
 import { PunchDialog } from './PunchDialog';
 import type { TransferViewProps } from './view-props';
+import { AddRowButton } from '../row-kit';
 
 // T431 · Pendientes (punch list, boceto 16–18): severidad y estado en texto con glifo; agregar, editar y quitar en
 // un diálogo. Los IDs `P-nn` salen de `nextId` (nunca se reutilizan) y cerrar sin fecha toma la de hoy (CT-13).
@@ -72,10 +73,8 @@ export function PunchView({ transfer, summary, today, readOnly, edit }: Transfer
         <h2 id="h-pen">{TEXTS.t092}</h2>
         <div className="tc-right">
           <span className="meta">{`${String(counts.total)} abiertos · ${String(closedPunch)} cerrados`}</span>
-          {readOnly ? null : (
-            <button className="btn small" type="button" onClick={() => setOpen('new')}>
-              {TEXTS.t094}
-            </button>
+          {readOnly || items.length === 0 ? null : (
+            <AddRowButton label={TEXTS.t094} onClick={() => setOpen('new')} />
           )}
         </div>
       </div>
@@ -88,9 +87,7 @@ export function PunchView({ transfer, summary, today, readOnly, edit }: Transfer
           <p>{TEXTS.t104}</p>
           {readOnly ? null : (
             <div className="actions">
-              <button className="btn" type="button" onClick={() => setOpen('new')}>
-                {TEXTS.t094}
-              </button>
+              <AddRowButton label={TEXTS.t094} onClick={() => setOpen('new')} />
             </div>
           )}
         </div>
@@ -151,6 +148,11 @@ export function PunchView({ transfer, summary, today, readOnly, edit }: Transfer
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+      {readOnly || items.length === 0 ? null : (
+        <div className="add-row-foot">
+          <AddRowButton label={TEXTS.t094} onClick={() => setOpen('new')} />
         </div>
       )}
       {open === 'new' ? (

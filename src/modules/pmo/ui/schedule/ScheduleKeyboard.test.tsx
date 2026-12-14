@@ -47,7 +47,9 @@ const view = () =>
   );
 
 const nameOf = (el: Element | null): string =>
-  el === null ? '' : (el.getAttribute('aria-label') ?? el.textContent ?? '').replace(/\s+/g, ' ').trim();
+  el === null
+    ? ''
+    : (el.getAttribute('aria-label') ?? el.textContent ?? '').replace(/^\+/, '').replace(/\s+/g, ' ').trim();
 
 /** Tab hasta que el foco cumpla; falla si da la vuelta sin llegar. */
 async function tabTo(
@@ -177,7 +179,7 @@ describe('T339: axe en 0 violaciones por vista (CR-49)', () => {
   it('editor de tarea abierto', async () => {
     const u = user();
     showSchedule(scheduleClient().client, view());
-    await u.click(screen.getByRole('button', { name: 'Agregar tarea' }));
+    await u.click(screen.getAllByRole('button', { name: 'Agregar tarea' })[0] as HTMLElement);
     await expectNoViolations();
   });
 

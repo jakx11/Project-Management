@@ -99,7 +99,7 @@ describe('T434: diálogos (foco atrapado y devuelto, Escape)', () => {
   it('fase: «Agregar fase»', async () => {
     mount();
     await goTo('Entrega');
-    await dialogRoundTrip(() => screen.getByRole('button', { name: 'Agregar fase' }));
+    await dialogRoundTrip(() => screen.getAllByRole('button', { name: 'Agregar fase' })[0] as HTMLElement);
   });
 
   it('punto: «Editar punto T-01»', async () => {
@@ -111,7 +111,7 @@ describe('T434: diálogos (foco atrapado y devuelto, Escape)', () => {
   it('punto nuevo: «Agregar punto»', async () => {
     mount();
     await goTo('Paquete');
-    await dialogRoundTrip(() => screen.getByRole('button', { name: 'Agregar punto' }));
+    await dialogRoundTrip(() => screen.getAllByRole('button', { name: 'Agregar punto' })[0] as HTMLElement);
   });
 
   it('grupos: «Grupos del paquete»', async () => {
@@ -131,7 +131,9 @@ describe('T434: diálogos (foco atrapado y devuelto, Escape)', () => {
   it('contrato: «Agregar contrato»', async () => {
     mount();
     await goTo('Contratos y servicios');
-    await dialogRoundTrip(() => screen.getByRole('button', { name: 'Agregar contrato' }));
+    await dialogRoundTrip(
+      () => screen.getAllByRole('button', { name: 'Agregar contrato' })[0] as HTMLElement,
+    );
   });
 
   it('confirmación de quitar un punto: foco inicial en «Cancelar», Escape devuelve el foco al editor', async () => {

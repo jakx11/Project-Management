@@ -29,7 +29,7 @@ describe('M1 y S1: borrador pendiente', () => {
     await screen.findByText(/Lo que escribiste quedó guardado como borrador/);
     await user.click(screen.getByRole('button', { name: 'Rotación del integrador' }));
     expect(screen.queryByRole('dialog')).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Agregar fila' }));
+    await user.click(screen.getAllByRole('button', { name: 'Agregar fila' })[0] as HTMLElement);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('status').textContent).toContain('R-03');
     expect(saveDraft).not.toHaveBeenCalled();
@@ -108,7 +108,7 @@ describe('S4: el foco no se pierde al terminar un guardado', () => {
         <Harness />
       </main>,
     );
-    await user.click(screen.getByRole('button', { name: 'Agregar prueba' }));
+    await user.click(screen.getAllByRole('button', { name: 'Agregar prueba' })[0] as HTMLElement);
     await user.type(field('Prueba'), 'Lazo');
     await user.click(within(dialog()).getByRole('button', { name: 'Guardar PR-01' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -159,7 +159,7 @@ describe('S5, N2 y N6: orden, fila cerrada y vista previa', () => {
   it('la señal de calidad en vivo no espera a que haya nombre', async () => {
     const user = userEvent.setup();
     showSection(sectionClient().client, 'pruebas');
-    await user.click(screen.getByRole('button', { name: 'Agregar prueba' }));
+    await user.click(screen.getAllByRole('button', { name: 'Agregar prueba' })[0] as HTMLElement);
     await user.selectOptions(field('Resultado'), 'No pasa');
     await user.selectOptions(field('Severidad si falla'), 'Alta');
     expect(within(dialog()).getByRole('status').textContent).toContain('Crítico');

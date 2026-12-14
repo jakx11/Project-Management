@@ -16,6 +16,7 @@ import {
   MILESTONE_STATUSES,
   milestoneToForm,
 } from './row-forms';
+import { AddRowButton } from './row-kit';
 
 // Hitos de un proyecto SIN cronograma (S7 de la 1.2, CA-12): se capturan, editan y quitan a mano. Con cronograma los
 // hitos son los vigentes y no se editan (`ProjectMilestones`).
@@ -138,6 +139,9 @@ export function MilestonesForm({
             {plural(view.milestones.length, 'hito', 'hitos')} · {plural(done, 'completado', 'completados')} ·{' '}
             {late === 0 ? 'ninguno con fecha pasada' : `${String(late)} con fecha pasada`}
           </span>
+          {view.milestones.length === 0 ? null : (
+            <AddRowButton label="Agregar hito" onClick={() => editor.openRow('new')} />
+          )}
         </div>
         {view.milestones.length === 0 ? (
           <EmptyList

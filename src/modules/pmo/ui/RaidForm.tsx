@@ -17,6 +17,7 @@ import {
   RAID_TYPES,
   raidToForm,
 } from './row-forms';
+import { AddRowButton } from './row-kit';
 
 // RAID (boceto captura.html #raid, #raid-editar, #raid-borrador; CA-09, CA-10, CA-16). Riesgo, Incidencia,
 // Dependencia y Supuesto se puntúan igual: probabilidad × impacto, y un ancla afectada da Alto sin importar el
@@ -120,6 +121,9 @@ export function RaidForm({
             {plural(view.raid.length, 'fila', 'filas')} · {plural(open, 'sin cerrar', 'sin cerrar')}
             {signal !== undefined && signal.computed ? ` · señal de riesgos ${signal.status}` : ''}
           </span>
+          {view.raid.length === 0 ? null : (
+            <AddRowButton label="Agregar fila" onClick={() => editor.openRow('new')} />
+          )}
         </div>
         {view.raid.length === 0 ? (
           <EmptyList
