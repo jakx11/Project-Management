@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs';
+import { INSTRUCTION_LINES } from '../transfer/texts-extra';
 import type { Project } from '../model';
 import { summarize, DUE_SOON_DAYS } from '../transfer/summary';
 import type { IsoDay, TransferData, TransferSummary } from '../transfer/types';
@@ -161,17 +162,6 @@ const LESSON_COLUMNS: Column[] = [
   col('Lección aprendida', 50, 'capture', true),
   col('Responsable de actualizar', 28),
   col('Fecha', 14),
-];
-
-const INSTRUCTIONS = [
-  'PULSE — Libro de transferencia y cierre',
-  'Fase 5 (Despliegue, PC5) y Fase 6 (Cierre, PC6) del proyecto. Generado desde la app.',
-  '',
-  'Qué es este libro: una copia de la transferencia del proyecto, con las hojas del libro 27. La app es la fuente de la información y este libro no se importa de vuelta: los cambios se hacen en la app.',
-  '',
-  'Colores: amarillo, dato capturado en la app; gris, texto fijo; verde, valor calculado por la app al exportar. Todos los valores se escriben como valores: el libro no lleva fórmulas ni macros.',
-  '',
-  'Hojas: Resumen (indicadores y los dos veredictos), Entrega (datos de la entrega), Fases (fases o módulos), Paquete (puntos de verificación), Pendientes (punch list), Contratos y servicios (garantías, soporte y servicios con monitoreo), Cierre y firmas (indicadores, firmas y lecciones aprendidas) y Listas (grupos y tipos de proyecto).',
 ];
 
 // -------------------------------------------------------------------------------------------------- contenido
@@ -496,7 +486,7 @@ function instructions(wb: ExcelJS.Workbook): void {
   const ws = wb.addWorksheet('Instrucciones');
   ws.properties.tabColor = argb(TAB.purple);
   ws.getColumn(1).width = 120;
-  INSTRUCTIONS.forEach((line, i) => {
+  INSTRUCTION_LINES.forEach((line, i) => {
     const cell = ws.getCell(i + 1, 1);
     cell.value = line === '' ? null : line;
     cell.alignment = { wrapText: true, vertical: 'top' };
@@ -504,7 +494,7 @@ function instructions(wb: ExcelJS.Workbook): void {
   ws.getCell('A1').font = fontOf(FONTS.title, COLORS.title);
   ws.getRow(1).height = ROW_HEIGHTS.title;
   ws.getCell('A2').font = fontOf(FONTS.subtitle, COLORS.subtitle);
-  for (let r = 4; r <= INSTRUCTIONS.length; r++) ws.getCell(r, 1).font = fontOf(FONTS.data, COLORS.data);
+  for (let r = 4; r <= INSTRUCTION_LINES.length; r++) ws.getCell(r, 1).font = fontOf(FONTS.data, COLORS.data);
 }
 
 function summary(

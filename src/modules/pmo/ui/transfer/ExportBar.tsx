@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import type { Client } from '../../../../renderer/api';
 import { Pill } from '../../../../renderer/ui/Pill';
 import { TEXTS } from '../../transfer/texts';
+import { EXTRA_TEXTS } from '../../transfer/texts-extra';
 import { looksTechnical } from '../portfolio/DataTabModel';
 
 // T436/T437 · «Exportar a Excel (libro 27)» e «Imprimir» cada acta. El renderer solo manda el ID (y qué acta): el
@@ -13,9 +14,9 @@ export type Act = 'transferencia' | 'final';
 type Job = 'excel' | Act;
 
 export const NOT_SAVED = 'Esta transferencia aún no está guardada. Guárdala para exportarla o imprimirla.';
-export const EXPORT_FAILED = 'No se pudo exportar la transferencia. Vuelve a intentarlo.';
+export const EXPORT_FAILED = EXTRA_TEXTS.exportFailed;
 export const PDF_FAILED = 'No se pudo guardar el PDF. Vuelve a intentarlo.';
-const PDF_SAVED = 'PDF guardado.';
+const PDF_SAVED = EXTRA_TEXTS.pdfSaved;
 
 const safe = (message: string, fallback: string): string => {
   const text = message.trim();
@@ -119,7 +120,7 @@ export function ExportBar({
       {note?.kind === 'saved' ? (
         <div className="notice" role="status">
           <Pill tone="good">{note.text}</Pill>
-          {note.job === 'excel' ? <p>Exportar no cambia nada en la app.</p> : null}
+          {note.job === 'excel' ? <p>{EXTRA_TEXTS.exportChangesNothing}</p> : null}
         </div>
       ) : null}
       {note?.kind === 'error' ? (
