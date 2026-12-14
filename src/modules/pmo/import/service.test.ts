@@ -32,6 +32,7 @@ import { createProjectService, makeBuildCopy, type ProjectService } from '../mai
 import { buildWorkbook, importBooks, sampleProject, type SyntheticProject } from '../portfolio/test-fixtures';
 import { transferWorkbookBytes } from '../export/transfer-test-book';
 import { buildScheduleBook } from '../schedule-import/test-book';
+import { emptySchedule } from '../schedule/types';
 import { readBook } from './read-book';
 import { createUndoStore } from './undo-store';
 import { createImportService, type ImportService, type ImportServiceDeps } from './service';
@@ -167,6 +168,8 @@ function appProject(id: string, over: Partial<SyntheticProject> = {}): void {
   const sample = sampleProject(id, over);
   const created = projects.create(id, sample.general);
   if (!created.ok) throw new Error(JSON.stringify(created));
+  // Un proyecto nuevo trae las 4 macro (T518); estas pruebas parten de un cronograma vacío.
+  repo.updateSection(id, 'schedule', emptySchedule());
   rev++;
 }
 

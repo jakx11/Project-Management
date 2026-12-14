@@ -137,6 +137,8 @@ async function chooseNamed(name: ScheduleBookName): Promise<string> {
 function appProject(id = ID): void {
   const created = projects.create(id, sampleProject(id).general);
   if (!created.ok) throw new Error(JSON.stringify(created));
+  // Un proyecto nuevo trae las 4 macro (T518); estas pruebas parten de un cronograma vacío.
+  repo.updateSection(id, 'schedule', emptySchedule());
   rev++;
 }
 /** El cronograma del proyecto, como si ya lo tuviera. */

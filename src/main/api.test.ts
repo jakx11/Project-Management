@@ -1835,6 +1835,13 @@ describe('«hoy» local único en el proceso principal (D-12, pmo-cronograma §4
     expect(todayIso(new Date(clock))).toBe('2027-03-09');
     await ok('setup.chooseTeamFolder');
     await ok('projects.create', 'P-001', COPY.data.general);
+    // Un proyecto nuevo trae las 4 macro (T518); aquí se parte de un cronograma vacío.
+    await ok('projects.update', 'P-001', 'schedule', {
+      cutoffDate: null,
+      baseline: null,
+      tasks: [],
+      keyDates: [],
+    });
 
     // D-6: los hitos a mano solo se escriben con un borrador viejo de esa sección.
     await ok('drafts.save', 'P-001:milestones', {});
@@ -2295,6 +2302,13 @@ describe('T348: importar el cronograma por window.pulse (CR-34, CR-35, CR-36)', 
   beforeEach(async () => {
     await ok('setup.chooseTeamFolder');
     await ok('projects.create', 'P-001', COPY.data.general);
+    // Un proyecto nuevo trae las 4 macro (T518); aquí se parte de un cronograma vacío.
+    await ok('projects.update', 'P-001', 'schedule', {
+      cutoffDate: null,
+      baseline: null,
+      tasks: [],
+      keyDates: [],
+    });
   });
 
   it('CR-34: inspect → apply → import.status (source cronograma) → import.undo restaura el cronograma y la copia', async () => {

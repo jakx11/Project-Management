@@ -16,7 +16,7 @@ import { migrate } from '../../../shared/db/migrations';
 import { ANNEX_A_PARAMS, type TeamParams } from '../domain/types';
 import type { GeneralData, Project } from '../model';
 import { schedule, task } from '../schedule/test-fixtures';
-import type { Task } from '../schedule/types';
+import { emptySchedule, type Task } from '../schedule/types';
 import { newTransfer } from '../transfer/template';
 import type { TransferData } from '../transfer/types';
 import { createIdService, readPublishedIds } from './ids';
@@ -114,10 +114,20 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-const created = (id = 'P-001', general: unknown = GENERAL): Project => {
+/** Crea con las 4 macro de siempre (T518). */
+const createdWithMacro = (id = 'P-001', general: unknown = GENERAL): Project => {
   const result = service.create(id, general);
   if (!result.ok) throw new Error(JSON.stringify(result));
   return result.value;
+};
+
+/** Crea y deja el cronograma vacío: el punto de partida de casi todas las pruebas (sin las macro de T518). */
+const created = (id = 'P-001', general: unknown = GENERAL): Project => {
+  const project = createdWithMacro(id, general);
+  if (project.schedule.tasks.length === 0) return project;
+  const cleared = service.update(id, 'schedule', emptySchedule());
+  if (!cleared.ok) throw new Error(JSON.stringify(cleared));
+  return cleared.value;
 };
 
 describe('projects.delete (CA-03)', () => {
@@ -1328,5 +1338,35 @@ describe('modo sin cronograma (S7 de la 1.2, CA-12)', () => {
     expect(result.value.computed.vigentes.milestonesSource).toBe('referencia');
     expect(result.value.computed.vigentes.milestones).toHaveLength(2);
     expect(result.value.computed.health.status).toBeDefined();
+  });
+});
+
+describe('macro-tareas del cronograma (T518, CA-10, S11)', () => {
+  const MACRO = ['M-1', 'M-2', 'M-3', 'M-4'];
+
+  it('un proyecto nuevo con cronograma nace con las 4 macro, sin fechas, y se publican en la copia', () => {
+    const project = createdWithMacro('P-001', { ...GENERAL, scheduleMode: 'con' });
+    expect(project.schedule.tasks.map((t) => t.id)).toEqual(MACRO);
+    expect(project.schedule.tasks.every((t) => t.plannedStart === null && t.plannedEnd === null)).toBe(true);
+    expect(service.get('P-001')?.schedule.tasks).toHaveLength(4);
+    expect(readCopy('P-001').data.schedule?.tasks.map((t) => t.id)).toEqual(MACRO);
+  });
+
+  it('sin indicar el modo también nace con las macro; los KPIs vigentes no fallan sin fechas', () => {
+    const project = createdWithMacro('P-001', { ...GENERAL, scheduleMode: undefined });
+    expect(project.schedule.tasks).toHaveLength(4);
+    expect(service.list()).toHaveLength(1);
+  });
+
+  it('en modo «sin cronograma» no se siembra ninguna tarea', () => {
+    const project = createdWithMacro('P-001', { ...GENERAL, scheduleMode: 'sin' });
+    expect(project.schedule.tasks).toEqual([]);
+  });
+
+  it('no toca proyectos existentes: guardar su cronograma vacío o importar reemplaza como siempre', () => {
+    createdWithMacro('P-001');
+    const replaced = service.update('P-001', 'schedule', schedule([]));
+    expect(replaced.ok).toBe(true);
+    expect(service.get('P-001')?.schedule.tasks).toEqual([]);
   });
 });

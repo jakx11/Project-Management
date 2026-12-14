@@ -1,6 +1,8 @@
 import type { SignalName } from '../domain/health';
 import type { HealthStatus, Level, TeamParams } from '../domain/types';
 import type { GeneralData, Project, ProjectStatus, PublicationStatus, Section, SectionRows } from '../model';
+import { macroTasks } from '../schedule/macro';
+import { emptySchedule } from '../schedule/types';
 import { computeProject, toCopyComputed, type ProjectComputed } from './compute';
 import { PROJECT_ID_PATTERN, type IdService } from './ids';
 import { levelNoticeFor, type TeamParamsRead } from './params';
@@ -158,6 +160,11 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
         scheduleProgressPct: null,
       });
       if (!created.ok) return { ok: false, code: created.code };
+      // CA-10: un proyecto nuevo con cronograma nace con las 4 macro (las de Plantas Nuevas no se copian).
+      if (created.value.general.scheduleMode !== 'sin') {
+        const seeded = repo.updateSection(id, 'schedule', { ...emptySchedule(), tasks: macroTasks() });
+        if (!seeded.ok) return { ok: false, code: seeded.code };
+      }
       return refresh(id);
     },
 

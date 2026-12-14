@@ -6,7 +6,7 @@ import { createApp, type App } from '../../../main/api';
 import type { IpcResult } from '../../../shared/ipc/channels';
 import type { PublishedCopyV1 } from '../main/published-copy';
 import { keyDate, schedule, task } from '../schedule/test-fixtures';
-import type { ScheduleData } from '../schedule/types';
+import { emptySchedule, type ScheduleData } from '../schedule/types';
 import type { ScheduleImportPreview, ScheduleImportResult } from './types';
 
 // T351 — ida y vuelta del cronograma por la app real (CR-30, CR-42): se exporta con `schedule.exportExcel` desde una
@@ -121,6 +121,8 @@ describe('T351: ida y vuelta del cronograma (CR-30, CR-42)', () => {
 
     const target = await opened('destino');
     await ok(target, 'projects.create', 'P-001', COPY.data.general);
+    // Un proyecto nuevo trae las 4 macro (T518); aquí se parte de un cronograma vacío.
+    await ok(target, 'projects.update', 'P-001', 'schedule', emptySchedule());
     expect((await scheduleOf(target)).tasks).toEqual([]);
 
     const preview = await ok<ScheduleImportPreview>(target, 'scheduleImport.inspect', { projectId: 'P-001' });
@@ -157,6 +159,8 @@ describe('T351: ida y vuelta del cronograma (CR-30, CR-42)', () => {
 
     const target = await opened('destino');
     await ok(target, 'projects.create', 'P-001', COPY.data.general);
+    // Un proyecto nuevo trae las 4 macro (T518); aquí se parte de un cronograma vacío.
+    await ok(target, 'projects.update', 'P-001', 'schedule', emptySchedule());
     const preview = await ok<ScheduleImportPreview>(target, 'scheduleImport.inspect', { projectId: 'P-001' });
     await ok(target, 'scheduleImport.apply', { token: preview.token, confirmed: true });
 
