@@ -32,6 +32,8 @@ const createWindow = (): BrowserWindow => {
     width: 1280,
     height: 800,
     title: APP_NAME,
+    // El fondo del tema oscuro: sin él, la ventana asoma en blanco antes de que cargue la interfaz.
+    backgroundColor: '#1a1714',
     ...(icon === undefined ? {} : { icon }),
     webPreferences: secureWebPreferences(path.join(__dirname, 'preload.cjs')),
   });

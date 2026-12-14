@@ -15,7 +15,14 @@ const config: ForgeConfig = {
   },
   rebuildConfig: {},
   // Solo Windows: instalador por usuario (Squirrel), sin permisos de administrador (plan R-3).
-  makers: [new MakerSquirrel({ name: 'pulse_pmo', setupIcon: 'assets/icon/icon.ico' })],
+  makers: [
+    new MakerSquirrel({
+      name: 'pulse_pmo',
+      setupIcon: 'assets/icon/icon.ico',
+      // Pantalla de instalación con la marca (sin ella Squirrel muestra su spinner verde de fábrica).
+      loadingGif: 'assets/icon/loading.gif',
+    }),
+  ],
   plugins: [
     new VitePlugin({
       build: [
