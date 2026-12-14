@@ -125,7 +125,10 @@ describe('projects.delete (CA-03)', () => {
     created('P-002');
     const theirsDir = path.join(team, 'luis', 'pmo-proyecto');
     mkdirSync(theirsDir, { recursive: true });
-    const theirs = JSON.stringify({ ...readCopy('P-001'), meta: { ...readCopy('P-001').meta, author: 'luis.mora' } });
+    const theirs = JSON.stringify({
+      ...readCopy('P-001'),
+      meta: { ...readCopy('P-001').meta, author: 'luis.mora' },
+    });
     writeFileSync(path.join(theirsDir, 'P-001.json'), theirs);
 
     expect(service.delete('P-001')).toEqual({ ok: true, value: null });

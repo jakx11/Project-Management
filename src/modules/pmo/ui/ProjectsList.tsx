@@ -3,10 +3,11 @@ import type { Client, ProjectSummary, SetupState } from '../../../renderer/api';
 import { go, hrefOf } from '../../../renderer/route';
 import { Dialog } from '../../../renderer/ui/Dialog';
 import { PageHeader } from '../../../renderer/ui/PageHeader';
-import { SortIcon, StateIcon } from '../../../renderer/ui/icons';
+import { SortIcon, StateIcon, TrashIcon } from '../../../renderer/ui/icons';
 import { HealthPill, Pill } from '../../../renderer/ui/Pill';
 import type { HealthStatus } from '../domain/types';
 import { UI_TEXTS } from '../import/reasons';
+import { DeleteProjectDialogs } from './DeleteProjectDialogs';
 import { longDate, todayIso, when } from './format';
 
 // «Mis proyectos» (boceto mis-proyectos.html, CA-01). Pregunta: «¿Cuál de mis proyectos necesita atención primero?».
@@ -69,6 +70,7 @@ export function ProjectsList({
   const [sort, setSort] = useState<Sort>({ key: 'health', dir: 'asc' });
   const [creating, setCreating] = useState(false);
   const [reassigning, setReassigning] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const broken = state.dbState !== 'ok';
   const folderMissing = !state.teamFolderAvailable;
 
@@ -293,11 +295,14 @@ export function ProjectsList({
                       </button>
                     </th>
                   ))}
+                  <th>
+                    <span className="vh">Acciones</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((p) => (
-                  <Row key={p.id} project={p} />
+                  <Row key={p.id} project={p} onDelete={() => setDeleting(p.id)} />
                 ))}
               </tbody>
             </table>
@@ -318,6 +323,18 @@ export function ProjectsList({
           }}
         />
       ) : null}
+      {deleting === null ? null : (
+        <DeleteProjectDialogs
+          client={client}
+          id={deleting}
+          name={projects.find((p) => p.id === deleting)?.name ?? ''}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            setDeleting(null);
+            void reload();
+          }}
+        />
+      )}
       {reassigning === null ? null : (
         <ReassignDialog
           client={client}
@@ -386,7 +403,7 @@ function Frame({
   );
 }
 
-function Row({ project: p }: { project: ProjectSummary }) {
+function Row({ project: p, onDelete }: { project: ProjectSummary; onDelete: () => void }) {
   return (
     <tr>
       <td style={{ width: 76 }}>
@@ -429,6 +446,17 @@ function Row({ project: p }: { project: ProjectSummary }) {
           <Pill tone="warn">Pendiente de publicar</Pill>
         )}
       </td>
+      <td className="r">
+        <button
+          className="btn icon"
+          type="button"
+          aria-label={`Eliminar proyecto ${p.id}`}
+          title={`Eliminar proyecto ${p.id}`}
+          onClick={onDelete}
+        >
+          <TrashIcon />
+        </button>
+      </td>
     </tr>
   );
 }
@@ -457,6 +485,9 @@ function Skeleton() {
               </td>
               <td>
                 <span className="sk" style={{ width: 110 }} />
+              </td>
+              <td>
+                <span className="sk" style={{ width: 32 }} />
               </td>
             </tr>
           ))}
@@ -509,6 +540,7 @@ function NewProjectDialog({
   const [nameError, setNameError] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [newPlants, setNewPlants] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -527,7 +559,7 @@ function NewProjectDialog({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (busy) return;
+    if (busy || newPlants) return;
     setIdError(null);
     setNameError(null);
     setFailure(null);
@@ -566,7 +598,12 @@ function NewProjectDialog({
           <button className="btn" type="button" onClick={onClose}>
             Cancelar
           </button>
-          <button className="btn primary" type="submit" form="form-nuevo" disabled={busy || id === ''}>
+          <button
+            className="btn primary"
+            type="submit"
+            form="form-nuevo"
+            disabled={busy || id === '' || newPlants}
+          >
             Crear proyecto
           </button>
         </>
@@ -608,6 +645,7 @@ function NewProjectDialog({
             </span>
           )}
         </div>
+        <NewPlantsToggle value={newPlants} onChange={setNewPlants} />
         <div className="field">
           <label htmlFor="f-tipo">Tipo de proyecto</label>
           <input
@@ -659,6 +697,37 @@ function NewProjectDialog({
         )}
       </form>
     </Dialog>
+  );
+}
+
+export const NEW_PLANTS_UNAVAILABLE = 'Módulo disponible hasta v2.0';
+
+/** «¿Es proyecto de Plantas Nuevas?» (CA-17): con «Sí» el módulo aún no existe y no se puede crear. Aparte para
+ * moverlo con el resto de los campos nuevos del diálogo. */
+function NewPlantsToggle({ value, onChange }: { value: boolean; onChange: (next: boolean) => void }) {
+  return (
+    <div className="field wide">
+      <div className="toggle-row">
+        <span id="l-plantas">¿Es proyecto de Plantas Nuevas?</span>
+        <button
+          className="btn small"
+          type="button"
+          role="switch"
+          aria-checked={value}
+          aria-labelledby="l-plantas"
+          aria-describedby={value ? 'e-plantas' : undefined}
+          onClick={() => onChange(!value)}
+        >
+          {value ? 'Sí' : 'No'}
+        </button>
+      </div>
+      {value ? (
+        <span className="err" id="e-plantas" role="alert">
+          <StateIcon glyph="crit" />
+          {NEW_PLANTS_UNAVAILABLE}
+        </span>
+      ) : null}
+    </div>
   );
 }
 

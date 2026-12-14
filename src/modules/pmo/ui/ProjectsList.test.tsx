@@ -471,3 +471,90 @@ describe('T233: entradas «Importar desde Excel» en Mis proyectos y en «Nuevo 
     expect(inspect).toHaveBeenCalledWith({ target: null });
   });
 });
+
+describe('CA-03: eliminar desde «Mis proyectos»', () => {
+  const start = (del = vi.fn(() => ok(null))) => {
+    const list = vi
+      .fn()
+      .mockReturnValueOnce(
+        ok([summary({ id: 'P-003', name: 'Planta Norte' }), PROJECTS[0] as ProjectSummary]),
+      )
+      .mockReturnValue(ok([PROJECTS[0] as ProjectSummary]));
+    const client = fakeClient({
+      setup: { getState: () => ok(READY) },
+      projects: { list, proposeId: () => ok('P-019'), delete: del },
+      teamFolder: { problems: () => ok([]) },
+    });
+    renderApp(client, '#/');
+    return { del, list };
+  };
+
+  it('cada fila trae un botón «Eliminar proyecto <ID>» con title, en una columna final', async () => {
+    start();
+    const button = await screen.findByRole('button', { name: 'Eliminar proyecto P-003' });
+    expect(button.getAttribute('title')).toBe('Eliminar proyecto P-003');
+    const row = button.closest('tr') as HTMLElement;
+    const cells = within(row).getAllByRole('cell');
+    expect(cells[cells.length - 1]?.contains(button)).toBe(true);
+    expect(screen.getAllByRole('button', { name: /^Eliminar proyecto / })).toHaveLength(2);
+  });
+
+  it('«No» no elimina; «Sí» + «Eliminar Por Completo» elimina y recarga la lista', async () => {
+    const { del, list } = start();
+    await userEvent.click(await screen.findByRole('button', { name: 'Eliminar proyecto P-003' }));
+    await userEvent.click(screen.getByRole('button', { name: 'No' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(del).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Eliminar proyecto P-003' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sí' }));
+    expect(await screen.findByText(/Usted está eliminando el proyecto P-003 · Planta Norte,/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Eliminar Por Completo' }));
+    expect(del).toHaveBeenCalledWith('P-003');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole('button', { name: 'Eliminar proyecto P-003' })).toBeNull();
+  });
+});
+
+describe('CA-17: «Nuevo proyecto» pregunta si es de Plantas Nuevas', () => {
+  const open = async () => {
+    const create = vi.fn(() => ok({ id: 'P-019' }));
+    const client = fakeClient({
+      setup: { getState: () => ok(READY) },
+      projects: { list: () => ok([]), proposeId: () => ok('P-019'), create: create as never },
+      teamFolder: { problems: () => ok([]) },
+    });
+    renderApp(client, '#/');
+    await userEvent.click(await screen.findByRole('button', { name: 'Nuevo proyecto' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nuevo proyecto' });
+    await waitFor(() =>
+      expect((within(dialog).getByLabelText('ID del proyecto') as HTMLInputElement).value).toBe('P-019'),
+    );
+    return { dialog, create };
+  };
+
+  it('por defecto es «No», sin error y con «Crear proyecto» habilitado', async () => {
+    const { dialog } = await open();
+    const toggle = within(dialog).getByRole('switch', { name: '¿Es proyecto de Plantas Nuevas?' });
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    expect(within(dialog).queryByText('Módulo disponible hasta v2.0')).toBeNull();
+    expect(
+      (within(dialog).getByRole('button', { name: 'Crear proyecto' }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+  });
+
+  it('«Sí» muestra el error como alerta y deshabilita «Crear proyecto»; volver a «No» lo restablece', async () => {
+    const { dialog, create } = await open();
+    const toggle = within(dialog).getByRole('switch', { name: '¿Es proyecto de Plantas Nuevas?' });
+    await userEvent.click(toggle);
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    expect((await within(dialog).findByRole('alert')).textContent).toContain('Módulo disponible hasta v2.0');
+    const submit = within(dialog).getByRole('button', { name: 'Crear proyecto' }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    expect(create).not.toHaveBeenCalled();
+    await userEvent.click(toggle);
+    expect(within(dialog).queryByText('Módulo disponible hasta v2.0')).toBeNull();
+    expect(submit.disabled).toBe(false);
+  });
+});

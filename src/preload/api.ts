@@ -9,7 +9,15 @@ type Call = (...args: unknown[]) => Promise<IpcResult<unknown>>;
 
 export interface PulseApi {
   setup: { getState: Call; chooseTeamFolder: Call; setTheme: Call; setSidebar: Call; setSubfolder: Call };
-  projects: { list: Call; proposeId: Call; create: Call; get: Call; update: Call; reassignId: Call; delete: Call };
+  projects: {
+    list: Call;
+    proposeId: Call;
+    create: Call;
+    get: Call;
+    update: Call;
+    reassignId: Call;
+    delete: Call;
+  };
   drafts: { save: Call; get: Call; discard: Call };
   params: { get: Call; save: Call };
   export: { toExcel: Call };
