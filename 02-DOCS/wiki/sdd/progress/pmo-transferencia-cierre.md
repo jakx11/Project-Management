@@ -156,3 +156,5 @@ Estado: **bloque G listo; falta la prueba manual del responsable (T448) y sus de
 - **Panel del Tablero a 1440 px:** el desplazamiento horizontal es el patrón ya usado por las tablas del Tablero (`tablewrap`) y el del boceto aprobado; no se cambió.
 - **`npm audit`:** sin cambio (exige instalar y bajar `exceljs`, fuera del encargo).
 
+### Panel de revisión del bloque G (corrección, seguridad, pruebas)
+Sin bloqueantes. Atendido: el aviso de `PortfolioNotices` ya no interpreta patrones `$` en el ID (reemplazo con función; dos revisores) y el e2e de arranque compara también los proyectos migrados con los del original. Aceptado sin cambio: el filtro «Listos para firmar» del e2e solo ve un proyecto (el caso negativo lo cubren `aggregate.test.ts` y `TransferPanel.test.tsx`); CT-20 solo corre con `npm run perf`, no con `vitest run`; el anillo de foco acepta cualquier `box-shadow` y las hojas 4 y 3 son valores medidos.
