@@ -277,12 +277,13 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
       // Primero se retira la copia propia: si no se pudo (carpeta desconectada, archivo bloqueado), la base no se toca y
       // el proyecto sigue ahí; de lo contrario la copia fantasma reaparecería en «Recuperar mis proyectos». La copia
       // de otras personas nunca se toca (`unpublish` solo borra la propia).
-      let retired = false;
-      try {
-        retired = publisher.unpublish(id);
-      } catch {
-        retired = false;
-      }
+      const retired = ((): boolean => {
+        try {
+          return publisher.unpublish(id);
+        } catch {
+          return false;
+        }
+      })();
       if (!retired) return { ok: false, code: 'CannotWrite' };
       const removed = repo.remove(id);
       return removed.ok ? { ok: true, value: null } : { ok: false, code: 'NotFound' };
