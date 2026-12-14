@@ -29,6 +29,9 @@
 | Plan técnico: `pmo-cronograma` (aprobado 2026-12-07; tareas T301–T365) | `02-DOCS/wiki/sdd/plans/pmo-cronograma.md` |
 | Plan técnico: `pmo-transferencia-cierre` (aprobado 2026-12-11; tareas T401–T452) | `02-DOCS/wiki/sdd/plans/pmo-transferencia-cierre.md` |
 | Análisis de coherencia: `pmo-transferencia-cierre` (PASS: 0 HIGH, 3 MEDIUM; 2026-12-11) | `02-DOCS/wiki/sdd/analysis/pmo-transferencia-cierre.md` |
+| Spec — Cambios de la versión 1.2.0 (`pmo-v1-2-cambios`, aclarada 2026-12-14) | `02-DOCS/wiki/sdd/specs/pmo-v1-2-cambios.md` |
+| Plan técnico y tareas T501–T521: `pmo-v1-2-cambios` | `02-DOCS/wiki/sdd/plans/pmo-v1-2-cambios.md` |
+| Análisis de coherencia: `pmo-v1-2-cambios` (PASS: 0 HIGH, 2 MEDIUM) y decision queue S1–S14 | `02-DOCS/wiki/sdd/analysis/pmo-v1-2-cambios.md` · `02-DOCS/wiki/sdd/progress/pmo-v1-2-cambios.md` |
 | Análisis de coherencia: `pmo-proyecto` | `02-DOCS/wiki/sdd/analysis/pmo-proyecto.md` |
 | Análisis de coherencia: `pmo-portafolio` | `02-DOCS/wiki/sdd/analysis/pmo-portafolio.md` |
 | Análisis de coherencia: `pmo-importacion` | `02-DOCS/wiki/sdd/analysis/pmo-importacion.md` |

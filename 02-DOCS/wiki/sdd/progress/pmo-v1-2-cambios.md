@@ -1,0 +1,28 @@
+# Progreso — pmo-v1-2-cambios
+
+Spec: [specs/pmo-v1-2-cambios.md](../specs/pmo-v1-2-cambios.md) · Plan y tareas: [plans/pmo-v1-2-cambios.md](../plans/pmo-v1-2-cambios.md) · Análisis: [analysis/pmo-v1-2-cambios.md](../analysis/pmo-v1-2-cambios.md)
+
+Modo: autopiloto (el responsable dio el sí por adelantado el 2026-12-14). Rama `claude/cambios-v1-2-e5c436`. Implementación en bloques A–F, un commit por bloque.
+
+## Decision queue
+
+Cada duda se resolvió como suposición, con su base; el responsable puede corregirla.
+
+| ID | Suposición tomada | Base | review-after |
+|---|---|---|---|
+| S1 | La versión objetivo es **1.2.0** (la lista dice «v1.2.0», la sesión «1.1»). | Cabecera literal de la lista. | merge a main |
+| S2 | La carga usa el logo original (`pulse-logo-original.jpg`) empaquetado en la app + animación CSS naranja; sin recursos de internet. | Principio 17 y encargo. | merge a main |
+| S3 | «Cambiar carpeta» reutiliza el selector actual (`#/carpeta`); no se mueven las copias ya publicadas a la carpeta nueva, solo se publican las pendientes (una persona que quiera todo allí usa «Recuperar»/guarda de nuevo). | Mínimo cambio; mover copias entre carpetas de otros equipos es riesgoso. | merge a main |
+| S4 | Eliminar borra también la copia publicada **propia** (no las de otras personas). «Guardar en Excel» exporta y deja el aviso 2 abierto: no elimina sola. | «No podrá recuperar el proyecto» y la copia es parte del proyecto (4b). | release |
+| S5 | La papelera vive en una columna final de la fila de «Mis proyectos» (a la derecha del nombre/fila). | Texto «a la derecha del texto». | merge a main |
+| S6 | «Plantas Nuevas = Sí» solo muestra el error y bloquea «Crear proyecto»; no guarda nada. | Módulo llega en v2.0. | v2.0 |
+| S7 | Modo sin cronograma: se guarda como `scheduleMode` (`con`/`sin`) con migración aditiva v5; se agregan Inicio real y Fin real al proyecto; los hitos manuales dejan de ser «de referencia» y se editan. Un proyecto existente queda en «con». | «Agregar campos si no existen»; 8a exige migración probada. | release |
+| S8 | Ayudas flotantes: texto visible al pasar el mouse y al enfocar con teclado (WCAG 1.4.13: descartable con Esc, persistente al pasar el puntero). | Principio 19. | merge a main |
+| S9 | Botón principal tras el último PC aprobado: «Ir a Transferencia y cierre» hasta que el proyecto esté cerrado. Los PC que no aplican se saltan (ya lo hace `nextControlPoint`). | Siguiente paso lógico del ciclo de vida. | merge a main |
+| S10 | «Solo texto» = campos de nombres de persona (dueño, patrocinador, gerente, socio, responsables, aprobadores): letras, espacios, `.`, `-`, `'`, `,`. Descripciones, ubicación, tipos y comentarios quedan libres porque llevan cifras legítimas (p. ej. «Planta 2»). | Evita bloquear texto real. | merge a main |
+| S11 | Las 4 macro del cronograma van en las fases PULSE 2, 3, 4 y 6, con IDs `M-1`…`M-4`, sin fechas; solo en proyectos **nuevos** con cronograma. | Fases del ciclo ↔ nombres de la lista. | merge a main |
+| S12 | Encabezados fijos en las tablas largas con columnas que importan (Mis proyectos, tareas del cronograma, Portafolio, RAID, hitos, pruebas, transferencia). | «Tablas cuyos nombres de columna importan». | merge a main |
+| S13 | Se quitan solo los avisos informativos de parámetros por defecto; se conservan «archivo no válido» y «cambió de nivel». | Esos piden una acción. | merge a main |
+| S14 | Para release en GitHub solo queda el instalador 1.2.0; retirar la release v1.0.0 es destructivo y se pregunta aparte. | Instrucción del encargo. | release |
+
+## Bloques
