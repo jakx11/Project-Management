@@ -47,6 +47,9 @@ const FIELD_LABELS: Record<string, string> = {
   pendingDecision: 'Decisión pendiente',
   statusComment: 'Comentario de estatus',
   projectType: 'Tipo de proyecto',
+  scheduleMode: 'Modo de cronograma',
+  actualStartDate: 'Inicio real',
+  actualEndDate: 'Fin real',
   n: 'Punto de Control',
   plannedDate: 'Fecha planificada',
   actualDate: 'Fecha real',
@@ -92,6 +95,8 @@ const RATING_FIELDS = new Set<string>([
 const DATE_FIELDS = new Set([
   'startDate',
   'plannedEndDate',
+  'actualStartDate',
+  'actualEndDate',
   'plannedDate',
   'actualDate',
   'date',
@@ -169,6 +174,15 @@ function businessIssues(section: Section, value: unknown, path: PathKey[] = []):
       plannedEndDate < startDate
     )
       add(['plannedEndDate'], 'La fecha fin planificada no puede ser anterior a la fecha de inicio.');
+    const { actualStartDate, actualEndDate } = record;
+    if (
+      typeof actualStartDate === 'string' &&
+      typeof actualEndDate === 'string' &&
+      realDate(actualStartDate) &&
+      realDate(actualEndDate) &&
+      actualEndDate < actualStartDate
+    )
+      add(['actualEndDate'], 'El fin real no puede ser anterior al inicio real.');
     for (const key of ['approvedBudgetUsd', 'executedBudgetUsd'] as const)
       if (typeof record[key] === 'number' && record[key] < 0)
         add([key], `${FIELD_LABELS[key] ?? key}: no puede ser negativo.`);

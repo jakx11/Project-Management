@@ -125,6 +125,9 @@ const GENERAL_COLUMNS: readonly [keyof GeneralData, string][] = [
   ['pendingDecision', 'pending_decision'],
   ['statusComment', 'status_comment'],
   ['projectType', 'project_type'],
+  ['scheduleMode', 'schedule_mode'],
+  ['actualStartDate', 'actual_start_date'],
+  ['actualEndDate', 'actual_end_date'],
 ];
 
 const FACTOR_COLUMNS: Record<(typeof MANUAL_FACTORS)[number], string> = {
@@ -457,7 +460,9 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
 
   const writeGeneral = (id: string, general: GeneralData): void => {
     const sets = GENERAL_COLUMNS.map(([, column]) => `${column} = ?`).join(', ');
-    db.prepare(`UPDATE project SET ${sets} WHERE id = ?`).run(...values(general, GENERAL_COLUMNS), id);
+    // Un registro sin modo (importación, borrador viejo) se guarda «con»: la columna no admite nulo.
+    const normalized: GeneralData = { ...general, scheduleMode: general.scheduleMode === 'sin' ? 'sin' : 'con' };
+    db.prepare(`UPDATE project SET ${sets} WHERE id = ?`).run(...values(normalized, GENERAL_COLUMNS), id);
   };
 
   const load = (id: string, withTransfer: boolean): Project | null => {
@@ -465,7 +470,10 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
     if (row === undefined) return null;
     return {
       id,
-      general: fromColumns<GeneralData>(row, GENERAL_COLUMNS),
+      general: {
+        ...fromColumns<GeneralData>(row, GENERAL_COLUMNS),
+        scheduleMode: row.schedule_mode === 'sin' ? 'sin' : 'con',
+      },
       classification: readClassification(id),
       controlPoints: readControlPoints(id),
       milestones: readList(id, MILESTONES),

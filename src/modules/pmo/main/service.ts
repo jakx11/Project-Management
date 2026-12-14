@@ -213,7 +213,13 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
         if (draft === null) return false;
         return section === 'general' ? 'scheduleProgressPct' in draft : true;
       };
-      if (project !== null && section === 'milestones' && !oldDraft())
+      // En modo «sin» cronograma los hitos se capturan a mano (S7): la regla de «referencia» solo rige con cronograma.
+      if (
+        project !== null &&
+        section === 'milestones' &&
+        project.general.scheduleMode !== 'sin' &&
+        !oldDraft()
+      )
         return {
           ok: false,
           code: 'Validation',

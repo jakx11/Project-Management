@@ -1,7 +1,7 @@
 import { z, type ZodType } from 'zod';
 import { BENEFIT_TYPES } from '../domain/benefits';
 import { ANCHORS, MANUAL_FACTORS, PHASES, WEIGHTED_FACTORS, type TeamParams } from '../domain/types';
-import type { Project, SectionRows } from '../model';
+import type { GeneralData, Project, SectionRows } from '../model';
 import { taskKey } from '../schedule/compute';
 import { emptySchedule } from '../schedule/types';
 import { MAX_KEY_DATES, MAX_TASKS, scheduleIssues } from '../schedule/validate';
@@ -45,6 +45,10 @@ const generalSchema = z.strictObject({
   pendingDecision: text,
   statusComment: text,
   projectType: text,
+  // Agregados en la 1.2 (modo sin cronograma): opcionales con defecto, así se siguen leyendo las copias anteriores.
+  scheduleMode: z.enum(['con', 'sin']).default('con'),
+  actualStartDate: isoDate.default(null),
+  actualEndDate: isoDate.default(null),
 });
 
 const controlPointSchema = z.strictObject({
@@ -451,6 +455,21 @@ export interface CopyContext {
   appVersion: string;
 }
 
+/**
+ * Los campos del modo sin cronograma solo viajan cuando dicen algo distinto del defecto: la copia de un proyecto «con»
+ * cronograma y sin fechas reales (todo proyecto anterior a la 1.2) queda byte a byte como antes y la leen también las
+ * versiones anteriores de la app. Al leer, los ausentes valen el defecto, así que no se pierde nada.
+ */
+function copyGeneral(general: GeneralData): CopyData['general'] {
+  const { scheduleMode, actualStartDate, actualEndDate, ...rest } = general;
+  return {
+    ...rest,
+    ...(scheduleMode === 'con' ? {} : { scheduleMode }),
+    ...(actualStartDate === null ? {} : { actualStartDate }),
+    ...(actualEndDate === null ? {} : { actualEndDate }),
+  } as CopyData['general'];
+}
+
 /** Arma la copia de un proyecto: la v3 si tiene transferencia y, si no, la v2 de siempre. Solo lo capturado va en `data`. */
 export function buildPublishedCopy(project: Project, context: CopyContext): PublishedCopyFile {
   // El orden de las claves es el de siempre: la copia v2 de un proyecto sin transferencia queda byte a byte igual.
@@ -468,7 +487,7 @@ export function buildPublishedCopy(project: Project, context: CopyContext): Publ
     durationRanges: [...context.paramsUsed.durationRanges] as [number, number, number, number],
   };
   const data: CopyData = {
-    general: project.general,
+    general: copyGeneral(project.general),
     classification: project.classification,
     controlPoints: project.controlPoints,
     milestones: project.milestones,

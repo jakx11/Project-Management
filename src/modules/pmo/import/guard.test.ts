@@ -1,3 +1,4 @@
+import { DEFAULT_SCHEDULE_FIELDS } from '../model';
 import type { ControlPointNumber } from '../domain/control-points';
 import { emptySchedule } from '../schedule/types';
 import type { BenefitRecord, ControlPointRecord, MilestoneRecord, SectionRows } from '../model';
@@ -29,6 +30,7 @@ const milestone = (id: string | null, name = 'Hito'): MilestoneRecord => ({
 function stored(over: Partial<SectionRows> = {}): SectionRows {
   return {
     general: {
+      ...DEFAULT_SCHEDULE_FIELDS,
       name: 'Proyecto',
       businessOwner: null,
       itBusinessPartner: null,

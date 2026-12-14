@@ -1,3 +1,4 @@
+import { DEFAULT_SCHEDULE_FIELDS } from '../model';
 import ExcelJS from 'exceljs';
 import JSZip from 'jszip';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -49,6 +50,7 @@ export function sampleProject(id = 'P-001', overrides: Partial<SyntheticProject>
   return {
     id,
     general: {
+      ...DEFAULT_SCHEDULE_FIELDS,
       name: `Proyecto de ejemplo ${id}`,
       businessOwner: 'Área Uno',
       itBusinessPartner: 'Socio Uno',

@@ -231,6 +231,12 @@ const V3_DIR = path.resolve(__dirname, '../../../../fixtures/copia-publicada-v3/
 const v3File = (id: string): unknown => JSON.parse(readFileSync(path.join(V3_DIR, `${id}.json`), 'utf8'));
 
 /** El cuerpo de `buildPublishedCopy` antes de la v3 (v2 sin transferencia): referencia congelada para CT-18. */
+/** Lo que llevaba `general` antes de la 1.2: sin el modo de cronograma ni las fechas reales. */
+function withoutScheduleFields(general: Project['general']): PublishedCopyV2['data']['general'] {
+  const { scheduleMode: _m, actualStartDate: _s, actualEndDate: _e, ...rest } = general;
+  return rest as PublishedCopyV2['data']['general'];
+}
+
 function legacyBuild(project: Project, computed: PublishedCopyV2['computed']): PublishedCopyV2 {
   return {
     meta: {
@@ -248,7 +254,7 @@ function legacyBuild(project: Project, computed: PublishedCopyV2['computed']): P
     },
     computed,
     data: {
-      general: project.general,
+      general: withoutScheduleFields(project.general),
       classification: project.classification,
       controlPoints: project.controlPoints,
       milestones: project.milestones,
@@ -406,5 +412,63 @@ describe('copia publicada v3 — leer en dos pasos (`readCopy`)', () => {
     if (!read.ok) throw new Error(read.reason);
     expect(read.copy.transfer).toBeNull();
     expect(read.transferIssue).toMatch(/contador/i);
+  });
+});
+
+describe('copia publicada — modo de cronograma y fechas reales (S7 de la 1.2)', () => {
+  const SIN = { scheduleMode: 'sin', actualStartDate: '2027-01-10', actualEndDate: '2027-06-30' } as const;
+
+  it('las copias anteriores (sin los campos) se leen con el defecto: «con» y sin fechas reales', () => {
+    for (const version of [1, 2, 3] as const) {
+      const file = path.resolve(
+        __dirname,
+        `../../../../fixtures/copia-publicada-v${String(version)}/ana/pmo-proyecto/P-001.json`,
+      );
+      const read = readCopy(JSON.parse(readFileSync(file, 'utf8')));
+      expect(read.ok).toBe(true);
+      if (read.ok)
+        expect(read.copy.data.general).toMatchObject({
+          scheduleMode: 'con',
+          actualStartDate: null,
+          actualEndDate: null,
+        });
+    }
+  });
+
+  it('un proyecto «con» y sin fechas reales publica sin las claves nuevas (queda como antes)', () => {
+    const { project } = baseProject();
+    const built = copyJsonOf(project);
+    const general = (built.data as { general: Record<string, unknown> }).general;
+    expect('scheduleMode' in general).toBe(false);
+    expect('actualStartDate' in general).toBe(false);
+    expect('actualEndDate' in general).toBe(false);
+  });
+
+  it('un proyecto «sin» cronograma escribe el modo y las fechas, y se lee igual (ida y vuelta)', () => {
+    const { project } = baseProject();
+    const sin: Project = { ...project, general: { ...project.general, ...SIN } };
+    const built = copyJsonOf(sin);
+    expect((built.data as { general: object }).general).toMatchObject(SIN);
+    const read = readCopy(built);
+    expect(read.ok && read.copy.data.general).toEqual(sin.general);
+  });
+
+  it('la forma sigue siendo estricta: un modo desconocido o una fecha mal escrita no se aceptan', () => {
+    const { project } = baseProject();
+    const built = copyJsonOf(project) as { data: { general: Record<string, unknown> } };
+    expect(readCopy({ ...built, data: { ...built.data, general: { ...built.data.general, scheduleMode: 'x' } } }).ok).toBe(false);
+    expect(
+      readCopy({ ...built, data: { ...built.data, general: { ...built.data.general, actualStartDate: '10/01/2027' } } }).ok,
+    ).toBe(false);
+  });
+
+  it('validación: acepta los campos nuevos y rechaza un fin real anterior al inicio real', () => {
+    const { project } = baseProject();
+    expect(validateSection('general', { ...project.general, ...SIN }).ok).toBe(true);
+    const bad = validateSection('general', { ...project.general, ...SIN, actualEndDate: '2027-01-01' });
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.issues.map((i) => i.field)).toEqual(['general.actualEndDate']);
+    const badMode = validateSection('general', { ...project.general, scheduleMode: 'otro' });
+    expect(badMode.ok).toBe(false);
   });
 });

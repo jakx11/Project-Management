@@ -1,3 +1,4 @@
+import { DEFAULT_SCHEDULE_FIELDS } from '../model';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -43,6 +44,7 @@ afterEach(() => {
 });
 
 const general: GeneralData = {
+  ...DEFAULT_SCHEDULE_FIELDS,
   name: 'Modernización SCADA Planta Umaña',
   businessOwner: 'Operaciones Generación',
   itBusinessPartner: 'Luis Mora',
@@ -1036,5 +1038,32 @@ describe('repositorio — transferencia y cierre (T416, CT-18, CT-27)', () => {
     const before = repo.get('P-001')?.updatedAt;
     repo.updateSection('P-001', 'transfer', doc());
     expect(repo.get('P-001')?.updatedAt).not.toBe(before);
+  });
+});
+
+describe('modo de cronograma y fechas reales (S7 de la 1.2)', () => {
+  it('un proyecto nuevo nace «con» cronograma y sin fechas reales', () => {
+    const { repo } = openRepo();
+    repo.create('P-001', general);
+    expect(repo.get('P-001')?.general).toMatchObject({
+      scheduleMode: 'con',
+      actualStartDate: null,
+      actualEndDate: null,
+    });
+  });
+
+  it('guardar los datos generales escribe y devuelve el modo y las fechas reales', () => {
+    const { repo } = openRepo();
+    repo.create('P-001', general);
+    const sin = { ...general, scheduleMode: 'sin', actualStartDate: '2027-01-10', actualEndDate: '2027-06-30' } as const;
+    repo.updateSection('P-001', 'general', sin);
+    expect(repo.get('P-001')?.general).toEqual(sin);
+  });
+
+  it('un registro sin modo (importación, datos viejos) se guarda «con», no falla', () => {
+    const { repo } = openRepo();
+    const { scheduleMode: _omit, ...legacy } = general;
+    expect(repo.create('P-001', legacy as never).ok).toBe(true);
+    expect(repo.get('P-001')?.general.scheduleMode).toBe('con');
   });
 });

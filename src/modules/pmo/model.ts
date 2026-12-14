@@ -13,6 +13,16 @@ import type { TransferData } from './transfer/types';
 export type ProjectStatus = 'Activo' | 'En pausa' | 'Cerrado';
 export type PublicationStatus = 'Publicado' | 'Pendiente de publicar';
 
+/** Modo de cronograma del proyecto (S7 de la 1.2): `con` = fechas e hitos salen del cronograma; `sin` = a mano. */
+export type ScheduleMode = 'con' | 'sin';
+
+/** Lo que lleva un proyecto que no usa el modo `sin` cronograma (y todo proyecto anterior a la 1.2). */
+export const DEFAULT_SCHEDULE_FIELDS = {
+  scheduleMode: 'con',
+  actualStartDate: null,
+  actualEndDate: null,
+} as const satisfies Pick<GeneralData, 'scheduleMode' | 'actualStartDate' | 'actualEndDate'>;
+
 export interface GeneralData {
   name: string;
   businessOwner: string | null;
@@ -30,6 +40,11 @@ export interface GeneralData {
   pendingDecision: string | null;
   statusComment: string | null;
   projectType: string | null;
+  /** Por defecto `con`; los proyectos anteriores a la 1.2 quedan en `con`. */
+  scheduleMode: ScheduleMode;
+  /** Inicio y fin reales del proyecto; solo se capturan en modo `sin` cronograma. */
+  actualStartDate: string | null;
+  actualEndDate: string | null;
 }
 
 export interface ClassificationData {

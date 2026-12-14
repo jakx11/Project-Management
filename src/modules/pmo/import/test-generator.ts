@@ -1,3 +1,4 @@
+import { DEFAULT_SCHEDULE_FIELDS } from '../model';
 import { BENEFIT_TYPES } from '../domain/benefits';
 import { suggestedApproversFor, type ControlPointNumber } from '../domain/control-points';
 import { ANCHORS, MANUAL_FACTORS, PHASES, WEIGHTED_FACTORS, type Rating } from '../domain/types';
@@ -67,6 +68,7 @@ function general(rng: Rng, name: string, book: boolean): GeneralData {
   const start = maybe(rng, date(rng));
   const end = start === null ? maybe(rng, date(rng)) : maybe(rng, start.replace('2027', '2028'));
   const g: GeneralData = {
+    ...DEFAULT_SCHEDULE_FIELDS,
     name,
     businessOwner: maybe(rng, text(rng)),
     itBusinessPartner: maybe(rng, text(rng)),

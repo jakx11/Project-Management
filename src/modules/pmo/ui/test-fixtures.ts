@@ -1,3 +1,4 @@
+import { DEFAULT_SCHEDULE_FIELDS } from '../model';
 import type { ProjectView } from '../../../renderer/api';
 import { ANNEX_A_PARAMS } from '../domain/types';
 import type { Project } from '../model';
@@ -12,6 +13,7 @@ export function scadaProject(patch: Partial<Project> = {}): Project {
   return {
     id: 'P-014',
     general: {
+      ...DEFAULT_SCHEDULE_FIELDS,
       name: 'Modernización SCADA Planta Umaña',
       businessOwner: 'Operaciones de Generación',
       itBusinessPartner: 'Kevin Matute',

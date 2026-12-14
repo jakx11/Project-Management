@@ -1,3 +1,4 @@
+import { DEFAULT_SCHEDULE_FIELDS } from '../model';
 import {
   existsSync,
   mkdirSync,
@@ -42,6 +43,7 @@ let clock = 0;
 const now = () => `2026-12-04T10:00:${String(clock++).padStart(2, '0')}.000Z`;
 
 const general: GeneralData = {
+  ...DEFAULT_SCHEDULE_FIELDS,
   name: 'Modernización SCADA Planta Umaña',
   businessOwner: 'Operaciones Generación',
   itBusinessPartner: 'Luis Mora',

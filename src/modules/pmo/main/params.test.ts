@@ -1,3 +1,4 @@
+import { DEFAULT_SCHEDULE_FIELDS } from '../model';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -175,6 +176,7 @@ describe('levelNoticeFor — instantánea y aviso (CA-27)', () => {
   let repo: ProjectRepository;
 
   const general: GeneralData = {
+    ...DEFAULT_SCHEDULE_FIELDS,
     name: 'Proyecto CA-27',
     businessOwner: null,
     itBusinessPartner: null,

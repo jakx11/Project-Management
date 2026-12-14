@@ -5,12 +5,12 @@ import type { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDatabase } from '../../../shared/db/connection';
 import { migrate } from '../../../shared/db/migrations';
-import type { Project } from '../model';
+import { DEFAULT_SCHEDULE_FIELDS, type Project } from '../model';
 import { buildPublishedCopy, type PublishedCopyV1 } from './published-copy';
 import { createRecovery, findOwnSubfolder, type Recovery } from './recovery';
 import { createProjectRepository, draftKey, type ProjectRepository } from './repository';
 import { pmoMigrations } from './schema';
-import { baseProject, BROKEN, sampleTransfer } from './test-copy-v3';
+import { baseProject, BROKEN, copyJsonOf, sampleTransfer } from './test-copy-v3';
 
 const FIXTURE = path.resolve(
   __dirname,
@@ -179,7 +179,7 @@ describe('recovery.apply (CA-18)', () => {
 
     for (const { copy } of copies) {
       const project = repo.get(copy.meta.projectId);
-      expect(project && { ...project.general }).toEqual(copy.data.general);
+      expect(project && { ...project.general }).toEqual({ ...copy.data.general, ...DEFAULT_SCHEDULE_FIELDS });
       // La copia de ejemplo es vieja: al leerla, el valor manual queda «forzado» y sin lista.
       expect(project?.classification).toEqual({
         ...copy.data.classification,
@@ -547,5 +547,41 @@ describe('CT-18, CT-25: recuperar copias v3 (transferencia y cierre)', () => {
       transferIssues: [],
     });
     expect(repo.get('P-003')?.transfer).toBeNull();
+  });
+});
+
+describe('recovery.apply — modo de cronograma y fechas reales (S7 de la 1.2, 4b)', () => {
+  it('4b: recuperar un proyecto «sin» cronograma restaura el modo y las fechas reales', () => {
+    const { project } = baseProject();
+    const sin: Project = {
+      ...project,
+      general: {
+        ...project.general,
+        scheduleMode: 'sin',
+        actualStartDate: '2027-01-10',
+        actualEndDate: '2027-06-30',
+      },
+    };
+    const folder = path.join(team, 'ana', 'pmo-proyecto');
+    mkdirSync(folder, { recursive: true });
+    const copy = copyJsonOf(sin);
+    writeFileSync(path.join(folder, 'P-001.json'), JSON.stringify(copy));
+
+    expect(recovery.apply(['P-001'], [])).toMatchObject({ ok: true, value: { restored: ['P-001'] } });
+    expect(repo.get('P-001')?.general).toMatchObject({
+      scheduleMode: 'sin',
+      actualStartDate: '2027-01-10',
+      actualEndDate: '2027-06-30',
+    });
+  });
+
+  it('4b: recuperar una copia anterior a la 1.2 deja el proyecto «con» cronograma', () => {
+    publishAs('ana', 'P-001', 'ana.perez', 'Vieja');
+    expect(recovery.apply(['P-001'], []).ok).toBe(true);
+    expect(repo.get('P-001')?.general).toMatchObject({
+      scheduleMode: 'con',
+      actualStartDate: null,
+      actualEndDate: null,
+    });
   });
 });

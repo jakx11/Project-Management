@@ -1,3 +1,4 @@
+import { DEFAULT_SCHEDULE_FIELDS } from '../model';
 import ExcelJS from 'exceljs';
 import JSZip from 'jszip';
 import { classify } from '../domain/classify';
@@ -464,6 +465,7 @@ class Table {
 function generalOf(t: Table, r: number): GeneralData {
   const type = t.text(r, 'projectType');
   return {
+    ...DEFAULT_SCHEDULE_FIELDS,
     name: t.text(r, 'name') ?? '',
     businessOwner: t.text(r, 'businessOwner'),
     itBusinessPartner: t.text(r, 'itBusinessPartner'),

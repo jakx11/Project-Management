@@ -199,6 +199,14 @@ CREATE TABLE transfer (
 ) STRICT;
 `;
 
+// v5: modo de cronograma y fechas reales del proyecto (spec pmo-v1-2-cambios S7). **Solo agrega columnas** a `project`:
+// ningún dato se mueve ni se borra; todo proyecto existente queda en `con` (como siempre trabajó) y sin fechas reales.
+const V5 = `
+ALTER TABLE project ADD COLUMN schedule_mode TEXT NOT NULL DEFAULT 'con' CHECK (schedule_mode IN ('con', 'sin'));
+ALTER TABLE project ADD COLUMN actual_start_date TEXT;
+ALTER TABLE project ADD COLUMN actual_end_date TEXT;
+`;
+
 /** Migraciones del módulo PMO, en orden. v0 = base vacía (no hay versión anterior con datos). */
 export const pmoMigrations: readonly Migration[] = [
   { version: 1, description: 'esquema inicial del proyecto PMO', up: (db) => db.exec(V1) },
@@ -217,5 +225,11 @@ export const pmoMigrations: readonly Migration[] = [
     description:
       'transferencia y cierre del proyecto (tabla nueva; ningún proyecto tiene transferencia hasta guardarla)',
     up: (db) => db.exec(V4),
+  },
+  {
+    version: 5,
+    description:
+      'modo de cronograma (con/sin) y fechas reales del proyecto (columnas nuevas; todo proyecto existente queda «con»)',
+    up: (db) => db.exec(V5),
   },
 ];

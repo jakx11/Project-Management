@@ -1,3 +1,4 @@
+import { DEFAULT_SCHEDULE_FIELDS } from '../model';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -18,6 +19,7 @@ let folderAvailable: boolean;
 let ids: IdService;
 
 const general = (name: string): GeneralData => ({
+  ...DEFAULT_SCHEDULE_FIELDS,
   name,
   businessOwner: null,
   itBusinessPartner: null,

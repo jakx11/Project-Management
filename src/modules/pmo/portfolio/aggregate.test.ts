@@ -1,3 +1,4 @@
+import { DEFAULT_SCHEDULE_FIELDS } from '../model';
 import { describe, expect, it } from 'vitest';
 import {
   benefitsByProject,
@@ -42,6 +43,7 @@ function proj(id: string, patch: Patch = {}): PortfolioProject {
       ...source,
     },
     general: {
+      ...DEFAULT_SCHEDULE_FIELDS,
       name: `Proyecto ${id}`,
       businessOwner: 'Área Uno',
       itBusinessPartner: null,

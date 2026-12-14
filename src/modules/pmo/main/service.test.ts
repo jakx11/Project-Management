@@ -178,7 +178,9 @@ describe('projects.create / get (CA-01)', () => {
       publishedAt: NOW,
       appVersion: '0.1.0',
     });
-    expect(copy.data.general).toEqual({ ...GENERAL, scheduleProgressPct: null });
+    // Con los valores de siempre (modo «con», sin fechas reales) la copia no lleva las claves nuevas.
+    const { scheduleMode: _m, actualStartDate: _s, actualEndDate: _e, ...stored } = GENERAL;
+    expect(copy.data.general).toEqual({ ...stored, scheduleProgressPct: null });
   });
 
   it('CA-01: lo calculado viaja en la vista y en la copia (nivel, puntaje, salud, próximo PC)', () => {
@@ -1273,5 +1275,58 @@ describe('projects.update — tamaño del documento de transferencia (revisión 
     expect(result.ok).toBe(false);
     if (!result.ok && result.code === 'Validation')
       expect(result.issues[0]?.message).toMatch(/demasiado grande/);
+  });
+});
+
+describe('modo sin cronograma (S7 de la 1.2, CA-12)', () => {
+  const SIN = { scheduleMode: 'sin', actualStartDate: '2027-01-10', actualEndDate: '2027-06-30' } as const;
+
+  it('crear con «sin» guarda el modo y las fechas; sin indicarlo, el proyecto nace «con»', () => {
+    const sin = created('P-001', { ...GENERAL, ...SIN });
+    expect(sin.general).toMatchObject(SIN);
+    const con = created('P-002', { ...GENERAL, scheduleMode: undefined });
+    expect(con.general).toMatchObject({ scheduleMode: 'con', actualStartDate: null, actualEndDate: null });
+  });
+
+  it('el modo y las fechas viven al cerrar y reabrir, y viajan en la copia publicada', () => {
+    created('P-001', { ...GENERAL, ...SIN });
+    db.close();
+    open();
+    expect(service.get('P-001')?.general).toMatchObject(SIN);
+    expect(readCopy('P-001').data.general).toMatchObject(SIN);
+  });
+
+  it('en modo «sin» los hitos se capturan a mano y se guardan', () => {
+    created('P-001', { ...GENERAL, scheduleMode: 'sin' });
+    const result = service.update('P-001', 'milestones', COPY.data.milestones.slice(0, 2));
+    if (!result.ok) throw new Error(JSON.stringify(result));
+    expect(repo.get('P-001')?.milestones).toHaveLength(2);
+    // Y se pueden borrar.
+    expect(service.update('P-001', 'milestones', []).ok).toBe(true);
+    expect(repo.get('P-001')?.milestones).toHaveLength(0);
+  });
+
+  it('en modo «con» los hitos a mano siguen siendo de referencia (no se guardan)', () => {
+    created('P-001');
+    const result = service.update('P-001', 'milestones', COPY.data.milestones.slice(0, 2));
+    expect(result).toMatchObject({ ok: false, code: 'Validation' });
+  });
+
+  it('activar el cronograma (cambiar a «con») conserva los hitos y las fechas reales capturados', () => {
+    created('P-001', { ...GENERAL, ...SIN });
+    service.update('P-001', 'milestones', COPY.data.milestones.slice(0, 2));
+    const back = service.update('P-001', 'general', { ...GENERAL, ...SIN, scheduleMode: 'con' });
+    if (!back.ok) throw new Error(JSON.stringify(back));
+    expect(back.value.general).toMatchObject({ scheduleMode: 'con', actualStartDate: '2027-01-10' });
+    expect(repo.get('P-001')?.milestones).toHaveLength(2);
+  });
+
+  it('los KPIs y la salud se calculan igual con un proyecto «sin» cronograma (usa los hitos a mano)', () => {
+    created('P-001', { ...GENERAL, scheduleMode: 'sin' });
+    const result = service.update('P-001', 'milestones', COPY.data.milestones.slice(0, 2));
+    if (!result.ok) throw new Error(JSON.stringify(result));
+    expect(result.value.computed.vigentes.milestonesSource).toBe('referencia');
+    expect(result.value.computed.vigentes.milestones).toHaveLength(2);
+    expect(result.value.computed.health.status).toBeDefined();
   });
 });

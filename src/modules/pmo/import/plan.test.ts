@@ -1,3 +1,4 @@
+import { DEFAULT_SCHEDULE_FIELDS } from '../model';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -84,6 +85,7 @@ function blankProject(id: string): Project {
   return {
     ...base,
     general: {
+      ...DEFAULT_SCHEDULE_FIELDS,
       name: `Proyecto ${id}`,
       businessOwner: null,
       itBusinessPartner: null,

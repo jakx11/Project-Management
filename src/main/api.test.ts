@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { publishedCopyV1Schema, type PublishedCopyV1 } from '../modules/pmo/main/published-copy';
 import { pmoMigrations } from '../modules/pmo/main/schema';
 import { dumpAll, seedBaseV2 } from '../modules/pmo/main/test-base-v2';
+import { seedBaseV4 } from '../modules/pmo/main/test-base-v4';
 import { seedBaseV3 } from '../modules/pmo/main/test-base-v3';
 import type { GeneralData } from '../modules/pmo/model';
 import type { LoadResult } from '../modules/pmo/portfolio/model';
@@ -1846,7 +1847,7 @@ describe('«hoy» local único en el proceso principal (D-12, pmo-cronograma §4
   });
 });
 
-describe('CR-18, CT-19: respaldo previo a migrar a la v4 (D-7)', () => {
+describe('CR-18, CT-19: respaldo previo a migrar a la v5 (D-7)', () => {
   const dbPath = () => path.join(userData, 'pulse.db');
   const backups = () => readdirSync(userData).filter((f) => f.startsWith('pulse.antes-'));
 
@@ -1878,19 +1879,41 @@ describe('CR-18, CT-19: respaldo previo a migrar a la v4 (D-7)', () => {
     return dump;
   }
 
-  it('CT-19: base v3 → existe el respaldo «antes-v4» idéntico al original y la base queda en v4', async () => {
+  it('CT-19: base v3 → existe el respaldo «antes-v5» idéntico al original y la base queda en v5', async () => {
     const original = writeBaseV3();
 
     app = start();
 
     expect(await ok('setup.getState')).toMatchObject({ dbState: 'ok' });
     expect(backups()).toEqual([backupName(new Date(clock))]);
-    expect(backups()[0]).toMatch(/^pulse\.antes-v4-\d{4}-\d{2}-\d{2}-\d{6}\.db$/);
+    expect(backups()[0]).toMatch(/^pulse\.antes-v5-\d{4}-\d{2}-\d{2}-\d{6}\.db$/);
     const copy = new DatabaseSync(path.join(userData, backups()[0] as string), { readOnly: true });
     expect(dumpAll(copy)).toEqual(original);
     copy.close();
     const db = new DatabaseSync(dbPath(), { readOnly: true });
-    expect(db.prepare('SELECT version FROM schema_version WHERE id = 1').get()).toEqual({ version: 4 });
+    expect(db.prepare('SELECT version FROM schema_version WHERE id = 1').get()).toEqual({ version: 5 });
+    db.close();
+    expect(await ok('projects.list')).toHaveLength(2);
+  });
+
+  it('T509: base v4 → existe el respaldo «antes-v5» idéntico al original y la base queda en v5 con los proyectos «con»', async () => {
+    app.close();
+    for (const f of ['', '-wal', '-shm']) rmSync(`${dbPath()}${f}`, { force: true });
+    const seeded = openDatabase(dbPath());
+    expect(migrate(seeded, pmoMigrations.slice(0, 4)).ok).toBe(true);
+    seedBaseV4(seeded);
+    const original = dumpAll(seeded);
+    seeded.close();
+
+    app = start();
+
+    expect(await ok('setup.getState')).toMatchObject({ dbState: 'ok' });
+    expect(backups()).toEqual([backupName(new Date(clock))]);
+    const copy = new DatabaseSync(path.join(userData, backups()[0] as string), { readOnly: true });
+    expect(dumpAll(copy)).toEqual(original);
+    copy.close();
+    const db = new DatabaseSync(dbPath(), { readOnly: true });
+    expect(db.prepare('SELECT version FROM schema_version WHERE id = 1').get()).toEqual({ version: 5 });
     db.close();
     expect(await ok('projects.list')).toHaveLength(2);
   });
@@ -1919,7 +1942,7 @@ describe('CR-18, CT-19: respaldo previo a migrar a la v4 (D-7)', () => {
     db.close();
   });
 
-  it('CT-19: base ya en v4 → no se crea ningún respaldo al volver a abrir', async () => {
+  it('CT-19: base ya en v5 → no se crea ningún respaldo al volver a abrir', async () => {
     writeBaseV3();
     app = start();
     expect(await ok('setup.getState')).toMatchObject({ dbState: 'ok' });
@@ -1930,7 +1953,7 @@ describe('CR-18, CT-19: respaldo previo a migrar a la v4 (D-7)', () => {
     expect(backups()).toEqual([]);
   });
 
-  it('base v2 → existe el respaldo con el contenido del original y la base queda en v4', async () => {
+  it('base v2 → existe el respaldo con el contenido del original y la base queda en v5', async () => {
     const original = writeBaseV2();
 
     app = start();
@@ -1941,7 +1964,7 @@ describe('CR-18, CT-19: respaldo previo a migrar a la v4 (D-7)', () => {
     expect(dumpAll(copy)).toEqual(original);
     copy.close();
     const db = new DatabaseSync(dbPath(), { readOnly: true });
-    expect(db.prepare('SELECT version FROM schema_version WHERE id = 1').get()).toEqual({ version: 4 });
+    expect(db.prepare('SELECT version FROM schema_version WHERE id = 1').get()).toEqual({ version: 5 });
     db.close();
     expect(await ok('projects.list')).toHaveLength(2);
   });

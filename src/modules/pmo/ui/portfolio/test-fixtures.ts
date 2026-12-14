@@ -1,3 +1,4 @@
+import { DEFAULT_SCHEDULE_FIELDS } from '../../model';
 import type { LoadResult, PortfolioProject } from '../../portfolio/model';
 import { standardRanges, standardWeights } from '../../portfolio/team-params';
 
@@ -23,6 +24,7 @@ export function portfolioProject(id: string, patch: Patch = {}): PortfolioProjec
       ...source,
     },
     general: {
+      ...DEFAULT_SCHEDULE_FIELDS,
       name: `Proyecto ${id}`,
       businessOwner: 'Área Uno',
       itBusinessPartner: null,
