@@ -97,6 +97,7 @@ export function scadaProject(patch: Partial<Project> = {}): Project {
     tests: [],
     benefits: [],
     schedule: emptySchedule(),
+    transfer: null,
     publicationStatus: 'Publicado',
     lastPublishedAt: '2026-12-02T14:32:00',
     paramsSnapshot: ANNEX_A_PARAMS,

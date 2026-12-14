@@ -1,7 +1,7 @@
 {
   "name": "pulse-pmo",
   "productName": "PULSE PMO",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "App de escritorio del equipo PMO de CMI TI Energía sobre la metodología PULSE.",
   "license": "UNLICENSED",

@@ -6,6 +6,7 @@ import type { ControlPointRecord } from '../model';
 import { classify } from '../domain/classify';
 import { ANNEX_A_PARAMS, WEIGHTED_FACTORS, type TeamParams } from '../domain/types';
 import { buildScheduleBook } from '../schedule-import/test-book';
+import { transferWorkbookBytes } from '../export/transfer-test-book';
 import { readWorkbook, scanZip, type RawProject, type WorkbookRead } from './read-workbook';
 import {
   bigSheetWorkbook,
@@ -1373,5 +1374,37 @@ describe('readWorkbook — libro de cronograma frente a los topes (CR-45, T355)'
     zip.file('xl/media/image1.png', Buffer.from('x'));
     const r = await readWorkbook(await zip.generateAsync({ type: 'nodebuffer' }), 'd.xlsx');
     expect(r).toHaveProperty('unreadable', expect.stringContaining('imágenes') as unknown);
+  });
+});
+
+describe('readWorkbook — libro de transferencia (CT-24, T440; cambios-copia-y-tablero-transferencia §4.4)', () => {
+  it('el libro que genera la app (`_meta` pmo-transferencia) se reconoce: 0 proyectos, sin avisos', async () => {
+    const bytes = await transferWorkbookBytes();
+    expect(await readWorkbook(bytes, 'transferencia.xlsx')).toMatchObject({
+      projects: [],
+      warnings: [],
+      transferBook: { author: 'ana.perez', generatedAt: '2027-03-01T15:00:00.000Z' },
+    });
+  });
+
+  it('sin `_meta` pero con hoja «Entrega» y sin «Proyectos»: también es libro de transferencia', async () => {
+    const bytes = await transferWorkbookBytes({ dropMeta: true });
+    expect(await readWorkbook(bytes, 'transferencia.xlsx')).toMatchObject({
+      projects: [],
+      warnings: [],
+      transferBook: { author: null, generatedAt: null },
+    });
+  });
+
+  it('un libro con «Proyectos» sigue leyéndose como libro de portafolio', async () => {
+    const bytes = await buildWorkbook({ layout: 'app', projects: [sampleProject('P-001')] });
+    const result = await read(bytes);
+    expect(result.transferBook).toBeUndefined();
+    expect(result.projects).toHaveLength(1);
+  });
+
+  it('un libro cualquiera sin «Proyectos» ni «Entrega» sigue siendo ilegible', async () => {
+    const bytes = await workbookWithSheets('Otra');
+    expect(await readWorkbook(bytes, 'x.xlsx')).toHaveProperty('unreadable');
   });
 });

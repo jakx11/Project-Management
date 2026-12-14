@@ -16,12 +16,15 @@ const copyIdentitySchema = z.object({
 });
 export type CopyIdentity = z.infer<typeof copyIdentitySchema>;
 
-/** La identidad es igual en la copia v1 y en la v2 (la del cronograma, C-2): las dos ocupan su ID. */
+/** La identidad es igual en las copias v1, v2 (cronograma) y v3 (transferencia y cierre): todas ocupan su ID. */
+const IDENTITY_SCHEMAS: Readonly<Record<number, typeof copyIdentitySchema>> = {
+  1: copyIdentitySchema,
+  2: copyIdentitySchema,
+  3: copyIdentitySchema,
+};
+
 export function readPublishedIds(teamFolder: string): TeamFolderContent<CopyIdentity> {
-  return readTeamFolder(teamFolder, {
-    module: 'pmo-proyecto',
-    schemas: { 1: copyIdentitySchema, 2: copyIdentitySchema },
-  });
+  return readTeamFolder(teamFolder, { module: 'pmo-proyecto', schemas: IDENTITY_SCHEMAS });
 }
 
 export interface IdConflict {

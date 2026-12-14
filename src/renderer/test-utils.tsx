@@ -34,6 +34,7 @@ export function fakeClient(overrides: Overrides = {}): Client {
     import: group('import', ['inspect', 'apply', 'undo', 'status']),
     schedule: group('schedule', ['exportExcel', 'exportPdf']),
     scheduleImport: group('scheduleImport', ['inspect', 'apply']),
+    transfer: group('transfer', ['exportExcel', 'exportPdf']),
   };
 }
 

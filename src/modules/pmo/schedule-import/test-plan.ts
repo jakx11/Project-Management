@@ -87,6 +87,7 @@ export function projectOf(schedule: ScheduleData = emptySchedule(), over: Partia
     tests,
     benefits,
     schedule,
+    transfer: null,
     publicationStatus: 'Pendiente de publicar',
     lastPublishedAt: null,
     paramsSnapshot: null,

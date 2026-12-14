@@ -72,6 +72,7 @@ beforeAll(async () => {
         data: {
           ...sample,
           schedule: emptySchedule(),
+          transfer: null,
           general: { ...sample.general, businessOwner: null },
           classification: {
             factors: {

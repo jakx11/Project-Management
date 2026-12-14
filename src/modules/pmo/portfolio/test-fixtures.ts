@@ -21,7 +21,10 @@ import { emptySchedule } from '../schedule/types';
 // disposición del libro de los colaboradores (título en la fila 1, encabezado en la fila 4, pesos en la fila 3 de
 // Clasificación, anclas con «Ancla: », PC con raya, hoja Archivo posicional, columnas calculadas sin valor guardado).
 
-export type SyntheticProject = Omit<SectionRows, 'schedule'> & { id: string; params?: TeamParams };
+export type SyntheticProject = Omit<SectionRows, 'schedule' | 'transfer'> & {
+  id: string;
+  params?: TeamParams;
+};
 
 export interface WorkbookSpec {
   /** `original`: libro de colaborador; `app`: exportado (un proyecto); el resto son bytes que no son un libro. */
@@ -440,6 +443,7 @@ async function writeApp(spec: WorkbookSpec): Promise<Buffer> {
     id,
     ...data,
     schedule: emptySchedule(),
+    transfer: null,
     publicationStatus: 'Publicado',
     lastPublishedAt: null,
     paramsSnapshot: params,

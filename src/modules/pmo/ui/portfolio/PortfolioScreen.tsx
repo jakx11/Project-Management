@@ -127,7 +127,11 @@ export function PortfolioScreen({
 
   const readText = readAt === null ? null : when(readAt.toISOString());
   const tabLabel = TABS.find((t) => t.key === tab)?.label ?? '';
-  const printRequest = (): PdfRequest => ({ tab, filters: { ...filters, includeClosed }, cutoff });
+  const printRequest = (): PdfRequest => {
+    // `readyToSign` no viaja: el contrato de impresión (strict) no lo conoce y la pantalla no lo activa.
+    const { file, manager, projectType, level, health } = filters;
+    return { tab, filters: { file, manager, projectType, level, health, includeClosed }, cutoff };
+  };
   const badge = (n: number, tone: 'crit' | 'warn', one: string, many: string) =>
     n === 0 ? null : (
       <span className={`cnt ${tone}`} aria-label={plural(n, one, many)}>

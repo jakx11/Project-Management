@@ -6,12 +6,13 @@ import { classify } from '../domain/classify';
 import { controlPoints, nextControlPoint } from '../domain/control-points';
 import { health } from '../domain/health';
 import { ANNEX_A_PARAMS, type TeamParams } from '../domain/types';
-import { buildPublishedCopy, publishedCopyV2Schema, type PublishedCopyV2 } from '../main/published-copy';
+import { buildPublishedCopy, publishedCopyV2Schema, type PublishedCopy } from '../main/published-copy';
 import type { ClassificationData, Project } from '../model';
-import { COPY_SCHEMAS, type PublishedCopyV1 } from '../main/published-copy';
+import { COPY_SCHEMAS, readCopy, type PublishedCopyV1 } from '../main/published-copy';
 import { digest } from '../schedule/vigentes';
 import { schedule as scheduleOf, task } from '../schedule/test-fixtures';
 import { emptySchedule } from '../schedule/types';
+import { digest as transferDigestOf } from '../transfer/digest';
 import { fileLabel, fromPublishedCopy, fromWorkbook } from './normalize';
 import type { PortfolioProject } from './model';
 import { readWorkbook } from './read-workbook';
@@ -52,6 +53,7 @@ const asProject = (p: SyntheticProject): Project => {
     id,
     ...data,
     schedule: emptySchedule(),
+    transfer: null,
     publicationStatus: 'Publicado',
     lastPublishedAt: null,
     paramsSnapshot: params ?? ANNEX_A_PARAMS,
@@ -61,8 +63,9 @@ const asProject = (p: SyntheticProject): Project => {
   };
 };
 
-const copyOf = (p: SyntheticProject, author = 'ana.prueba'): PublishedCopyV2 =>
-  publishedCopyV2Schema.parse(
+/** La copia v2 tal como la entregan los lectores: sin transferencia (la v3 es de T439). */
+const copyOf = (p: SyntheticProject, author = 'ana.prueba'): PublishedCopy => ({
+  ...publishedCopyV2Schema.parse(
     buildPublishedCopy(asProject(p), {
       computed: {
         level: null,
@@ -78,7 +81,10 @@ const copyOf = (p: SyntheticProject, author = 'ana.prueba'): PublishedCopyV2 =>
       publishedAt: '2027-03-01T10:00:00.000Z',
       appVersion: '0.1.0',
     }),
-  );
+  ),
+  transfer: null,
+  transferIssue: null,
+});
 
 async function fromBook(layout: 'app' | 'original', p: SyntheticProject): Promise<PortfolioProject> {
   const bytes = await buildWorkbook({ layout, projects: [p], author: 'ana.prueba' });
@@ -274,7 +280,7 @@ describe('fromWorkbook', () => {
 });
 
 describe('scheduleDigest (CR-14, CR-16, CR-47; T356)', () => {
-  const withTasks = (): PublishedCopyV2 => {
+  const withTasks = (): PublishedCopy => {
     const copy = copyOf(fullProject());
     return {
       ...copy,
@@ -481,5 +487,66 @@ describe('Complejidad tecnológica desde un libro (caso 29, Q19)', () => {
     expect(derived(json).level.kind).toBe('unclassified');
     // El libro no puede saber que el valor estaba forzado: toma el puntaje de la lista.
     expect(derived(book).level.kind).toBe('classified');
+  });
+});
+
+describe('transferDigest y transferIssue (CT-25, T439)', () => {
+  const v3 = (id: string): unknown =>
+    JSON.parse(
+      readFileSync(
+        path.resolve(__dirname, `../../../../fixtures/copia-publicada-v3/ana/pmo-proyecto/${id}.json`),
+        'utf8',
+      ),
+    );
+  const read = (raw: unknown): PublishedCopy => {
+    const out = readCopy(raw);
+    if (!out.ok) throw new Error(out.reason);
+    return out.copy;
+  };
+
+  it('una copia v3 con transferencia trae el digest de esa transferencia y ningún motivo', () => {
+    const copy = read(v3('P-001'));
+    if (copy.transfer === null) throw new Error('la copia de ejemplo debe traer transferencia');
+    const [p] = fromPublishedCopy(copy, 'ana/pmo-proyecto/P-001.json').projects;
+    expect(p?.transferDigest).toEqual(transferDigestOf(copy.transfer));
+    expect(p?.transferIssue).toBeNull();
+  });
+
+  it('CT-25: una transferencia ilegible deja el proyecto, con el motivo en español y sin digest', () => {
+    const raw = v3('P-001') as { data: { transfer: Record<string, unknown> } };
+    raw.data.transfer = { ...raw.data.transfer, inventado: true };
+    const [p] = fromPublishedCopy(read(raw), 'ana/pmo-proyecto/P-001.json').projects;
+    expect(p?.key).toBe('P-001');
+    expect(p?.transferDigest).toBeNull();
+    expect(p?.transferIssue).toMatch(/^La transferencia de esta copia no se puede leer/);
+  });
+
+  it('una copia v3 sin transferencia (null) trae ambos en null', () => {
+    const [p] = fromPublishedCopy(read(v3('P-007')), 'ana/pmo-proyecto/P-007.json').projects;
+    expect(p?.transferDigest).toBeNull();
+    expect(p?.transferIssue).toBeNull();
+  });
+
+  it('una copia v2 y una v1 traen ambos en null', () => {
+    const [v2] = fromPublishedCopy(copyOf(fullProject()), 'a/P-001.json').projects;
+    expect(v2?.transferDigest).toBeNull();
+    expect(v2?.transferIssue).toBeNull();
+    const v1 = JSON.parse(
+      readFileSync(
+        path.resolve(__dirname, '../../../../fixtures/copia-publicada-v1/ana/pmo-proyecto/P-001.json'),
+        'utf8',
+      ),
+    ) as PublishedCopyV1;
+    const [p1] = fromPublishedCopy(read(v1), 'a/P-001.json').projects;
+    expect(p1?.transferDigest).toBeNull();
+    expect(p1?.transferIssue).toBeNull();
+  });
+
+  it('un libro (original o exportado) trae ambos en null', async () => {
+    for (const layout of ['original', 'app'] as const) {
+      const p = await fromBook(layout, sampleProject('P-001'));
+      expect(p.transferDigest).toBeNull();
+      expect(p.transferIssue).toBeNull();
+    }
   });
 });

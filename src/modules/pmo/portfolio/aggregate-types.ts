@@ -6,6 +6,7 @@ import type { MilestoneStatus, SignalName } from '../domain/health';
 import type { RaidStatus, RaidType, RiskLevel } from '../domain/risk';
 import type { AnchorName, HealthStatus, Level, Phase } from '../domain/types';
 import type { ProjectStatus } from '../model';
+import type { Verdict } from '../transfer/types';
 
 /** Nivel mostrado: el del dominio o «Sin clasificar» cuando `classify` no pudo calcularlo. */
 export type LevelFilter = Level | 'Sin clasificar';
@@ -18,6 +19,8 @@ export interface Filters {
   projectType: string | null;
   level: LevelFilter | null;
   health: HealthStatus | null;
+  /** Solo los proyectos con el veredicto de Transferencia o el Final en «SÍ» (T441). */
+  readyToSign: boolean;
 }
 
 export const NO_FILTERS: Filters = {
@@ -26,6 +29,7 @@ export const NO_FILTERS: Filters = {
   projectType: null,
   level: null,
   health: null,
+  readyToSign: false,
 };
 export const NO_MANAGER = 'Sin gerente';
 export const NO_TYPE = 'Sin tipo';
@@ -72,6 +76,19 @@ export interface SignalView {
   reason: string;
 }
 
+/** Lo que el Tablero cuenta de la transferencia de un proyecto, con el corte del Tablero; no cambia salud ni nivel. */
+export interface TransferRow {
+  packagePct: number;
+  criticalPending: number;
+  openHigh: number;
+  dueSoon: number;
+  expired: number;
+  verdictTransfer: Verdict;
+  verdictFinal: Verdict;
+  /** El veredicto de Transferencia o el Final está en «SÍ». */
+  ready: boolean;
+}
+
 export interface ProjectRow {
   key: string;
   sourceId: string;
@@ -98,6 +115,10 @@ export interface ProjectRow {
   highRisks: number;
   overdueMilestones: number;
   pendingDecision: string | null;
+  /** `null` sin transferencia o con una ilegible (el motivo va en `transferIssue`). */
+  transfer: TransferRow | null;
+  /** Motivo en español de una transferencia ilegible; el proyecto se muestra igual. */
+  transferIssue: string | null;
   /** Avisos del lector más los de este cálculo (sin fechas, sin clasificar). */
   warnings: string[];
 }

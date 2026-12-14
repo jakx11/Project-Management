@@ -59,7 +59,7 @@ describe('ejemplo fixtures/base-v2/pulse.db (CR-18)', () => {
       expect(before.tables[table]?.length ?? 0).toBeGreaterThan(0);
     }
 
-    expect(migrate(db, pmoMigrations)).toEqual({ ok: true, from: 2, to: 3 });
+    expect(migrate(db, pmoMigrations.slice(0, 3))).toEqual({ ok: true, from: 2, to: 3 });
 
     const after = dumpAll(db, V3_TABLES);
     expect(after.schema).toEqual(before.schema);

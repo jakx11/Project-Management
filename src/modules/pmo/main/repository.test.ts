@@ -7,7 +7,15 @@ import { migrate } from '../../../shared/db/migrations';
 import { ANNEX_A_PARAMS } from '../domain/types';
 import type { GeneralData, SectionRows } from '../model';
 import { emptySchedule, type ScheduleData, type Task } from '../schedule/types';
-import { createProjectRepository, draftKey, ImportWriteError, type ProjectRepository } from './repository';
+import { newTransfer } from '../transfer/template';
+import type { TransferData } from '../transfer/types';
+import {
+  createProjectRepository,
+  draftKey,
+  ImportWriteError,
+  TransferUnreadableError,
+  type ProjectRepository,
+} from './repository';
 import { pmoMigrations } from './schema';
 
 let dir: string;
@@ -137,6 +145,7 @@ const sections: Omit<SectionRows, 'general'> = {
     },
   ],
   schedule: emptySchedule(),
+  transfer: null,
 };
 
 describe('repositorio — guardar y recuperar el proyecto (CA-01)', () => {
@@ -219,6 +228,12 @@ describe('repositorio — guardar y recuperar el proyecto (CA-01)', () => {
       lastLevel: null,
       createdAt: '2027-01-04T10:00:00Z',
     });
+  });
+
+  it('CT-18: sin fila de transferencia, el proyecto vuelve con `transfer` en `null` (no con una vacía)', () => {
+    const { repo } = openRepo();
+    repo.create('P-001', general);
+    expect(repo.get('P-001')?.transfer).toBeNull();
   });
 
   it('CA-01: reemplazar una lista guarda las filas nuevas en orden y quita las que ya no están', () => {
@@ -781,5 +796,220 @@ describe('repositorio — cronograma (T321, CR-21, CR-28)', () => {
 
     expect(repo.getDraft(draftKey('P-001', 'schedule'))).toBeNull();
     expect(repo.getDraft(draftKey('P-001', 'raid'))).toEqual({ rows: [] });
+  });
+});
+
+describe('repositorio — transferencia y cierre (T416, CT-18, CT-27)', () => {
+  const doc = (): TransferData => {
+    const t = newTransfer();
+    return { ...t, delivery: { ...t.delivery, system: 'SCADA Umaña' } };
+  };
+  const seedProject = (repo: ProjectRepository): void => {
+    repo.create('P-001', general);
+  };
+
+  it('un proyecto sin fila en `transfer` devuelve null (get y list)', () => {
+    const { repo } = openRepo();
+    seedProject(repo);
+    expect(repo.get('P-001')?.transfer).toBeNull();
+    expect(repo.list()[0]?.transfer).toBeNull();
+  });
+
+  it('guardar y leer devuelve el mismo documento, también tras reabrir la base', () => {
+    const first = openRepo();
+    seedProject(first.repo);
+    const saved = first.repo.updateSection('P-001', 'transfer', doc());
+    expect(saved.ok).toBe(true);
+    first.db.close();
+
+    const second = openRepo();
+    expect(second.repo.get('P-001')?.transfer).toEqual(doc());
+    expect(second.repo.list()[0]?.transfer).toEqual(doc());
+  });
+
+  it('guardar vuelve a escribir el documento entero (una sola fila) y null lo quita', () => {
+    const { db, repo } = openRepo();
+    seedProject(repo);
+    repo.updateSection('P-001', 'transfer', doc());
+    const second = { ...doc(), lessons: [{ topic: 'a', lesson: 'b', owner: null, date: null }] };
+    repo.updateSection('P-001', 'transfer', second);
+
+    expect(db.prepare('SELECT count(*) AS n FROM transfer').get()).toEqual({ n: 1 });
+    expect(repo.get('P-001')?.transfer).toEqual(second);
+
+    repo.updateSection('P-001', 'transfer', null);
+    expect(db.prepare('SELECT count(*) AS n FROM transfer').get()).toEqual({ n: 0 });
+    expect(repo.get('P-001')?.transfer).toBeNull();
+  });
+
+  it('guardar descarta su borrador y no toca el de otra sección', () => {
+    const { repo } = openRepo();
+    seedProject(repo);
+    repo.saveDraft(draftKey('P-001', 'transfer'), { rows: 1 });
+    repo.saveDraft(draftKey('P-001', 'schedule'), { cutoffDate: '2027-01-01' });
+
+    repo.updateSection('P-001', 'transfer', doc());
+
+    expect(repo.getDraft(draftKey('P-001', 'transfer'))).toBeNull();
+    expect(repo.getDraft(draftKey('P-001', 'schedule'))).toEqual({ cutoffDate: '2027-01-01' });
+  });
+
+  it('un fallo a mitad de escritura no deja documento ni borrador a medias', () => {
+    const { db, repo } = openRepo();
+    seedProject(repo);
+    repo.updateSection('P-001', 'transfer', doc());
+    repo.saveDraft(draftKey('P-001', 'transfer'), { rows: 1 });
+    db.exec(
+      `CREATE TRIGGER fail_transfer BEFORE INSERT ON transfer BEGIN SELECT RAISE(ABORT, 'disco lleno'); END`,
+    );
+    const changed = { ...doc(), lessons: [{ topic: 'x', lesson: 'y', owner: null, date: null }] };
+
+    expect(() => repo.updateSection('P-001', 'transfer', changed)).toThrow();
+
+    db.exec('DROP TRIGGER fail_transfer');
+    expect(repo.get('P-001')?.transfer).toEqual(doc());
+    expect(repo.getDraft(draftKey('P-001', 'transfer'))).toEqual({ rows: 1 });
+    expect(db.isTransaction).toBe(false);
+  });
+
+  it('un documento que no es JSON da TransferUnreadable con motivo en español (get y list), nunca vacío', () => {
+    const { db, repo } = openRepo();
+    seedProject(repo);
+    db.prepare('INSERT INTO transfer (project_id, document, updated_at) VALUES (?, ?, ?)').run(
+      'P-001',
+      '{no es json',
+      '2027-01-04T10:00:00Z',
+    );
+
+    for (const read of [() => repo.get('P-001'), () => repo.list()]) {
+      let caught: unknown;
+      try {
+        read();
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toBeInstanceOf(TransferUnreadableError);
+      expect(caught).toMatchObject({ code: 'TransferUnreadable', projectId: 'P-001' });
+      expect((caught as Error).message).toMatch(/transferencia/i);
+      expect((caught as Error).message).not.toMatch(/JSON|SyntaxError|Unexpected/);
+    }
+  });
+
+  it('un documento con otra forma, con un campo desconocido o con un contador menor que sus IDs también es ilegible', () => {
+    const { db, repo } = openRepo();
+    seedProject(repo);
+    const put = (document: unknown) =>
+      db
+        .prepare('INSERT OR REPLACE INTO transfer (project_id, document, updated_at) VALUES (?, ?, ?)')
+        .run('P-001', JSON.stringify(document), '2027-01-04T10:00:00Z');
+    const t = doc();
+    const cases: unknown[] = [
+      { schemaVersion: 1 },
+      [],
+      null,
+      { ...t, extra: true },
+      { ...t, counters: { ...t.counters, point: 3 } },
+    ];
+    for (const bad of cases) {
+      put(bad);
+      expect(() => repo.get('P-001')).toThrow(TransferUnreadableError);
+    }
+  });
+
+  it('`getIgnoringTransfer` abre el proyecto aunque su documento sea ilegible (para listar y para sobrescribirlo)', () => {
+    const { db, repo } = openRepo();
+    seedProject(repo);
+    db.prepare('INSERT INTO transfer (project_id, document, updated_at) VALUES (?, ?, ?)').run(
+      'P-001',
+      'basura',
+      '2027-01-04T10:00:00Z',
+    );
+    expect(repo.getIgnoringTransfer('P-001')?.general.name).toBe(general.name);
+    expect(repo.getIgnoringTransfer('P-001')?.transfer).toBeNull();
+    expect(repo.getIgnoringTransfer('P-999')).toBeNull();
+
+    // Guardar de nuevo sobrescribe el documento dañado.
+    repo.updateSection('P-001', 'transfer', doc());
+    expect(repo.get('P-001')?.transfer).toEqual(doc());
+  });
+
+  it('restaurar escribe las nueve secciones y la ida y vuelta devuelve la transferencia igual', () => {
+    const { repo } = openRepo();
+    const data = { ...sections, general, transfer: doc() } as SectionRows;
+
+    repo.restore('P-001', data, ANNEX_A_PARAMS, '2027-02-01T10:00:00Z');
+
+    expect(repo.get('P-001')?.transfer).toEqual(doc());
+  });
+
+  it('restaurar es atómico con la novena sección: si falla al escribir la transferencia, no cambia nada', () => {
+    const { db, repo } = openRepo();
+    seedProject(repo);
+    const before = repo.get('P-001');
+    db.exec(
+      `CREATE TRIGGER fail_transfer BEFORE INSERT ON transfer BEGIN SELECT RAISE(ABORT, 'disco lleno'); END`,
+    );
+    const data = { ...sections, general, transfer: doc() } as SectionRows;
+
+    expect(() => repo.restore('P-001', data, ANNEX_A_PARAMS, '2027-02-01T10:00:00Z')).toThrow();
+
+    db.exec('DROP TRIGGER fail_transfer');
+    expect(repo.get('P-001')).toEqual(before);
+    expect(db.isTransaction).toBe(false);
+  });
+
+  it('restaurar sin transferencia (copia v1 o v2) deja el proyecto sin ella, aunque hoy tuviera una', () => {
+    const { db, repo } = openRepo();
+    seedProject(repo);
+    repo.updateSection('P-001', 'transfer', doc());
+    const copyData = { ...sections, general } as Omit<SectionRows, 'transfer'>;
+
+    repo.restore('P-001', copyData, ANNEX_A_PARAMS, '2027-02-01T10:00:00Z');
+
+    expect(repo.get('P-001')?.transfer).toBeNull();
+    expect(db.prepare('SELECT count(*) AS n FROM transfer').get()).toEqual({ n: 0 });
+  });
+
+  it('la importación no la toca: completar otras secciones, ni crear con ella, ni quitar y volver', () => {
+    const { db, repo } = openRepo();
+    seedProject(repo);
+    repo.updateSection('P-001', 'transfer', doc());
+
+    repo.writeImport([{ kind: 'complete', id: 'P-001', sections: { raid: [] }, before: { raid: [] } }]);
+    expect(repo.get('P-001')?.transfer).toEqual(doc());
+
+    // Un libro de portafolio nunca trae transferencia: aunque el dato llegara en el lote, no se escribe.
+    repo.writeImport([
+      {
+        kind: 'create',
+        id: 'P-002',
+        data: { ...sections, general, transfer: doc() } as SectionRows,
+      },
+    ]);
+    expect(repo.get('P-002')?.transfer).toBeNull();
+    expect(db.prepare('SELECT count(*) AS n FROM transfer').get()).toEqual({ n: 1 });
+
+    repo.writeImport([{ kind: 'remove', id: 'P-002' }]);
+    expect(repo.get('P-001')?.transfer).toEqual(doc());
+  });
+
+  it('borrar el proyecto borra su transferencia, y cambiar su ID la lleva consigo', () => {
+    const { db, repo } = openRepo();
+    seedProject(repo);
+    repo.updateSection('P-001', 'transfer', doc());
+
+    repo.renameId('P-001', 'P-005');
+    expect(repo.get('P-005')?.transfer).toEqual(doc());
+
+    repo.writeImport([{ kind: 'remove', id: 'P-005' }]);
+    expect(db.prepare('SELECT count(*) AS n FROM transfer').get()).toEqual({ n: 0 });
+  });
+
+  it('guardar la transferencia sube `updated_at` del proyecto', () => {
+    const { repo } = openRepo();
+    seedProject(repo);
+    const before = repo.get('P-001')?.updatedAt;
+    repo.updateSection('P-001', 'transfer', doc());
+    expect(repo.get('P-001')?.updatedAt).not.toBe(before);
   });
 });

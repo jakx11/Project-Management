@@ -17,6 +17,8 @@ import { ANNEX_A_PARAMS, type TeamParams } from '../domain/types';
 import type { GeneralData, Project } from '../model';
 import { schedule, task } from '../schedule/test-fixtures';
 import type { Task } from '../schedule/types';
+import { newTransfer } from '../transfer/template';
+import type { TransferData } from '../transfer/types';
 import { createIdService, readPublishedIds } from './ids';
 import { DEFAULT_SOURCE, type TeamParamsRead } from './params';
 import {
@@ -27,7 +29,12 @@ import {
   type PublishedCopyV2,
 } from './published-copy';
 import { createPublisher } from './publisher';
-import { createProjectRepository, draftKey, type ProjectRepository } from './repository';
+import {
+  createProjectRepository,
+  draftKey,
+  TransferUnreadableError,
+  type ProjectRepository,
+} from './repository';
 import { pmoMigrations } from './schema';
 import { createProjectService, makeBuildCopy, type ProjectService } from './service';
 
@@ -664,6 +671,20 @@ describe('projects.reassignId (CA-26, nota T013→T018)', () => {
     );
   }
 
+  it('con la transferencia dañada reasigna igual y la copia queda pendiente, sin error ni ID a medias', () => {
+    created('P-001');
+    luisPublishes('P-001');
+    db.prepare('INSERT INTO transfer (project_id, document, updated_at) VALUES (?, ?, ?)').run(
+      'P-001',
+      'basura',
+      NOW,
+    );
+
+    expect(service.reassignId('P-001', 'P-002')).toEqual({ ok: true, value: null });
+    expect(repo.listIds()).toEqual(['P-002']);
+    expect(repo.getIgnoringTransfer('P-002')?.publicationStatus).toBe('Pendiente de publicar');
+  });
+
   it('CA-26: con un choque que incluye mi copia, reasigna, borra mi copia vieja y publica la nueva', () => {
     created('P-001');
     luisPublishes('P-001');
@@ -766,7 +787,9 @@ describe('projects.reassignId (CA-26, nota T013→T018)', () => {
 describe('service.refresh — expuesto para la importación (T215)', () => {
   it('AC9, AC13: recalcula, guarda la instantánea, deja «Pendiente» y publica la copia con lo que hay en la base', () => {
     // Lo escribe la importación directo en la base (sin pasar por update): refresh lo recalcula y lo publica.
-    repo.writeImport([{ kind: 'create', id: 'P-001', data: { ...COPY.data, general: GENERAL } }]);
+    repo.writeImport([
+      { kind: 'create', id: 'P-001', data: { ...COPY.data, transfer: null, general: GENERAL } },
+    ]);
     expect(repo.get('P-001')?.paramsSnapshot).toBeNull();
     const states: string[] = [];
     const setPublication = repo.setPublication.bind(repo);
@@ -790,7 +813,9 @@ describe('service.refresh — expuesto para la importación (T215)', () => {
   });
 
   it('AC9: sin carpeta del equipo deja «Pendiente de publicar» y no escribe copia', () => {
-    repo.writeImport([{ kind: 'create', id: 'P-001', data: { ...COPY.data, general: GENERAL } }]);
+    repo.writeImport([
+      { kind: 'create', id: 'P-001', data: { ...COPY.data, transfer: null, general: GENERAL } },
+    ]);
     teamFolder = null;
     const refreshed = service.refresh('P-001');
     if (!refreshed.ok) throw new Error(JSON.stringify(refreshed));
@@ -1056,5 +1081,160 @@ describe('hitos y % de avance vigentes (T323, T324)', () => {
 
     expect(result.ok).toBe(false);
     expect(repo.get('P-001')).toEqual(before);
+  });
+});
+
+describe('projects.update — transferencia y cierre (T417, CT-27, CT-29)', () => {
+  const valid = (): TransferData => newTransfer();
+  const rowsOf = () => db.prepare('SELECT count(*) AS n FROM transfer').get();
+  const issuesOf = (result: ReturnType<ProjectService['update']>) => {
+    if (result.ok || result.code !== 'Validation')
+      throw new Error(`se esperaba Validation: ${JSON.stringify(result)}`);
+    return result.issues;
+  };
+
+  it('guarda un documento válido, descarta su borrador y devuelve el proyecto con la transferencia', () => {
+    created();
+    repo.saveDraft(draftKey('P-001', 'transfer'), { rows: 1 });
+
+    const result = service.update('P-001', 'transfer', valid());
+
+    expect(result.ok).toBe(true);
+    expect(repo.get('P-001')?.transfer).toEqual(valid());
+    expect(repo.getDraft(draftKey('P-001', 'transfer'))).toBeNull();
+    if (result.ok) expect(result.value.transfer).toEqual(valid());
+  });
+
+  it('CT-29: un contrato que termina antes de empezar ⇒ Validation con el texto de T409, y no se escribe nada', () => {
+    created();
+    const t = valid();
+    const first = t.contracts[0];
+    if (first === undefined) throw new Error('la plantilla trae contratos');
+    first.start = '2027-02-01';
+    first.end = '2027-01-10';
+    repo.saveDraft(draftKey('P-001', 'transfer'), { rows: 1 });
+
+    const issues = issuesOf(service.update('P-001', 'transfer', t));
+
+    expect(issues).toContainEqual({
+      field: 'transfer.contracts[0].end',
+      message: 'El fin (2027-01-10) es anterior al inicio. Corrige una de las dos fechas.',
+    });
+    expect(rowsOf()).toEqual({ n: 0 });
+    expect(repo.getDraft(draftKey('P-001', 'transfer'))).toEqual({ rows: 1 });
+  });
+
+  it('una fecha que no existe, un 101 % y un texto de 2 001 caracteres también se dicen en español', () => {
+    created();
+    const t = valid();
+    const point = t.points[0];
+    if (point === undefined) throw new Error('la plantilla trae puntos');
+    point.date = '2027-02-30';
+    point.text = 'x'.repeat(2001);
+    t.indicators.availabilityPct = 101;
+
+    const messages = issuesOf(service.update('P-001', 'transfer', t)).map((i) => i.message);
+
+    expect(messages).toContain('La fecha 2027-02-30 no es válida. Usa el formato AAAA-MM-DD.');
+    expect(messages.some((m) => m.includes('demasiado largo'))).toBe(true);
+    expect(messages).toContain('La disponibilidad debe estar entre 0 y 100.');
+    expect(rowsOf()).toEqual({ n: 0 });
+  });
+
+  it('CT-27: 5 firmas, un campo desconocido, un tipo equivocado o null ⇒ Validation, y no se escribe nada', () => {
+    created();
+    const cases: unknown[] = [
+      { ...valid(), signatures: valid().signatures.slice(0, 5) },
+      { ...valid(), extra: 1 },
+      { ...valid(), points: 'no es una lista' },
+      { ...valid(), counters: { ...valid().counters, point: 3 } },
+      null,
+      'texto',
+    ];
+    for (const bad of cases) {
+      const issues = issuesOf(service.update('P-001', 'transfer', bad));
+      expect(issues.length).toBeGreaterThan(0);
+      for (const issue of issues) {
+        expect(issue.field.startsWith('transfer')).toBe(true);
+        expect(issue.message).not.toMatch(/zod|Expected|Invalid input|undefined/i);
+      }
+    }
+    expect(rowsOf()).toEqual({ n: 0 });
+  });
+
+  it('un proyecto que no existe → NotFound', () => {
+    expect(service.update('P-404', 'transfer', valid())).toEqual({ ok: false, code: 'NotFound' });
+  });
+
+  it('un documento dañado en la base: el proyecto se lista, abrirlo dice TransferUnreadable y guardar uno nuevo lo repara', () => {
+    created();
+    db.prepare('INSERT INTO transfer (project_id, document, updated_at) VALUES (?, ?, ?)').run(
+      'P-001',
+      'basura',
+      NOW,
+    );
+
+    expect(service.list().map((p) => p.id)).toEqual(['P-001']);
+    expect(() => service.get('P-001')).toThrow(TransferUnreadableError);
+    // Otra sección no se edita a ciegas sobre un proyecto cuya transferencia no se pudo leer.
+    const raidBefore = repo.getIgnoringTransfer('P-001')?.raid;
+    expect(() => service.update('P-001', 'raid', COPY.data.raid)).toThrow(TransferUnreadableError);
+    expect(repo.getIgnoringTransfer('P-001')?.raid).toEqual(raidBefore);
+    expect(raidBefore).not.toEqual(COPY.data.raid);
+    // ...y el documento dañado sigue intacto (no se tocó la base).
+    expect(db.prepare('SELECT document FROM transfer WHERE project_id = ?').get('P-001')).toEqual({
+      document: 'basura',
+    });
+
+    const repaired = service.update('P-001', 'transfer', valid());
+    expect(repaired.ok).toBe(true);
+    expect(service.get('P-001')?.transfer).toEqual(valid());
+  });
+});
+
+describe('projects.update — tamaño del documento de transferencia (revisión de seguridad T417)', () => {
+  it('un documento de más de 3 MiB no se guarda: lo diría luego la copia (tope de 5 MiB) y quedaría sin respaldo', () => {
+    created();
+    const t = newTransfer();
+    const point = t.points[0];
+    if (point === undefined) throw new Error('la plantilla trae puntos');
+    // 400 puntos de 9 000 caracteres de notas (≈ 3,6 MB): cada texto cumple su tope, el conjunto no.
+    t.points = Array.from({ length: 400 }, (_, i) => ({
+      ...point,
+      pointId: `T-${String(i + 1).padStart(3, '0')}`,
+      notes: 'x'.repeat(4900),
+      evidence: 'y'.repeat(1900),
+      text: 'z'.repeat(1900),
+    }));
+    t.counters.point = 401;
+
+    const result = service.update('P-001', 'transfer', t);
+
+    expect(result.ok).toBe(false);
+    if (!result.ok && result.code === 'Validation')
+      expect(result.issues[0]?.message).toMatch(/demasiado grande/);
+    expect(db.prepare('SELECT count(*) AS n FROM transfer').get()).toEqual({ n: 0 });
+  });
+
+  it('el tope cuenta bytes: textos acentuados que no llegan a 3 Mi caracteres pero sí a 3 MiB no se guardan', () => {
+    created();
+    const t = newTransfer();
+    const point = t.points[0];
+    if (point === undefined) throw new Error('la plantilla trae puntos');
+    // 300 puntos × 8 700 caracteres de 2 bytes ≈ 2,6 M caracteres (< 3 Mi) y ≈ 5,2 MB.
+    t.points = Array.from({ length: 300 }, (_, i) => ({
+      ...point,
+      pointId: `T-${String(i + 1).padStart(3, '0')}`,
+      notes: 'é'.repeat(4900),
+      evidence: 'é'.repeat(1900),
+      text: 'é'.repeat(1900),
+    }));
+    t.counters.point = 301;
+
+    const result = service.update('P-001', 'transfer', t);
+
+    expect(result.ok).toBe(false);
+    if (!result.ok && result.code === 'Validation')
+      expect(result.issues[0]?.message).toMatch(/demasiado grande/);
   });
 });

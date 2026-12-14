@@ -230,6 +230,7 @@ export function randomCase(rng: Rng): { app: Project; book: ProjectContent } {
     tests: appTests,
     benefits: appBenefits,
     schedule: emptySchedule(),
+    transfer: null,
     publicationStatus: 'Publicado',
     lastPublishedAt: null,
     paramsSnapshot: null,

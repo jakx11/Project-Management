@@ -1,0 +1,180 @@
+/* T435 · las dos actas. En pantalla no se ven: solo existen para imprimir (TransferTab las monta al pedir el PDF).
+   Siempre en claro: no dependen del tema de la app. Sin fuentes ni imágenes de internet. */
+.acta-sheet {
+  display: none;
+}
+
+@page acta-landscape {
+  size: A4 landscape;
+  margin: 9mm 10mm;
+}
+@page acta-portrait {
+  size: A4 portrait;
+  margin: 12mm 12mm;
+}
+
+@media print {
+  body:has(.acta-sheet) .sb,
+  body:has(.acta-sheet) .top,
+  body:has(.acta-sheet) .titlerow,
+  body:has(.acta-sheet) .tabs,
+  body:has(.acta-sheet) .notice,
+  body:has(.acta-sheet) .transfer-tab > *:not(.acta-sheet) {
+    display: none !important;
+  }
+  /* Aísla el acta: todo lo que no la contiene (KPIs, pestañas, lo que se añada al shell) queda fuera del papel. */
+  body:has(.acta-sheet) .canvas > *:not(:has(.acta-sheet)) {
+    display: none !important;
+  }
+  body:has(.acta-sheet) .canvas {
+    zoom: 1;
+    padding: 0;
+    max-width: none;
+  }
+  .acta-sheet {
+    display: block;
+    color: #211d17;
+    background: #fff;
+    font-family: var(--body, system-ui, sans-serif);
+    font-size: 9pt;
+    line-height: 1.35;
+  }
+  .acta-sheet[data-orientation='landscape'] {
+    page: acta-landscape;
+  }
+  .acta-sheet[data-orientation='portrait'] {
+    page: acta-portrait;
+  }
+  .acta-page {
+    break-after: page;
+  }
+  .acta-page:last-child {
+    break-after: auto;
+  }
+  .acta-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10mm;
+    padding-bottom: 3mm;
+    margin-bottom: 4mm;
+    border-bottom: 2.5px solid #ff8800;
+  }
+  .acta-head .org {
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #a84600;
+  }
+  .acta-head h1 {
+    margin: 1mm 0;
+    font-size: 17pt;
+    line-height: 1.15;
+  }
+  .acta-head .proj {
+    margin: 0;
+  }
+  .acta-head .id {
+    font-family: var(--mono, monospace);
+    color: #4a4235;
+  }
+  .acta-head img {
+    height: 12mm;
+    width: auto;
+  }
+  .acta-sheet h2 {
+    margin: 4mm 0 1.5mm;
+    font-size: 10.5pt;
+    break-after: avoid;
+  }
+  .acta-pairs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1mm 8mm;
+    margin: 0;
+  }
+  .acta-pairs div {
+    display: flex;
+    gap: 3mm;
+    border-bottom: 0.5px solid #cfc6b6;
+  }
+  .acta-pairs dt {
+    color: #4a4235;
+    flex: 0 0 48%;
+  }
+  .acta-pairs dd {
+    margin: 0;
+    font-weight: 600;
+  }
+  .acta-pairs .blank {
+    display: inline-block;
+    min-width: 40mm;
+    height: 4mm;
+  }
+  .acta-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8pt;
+  }
+  .acta-table th,
+  .acta-table td {
+    border: 0.5px solid #cfc6b6;
+    padding: 0.8mm 1.5mm;
+    text-align: left;
+    vertical-align: top;
+  }
+  .acta-table thead {
+    display: table-header-group;
+    background: #efe9df;
+  }
+  .acta-table tr {
+    break-inside: avoid;
+  }
+  .acta-table .group th {
+    background: #faf8f4;
+  }
+  .acta-table .crit {
+    color: #a8281f;
+  }
+  .acta-boxes {
+    list-style: none;
+    padding: 0;
+    margin: 2mm 0;
+  }
+  .acta-boxes .box {
+    font-size: 12pt;
+  }
+  .acta-verdict.no b + span {
+    color: #a8281f;
+    font-weight: 700;
+  }
+  .acta-verdict.ok b + span {
+    color: #1b6b46;
+    font-weight: 700;
+  }
+  .acta-signs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14mm 8mm;
+    margin-top: 16mm;
+  }
+  .acta-sign {
+    display: flex;
+    flex-direction: column;
+    gap: 1mm;
+    break-inside: avoid;
+  }
+  .acta-sign .line {
+    border-bottom: 0.7px solid #211d17;
+    height: 10mm;
+  }
+  .acta-sign .role {
+    font-weight: 600;
+  }
+  .acta-sign .meta,
+  .hint {
+    color: #4a4235;
+    font-size: 8pt;
+  }
+}

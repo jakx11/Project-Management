@@ -27,9 +27,10 @@ import {
 import { createPublisher, type Publisher } from '../main/publisher';
 import { createProjectRepository, draftKey, type ProjectRepository } from '../main/repository';
 import { pmoMigrations } from '../main/schema';
-import { SECTIONS, type Project } from '../model';
+import { COPY_SECTIONS, type Project } from '../model';
 import { createProjectService, makeBuildCopy, type ProjectService } from '../main/service';
 import { buildWorkbook, importBooks, sampleProject, type SyntheticProject } from '../portfolio/test-fixtures';
+import { transferWorkbookBytes } from '../export/transfer-test-book';
 import { buildScheduleBook } from '../schedule-import/test-book';
 import { readBook } from './read-book';
 import { createUndoStore } from './undo-store';
@@ -333,6 +334,19 @@ describe('ImportService.inspect (T217)', () => {
     appProject('P-001');
     choose('cronograma.xlsx', await buildScheduleBook());
     expect(await importer.inspect({ target: 'P-001' })).toMatchObject({ ok: false, code: 'ScheduleBook' });
+  });
+
+  it('CT-24: un libro de transferencia en «Importar desde Excel» → TransferBook con su texto, sin tocar la base', async () => {
+    const text =
+      'Este es un libro de transferencia, no de proyectos. La transferencia se captura en la app y no se importa.';
+    const before = dumpDatabase();
+    choose('transferencia.xlsx', await transferWorkbookBytes());
+    expect(await importer.inspect({ target: null })).toEqual({
+      ok: false,
+      code: 'TransferBook',
+      message: text,
+    });
+    expect(dumpDatabase()).toEqual(before);
   });
 
   it('modo completar: solo se ofrece el proyecto del libro con el ID del objetivo', async () => {
@@ -1033,7 +1047,7 @@ function copyMatches(id: string): void {
   const copy = readCopy(id);
   const saved = repo.get(id);
   if (saved === null) throw new Error(`${id} no existe`);
-  for (const section of SECTIONS) expect(copy.data[section]).toEqual(saved[section]);
+  for (const section of COPY_SECTIONS) expect(copy.data[section]).toEqual(saved[section]);
 }
 
 describe('ImportService.undo (T220)', () => {

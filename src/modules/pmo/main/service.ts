@@ -4,9 +4,9 @@ import type { GeneralData, Project, ProjectStatus, PublicationStatus, Section, S
 import { computeProject, toCopyComputed, type ProjectComputed } from './compute';
 import { PROJECT_ID_PATTERN, type IdService } from './ids';
 import { levelNoticeFor, type TeamParamsRead } from './params';
-import { buildPublishedCopy, type PublishedCopyV2 } from './published-copy';
+import { buildPublishedCopy, type PublishedCopyFile } from './published-copy';
 import type { Publisher } from './publisher';
-import { draftKey, type ProjectRepository } from './repository';
+import { draftKey, TransferUnreadableError, type ProjectRepository } from './repository';
 import { isSection, validateSection, type ValidationIssue } from './validation';
 
 // Servicio de proyectos (T018): las operaciones `projects.*` de plan §3.2. Orden en `update`: validar →
@@ -85,7 +85,7 @@ export interface CopyBuilderDeps {
 }
 
 /** `buildCopy` del publicador: la copia lleva lo calculado con los parámetros de la instantánea. */
-export function makeBuildCopy(deps: CopyBuilderDeps): (project: Project) => PublishedCopyV2 {
+export function makeBuildCopy(deps: CopyBuilderDeps): (project: Project) => PublishedCopyFile {
   return (project) => {
     const params = project.paramsSnapshot ?? deps.currentParams();
     return buildPublishedCopy(project, {
@@ -116,6 +116,16 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
       (n): n is string => n !== null,
     );
     return { ...project, computed: computeProject(project, read.params, today()), notices };
+  };
+
+  /** El proyecto para la lista: con su transferencia, o sin ella si el documento guardado está dañado. */
+  const readable = (id: string): Project | null => {
+    try {
+      return repo.get(id);
+    } catch (error) {
+      if (error instanceof TransferUnreadableError) return repo.getIgnoringTransfer(id);
+      throw error;
+    }
   };
 
   /** Recalcula con los parámetros actuales, guarda la instantánea y publica. */
@@ -156,20 +166,27 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
 
     list() {
       const params = teamParams().params;
-      return repo.list().map((project) => {
-        const computed = computeProject(project, params, today());
-        return {
-          id: project.id,
-          name: project.general.name,
-          level: levelOf(computed) ?? 'Sin clasificar',
-          health: computed.health.status,
-          healthCause: healthCauseOf(computed),
-          projectType: project.general.projectType,
-          status: project.general.status,
-          publicationStatus: project.publicationStatus,
-          lastPublishedAt: project.lastPublishedAt,
-        };
-      });
+      return repo
+        .listIds()
+        .flatMap((id) => {
+          // Un documento de transferencia dañado no esconde el proyecto de la lista: se abre y ahí se dice (T416).
+          const project = readable(id);
+          return project === null ? [] : [project];
+        })
+        .map((project) => {
+          const computed = computeProject(project, params, today());
+          return {
+            id: project.id,
+            name: project.general.name,
+            level: levelOf(computed) ?? 'Sin clasificar',
+            health: computed.health.status,
+            healthCause: healthCauseOf(computed),
+            projectType: project.general.projectType,
+            status: project.general.status,
+            publicationStatus: project.publicationStatus,
+            lastPublishedAt: project.lastPublishedAt,
+          };
+        });
     },
 
     update(id, section, rows) {
@@ -179,7 +196,14 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
           code: 'Validation',
           issues: [{ field: String(section), message: `La sección «${String(section)}» no existe.` }],
         };
-      const project = repo.get(id);
+      // Guardar la transferencia sobrescribe un documento dañado; cualquier otra sección no se edita a ciegas.
+      let project: Project | null;
+      try {
+        project = repo.get(id);
+      } catch (error) {
+        if (!(error instanceof TransferUnreadableError) || section !== 'transfer') throw error;
+        project = repo.getIgnoringTransfer(id);
+      }
       const stored = project?.[section as Exclude<Section, 'general'>];
       // D-6: solo un borrador antiguo (de esa sección, con el campo de referencia) deja escribir hitos o %.
       const oldDraft = (): boolean => {
@@ -211,7 +235,7 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
       if (!conflicts.ok) return { ok: false, code: conflicts.code };
       const conflict = conflicts.value.find((c) => c.id === oldId);
       if (conflict === undefined) return { ok: false, code: 'NoConflict' };
-      const project = repo.get(oldId);
+      const project = repo.getIgnoringTransfer(oldId);
       if (project === null) return { ok: false, code: 'NotFound' };
       // Nota T013→T018: solo se reasigna si una copia del choque es de esta persona, o si su proyecto aún no se
       // publicó. Un choque entre copias de otras personas no se resuelve cambiando el ID de este proyecto.

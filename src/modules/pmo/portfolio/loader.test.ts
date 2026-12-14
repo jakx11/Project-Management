@@ -18,6 +18,7 @@ import type { PublishedCopyV1 } from '../main/published-copy';
 import { createLoaderState, loadPortfolio, type LoaderIo } from './loader';
 import { LIMITS } from './read-workbook';
 import type { ScanCandidate, ScanResult } from './scan';
+import { transferWorkbookBytes } from '../export/transfer-test-book';
 import { buildScheduleBook } from '../schedule-import/test-book';
 import { buildWorkbook, sampleProject } from './test-fixtures';
 
@@ -564,6 +565,57 @@ describe('loadPortfolio — carpeta temporal real (AC1, AC3)', () => {
     expect(JSON.stringify(r)).not.toContain(base);
   });
 
+  it('CT-18, CT-25: las copias v3 se leen con la tabla única: la ilegible en su transferencia no pierde el proyecto', async () => {
+    const root = path.join(base, 'v3');
+    mkdirSync(root);
+    const v3 = path.resolve(__dirname, '../../../../fixtures/copia-publicada-v3/ana/pmo-proyecto');
+    for (const id of ['P-001', 'P-002', 'P-007'])
+      put(root, `ana/pmo-proyecto/${id}.json`, readFileSync(path.join(v3, `${id}.json`), 'utf8'));
+
+    const r = await loadPortfolio(root, { state: createLoaderState() });
+
+    expect(r.problems).toEqual([]);
+    expect(r.projects.map((p) => p.key).sort()).toEqual(['P-001', 'P-002', 'P-007']);
+    expect(r.files.map((x) => x.format)).toEqual(['json', 'json', 'json']);
+  });
+
+  it('CT-25: una copia v3 con la transferencia ilegible aparece con su motivo y las demás no cambian', async () => {
+    const root = path.join(base, 'v3-ilegible');
+    mkdirSync(root);
+    const v3 = path.resolve(__dirname, '../../../../fixtures/copia-publicada-v3/ana/pmo-proyecto');
+    const bad = JSON.parse(readFileSync(path.join(v3, 'P-002.json'), 'utf8')) as {
+      data: { transfer: Record<string, unknown> };
+    };
+    bad.data.transfer = { ...bad.data.transfer, inventado: true };
+    put(root, 'ana/pmo-proyecto/P-001.json', readFileSync(path.join(v3, 'P-001.json'), 'utf8'));
+    put(root, 'ana/pmo-proyecto/P-002.json', JSON.stringify(bad));
+
+    const r = await loadPortfolio(root, { state: createLoaderState() });
+
+    expect(r.problems).toEqual([]);
+    const byKey = new Map(r.projects.map((p) => [p.key, p]));
+    expect(byKey.get('P-002')?.transferDigest).toBeNull();
+    expect(byKey.get('P-002')?.transferIssue).toMatch(/no se puede leer/);
+    expect(byKey.get('P-001')?.transferDigest).not.toBeNull();
+    expect(byKey.get('P-001')?.transferIssue).toBeNull();
+  });
+
+  it('una copia v2 se carga sin transferencia (transferDigest y transferIssue en null)', async () => {
+    const root = path.join(base, 'v2-sin-transfer');
+    mkdirSync(root);
+    put(
+      root,
+      'ana/pmo-proyecto/P-001.json',
+      readFileSync(
+        path.resolve(__dirname, '../../../../fixtures/copia-publicada-v2/ana/pmo-proyecto/P-001.json'),
+        'utf8',
+      ),
+    );
+    const r = await loadPortfolio(root, { state: createLoaderState() });
+    expect(r.projects[0]?.transferDigest).toBeNull();
+    expect(r.projects[0]?.transferIssue).toBeNull();
+  });
+
   it('un archivo modificado en disco se relee; uno intacto no (fecha real)', async () => {
     const root = path.join(base, 'cambio');
     mkdirSync(root);
@@ -652,6 +704,17 @@ describe('loadPortfolio — libro de cronograma en la carpeta (CR-45)', () => {
     expect(r.projects).toEqual([]);
     expect(r.problems).toEqual([]);
     expect(r.files).toEqual([expect.objectContaining({ file: '25.xlsx', kind: 'cronograma' })]);
+  });
+
+  it('CT-24: un libro de transferencia se reconoce (kind «transferencia», 0 proyectos, sin problemas ni avisos) y no pisa la última lectura', async () => {
+    const f = fake({ [`${ROOT}/27.xlsx`]: await transferWorkbookBytes() });
+    const r = await loadPortfolio(ROOT, deps(f));
+    expect(r.projects).toEqual([]);
+    expect(r.problems).toEqual([]);
+    expect(r.warnings).toEqual([]);
+    expect(r.files).toEqual([
+      expect.objectContaining({ file: '27.xlsx', kind: 'transferencia', projectCount: 0, idRange: null }),
+    ]);
   });
 
   // Decisión del responsable (2026-12-10): un libro de cronograma no cuenta como lectura válida del Tablero.

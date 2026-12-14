@@ -296,8 +296,24 @@ Tablero), CR-18 (migración y lectura de lo anterior), CR-28 (publicación y rec
 CR-31 (ida y vuelta del Excel del proyecto e importación con cronograma), CR-34 (deshacer compartido), CR-45 (libro
 de cronograma en la carpeta), CR-46 (rendimiento) y CR-47 (versiones anteriores).
 
+## Cambios por pmo-transferencia-cierre — fusionado 2026-12-13
+
+Esta tabla de versiones (§6) suma lo que trae la spec [pmo-transferencia-cierre](../sdd/specs/pmo-transferencia-cierre.md); el detalle vive en [cambios-copia-y-tablero-transferencia](cambios-copia-y-tablero-transferencia.md).
+
+| Artefacto | Versión (cronograma) | Versión (transferencia) | Cómo se lee la anterior |
+|---|---|---|---|
+| Base local | 3 | **4**, migración probada y respaldo `pulse.antes-v4-*.db` previo (CT-19) | migra sin crear transferencias |
+| Copia publicada (`pmo-proyecto`) | 2 | **3** (solo al abrir la pestaña por primera vez; antes se sigue publicando la v2, Q-1 propuesta B) | v1 y v2: sin transferencia; una transferencia ilegible no tumba el proyecto (CT-25) |
+| Excel del proyecto (`_meta` `pmo-proyecto`) | 2 | 2 (sin cambio) | — |
+| Excel de la transferencia (`_meta` `pmo-transferencia`) | — | **1** (artefacto nuevo) | no se importa (`TransferBook`) |
+
+Ejemplos en `fixtures/`: `base-v3/` (base anterior), `copia-publicada-v3/` (con transferencia, sin ella y una ilegible),
+`libro-transferencia-v1/` y `libro-27-encabezados.json`.
+
 ## Revisiones
 
 - 2026-12-07 — Borrador G1 a partir de la spec `pmo-cronograma` (enmiendas a `pmo-proyecto`, `pmo-portafolio`,
   `pmo-importacion` y a los formatos) y del código actual de la copia publicada, el lector y la pestaña Datos.
   **Pendiente de aprobación del responsable.**
+- 2026-12-13 — Fusión de la tabla de versiones de la spec `pmo-transferencia-cierre` (copia v3, base v4, libro de
+  transferencia v1; T446, CT-18, CT-19, CT-24, CT-25). Fuente aprobada: [cambios-copia-y-tablero-transferencia](cambios-copia-y-tablero-transferencia.md) §6.

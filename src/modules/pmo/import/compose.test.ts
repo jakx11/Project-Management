@@ -22,6 +22,7 @@ function rowsOf(p: SyntheticProject): SectionRows {
     tests,
     benefits,
     schedule: emptySchedule(),
+    transfer: null,
   };
 }
 

@@ -8,6 +8,7 @@ import type { TechChecklist } from './domain/tech-checklist';
 import type { RaidStatus, RaidType } from './domain/risk';
 import type { AnchorName, Level, ManualFactor, Phase, Rating, TeamParams } from './domain/types';
 import type { ScheduleData } from './schedule/types';
+import type { TransferData } from './transfer/types';
 
 export type ProjectStatus = 'Activo' | 'En pausa' | 'Cerrado';
 export type PublicationStatus = 'Publicado' | 'Pendiente de publicar';
@@ -104,10 +105,12 @@ export interface SectionRows {
   benefits: BenefitRecord[];
   /** Cronograma del proyecto (plan pmo-cronograma §3.1): tareas, fechas clave, línea base y fecha de corte. */
   schedule: ScheduleData;
+  /** Transferencia y cierre (plan pmo-transferencia-cierre §3.1): `null` = el proyecto aún no la tiene. */
+  transfer: TransferData | null;
 }
 export type Section = keyof SectionRows;
-/** Las secciones del libro de portafolio de siempre: el cronograma tiene su propio libro (pmo-cronograma). */
-export type BookSection = Exclude<Section, 'schedule'>;
+/** Las secciones del libro de portafolio de siempre: el cronograma y la transferencia tienen su propio libro. */
+export type BookSection = Exclude<Section, 'schedule' | 'transfer'>;
 export const BOOK_SECTIONS: readonly BookSection[] = [
   'general',
   'classification',
@@ -117,7 +120,9 @@ export const BOOK_SECTIONS: readonly BookSection[] = [
   'tests',
   'benefits',
 ];
-export const SECTIONS: readonly Section[] = [...BOOK_SECTIONS, 'schedule'];
+export const SECTIONS: readonly Section[] = [...BOOK_SECTIONS, 'schedule', 'transfer'];
+/** Las secciones que lleva la copia publicada v2; la v3 sumará `transfer` (plan pmo-transferencia-cierre §3.5). */
+export const COPY_SECTIONS: readonly Exclude<Section, 'transfer'>[] = [...BOOK_SECTIONS, 'schedule'];
 
 export interface Project extends SectionRows {
   id: string;

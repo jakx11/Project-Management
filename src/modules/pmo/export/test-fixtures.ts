@@ -36,6 +36,7 @@ export const COPY_V2: PublishedCopyV2 = publishedCopyV2Schema.parse(
 export const PROJECT: Project = {
   id: 'P-001',
   ...COPY.data,
+  transfer: null,
   publicationStatus: 'Publicado',
   lastPublishedAt: COPY.meta.publishedAt,
   paramsSnapshot: COPY.paramsUsed,
@@ -48,6 +49,7 @@ export const PROJECT: Project = {
 export const PROJECT_V2: Project = {
   id: 'P-001',
   ...COPY_V2.data,
+  transfer: null,
   publicationStatus: 'Publicado',
   lastPublishedAt: COPY_V2.meta.publishedAt,
   paramsSnapshot: COPY_V2.paramsUsed,

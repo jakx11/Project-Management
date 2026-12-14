@@ -66,6 +66,11 @@ export interface WorkbookRead {
    * vacío y sin avisos). Lo usa el Tablero (T355) y `import.inspect` (código `ScheduleBook`).
    */
   scheduleBook?: { author: string | null; generatedAt: string | null };
+  /**
+   * Solo en un libro de transferencia exportado por la app (`_meta` › `type` = `pmo-transferencia`, o con hoja «Entrega»
+   * y sin «Proyectos»; T440): se reconoce, no aporta proyectos ni avisos y la importación lo rechaza (`TransferBook`).
+   */
+  transferBook?: { author: string | null; generatedAt: string | null };
 }
 
 export type ReadResult = WorkbookRead | { unreadable: string };
@@ -876,6 +881,18 @@ function readLoaded(wb: ExcelJS.Workbook): ReadResult {
         generatedAt,
         warnings: [],
         scheduleBook: { author, generatedAt },
+      };
+    }
+    if (findSheet(wb, 'Entrega') !== undefined || meta.get('type') === 'pmo-transferencia') {
+      const author = meta.get('author') ?? null;
+      const generatedAt = isoOrNull(meta.get('generatedat'));
+      return {
+        projects: [],
+        author,
+        idRange: null,
+        generatedAt,
+        warnings: [],
+        transferBook: { author, generatedAt },
       };
     }
     return { unreadable: REASONS.noProjectsSheet };

@@ -200,6 +200,7 @@ export function SaveBar({
   failure,
   busy,
   saved = false,
+  unsaved = false,
   onDiscard,
   onSave,
   extra,
@@ -211,6 +212,8 @@ export function SaveBar({
   busy: boolean;
   /** Se guardó y no hay cambios nuevos desde entonces. */
   saved?: boolean;
+  /** Lo que se ve aún no existe en la base (la plantilla de la transferencia): guardar se permite sin cambios. */
+  unsaved?: boolean;
   onDiscard: () => void;
   onSave: () => void;
   extra?: ReactNode;
@@ -239,7 +242,12 @@ export function SaveBar({
       <button className="btn" type="button" disabled={changes === 0 || busy} onClick={onDiscard}>
         Descartar cambios
       </button>
-      <button className="btn primary" type="button" disabled={changes === 0 || busy} onClick={onSave}>
+      <button
+        className="btn primary"
+        type="button"
+        disabled={(changes === 0 && !unsaved) || busy}
+        onClick={onSave}
+      >
         {label}
       </button>
     </div>

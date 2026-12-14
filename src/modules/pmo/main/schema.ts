@@ -188,6 +188,17 @@ CREATE TABLE schedule_key_date (
 ) STRICT;
 `;
 
+// v4: transferencia y cierre del proyecto (plan pmo-transferencia-cierre §4.5). **Solo agrega una tabla**: no toca
+// ninguna existente ni mueve datos. El documento completo se guarda validado como texto JSON, una fila por proyecto;
+// ningún proyecto tiene transferencia hasta guardarla. Las reglas de negocio las valida el servicio.
+const V4 = `
+CREATE TABLE transfer (
+  project_id TEXT PRIMARY KEY REFERENCES project (id) ON DELETE CASCADE ON UPDATE CASCADE,
+  document TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+) STRICT;
+`;
+
 /** Migraciones del módulo PMO, en orden. v0 = base vacía (no hay versión anterior con datos). */
 export const pmoMigrations: readonly Migration[] = [
   { version: 1, description: 'esquema inicial del proyecto PMO', up: (db) => db.exec(V1) },
@@ -200,5 +211,11 @@ export const pmoMigrations: readonly Migration[] = [
     version: 3,
     description: 'cronograma del proyecto (tablas nuevas; hitos y % capturados quedan como referencia)',
     up: (db) => db.exec(V3),
+  },
+  {
+    version: 4,
+    description:
+      'transferencia y cierre del proyecto (tabla nueva; ningún proyecto tiene transferencia hasta guardarla)',
+    up: (db) => db.exec(V4),
   },
 ];

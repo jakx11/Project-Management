@@ -35,14 +35,14 @@ describe('e2e: arranque ≤ 5 s (constitución 21)', () => {
   });
 
   // T365 (CR-18, L-5 del análisis): una base v2 (la de las 7 personas) migra a v3 con respaldo previo, sin pasar de 5 s.
-  it('migra una base v2 a v3 con respaldo previo y arranca en 5 s o menos, también la segunda vez', async () => {
+  it('migra una base v2 a v4 con respaldo previo y arranca en 5 s o menos, también la segunda vez', async () => {
     const userData = sandbox.make('perfil-v2');
     const teamFolder = sandbox.make('equipo-v2');
     copyFileSync(
       path.join(import.meta.dirname, '..', 'fixtures', 'base-v2', 'pulse.db'),
       path.join(userData, 'pulse.db'),
     );
-    const backups = (): string[] => readdirSync(userData).filter((n) => /^pulse\.antes-v3-.*\.db$/.test(n));
+    const backups = (): string[] => readdirSync(userData).filter((n) => /^pulse\.antes-v4-.*\.db$/.test(n));
     const versionOf = (): number => {
       const db = new DatabaseSync(path.join(userData, 'pulse.db'), { readOnly: true });
       try {
@@ -55,7 +55,7 @@ describe('e2e: arranque ≤ 5 s (constitución 21)', () => {
 
     const first = await launch({ userData, teamFolder });
     await closeGracefully(first);
-    expect(versionOf()).toBe(3);
+    expect(versionOf()).toBe(4);
     expect(backups()).toHaveLength(1);
     // El respaldo es la base v2 intacta: abre, sigue en v2 y tiene las mismas tablas de datos que la original.
     const tablesOf = (file: string): { version: number; tables: string[] } => {
@@ -84,10 +84,66 @@ describe('e2e: arranque ≤ 5 s (constitución 21)', () => {
     expect(backups()).toHaveLength(1);
 
     process.stdout.write(
-      `arranque con migración: base v2 → v3 ${Math.round(first.startupMs)} ms; segundo arranque (ya v3) ${Math.round(second.startupMs)} ms (límite ${String(LIMIT_MS)} ms)
+      `arranque con migración: base v2 → v4 ${Math.round(first.startupMs)} ms; segundo arranque (ya v4) ${Math.round(second.startupMs)} ms (límite ${String(LIMIT_MS)} ms)
 `,
     );
     expect(first.startupMs).toBeLessThanOrEqual(LIMIT_MS);
     expect(second.startupMs).toBeLessThanOrEqual(LIMIT_MS);
+  });
+
+  // T445 (CT-19): la base v3 de las 7 personas migra a v4 con respaldo idéntico al original; ningún proyecto trae transferencia.
+  it('CT-19: migra una base v3 a v4 con un respaldo idéntico al original, sin transferencias, en 5 s o menos', async () => {
+    const userData = sandbox.make('perfil-v3');
+    const teamFolder = sandbox.make('equipo-v3');
+    const original = path.join(import.meta.dirname, '..', 'fixtures', 'base-v3', 'pulse.db');
+    copyFileSync(original, path.join(userData, 'pulse.db'));
+    const backups = (): string[] => readdirSync(userData).filter((n) => /^pulse\.antes-v4-.*\.db$/.test(n));
+    const read = <T>(sql: string): T[] => {
+      const db = new DatabaseSync(path.join(userData, 'pulse.db'), { readOnly: true });
+      try {
+        return db.prepare(sql).all() as T[];
+      } finally {
+        db.close();
+      }
+    };
+
+    const first = await launch({ userData, teamFolder });
+    await closeGracefully(first);
+
+    expect(read<{ version: number }>('SELECT version FROM schema_version WHERE id = 1')[0]?.version).toBe(4);
+    expect(backups()).toHaveLength(1);
+    // «Idéntico» es de contenido: el respaldo se abre en modo WAL antes de copiarse y eso cambia bytes de la cabecera.
+    const dump = (file: string): { version: number; rows: Record<string, unknown[]> } => {
+      const db = new DatabaseSync(file, { readOnly: true });
+      try {
+        const tables = (
+          db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all() as {
+            name: string;
+          }[]
+        ).map((t) => t.name);
+        const rows = Object.fromEntries(tables.map((t) => [t, db.prepare(`SELECT * FROM "${t}"`).all()]));
+        return { version: (rows.schema_version?.[0] as { version: number }).version, rows };
+      } finally {
+        db.close();
+      }
+    };
+    const backup = dump(path.join(userData, backups()[0] ?? ''));
+    expect(backup.version).toBe(3);
+    expect(backup).toEqual(dump(original));
+    const projects = read<{ id: string }>('SELECT id FROM project');
+    expect(projects.length).toBeGreaterThan(0);
+    // Los proyectos migrados son los mismos que los del original (la migración solo agrega la tabla de transferencia).
+    expect(read<{ id: string }>('SELECT * FROM project ORDER BY id')).toEqual(
+      dump(original)
+        .rows.project?.slice()
+        .sort((a, b) => String((a as { id: string }).id).localeCompare(String((b as { id: string }).id))),
+    );
+    const withTransfer = read<{ n: number }>('SELECT COUNT(*) AS n FROM transfer')[0]?.n;
+    expect(withTransfer).toBe(0);
+
+    process.stdout.write(
+      `arranque con migración: base v3 → v4 ${Math.round(first.startupMs)} ms (límite ${String(LIMIT_MS)} ms)\n`,
+    );
+    expect(first.startupMs).toBeLessThanOrEqual(LIMIT_MS);
   });
 });

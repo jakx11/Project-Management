@@ -148,6 +148,7 @@ export type ImportErrorCode =
   | 'Unreadable'
   | 'NoProjects'
   | 'ScheduleBook'
+  | 'TransferBook'
   | 'TargetNotInBook'
   | 'TargetNotInApp'
   | 'PreviewExpired'

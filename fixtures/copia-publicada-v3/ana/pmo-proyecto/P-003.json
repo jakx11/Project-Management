@@ -1,0 +1,1220 @@
+{
+  "meta": {
+    "module": "pmo-proyecto",
+    "schemaVersion": 3,
+    "projectId": "P-003",
+    "author": "ana.perez",
+    "publishedAt": "2027-02-15T14:30:00.000Z",
+    "appVersion": "0.1.0"
+  },
+  "paramsUsed": {
+    "weights": {
+      "businessImpact": 15,
+      "budget": 12,
+      "techComplexity": 12,
+      "duration": 10,
+      "implementationComplexity": 10,
+      "dependencies": 10,
+      "operationalCriticality": 10,
+      "areasInvolved": 8,
+      "vendorCount": 8,
+      "residualRisk": 5
+    },
+    "budgetRanges": [
+      50000,
+      150000,
+      500000,
+      2000000
+    ],
+    "durationRanges": [
+      2,
+      4,
+      8,
+      14
+    ]
+  },
+  "computed": {
+    "level": "Estratégico",
+    "weightedScore": 3.37,
+    "health": "Crítico",
+    "nextControlPoint": "PC4 Listo para Desplegar",
+    "scheduleProgressPct": 47.61904761904762,
+    "progressSource": "cronograma",
+    "milestonesSource": "cronograma",
+    "transfer": {
+      "started": true,
+      "packagePct": 27,
+      "criticalPending": 19,
+      "openHigh": 1,
+      "contractsDueSoon": 0,
+      "contractsExpired": 0,
+      "verdictTransfer": "NO todavía · puntos críticos sin cumplir: 19 · pendientes de severidad Alta abiertos: 1",
+      "verdictFinal": "NO todavía · actas de transferencia sin firmar: 1 · puntos críticos sin cumplir: 19 · pendientes de severidad Alta abiertos: 1"
+    }
+  },
+  "data": {
+    "general": {
+      "name": "Modernización SCADA Planta Umaña",
+      "businessOwner": "Operaciones Generación",
+      "itBusinessPartner": "Luis Mora",
+      "projectManager": "Ana Pérez",
+      "sponsor": "Gerencia de Planta",
+      "location": "Planta Umaña",
+      "phase": "Ejecución",
+      "status": "Activo",
+      "startDate": "2027-01-04",
+      "plannedEndDate": "2027-07-03",
+      "approvedBudgetUsd": 420000,
+      "executedBudgetUsd": 126000.5,
+      "scheduleProgressPct": 30,
+      "pendingDecision": "Aprobar FAT",
+      "statusComment": "En pruebas de fábrica",
+      "projectType": "Redes OT"
+    },
+    "classification": {
+      "factors": {
+        "businessImpact": 4,
+        "techComplexity": 4,
+        "implementationComplexity": 3,
+        "dependencies": 3,
+        "operationalCriticality": 4,
+        "areasInvolved": 3,
+        "vendorCount": 3,
+        "residualRisk": 3
+      },
+      "techChecklist": null,
+      "techForced": true,
+      "anchors": {
+        "cyber": 4,
+        "ot": 4,
+        "regulatory": 2,
+        "continuity": 3
+      }
+    },
+    "controlPoints": [
+      {
+        "n": 1,
+        "plannedDate": "2027-01-04",
+        "actualDate": "2027-01-04",
+        "decision": "Aprobar",
+        "approver": "Luis Mora",
+        "cyberOtConformity": "No aplica",
+        "notes": null
+      },
+      {
+        "n": 2,
+        "plannedDate": "2027-01-25",
+        "actualDate": "2027-01-27",
+        "decision": "Aprobar",
+        "approver": null,
+        "cyberOtConformity": "Conforme",
+        "notes": null
+      },
+      {
+        "n": 3,
+        "plannedDate": "2027-02-15",
+        "actualDate": "2027-02-15",
+        "decision": "Aprobar con condiciones",
+        "approver": null,
+        "cyberOtConformity": "Con observaciones",
+        "notes": "Cerrar hallazgo de segmentación antes de la FAT"
+      },
+      {
+        "n": 4,
+        "plannedDate": "2027-05-10",
+        "actualDate": null,
+        "decision": "Pendiente",
+        "approver": null,
+        "cyberOtConformity": "Pendiente",
+        "notes": null
+      },
+      {
+        "n": 5,
+        "plannedDate": "2027-06-14",
+        "actualDate": null,
+        "decision": "Pendiente",
+        "approver": null,
+        "cyberOtConformity": "Pendiente",
+        "notes": null
+      },
+      {
+        "n": 6,
+        "plannedDate": "2027-07-03",
+        "actualDate": null,
+        "decision": "Pendiente",
+        "approver": null,
+        "cyberOtConformity": "No aplica",
+        "notes": null
+      },
+      {
+        "n": 7,
+        "plannedDate": "2028-01-03",
+        "actualDate": null,
+        "decision": "Pendiente",
+        "approver": null,
+        "cyberOtConformity": "No aplica",
+        "notes": null
+      }
+    ],
+    "milestones": [
+      {
+        "milestoneId": "H-01",
+        "name": "Kickoff",
+        "owner": "Ana Pérez",
+        "date": "2027-01-04",
+        "acceptanceCriteria": "Acta firmada",
+        "status": "Completado"
+      },
+      {
+        "milestoneId": "H-02",
+        "name": "FAT en fábrica",
+        "owner": "Proveedor SCADA",
+        "date": "2027-04-20",
+        "acceptanceCriteria": "Protocolo FAT sin hallazgos críticos",
+        "status": "Atención"
+      }
+    ],
+    "raid": [
+      {
+        "itemId": "R-01",
+        "type": "Riesgo",
+        "description": "Retraso del proveedor en la entrega de RTU",
+        "probability": 3,
+        "impact": 4,
+        "affectedAnchor": null,
+        "owner": "Ana Pérez",
+        "mitigation": "Seguimiento semanal con el proveedor",
+        "triggerEvent": "Atraso mayor a 2 semanas",
+        "contingency": "Usar RTU del inventario",
+        "reviewDate": "2027-03-01",
+        "status": "Abierto"
+      },
+      {
+        "itemId": "R-02",
+        "type": "Riesgo",
+        "description": "Corte no planificado durante la migración",
+        "probability": 2,
+        "impact": 5,
+        "affectedAnchor": "ot",
+        "owner": "Operaciones Generación",
+        "mitigation": "Ventana de mantenimiento aprobada",
+        "triggerEvent": null,
+        "contingency": "Volver al SCADA anterior",
+        "reviewDate": "2027-03-01",
+        "status": "En mitigación"
+      }
+    ],
+    "tests": [
+      {
+        "testId": "PR-01",
+        "name": "Comunicación RTU con el nuevo maestro",
+        "result": "Pasa",
+        "severity": "N-A",
+        "comment": null
+      },
+      {
+        "testId": "PR-02",
+        "name": "Alarmas críticas en HMI",
+        "result": "Pendiente",
+        "severity": "Alta",
+        "comment": "Se prueba en la FAT"
+      }
+    ],
+    "benefits": [
+      {
+        "name": "Menos horas de paro por falla de comunicación",
+        "type": "Prevención de pérdidas",
+        "kpi": "Horas de paro al año",
+        "baseline": 40,
+        "target": 10,
+        "measurementDate": "2028-01-03",
+        "actual": null,
+        "status": "Sin medir"
+      }
+    ],
+    "schedule": {
+      "cutoffDate": "2027-02-15",
+      "baseline": {
+        "version": "LB-1",
+        "date": "2027-01-04"
+      },
+      "tasks": [
+        {
+          "id": "T-01",
+          "phase": 1,
+          "activity": "Kickoff y acta de inicio",
+          "owner": "Ana Pérez",
+          "front": null,
+          "isMilestone": false,
+          "dependsOn": null,
+          "durationDays": 10,
+          "plannedStart": "2027-01-04",
+          "plannedEnd": "2027-01-15",
+          "actualStart": "2027-01-04",
+          "actualEnd": "2027-01-15",
+          "baselineStart": "2027-01-04",
+          "baselineEnd": "2027-01-15",
+          "progressPct": 100,
+          "notes": null,
+          "acceptanceCriteria": null
+        },
+        {
+          "id": "T-02",
+          "phase": 2,
+          "activity": "Levantamiento de requisitos",
+          "owner": "Ana Pérez",
+          "front": null,
+          "isMilestone": false,
+          "dependsOn": "T-01",
+          "durationDays": 10,
+          "plannedStart": "2027-01-18",
+          "plannedEnd": "2027-01-29",
+          "actualStart": null,
+          "actualEnd": null,
+          "baselineStart": "2027-01-18",
+          "baselineEnd": "2027-01-29",
+          "progressPct": 0,
+          "notes": null,
+          "acceptanceCriteria": null
+        },
+        {
+          "id": "H-01",
+          "phase": 2,
+          "activity": "Requisitos aprobados",
+          "owner": "Ana Pérez",
+          "front": null,
+          "isMilestone": true,
+          "dependsOn": "T-02",
+          "durationDays": 0,
+          "plannedStart": "2027-01-29",
+          "plannedEnd": "2027-01-29",
+          "actualStart": null,
+          "actualEnd": null,
+          "baselineStart": "2027-01-29",
+          "baselineEnd": "2027-01-29",
+          "progressPct": null,
+          "notes": null,
+          "acceptanceCriteria": "Acta firmada"
+        }
+      ],
+      "keyDates": [
+        {
+          "name": "Fin de planificación",
+          "plannedDate": "2027-01-29",
+          "actualDate": null,
+          "linkedTaskId": "H-01"
+        }
+      ]
+    },
+    "transfer": {
+      "schemaVersion": 1,
+      "delivery": {
+        "system": "Sistema SCADA Planta Umaña",
+        "modality": "Definitiva",
+        "goLive": "2027-02-01",
+        "deliveredBy": {
+          "techLead": null,
+          "cyberLead": null
+        },
+        "receivedBy": {
+          "serviceOwner": null,
+          "supportOwner": null,
+          "opsTechOwner": null
+        },
+        "documentVersion": null
+      },
+      "phases": [
+        {
+          "phaseId": "F-01",
+          "name": "Proyecto completo",
+          "scope": null,
+          "transferDate": null,
+          "goLiveDate": null,
+          "status": "Por entregar",
+          "transferActSigned": false,
+          "transferActDate": null,
+          "acceptance": null,
+          "finalActSigned": false,
+          "finalActDate": null
+        }
+      ],
+      "groups": [
+        {
+          "groupId": "G-01",
+          "name": "Documentación técnica"
+        },
+        {
+          "groupId": "G-02",
+          "name": "Operación y soporte"
+        },
+        {
+          "groupId": "G-03",
+          "name": "Ciberseguridad y accesos"
+        },
+        {
+          "groupId": "G-04",
+          "name": "Garantías y soporte"
+        },
+        {
+          "groupId": "G-05",
+          "name": "Monitoreo y continuidad"
+        },
+        {
+          "groupId": "G-06",
+          "name": "Infraestructura y entornos"
+        },
+        {
+          "groupId": "G-07",
+          "name": "Cierre administrativo y financiero"
+        }
+      ],
+      "points": [
+        {
+          "pointId": "T-01",
+          "groupId": "G-01",
+          "text": "Arquitectura final y diagramas as-built (solución, red, integraciones y flujos de datos), validados con Operaciones.",
+          "critical": "sí",
+          "owner": "Arquitecto de solución",
+          "phaseId": null,
+          "status": "cumplido",
+          "date": "2027-02-10",
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "01_Documentacion_tecnica/01_Arquitectura_y_diagramas",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-02",
+          "groupId": "G-01",
+          "text": "Diagramas de seguridad (zonas, conductos y flujos permitidos) actualizados (si aplica).",
+          "critical": true,
+          "owner": "Arquitecto de Ciberseguridad",
+          "phaseId": null,
+          "status": "cumplido",
+          "date": "2027-02-10",
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "01_Documentacion_tecnica/01_Arquitectura_y_diagramas",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-03",
+          "groupId": "G-01",
+          "text": "Inventario de activos y componentes (equipos, aplicaciones, licencias e interfaces) actualizado.",
+          "critical": false,
+          "owner": "Arquitecto de Infraestructura",
+          "phaseId": null,
+          "status": "cumplido",
+          "date": "2027-02-10",
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "01_Documentacion_tecnica/02_Inventario_y_direccionamiento",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-04",
+          "groupId": "G-01",
+          "text": "Matriz de direccionamiento IP, VLANs, puertos e interfaces (si aplica).",
+          "critical": true,
+          "owner": "Arquitecto de Infraestructura",
+          "phaseId": null,
+          "status": "cumplido",
+          "date": "2027-02-10",
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "01_Documentacion_tecnica/02_Inventario_y_direccionamiento",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-05",
+          "groupId": "G-01",
+          "text": "Configuración final de los componentes entregados, conforme al levantamiento de requerimientos y equipos.",
+          "critical": true,
+          "owner": "Líder técnico",
+          "phaseId": null,
+          "status": "cumplido",
+          "date": "2027-02-10",
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "01_Documentacion_tecnica/03_Configuracion_y_solicitudes",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-06",
+          "groupId": "G-01",
+          "text": "Solicitudes técnicas cerradas y reglas de firewall y accesos documentadas (razón, origen, destino, red y puertos).",
+          "critical": true,
+          "owner": "Arquitecto de Infraestructura",
+          "phaseId": null,
+          "status": "cumplido",
+          "date": "2027-02-10",
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "01_Documentacion_tecnica/03_Configuracion_y_solicitudes",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-07",
+          "groupId": "G-01",
+          "text": "Lista de señales, integraciones e interfaces con otros sistemas, validada de extremo a extremo (si aplica).",
+          "critical": true,
+          "owner": "Líder técnico",
+          "phaseId": null,
+          "status": "cumplido",
+          "date": "2027-02-10",
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "01_Documentacion_tecnica/01_Arquitectura_y_diagramas",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-08",
+          "groupId": "G-01",
+          "text": "Certificados y actas de pruebas (de fábrica, de sitio, de aceptación de usuario y funcionales) firmados.",
+          "critical": true,
+          "owner": "Líder de pruebas",
+          "phaseId": null,
+          "status": "cumplido",
+          "date": "2027-02-10",
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "01_Documentacion_tecnica/04_Pruebas_y_certificados",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-09",
+          "groupId": "G-01",
+          "text": "Manuales de usuario, operación y mantenimiento de cada sistema.",
+          "critical": false,
+          "owner": "Líder técnico",
+          "phaseId": null,
+          "status": "cumplido",
+          "date": "2027-02-10",
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "01_Documentacion_tecnica/05_Manuales",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-10",
+          "groupId": "G-01",
+          "text": "Registro de riesgos (RAID) final y registro de cambios del proyecto.",
+          "critical": false,
+          "owner": "Gerente de proyecto",
+          "phaseId": null,
+          "status": "cumplido",
+          "date": "2027-02-10",
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "01_Documentacion_tecnica/06_Riesgos_y_cambios",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-11",
+          "groupId": "G-02",
+          "text": "Procedimientos operativos (runbooks): arranque, parada, contingencia y escalamiento, entregados a Operaciones.",
+          "critical": true,
+          "owner": "Líder técnico",
+          "phaseId": null,
+          "status": "cumplido",
+          "date": "2027-02-10",
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "02_Operacion_y_soporte/01_Procedimientos_operativos",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-12",
+          "groupId": "G-02",
+          "text": "Capacitación a los equipos de Operaciones y soporte completada, con lista de asistencia y material.",
+          "critical": true,
+          "owner": "Gerente de proyecto",
+          "phaseId": null,
+          "status": "cumplido",
+          "date": "2027-02-10",
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "02_Operacion_y_soporte/02_Capacitacion",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-13",
+          "groupId": "G-02",
+          "text": "Modelo de soporte definido y aceptado por Operaciones: niveles, horarios, mesa de ayuda y responsables.",
+          "critical": true,
+          "owner": "Gerente de proyecto",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "02_Operacion_y_soporte/03_Modelo_de_soporte",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-14",
+          "groupId": "G-02",
+          "text": "Periodo de acompañamiento posterior a la entrega (hypercare) definido, con criterios de salida acordados.",
+          "critical": false,
+          "owner": "Gerente de proyecto",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "02_Operacion_y_soporte/03_Modelo_de_soporte",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-15",
+          "groupId": "G-02",
+          "text": "Usuarios finales informados del cambio, con comunicación y guía de uso (si aplica).",
+          "critical": false,
+          "owner": "Gerente de proyecto",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "02_Operacion_y_soporte/02_Capacitacion",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-16",
+          "groupId": "G-03",
+          "text": "Respaldos de configuración de todos los componentes críticos.",
+          "critical": true,
+          "owner": "Arquitecto de Infraestructura",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "03_Ciberseguridad_y_accesos/01_Respaldos_de_configuracion",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-17",
+          "groupId": "G-03",
+          "text": "Procedimiento de respuesta a incidentes entregado y conocido por Operaciones.",
+          "critical": true,
+          "owner": "Arquitecto de Ciberseguridad",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "03_Ciberseguridad_y_accesos/02_Respuesta_a_incidentes",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-18",
+          "groupId": "G-03",
+          "text": "Listado de usuarios y roles de acceso, con sus vigencias.",
+          "critical": true,
+          "owner": "Arquitecto de Ciberseguridad",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "03_Ciberseguridad_y_accesos/03_Usuarios_y_roles",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-19",
+          "groupId": "G-03",
+          "text": "Plan de gestión de vulnerabilidades y parches transferido a Operaciones.",
+          "critical": true,
+          "owner": "Arquitecto de Ciberseguridad",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "03_Ciberseguridad_y_accesos/04_Vulnerabilidades_y_parches",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-20",
+          "groupId": "G-03",
+          "text": "Cuentas y accesos temporales de proveedores, contratistas y equipo del proyecto revocados.",
+          "critical": true,
+          "owner": "Arquitecto de Ciberseguridad",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "03_Ciberseguridad_y_accesos/03_Usuarios_y_roles",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-21",
+          "groupId": "G-03",
+          "text": "Documento de Dictamen de Ciberseguridad: conclusión formal de Ciberseguridad sobre lo entregado, con hallazgos, riesgos residuales y condiciones para su operación.",
+          "critical": true,
+          "owner": "Arquitecto de Ciberseguridad",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "03_Ciberseguridad_y_accesos/05_Dictamen_de_ciberseguridad",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-22",
+          "groupId": "G-04",
+          "text": "Garantías técnicas y contratos de soporte formalizados y registrados en la hoja Contratos y servicios.",
+          "critical": true,
+          "owner": "Abastecimiento Estratégico",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "04_Garantias_y_soporte/01_Garantias_y_contratos",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-23",
+          "groupId": "G-04",
+          "text": "SLA y contactos de escalamiento de proveedores (24/7) entregados a Operaciones.",
+          "critical": true,
+          "owner": "Abastecimiento Estratégico",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "04_Garantias_y_soporte/02_SLA_y_escalamiento",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-24",
+          "groupId": "G-04",
+          "text": "Plan de mantenimiento preventivo y de ciberseguridad (parches y respaldos periódicos) transferido a Operaciones.",
+          "critical": true,
+          "owner": "Arquitecto de Infraestructura",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "04_Garantias_y_soporte/03_Mantenimiento_preventivo",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-25",
+          "groupId": "G-04",
+          "text": "Licencias y suscripciones de software con su vigencia y renovación.",
+          "critical": false,
+          "owner": "Abastecimiento Estratégico",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "04_Garantias_y_soporte/04_Licencias_y_suscripciones",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-26",
+          "groupId": "G-05",
+          "text": "Todos los servicios, enlaces y sistemas entregados dados de alta en la plataforma de monitoreo desde el día de la entrega.",
+          "critical": true,
+          "owner": "Líder técnico",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "05_Monitoreo_y_continuidad/01_Alta_en_monitoreo",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-27",
+          "groupId": "G-05",
+          "text": "Alertas probadas, con destinatarios y horarios definidos en Operaciones.",
+          "critical": true,
+          "owner": "Líder técnico",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "05_Monitoreo_y_continuidad/02_Alertas",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-28",
+          "groupId": "G-05",
+          "text": "Plan de continuidad y recuperación (respaldo, restauración y recuperación ante desastres) probado, con acta de la prueba (si aplica).",
+          "critical": true,
+          "owner": "Arquitecto de Infraestructura",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "05_Monitoreo_y_continuidad/03_Continuidad_y_recuperacion",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-29",
+          "groupId": "G-05",
+          "text": "Indicadores de salud del servicio (disponibilidad y rendimiento) definidos y entregados a Operaciones.",
+          "critical": false,
+          "owner": "Líder técnico",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "05_Monitoreo_y_continuidad/04_Indicadores_de_salud",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-30",
+          "groupId": "G-05",
+          "text": "Inventario de enlaces y servicios de conectividad con proveedor, capacidad, SLA y contacto (si aplica).",
+          "critical": false,
+          "owner": "Líder de Telecomunicaciones",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "05_Monitoreo_y_continuidad/01_Alta_en_monitoreo",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-31",
+          "groupId": "G-06",
+          "text": "Acuerdo con otras áreas u operaciones sobre equipos, servicios o enlaces compartidos: capacidad, horarios y escalamiento (si aplica).",
+          "critical": true,
+          "owner": "Arquitecto de Infraestructura",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "06_Infraestructura_y_entornos/01_Recursos_compartidos",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-32",
+          "groupId": "G-06",
+          "text": "Responsable de cada equipo o servicio compartido definido, con contacto y regla de escalamiento (si aplica).",
+          "critical": false,
+          "owner": "Gerente de proyecto",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "06_Infraestructura_y_entornos/01_Recursos_compartidos",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-33",
+          "groupId": "G-06",
+          "text": "Entornos de prueba y preproducción, y sus datos de prueba, dados de baja o transferidos con responsable (si aplica).",
+          "critical": false,
+          "owner": "Líder técnico",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "06_Infraestructura_y_entornos/02_Entornos",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-34",
+          "groupId": "G-06",
+          "text": "Equipos, oficinas o conexiones temporales dados de baja o devueltos, con el inventario actualizado (si aplica).",
+          "critical": false,
+          "owner": "Arquitecto de Infraestructura",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "06_Infraestructura_y_entornos/03_Equipos_temporales",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-35",
+          "groupId": "G-07",
+          "text": "Acta de Transferencia a Operaciones firmada (una por fase o módulo si la entrega es parcial).",
+          "critical": false,
+          "owner": "Dueño del servicio (Operaciones)",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "00_Actas_y_pendientes/01_Actas_y_firmas",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-36",
+          "groupId": "G-07",
+          "text": "Acta de Aceptación Final firmada tras superar el periodo de garantía o estabilización sin observaciones críticas abiertas.",
+          "critical": false,
+          "owner": "Dueño del servicio (Operaciones)",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "00_Actas_y_pendientes/01_Actas_y_firmas",
+          "isFinalActPoint": true
+        },
+        {
+          "pointId": "T-37",
+          "groupId": "G-07",
+          "text": "Liberación de retenciones contractuales condicionada al cierre satisfactorio de los pendientes (si aplica).",
+          "critical": true,
+          "owner": "Abastecimiento Estratégico",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "07_Cierre_administrativo_y_financiero/01_Contratos_y_ordenes_de_compra",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-38",
+          "groupId": "G-07",
+          "text": "Contratos y órdenes de compra del proyecto cerrados.",
+          "critical": true,
+          "owner": "Abastecimiento Estratégico",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "07_Cierre_administrativo_y_financiero/01_Contratos_y_ordenes_de_compra",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-39",
+          "groupId": "G-07",
+          "text": "Cierre financiero: costo real contra presupuesto aprobado, documentado y reportado al Sponsor Ejecutivo.",
+          "critical": true,
+          "owner": "Gerente de proyecto",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "07_Cierre_administrativo_y_financiero/02_Cierre_financiero",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-40",
+          "groupId": "G-07",
+          "text": "Frente SAP (si aplica): soporte transferido, activos conciliados con el as-built y primer cierre contable.",
+          "critical": true,
+          "owner": "Líder SAP",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "07_Cierre_administrativo_y_financiero/03_Frente_SAP",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-41",
+          "groupId": "G-07",
+          "text": "Auditoría de cierre de ciberseguridad: no quedan accesos temporales de proveedores, contratistas ni del equipo del proyecto.",
+          "critical": true,
+          "owner": "Auditor",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "07_Cierre_administrativo_y_financiero/04_Auditoria_de_cierre",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-42",
+          "groupId": "G-07",
+          "text": "Informe de lecciones aprendidas entregado a la PMO.",
+          "critical": false,
+          "owner": "PMO",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "07_Cierre_administrativo_y_financiero/05_Lecciones_aprendidas",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-43",
+          "groupId": "G-07",
+          "text": "Archivo y disposición final de la documentación del proyecto conforme a la política de gestión documental.",
+          "critical": false,
+          "owner": "PMO",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "07_Cierre_administrativo_y_financiero/06_Archivo_documental",
+          "isFinalActPoint": false
+        },
+        {
+          "pointId": "T-44",
+          "groupId": "G-07",
+          "text": "Seguimiento de beneficios agendado (Fase 7 de PULSE: Realización de Beneficios), con responsable y fecha de revisión.",
+          "critical": false,
+          "owner": "PMO",
+          "phaseId": null,
+          "status": "pendiente",
+          "date": null,
+          "evidence": null,
+          "notes": null,
+          "suggestedFolder": "07_Cierre_administrativo_y_financiero/07_Seguimiento_de_beneficios",
+          "isFinalActPoint": false
+        }
+      ],
+      "punchList": [
+        {
+          "itemId": "P-01",
+          "description": "Falta la prueba de conmutación del enlace",
+          "severity": "Alta",
+          "phaseId": null,
+          "owner": "Luis Mora",
+          "commitDate": "2027-03-15",
+          "impact": null,
+          "status": "Abierto",
+          "closeDate": null,
+          "notes": null
+        }
+      ],
+      "contracts": [
+        {
+          "contractId": "C-01",
+          "type": "Servicio con monitoreo",
+          "vendor": "Proveedor Uno",
+          "item": "Servicio o sistema principal en producción",
+          "start": "2027-02-01",
+          "end": "2028-02-01",
+          "sla": null,
+          "contact247": null,
+          "serviceClass": "Principal",
+          "capacity": null,
+          "deliveryDate": null,
+          "monitored": "No",
+          "monitoringDate": null,
+          "notes": null
+        },
+        {
+          "contractId": "C-02",
+          "type": "Servicio con monitoreo",
+          "vendor": null,
+          "item": "Servicio de respaldo o redundante (si aplica)",
+          "start": null,
+          "end": null,
+          "sla": null,
+          "contact247": null,
+          "serviceClass": "Redundante",
+          "capacity": null,
+          "deliveryDate": null,
+          "monitored": "No",
+          "monitoringDate": null,
+          "notes": null
+        },
+        {
+          "contractId": "C-03",
+          "type": "Servicio con monitoreo",
+          "vendor": null,
+          "item": "Servicio o entorno temporal (si aplica)",
+          "start": null,
+          "end": null,
+          "sla": null,
+          "contact247": null,
+          "serviceClass": "Temporal",
+          "capacity": null,
+          "deliveryDate": null,
+          "monitored": "No",
+          "monitoringDate": null,
+          "notes": null
+        },
+        {
+          "contractId": "C-04",
+          "type": "Garantía de equipos",
+          "vendor": null,
+          "item": "Equipos de cómputo, red y almacenamiento",
+          "start": null,
+          "end": null,
+          "sla": null,
+          "contact247": null,
+          "serviceClass": null,
+          "capacity": null,
+          "deliveryDate": null,
+          "monitored": null,
+          "monitoringDate": null,
+          "notes": null
+        },
+        {
+          "contractId": "C-05",
+          "type": "Garantía de equipos",
+          "vendor": null,
+          "item": "UPS y protección de energía (si aplica)",
+          "start": null,
+          "end": null,
+          "sla": null,
+          "contact247": null,
+          "serviceClass": null,
+          "capacity": null,
+          "deliveryDate": null,
+          "monitored": null,
+          "monitoringDate": null,
+          "notes": null
+        },
+        {
+          "contractId": "C-06",
+          "type": "Soporte y mantenimiento",
+          "vendor": null,
+          "item": "Plataforma o sistema principal (fabricante o integrador)",
+          "start": null,
+          "end": null,
+          "sla": null,
+          "contact247": null,
+          "serviceClass": null,
+          "capacity": null,
+          "deliveryDate": null,
+          "monitored": null,
+          "monitoringDate": null,
+          "notes": null
+        },
+        {
+          "contractId": "C-07",
+          "type": "Soporte y mantenimiento",
+          "vendor": null,
+          "item": "Ciberseguridad: monitoreo y respuesta",
+          "start": null,
+          "end": null,
+          "sla": null,
+          "contact247": null,
+          "serviceClass": null,
+          "capacity": null,
+          "deliveryDate": null,
+          "monitored": null,
+          "monitoringDate": null,
+          "notes": null
+        },
+        {
+          "contractId": "C-08",
+          "type": "Servicio en la nube o suscripción",
+          "vendor": null,
+          "item": "Servicios en la nube y suscripciones (si aplica)",
+          "start": null,
+          "end": null,
+          "sla": null,
+          "contact247": null,
+          "serviceClass": null,
+          "capacity": null,
+          "deliveryDate": null,
+          "monitored": null,
+          "monitoringDate": null,
+          "notes": null
+        },
+        {
+          "contractId": "C-09",
+          "type": "Conectividad y telefonía",
+          "vendor": null,
+          "item": "Enlaces, telefonía o radio (si aplica)",
+          "start": null,
+          "end": null,
+          "sla": null,
+          "contact247": null,
+          "serviceClass": null,
+          "capacity": null,
+          "deliveryDate": null,
+          "monitored": null,
+          "monitoringDate": null,
+          "notes": null
+        },
+        {
+          "contractId": "C-10",
+          "type": "Licencias de software",
+          "vendor": null,
+          "item": "Licencias de software del proyecto",
+          "start": null,
+          "end": null,
+          "sla": null,
+          "contact247": null,
+          "serviceClass": null,
+          "capacity": null,
+          "deliveryDate": null,
+          "monitored": null,
+          "monitoringDate": null,
+          "notes": null
+        }
+      ],
+      "indicators": {
+        "availabilityPct": null,
+        "cyberIncidents": null,
+        "scheduleCompliancePct": null,
+        "budgetCompliancePct": null,
+        "actualCost": null
+      },
+      "signatures": [
+        {
+          "role": "Gerente de proyecto (Entrega)",
+          "name": null,
+          "date": null,
+          "signed": false
+        },
+        {
+          "role": "Líder de Ciberseguridad (Entrega)",
+          "name": null,
+          "date": null,
+          "signed": false
+        },
+        {
+          "role": "Dueño del servicio, Operaciones (Recibe)",
+          "name": null,
+          "date": null,
+          "signed": false
+        },
+        {
+          "role": "Responsable de soporte y mantenimiento (Recibe)",
+          "name": null,
+          "date": null,
+          "signed": false
+        },
+        {
+          "role": "Sponsor Ejecutivo (Visto bueno)",
+          "name": null,
+          "date": null,
+          "signed": false
+        },
+        {
+          "role": "PMO / Comité Directivo (Cierre)",
+          "name": null,
+          "date": null,
+          "signed": false
+        }
+      ],
+      "lessons": [],
+      "counters": {
+        "point": 45,
+        "punch": 2,
+        "contract": 11,
+        "phase": 2,
+        "group": 8
+      }
+    }
+  }
+}

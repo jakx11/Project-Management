@@ -863,7 +863,38 @@ autor»; Proyectos y Rango de ID: «—» (`role="img"`, «Sin dato»).
 
 La salud, el nivel y los Puntos de Control se calculan como hoy.
 
+## Cambios por pmo-transferencia-cierre — fusionado 2026-12-13
+
+Fusión de §1.4, §4 y §5 de [cambios-copia-y-tablero-transferencia](cambios-copia-y-tablero-transferencia.md) (spec [pmo-transferencia-cierre](../sdd/specs/pmo-transferencia-cierre.md), CT-18, CT-22, CT-24, CT-25). Código: `src/modules/pmo/portfolio/` (`read-workbook.ts`,
+`normalize.ts`, `loader.ts`, `aggregate.ts`).
+
+### Libro de transferencia
+Un `.xlsx` que pasa los topes de seguridad (§1 y §10.1), **no** tiene hoja «Proyectos» y tiene una hoja «Entrega» **o** una
+`_meta` con `type` = `pmo-transferencia`, es un **libro de transferencia** (el libro 27 que exporta la app). El Tablero lo
+reconoce: ni ilegible ni libro de portafolio, 0 proyectos, sin avisos. Un libro con «Proyectos» se lee como libro de
+portafolio, como hoy.
+
+| Sección | Cambio |
+|---|---|
+| *1. Qué lee el Tablero* | más el **libro de transferencia**: se reconoce y no aporta proyectos |
+| *5. `_meta`* | `pmo-transferencia` → libro de transferencia; otro tipo o versión → el aviso de siempre |
+| *8. `FileInfo`* | `kind: 'proyectos' \| 'cronograma' \| 'transferencia'`; un libro de transferencia tiene `projectCount` 0 y no cuenta como lectura buena (no pisa la última) |
+| *8. `PortfolioProject`* | más **`transferDigest`** (`TransferDigest` o `null`: libros, copias v1 y v2, v3 sin transferencia o con una ilegible) y **`transferIssue`** (motivo en español de una transferencia ilegible, o `null`). El digest se calcula al normalizar con `digest(transfer)`; no viaja la transferencia entera |
+| *10.2 Avisos* | una transferencia ilegible no tumba el proyecto: se muestra con su motivo (`transferIssue`), que también se lista en la pestaña Datos; un libro de transferencia no da avisos |
+| *12. Casos de prueba* | más: libro 27 exportado y sin `_meta` (CT-24); copia v3 con transferencia ilegible (CT-25); copia v2 sin transferencia; 200 copias v3 de 80 puntos, 60 pendientes y 60 contratos con cronograma de 250 tareas en ≤ 5 s (CT-20; medido ~1 s) |
+
+### Pestaña Datos
+Un libro de transferencia sale en la lista de archivos leídos con Formato «Libro de transferencia (.xlsx)», Proyectos 0 y
+sin avisos. El motivo de cada transferencia ilegible se lista con los avisos de calidad y cuenta en el contador.
+
+### Lo que el Tablero recalcula de la transferencia
+Con la **fecha de corte del Tablero** (`resolveTransfer`): contratos por vencer y vencidos. Avance del paquete, críticos
+pendientes, pendientes Altos y los dos veredictos vienen del digest. «Listo para firmar» = el veredicto de Transferencia
+**o** el Final en «SÍ» (CT-22). La salud, el nivel y los Puntos de Control **no** cambian.
+
 ## Revisiones
 
 - 2026-12-09 — Fusión de los cambios de la spec `pmo-cronograma` (libro de cronograma, `FileInfo.kind`, `scheduleDigest`,
   hitos y % vigentes; T361, CR-45). Fuente aprobada: [cambios-excel-proyecto-y-copia](cambios-excel-proyecto-y-copia.md) §4.
+- 2026-12-13 — Fusión de los cambios de la spec `pmo-transferencia-cierre` (libro de transferencia, `FileInfo.kind`
+  `transferencia`, `transferDigest` y `transferIssue`; T440, T446, CT-24, CT-25). Fuente aprobada: [cambios-copia-y-tablero-transferencia](cambios-copia-y-tablero-transferencia.md) §1.4, §4 y §5.

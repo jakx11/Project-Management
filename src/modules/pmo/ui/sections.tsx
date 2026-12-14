@@ -5,6 +5,7 @@ import { ControlPointsForm } from './ControlPointsForm';
 import { ProjectMilestones } from './ProjectMilestones';
 import { RaidForm } from './RaidForm';
 import { ScheduleTab } from './schedule/ScheduleTab';
+import { TransferTab } from './transfer/TransferTab';
 import { TestsForm } from './TestsForm';
 
 // Las secciones de captura de la pantalla del proyecto (T024): clasificación, Puntos de Control, hitos, RAID,
@@ -34,6 +35,8 @@ export function SectionView({ client, view, tab, today, onSaved }: SectionProps)
       return <TestsForm client={client} view={view} today={today} onSaved={onSaved} />;
     case 'beneficios':
       return <BenefitsForm client={client} view={view} onSaved={onSaved} />;
+    case 'transferencia':
+      return <TransferTab client={client} id={view.id} today={today} onSaved={onSaved} />;
     default:
       return (
         <div className="empty">

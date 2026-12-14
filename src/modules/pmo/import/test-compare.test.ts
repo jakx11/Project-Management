@@ -19,6 +19,7 @@ function project(id = 'P-001'): Project {
     tests: sample.tests,
     benefits: sample.benefits,
     schedule: emptySchedule(),
+    transfer: null,
   };
   return {
     id,

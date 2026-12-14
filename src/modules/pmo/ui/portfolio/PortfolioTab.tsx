@@ -2,6 +2,7 @@ import { Lifecycle, HighRisks, NextControlPoints } from './PortfolioTabLists';
 import { KpiStrip } from './PortfolioTabParts';
 import { Scatter } from './PortfolioTabScatter';
 import { ProjectTable } from './PortfolioTabTable';
+import { TransferPanel } from './TransferPanel';
 import type { TabProps } from './tab-types';
 import './PortfolioTab.css';
 
@@ -31,6 +32,9 @@ export function PortfolioTab({
           includeClosed={includeClosed}
           openProject={openProject}
         />
+      </div>
+      <div className="sec">
+        <TransferPanel summary={summary} openProject={openProject} />
       </div>
       <div className="grid2">
         <NextControlPoints summary={summary} openProject={openProject} />
