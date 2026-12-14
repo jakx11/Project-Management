@@ -40,6 +40,12 @@ const base = () =>
 
 const noReference = { milestones: [], general: { ...viewWith().general, scheduleProgressPct: null } };
 
+const addButton = () => screen.getAllByRole('button', { name: 'Agregar tarea' })[0] as HTMLElement;
+/** La fila nueva en blanco de la tabla (la que se está escribiendo), o `null`. */
+const entry = () => document.getElementById('fila-nueva');
+/** Un campo de la fila nueva por su nombre («Actividad», «Duración», …). */
+const field = (label: string) => screen.getByLabelText(new RegExp(`^${label} de la tarea nueva`));
+const announcement = () => document.querySelector('[data-testid="cr-announce"]')?.textContent ?? '';
 const saveMessage = () => document.querySelector('.savebar .msg')?.textContent ?? '';
 const tableRows = () => within(screen.getByRole('table')).getAllByRole('row').slice(1);
 const rowOf = (id: string) => tableRows().find((r) => within(r).queryAllByText(id).length > 0) as HTMLElement;
@@ -59,11 +65,13 @@ describe('T333: tabla de tareas y editor de fila', () => {
     expect(headers).toEqual([
       'ID',
       'Actividad',
-      'Fase',
-      'Depende de',
+      'Duración',
       'Inicio plan',
       'Fin plan',
+      'Responsable',
+      'Depende de',
       '% avance',
+      'Fase',
       'Estado',
       'Acciones',
     ]);
@@ -80,11 +88,12 @@ describe('T333: tabla de tareas y editor de fila', () => {
     expect(screen.getAllByRole('button', { name: 'Agregar tarea' })).toHaveLength(2);
   });
 
-  it('CR-21: con 250 tareas, agregar una más no abre el editor y dice el tope', async () => {
+  it('CR-21: con 250 tareas, agregar una más no abre una fila nueva y dice el tope', async () => {
     const tasks = Array.from({ length: 250 }, (_, i) => task({ id: String(i + 1) }));
     showSchedule(scheduleClient().client, viewWith(schedule(tasks)));
     await userEvent.click(screen.getAllByRole('button', { name: 'Agregar tarea' })[0] as HTMLElement);
     expect(screen.queryByRole('dialog')).toBeNull();
+    expect(entry()).toBeNull();
     expect(
       screen.getByText('El cronograma tiene 250 tareas, el tope. Para agregar otra, quita una.'),
     ).toBeTruthy();
@@ -140,29 +149,149 @@ describe('T333: tabla de tareas y editor de fila', () => {
     expect(saveMessage()).toContain('1 cambio sin guardar');
   });
 
-  it('Agregar propone el siguiente ID, Hito es No y el criterio solo sale en un hito', async () => {
+  it('CA-09: Agregar tarea no abre un diálogo: crea una fila en blanco en la tabla, con el ID siguiente y el foco en Actividad', async () => {
     showSchedule(scheduleClient().client, base());
-    await userEvent.click(screen.getAllByRole('button', { name: 'Agregar tarea' })[0] as HTMLElement);
-    const dialog = screen.getByRole('dialog', { name: 'Agregar tarea' });
-    expect((within(dialog).getByLabelText('ID') as HTMLInputElement).value).toBe('10');
-    expect((within(dialog).getByRole('radio', { name: 'No' }) as HTMLInputElement).checked).toBe(true);
-    expect(within(dialog).queryByLabelText('Criterio de aceptación')).toBeNull();
-    await userEvent.click(within(dialog).getByRole('radio', { name: 'Sí' }));
-    expect(within(dialog).getByLabelText('Criterio de aceptación')).toBeTruthy();
-    fireEvent.change(within(dialog).getByLabelText('Actividad'), { target: { value: 'Capacitación' } });
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Agregar tarea 10' }));
+    await userEvent.click(addButton());
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(rowOf('10')).toBeTruthy();
-    expect(screen.getByText('4 tareas · tope 250')).toBeTruthy();
+    const row = entry();
+    expect(row).not.toBeNull();
+    expect(within(row as HTMLElement).getByText('10')).toBeTruthy();
+    expect(document.activeElement).toBe(field('Actividad'));
+    expect(announcement()).toMatch(/Fila nueva en blanco.*tarea 10.*debajo de la tarea 9/);
   });
 
-  it('una tarea sin actividad no se agrega: «Actividad: es obligatoria.»', async () => {
+  it('CA-09: escribir solo la actividad basta; al salir de la fila la tarea queda al final con fase de la de arriba y 1 cambio', async () => {
     showSchedule(scheduleClient().client, base());
-    await userEvent.click(screen.getAllByRole('button', { name: 'Agregar tarea' })[0] as HTMLElement);
-    const dialog = screen.getByRole('dialog');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Agregar tarea 10' }));
-    expect(within(dialog).getByText(/Actividad: es obligatoria/)).toBeTruthy();
+    await userEvent.click(addButton());
+    await userEvent.type(field('Actividad'), 'Capacitación');
+    // Salir de la fila (el foco pasa a otro control) la guarda.
+    await userEvent.click(screen.getByRole('button', { name: 'Tabla' }));
+    expect(entry()).toBeNull();
+    const row = rowOf('10');
+    expect(within(row).getByText('Capacitación')).toBeTruthy();
+    // Hereda la fase de la fila de arriba (la tarea 9, fase 4).
+    expect(within(row).getByText('4 · Ejecución')).toBeTruthy();
+    expect(screen.getByText('4 tareas · tope 250')).toBeTruthy();
+    expect(saveMessage()).toMatch(/1 cambio sin guardar/);
+  });
+
+  it('CA-09: la fila nueva se inserta debajo de la fila activa', async () => {
+    showSchedule(scheduleClient().client, base());
+    await userEvent.click(within(rowOf('6')).getByRole('button', { name: 'Editar tarea 6' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await userEvent.click(addButton());
+    const order = tableRows().map((r) => r.id);
+    expect(order).toEqual(['fila-6', 'fila-nueva', 'fila-8', 'fila-9']);
+    await userEvent.type(field('Actividad'), 'Entre 6 y 8');
+    fireEvent.keyDown(field('Actividad'), { key: 'Enter', ctrlKey: true });
+    // Con Ctrl+Enter queda la tarea y se abre otra fila en blanco debajo de ella.
+    expect(
+      tableRows()
+        .map((r) => r.id)
+        .slice(0, 4),
+    ).toEqual(['fila-6', 'fila-10', 'fila-nueva', 'fila-8']);
+    expect(rowOf('10')).toBeTruthy();
+    // La fase es la de la fila de arriba: la tarea 6 es de la fase 1.
+    expect(within(rowOf('10')).getByText('1 · Descubrimiento')).toBeTruthy();
+  });
+
+  it('CA-09: sin tareas la fila nueva toma la fase 2', async () => {
+    showSchedule(scheduleClient().client, viewWith(schedule([]), noReference));
+    await userEvent.click(addButton());
+    expect((field('Fase') as HTMLSelectElement).value).toBe('2');
+  });
+
+  it('CA-09: Enter recorre las celdas (actividad, duración, inicio, fin, responsable, predecesora, % avance) y en la última guarda y abre otra fila', async () => {
+    showSchedule(scheduleClient().client, base());
+    await userEvent.click(addButton());
+    await userEvent.type(field('Actividad'), 'Puesta en marcha{Enter}');
+    const labels = ['Duración', 'Inicio plan', 'Fin plan', 'Responsable', 'Depende de', '% avance'];
+    for (const label of labels) {
+      expect(document.activeElement, label).toBe(field(label));
+      await userEvent.keyboard('{Enter}');
+    }
+    // Enter en «% avance» (la última celda): la tarea 10 queda y hay una fila nueva (11) con el foco en Actividad.
+    expect(rowOf('10')).toBeTruthy();
+    expect(within(entry() as HTMLElement).getByText('11')).toBeTruthy();
+    expect(document.activeElement).toBe(field('Actividad'));
+    expect(announcement()).toMatch(/Tarea 10 agregada/);
+  });
+
+  it('CA-09: Tab recorre las mismas celdas y los datos escritos se guardan en la tarea', async () => {
+    showSchedule(scheduleClient().client, base());
+    await userEvent.click(addButton());
+    await userEvent.type(field('Actividad'), 'Cableado');
+    await userEvent.tab();
+    await userEvent.keyboard('5');
+    await userEvent.tab();
+    fireEvent.change(field('Inicio plan'), { target: { value: '2027-05-03' } });
+    fireEvent.change(field('Fin plan'), { target: { value: '2027-05-07' } });
+    await userEvent.type(field('Responsable'), 'Compras');
+    fireEvent.change(field('Depende de'), { target: { value: '9' } });
+    await userEvent.type(field('% avance'), '20');
+    fireEvent.keyDown(field('% avance'), { key: 'Enter', ctrlKey: true });
+    const row = rowOf('10');
+    expect(within(row).getByText('Cableado')).toBeTruthy();
+    expect(within(row).getByText('2027-05-03')).toBeTruthy();
+    expect(within(row).getByText('2027-05-07')).toBeTruthy();
+    expect(within(row).getByText('Compras')).toBeTruthy();
+    expect(within(row).getByText('20 %')).toBeTruthy();
+    expect(within(row).getByText('5')).toBeTruthy();
+  });
+
+  it('CA-09: Insertar crea la fila debajo de la activa; Escape la descarta', async () => {
+    showSchedule(scheduleClient().client, base());
+    const edit = within(rowOf('8')).getByRole('button', { name: 'Editar tarea 8' });
+    edit.focus();
+    await userEvent.keyboard('{Insert}');
+    expect(tableRows().map((r) => r.id)).toEqual(['fila-6', 'fila-8', 'fila-nueva', 'fila-9']);
+    expect(document.activeElement).toBe(field('Actividad'));
+    await userEvent.keyboard('{Escape}');
+    expect(entry()).toBeNull();
     expect(tableRows()).toHaveLength(3);
+    expect(saveMessage()).toContain('Sin cambios');
+  });
+
+  it('CA-09: una fila en blanco que se deja sin escribir desaparece sin crear nada', async () => {
+    showSchedule(scheduleClient().client, base());
+    await userEvent.click(addButton());
+    await userEvent.click(screen.getByRole('button', { name: 'Tabla' }));
+    expect(entry()).toBeNull();
+    expect(saveMessage()).toContain('Sin cambios');
+  });
+
+  it('CA-09: sin actividad no se crea: «Actividad: es obligatoria.» y la fila sigue; datos inválidos se dicen junto a la fila', async () => {
+    showSchedule(scheduleClient().client, base());
+    await userEvent.click(addButton());
+    fireEvent.change(field('Inicio plan'), { target: { value: '2027-05-10' } });
+    fireEvent.change(field('Fin plan'), { target: { value: '2027-05-01' } });
+    fireEvent.keyDown(field('Inicio plan'), { key: 'Enter', ctrlKey: true });
+    const row = entry() as HTMLElement;
+    expect(row).not.toBeNull();
+    expect(field('Actividad').getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByText(/Actividad: es obligatoria/)).toBeTruthy();
+    expect(screen.getByText(/Fin plan: no puede ser anterior al inicio plan/)).toBeTruthy();
+    expect(field('Fin plan').getAttribute('aria-invalid')).toBe('true');
+    expect(tableRows().filter((r) => r.id.startsWith('fila-nueva') === false)).toHaveLength(3);
+  });
+
+  it('CA-09: la fila nueva no acepta letras en duración y % avance, ni números en el responsable', async () => {
+    showSchedule(scheduleClient().client, base());
+    await userEvent.click(addButton());
+    await userEvent.type(field('Duración'), 'a5b');
+    await userEvent.type(field('% avance'), 'x7');
+    await userEvent.type(field('Responsable'), 'Ana3');
+    expect((field('Duración') as HTMLInputElement).value).toBe('5');
+    expect((field('% avance') as HTMLInputElement).value).toBe('7');
+    expect((field('Responsable') as HTMLInputElement).value).toBe('Ana');
+  });
+
+  it('CA-09: el lápiz sigue abriendo la edición avanzada (hito, criterios, notas)', async () => {
+    showSchedule(scheduleClient().client, base());
+    await userEvent.click(screen.getByRole('button', { name: 'Editar tarea 9' }));
+    const dialog = screen.getByRole('dialog', { name: 'Editar tarea 9' });
+    expect(within(dialog).getByRole('radio', { name: 'Sí' })).toBeTruthy();
+    expect(within(dialog).getByLabelText('Notas')).toBeTruthy();
   });
 
   it('CR-24: quitar un hito con dependiente y fecha clave ligada los nombra y pide confirmación; Cancelar no cambia nada', async () => {
@@ -227,14 +356,16 @@ describe('T333: tabla de tareas y editor de fila', () => {
     await userEvent.click(
       screen.getAllByRole('button', { name: 'Agregar la primera tarea' })[0] as HTMLElement,
     );
-    expect(screen.getByRole('dialog', { name: 'Agregar tarea' })).toBeTruthy();
-    expect((screen.getByLabelText('ID') as HTMLInputElement).value).toBe('1');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(within(entry() as HTMLElement).getByText('1')).toBeTruthy();
+    expect(document.activeElement).toBe(field('Actividad'));
   });
 
   it('CR-19: sin valores de referencia la primera tarea abre el editor sin confirmar', async () => {
     showSchedule(scheduleClient().client, viewWith(schedule([]), noReference));
-    await userEvent.click(screen.getAllByRole('button', { name: 'Agregar tarea' })[0] as HTMLElement);
-    expect(screen.getByRole('dialog', { name: 'Agregar tarea' })).toBeTruthy();
+    await userEvent.click(addButton());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(entry()).not.toBeNull();
   });
 
   it('sin tareas, la tabla dice cómo empezar y deja agregar', () => {

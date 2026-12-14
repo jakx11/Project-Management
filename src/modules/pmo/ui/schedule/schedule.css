@@ -968,3 +968,24 @@ table.data td.nw {
     box-shadow: none;
   }
 }
+
+/* Fila nueva en blanco de la tabla de tareas (CA-09, T519): campos compactos dentro de las celdas. */
+.schedule-tab tr.cr-entry td {
+  vertical-align: top;
+  background: var(--raised);
+}
+.schedule-tab tr.cr-entry .input {
+  min-width: 0;
+  width: 100%;
+  height: 30px;
+  padding-block: 2px;
+}
+.schedule-tab tr.cr-entry td.cut .input {
+  min-width: 180px;
+}
+.schedule-tab tr.cr-entry-errors td {
+  padding-top: 0;
+}
+.schedule-tab .cr-entry-hint {
+  margin: 0 0 8px;
+}

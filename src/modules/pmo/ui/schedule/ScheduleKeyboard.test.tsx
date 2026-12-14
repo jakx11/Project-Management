@@ -95,10 +95,10 @@ describe('T339: el cronograma con teclado', () => {
     }
   });
 
-  it('editar una tarea: Enter abre el editor con el foco dentro, Escape lo cierra y el foco vuelve al botón', async () => {
+  it('editar una tarea: Enter en el lápiz abre el editor con el foco dentro, Escape lo cierra y el foco vuelve al botón', async () => {
     const user = userEvent.setup();
     showSchedule(scheduleClient().client, view());
-    const add = await tabTo(user, button('Agregar tarea'));
+    const add = await tabTo(user, button('Editar tarea 2'));
     await user.keyboard('{Enter}');
     const dialog = screen.getByRole('dialog');
     expect(dialog.contains(document.activeElement)).toBe(true);
@@ -124,6 +124,19 @@ describe('T339: el cronograma con teclado', () => {
     expect(labels.some((l) => /^Quitar tarea 3/.test(l))).toBe(true);
     await user.keyboard('{Escape}');
     expect(document.activeElement).toBe(row);
+  });
+
+  it('Agregar tarea: Enter crea la fila en la tabla con el foco en Actividad y Escape la quita', async () => {
+    const user = userEvent.setup();
+    showSchedule(scheduleClient().client, view());
+    await tabTo(user, button('Agregar tarea'));
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const activity = document.activeElement as HTMLElement;
+    expect(activity.tagName).toBe('INPUT');
+    expect(activity.getAttribute('aria-label')).toMatch(/^Actividad de la tarea nueva/);
+    await user.keyboard('{Escape}');
+    expect(document.getElementById('fila-nueva')).toBeNull();
   });
 
   it('Fechas clave: el editor se abre y se cierra con teclado y devuelve el foco', async () => {
@@ -179,7 +192,15 @@ describe('T339: axe en 0 violaciones por vista (CR-49)', () => {
   it('editor de tarea abierto', async () => {
     const u = user();
     showSchedule(scheduleClient().client, view());
+    await u.click(screen.getByRole('button', { name: 'Editar tarea 2' }));
+    await expectNoViolations();
+  });
+
+  it('fila nueva en blanco abierta (con errores a la vista)', async () => {
+    const u = user();
+    showSchedule(scheduleClient().client, view());
     await u.click(screen.getAllByRole('button', { name: 'Agregar tarea' })[0] as HTMLElement);
+    await u.keyboard('{Control>}{Enter}{/Control}');
     await expectNoViolations();
   });
 

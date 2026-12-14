@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Dialog } from '../../../../renderer/ui/Dialog';
 import { Pill } from '../../../../renderer/ui/Pill';
 import { removeEffects, nextTaskId, removeTask } from '../../schedule/edit';
@@ -7,13 +7,15 @@ import type { Task } from '../../schedule/types';
 import { PHASE_NAMES, roundPct, taskKey } from '../../schedule/compute';
 import { Dash, MilestoneMark, TaskPill } from './parts';
 import { taskErrors, TaskEditor } from './TaskEditor';
-import { blankTask, taskToForm } from './task-form';
+import { blankTask, taskToForm, type TaskForm } from './task-form';
+import { TaskEntryRow } from './TaskEntryRow';
 import type { ViewProps } from './ScheduleTab';
 import { AddRowButton, RowActions } from '../row-kit';
 
-// Tabla de tareas (boceto 01–08): solo lectura; cada tarea se edita en su diálogo (D-4). Agregar propone el ID, avisa
-// del tope (CR-21), pide confirmar la primera tarea cuando hay valores de referencia (CR-19) y Quitar nombra lo
-// afectado antes de confirmar (CR-24).
+// Tabla de tareas (boceto 01–08). Las tareas ya creadas se editan con el lápiz, en su diálogo (D-4). Agregar (CA-09,
+// T519) abre una fila nueva en blanco en la propia tabla, debajo de la fila activa, con el ID siguiente y la fase de la
+// fila de arriba; solo la actividad es obligatoria. Avisa del tope (CR-21), pide confirmar la primera tarea cuando hay
+// valores de referencia (CR-19) y Quitar nombra lo afectado antes de confirmar (CR-24).
 
 /** «3 hitos (H-01 a H-03) y 40 % de avance»: lo que se conserva como referencia, o `null` si no hay nada. */
 export function referenceText(view: ViewProps['view']): string | null {
@@ -33,6 +35,24 @@ export function referenceText(view: ViewProps['view']): string | null {
 
 type Ask = { kind: 'first' } | { kind: 'remove'; taskId: string } | null;
 
+/** La fila nueva en blanco: dónde se inserta (posición en la lista) y lo escrito. */
+interface Entry {
+  at: number;
+  form: TaskForm;
+  /** Ya se intentó guardar: se muestran todos los errores. */
+  attempted: boolean;
+}
+
+/** ¿Hay algo escrito además de lo propuesto (ID y fase)? */
+const isBlank = (f: TaskForm): boolean =>
+  f.activity.trim() === '' &&
+  f.owner === '' &&
+  f.dependsOn === '' &&
+  f.durationDays === '' &&
+  f.progressPct === '' &&
+  f.plannedStart === '' &&
+  f.plannedEnd === '';
+
 export function TaskTable({
   schedule,
   computed,
@@ -50,6 +70,11 @@ export function TaskTable({
   const [capNotice, setCapNotice] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const rowButtons = useRef(new Map<string, HTMLButtonElement>());
+  const [entry, setEntry] = useState<Entry | null>(null);
+  const [focusTick, setFocusTick] = useState(0);
+  const [announcement, setAnnouncement] = useState('');
+  // La fila donde se está (la última en la que estuvo el foco): la tarea nueva se inserta debajo de ella.
+  const activeId = useRef<string | null>(null);
 
   useEffect(() => {
     if (focusTask !== null) rowButtons.current.get(focusTask.id)?.focus();
@@ -66,6 +91,21 @@ export function TaskTable({
     setEditing({ kind: 'task', at, form });
     setEditorOpen(true);
   };
+  /** Abre la fila nueva en blanco debajo de `afterId` (por omisión, la fila activa; sin ella, al final). */
+  const startEntry = (afterId: string | null = activeId.current) => {
+    const found = afterId === null ? -1 : schedule.tasks.findIndex((t) => t.id === afterId);
+    const at = found === -1 ? schedule.tasks.length : found + 1;
+    const above = at === 0 ? undefined : schedule.tasks[at - 1];
+    const id = nextTaskId(schedule.tasks);
+    const form = { ...taskToForm(blankTask(id)), phase: String(above?.phase ?? 2) };
+    setEntry({ at, form, attempted: false });
+    setFocusTick((n) => n + 1);
+    setAnnouncement(
+      above === undefined
+        ? `Fila nueva en blanco: tarea ${id}. Escribe la actividad.`
+        : `Fila nueva en blanco: tarea ${id}, debajo de la tarea ${above.id}. Escribe la actividad.`,
+    );
+  };
   const add = () => {
     if (count >= MAX_TASKS) {
       setCapNotice(true);
@@ -73,7 +113,60 @@ export function TaskTable({
     }
     setCapNotice(false);
     if (count === 0 && reference !== null) setAsk({ kind: 'first' });
-    else open('new');
+    else startEntry();
+  };
+  const entryResult = entry === null ? null : taskErrors(entry.form, 'new', schedule, stored);
+  // La actividad vacía solo se marca al intentar guardar; lo demás (fechas, números, ciclos) se dice al escribirlo.
+  const entryErrors =
+    entry === null || entryResult === null
+      ? {}
+      : Object.fromEntries(
+          Object.entries(entryResult.errors).filter(([field]) => entry.attempted || field !== 'activity'),
+        );
+  const commitEntry = (next: boolean) => {
+    if (entry === null || entryResult === null) return;
+    if (Object.keys(entryResult.errors).length > 0) {
+      setEntry({ ...entry, attempted: true });
+      return;
+    }
+    const task = entryResult.task;
+    const tasks = [...schedule.tasks.slice(0, entry.at), task, ...schedule.tasks.slice(entry.at)];
+    onChange({ ...schedule, tasks });
+    activeId.current = task.id;
+    setEntry(null);
+    if (next && tasks.length < MAX_TASKS) {
+      const id = nextTaskId(tasks);
+      setEntry({
+        at: entry.at + 1,
+        form: { ...taskToForm(blankTask(id)), phase: String(task.phase) },
+        attempted: false,
+      });
+      setFocusTick((n) => n + 1);
+      setAnnouncement(
+        `Tarea ${task.id} agregada. Fila nueva en blanco: tarea ${id}, debajo de la tarea ${task.id}.`,
+      );
+    } else {
+      setAnnouncement(`Tarea ${task.id} agregada.`);
+    }
+  };
+  const cancelEntry = () => {
+    const above = entry === null || entry.at === 0 ? undefined : schedule.tasks[entry.at - 1];
+    setEntry(null);
+    setAnnouncement('Fila nueva descartada.');
+    (above === undefined ? undefined : rowButtons.current.get(above.id))?.focus();
+  };
+  // El foco salió de la fila nueva: con la actividad escrita se guarda (si es válida); en blanco, se descarta.
+  const leaveEntry = () => {
+    if (entry === null || entryResult === null) return;
+    if (isBlank(entry.form)) setEntry(null);
+    else if (Object.keys(entryResult.errors).length === 0) commitEntry(false);
+    else setEntry({ ...entry, attempted: true });
+  };
+  const onTableKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key !== 'Insert' || !(e.target instanceof Element) || e.target.closest('table') === null) return;
+    e.preventDefault();
+    if (entry !== null) return;
+    add();
   };
   const close = () => {
     setEditing(null);
@@ -120,8 +213,101 @@ export function TaskTable({
             : (schedule.tasks[editingTask.at] as Task),
         );
 
+  const taskRow = (t: Task, i: number) => {
+    const c = computed.tasks[i];
+    const small = [t.front].filter((x): x is string => x !== null && x !== '');
+    return (
+      <tr
+        key={`${t.id}-${String(i)}`}
+        className={focusTask?.id === t.id ? 'cr-hl' : undefined}
+        id={`fila-${t.id}`}
+        onFocus={() => {
+          activeId.current = t.id;
+        }}
+      >
+        <td style={{ width: 52 }}>
+          <span className="mono">{t.id}</span>
+        </td>
+        <td className="cut">
+          <button
+            className="rowlink"
+            type="button"
+            ref={(el) => {
+              if (el === null) rowButtons.current.delete(t.id);
+              else rowButtons.current.set(t.id, el);
+            }}
+            onClick={() => open(i)}
+          >
+            {t.activity}
+          </button>
+          <small>
+            {t.isMilestone ? <MilestoneMark /> : null}
+            {t.isMilestone && small.length > 0 ? ' · ' : null}
+            {small.join(' · ')}
+          </small>
+        </td>
+        <td className="r l2 nw" data-label="Duración">
+          {t.durationDays === null ? <Dash label="Sin duración" /> : String(t.durationDays)}
+        </td>
+        <td className="r l2 nw" data-label="Inicio plan">
+          {t.plannedStart ?? <Dash label="Sin fecha" />}
+        </td>
+        <td className="r l2 nw" data-label="Fin plan">
+          {t.plannedEnd ?? <Dash label="Sin fecha" />}
+        </td>
+        <td className="l2" data-label="Responsable">
+          {t.owner === null || t.owner === '' ? <Dash label="Sin responsable" /> : t.owner}
+        </td>
+        <td className="r l2" data-label="Depende de">
+          {t.dependsOn === null ? (
+            <Dash label="Sin dependencia" />
+          ) : (
+            <span className="mono">{t.dependsOn}</span>
+          )}
+        </td>
+        <td className="r l2 nw" data-label="% avance">
+          {t.progressPct === null ? (
+            <>
+              <Dash />
+              {c !== undefined && c.effectivePct === 100 ? (
+                <span className="cr-eff">100 % por fin real</span>
+              ) : null}
+            </>
+          ) : (
+            `${String(roundPct(t.progressPct))} %`
+          )}
+        </td>
+        <td className="l2" data-label="Fase">
+          {`${String(t.phase)} · ${PHASE_NAMES[t.phase]}`}
+        </td>
+        <td>{c === undefined ? null : <TaskPill status={c.status} />}</td>
+        <td className="r">
+          <RowActions
+            what={`tarea ${t.id}`}
+            onEdit={() => open(i)}
+            onRemove={() => setAsk({ kind: 'remove', taskId: t.id })}
+          />
+        </td>
+      </tr>
+    );
+  };
+  const entryRow = () =>
+    entry === null ? null : (
+      <TaskEntryRow
+        key="fila-nueva"
+        form={entry.form}
+        errors={entryErrors}
+        tasks={schedule.tasks}
+        focusTick={focusTick}
+        onChange={(form) => setEntry({ ...entry, form })}
+        onCommit={commitEntry}
+        onCancel={cancelEntry}
+        onLeave={leaveEntry}
+      />
+    );
+
   return (
-    <section className="panel" aria-labelledby="h-tareas">
+    <section className="panel" aria-labelledby="h-tareas" onKeyDown={onTableKeyDown}>
       <div className="panel-h">
         <h2 id="h-tareas">Tareas</h2>
         <div className="cr-right">
@@ -135,104 +321,53 @@ export function TaskTable({
           <p>El cronograma tiene {String(MAX_TASKS)} tareas, el tope. Para agregar otra, quita una.</p>
         </div>
       ) : null}
-      {count === 0 ? (
+      <div className="vh" role="status" data-testid="cr-announce">
+        {announcement}
+      </div>
+      {count === 0 && entry === null ? (
         <div className="empty" role="status">
           <p>
-            Sin tareas todavía. Captura la primera tarea o importa el libro de cronograma (.xlsx) del
-            proyecto.
+            Sin tareas todavía. Agrega la primera tarea o importa el libro de cronograma (.xlsx) del proyecto.
           </p>
         </div>
       ) : (
-        <div className="tablewrap">
-          <table className="data stackable">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Actividad</th>
-                <th>Fase</th>
-                <th className="r">Depende de</th>
-                <th className="r">Inicio plan</th>
-                <th className="r">Fin plan</th>
-                <th className="r">% avance</th>
-                <th>Estado</th>
-                <th scope="col">
-                  <span className="vh">Acciones</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {schedule.tasks.map((t, i) => {
-                const c = computed.tasks[i];
-                const small = [t.owner, t.front].filter((x): x is string => x !== null && x !== '');
-                return (
-                  <tr
-                    key={`${t.id}-${String(i)}`}
-                    className={focusTask?.id === t.id ? 'cr-hl' : undefined}
-                    id={`fila-${t.id}`}
-                  >
-                    <td style={{ width: 52 }}>
-                      <span className="mono">{t.id}</span>
-                    </td>
-                    <td className="cut">
-                      <button
-                        className="rowlink"
-                        type="button"
-                        ref={(el) => {
-                          if (el === null) rowButtons.current.delete(t.id);
-                          else rowButtons.current.set(t.id, el);
-                        }}
-                        onClick={() => open(i)}
-                      >
-                        {t.activity}
-                      </button>
-                      <small>
-                        {t.isMilestone ? <MilestoneMark /> : null}
-                        {t.isMilestone && small.length > 0 ? ' · ' : null}
-                        {small.join(' · ')}
-                      </small>
-                    </td>
-                    <td className="l2" data-label="Fase">
-                      {`${String(t.phase)} · ${PHASE_NAMES[t.phase]}`}
-                    </td>
-                    <td className="r l2" data-label="Depende de">
-                      {t.dependsOn === null ? (
-                        <Dash label="Sin dependencia" />
-                      ) : (
-                        <span className="mono">{t.dependsOn}</span>
-                      )}
-                    </td>
-                    <td className="r l2 nw" data-label="Inicio plan">
-                      {t.plannedStart ?? <Dash label="Sin fecha" />}
-                    </td>
-                    <td className="r l2 nw" data-label="Fin plan">
-                      {t.plannedEnd ?? <Dash label="Sin fecha" />}
-                    </td>
-                    <td className="r l2 nw" data-label="% avance">
-                      {t.progressPct === null ? (
-                        <>
-                          <Dash />
-                          {c !== undefined && c.effectivePct === 100 ? (
-                            <span className="cr-eff">100 % por fin real</span>
-                          ) : null}
-                        </>
-                      ) : (
-                        `${String(roundPct(t.progressPct))} %`
-                      )}
-                    </td>
-                    <td>{c === undefined ? null : <TaskPill status={c.status} />}</td>
-                    <td className="r">
-                      <RowActions
-                        what={`tarea ${t.id}`}
-                        onEdit={() => open(i)}
-                        onRemove={() => setAsk({ kind: 'remove', taskId: t.id })}
-                      />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <p className="hint cr-entry-hint">
+            Para agregar una tarea escribe en la fila nueva: Enter o Tab pasan a la celda siguiente, Enter en
+            «% avance» la guarda y abre otra, Insertar agrega una fila debajo de la activa y Esc la descarta.
+            Solo la actividad es obligatoria.
+          </p>
+          <div className="tablewrap">
+            <table className="data stackable">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Actividad</th>
+                  <th className="r">Duración</th>
+                  <th className="r">Inicio plan</th>
+                  <th className="r">Fin plan</th>
+                  <th>Responsable</th>
+                  <th className="r">Depende de</th>
+                  <th className="r">% avance</th>
+                  <th>Fase</th>
+                  <th>Estado</th>
+                  <th scope="col">
+                    <span className="vh">Acciones</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {schedule.tasks.map((t, i) => (
+                  <Fragment key={`${t.id}-${String(i)}`}>
+                    {entry !== null && entry.at === i ? entryRow() : null}
+                    {taskRow(t, i)}
+                  </Fragment>
+                ))}
+                {entry !== null && entry.at >= schedule.tasks.length ? entryRow() : null}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
       {count === 0 ? null : (
         <div className="add-row-foot">
@@ -255,7 +390,7 @@ export function TaskTable({
                 type="button"
                 onClick={() => {
                   setAsk(null);
-                  open('new');
+                  startEntry();
                 }}
               >
                 Agregar la primera tarea
