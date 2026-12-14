@@ -11,7 +11,7 @@ status: clarified
 
 # Spec — PULSE PMO 1.2.0
 
-**Origen.** Lista del responsable (autopiloto autorizado el 2026-12-14). La cabecera de la lista dice «v1.2.0» aunque la sesión se llamó «Cambios versión 1.1»: **versión objetivo = 1.2.0** (suposición S1).
+**Origen.** Lista del responsable (autopiloto autorizado el 2026-12-14). La cabecera de la lista dice «v1.2.0» aunque la sesión se llamó «Cambios versión 1.1»: **versión objetivo = 1.2.0** (confirmada por el usuario el 2026-12-14).
 **Qué no cambia.** Lógica de clasificación, Puntos de Control, salud, publicación, formatos de Excel y de copia publicada (salvo lo indicado en C-08). Constitución sin enmienda: nada de esto contradice un principio.
 
 ## Las cuatro preguntas ASDD
@@ -46,4 +46,4 @@ status: clarified
 Módulo Plantas Nuevas (v2.0); firma del instalador; cambios de formato de Excel; migrar proyectos existentes a las 4 tareas macro.
 
 ## Suposiciones tomadas (clarify en autopiloto)
-Ver `## Decision queue` de [progress/pmo-v1-2-cambios.md](../progress/pmo-v1-2-cambios.md): S1–S14, cada una con su base y `review-after`.
+Ver `## Decision queue` de [progress/pmo-v1-2-cambios.md](../progress/pmo-v1-2-cambios.md): S2–S14, cada una con su base y `review-after`.

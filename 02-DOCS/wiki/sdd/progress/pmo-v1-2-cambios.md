@@ -4,13 +4,16 @@ Spec: [specs/pmo-v1-2-cambios.md](../specs/pmo-v1-2-cambios.md) · Plan y tareas
 
 Modo: autopiloto (el responsable dio el sí por adelantado el 2026-12-14). Rama `claude/cambios-v1-2-e5c436`. Implementación en bloques A–F, un commit por bloque.
 
+## Decisiones confirmadas por el usuario
+
+- **2026-12-14 — Versión objetivo = 1.2.0.** Confirmada por el usuario (la lista decía «v1.2.0», la sesión «1.1»). No es suposición.
+
 ## Decision queue
 
 Cada duda se resolvió como suposición, con su base; el responsable puede corregirla.
 
 | ID | Suposición tomada | Base | review-after |
 |---|---|---|---|
-| S1 | La versión objetivo es **1.2.0** (la lista dice «v1.2.0», la sesión «1.1»). | Cabecera literal de la lista. | merge a main |
 | S2 | La carga usa el logo original (`pulse-logo-original.jpg`) empaquetado en la app + animación CSS naranja; sin recursos de internet. | Principio 17 y encargo. | merge a main |
 | S3 | «Cambiar carpeta» reutiliza el selector actual (`#/carpeta`); no se mueven las copias ya publicadas a la carpeta nueva, solo se publican las pendientes (una persona que quiera todo allí usa «Recuperar»/guarda de nuevo). | Mínimo cambio; mover copias entre carpetas de otros equipos es riesgoso. | merge a main |
 | S4 | Eliminar borra también la copia publicada **propia** (no las de otras personas). «Guardar en Excel» exporta y deja el aviso 2 abierto: no elimina sola. | «No podrá recuperar el proyecto» y la copia es parte del proyecto (4b). | release |
