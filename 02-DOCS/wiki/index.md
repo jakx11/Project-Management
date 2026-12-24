@@ -57,3 +57,5 @@
 | Spec — Plantas Nuevas: lista de entrega propia (`plantas-lista-entrega`, 2.0.1) | `02-DOCS/wiki/sdd/specs/plantas-lista-entrega.md` |
 | Plan y tareas T701–T705: `plantas-lista-entrega` | `02-DOCS/wiki/sdd/plans/plantas-lista-entrega.md` |
 | Progreso y decision queue: `plantas-lista-entrega` | `02-DOCS/wiki/sdd/progress/plantas-lista-entrega.md` |
+| Spec — cronograma precargado de una planta (`plantas-cronograma`, 2.1) | `02-DOCS/wiki/sdd/specs/plantas-cronograma.md` |
+| Análisis: `plantas-cronograma` | `02-DOCS/wiki/sdd/analysis/plantas-cronograma.md` |
