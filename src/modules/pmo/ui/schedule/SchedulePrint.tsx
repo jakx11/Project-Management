@@ -2,10 +2,11 @@ import { useCallback, useRef, useState } from 'react';
 import type { Client } from '../../../../renderer/api';
 import logo from '../../../../renderer/assets/somoscmi.png';
 import { PHASE_NAMES, roundPct } from '../../schedule/compute';
+import type { StepGroup } from '../../schedule/groups';
 import type { ScheduleData } from '../../schedule/types';
 import type { ScheduleComputed } from '../../schedule/compute';
 import { looksTechnical } from '../portfolio/DataTabModel';
-import { TaskPill } from './parts';
+import { stepMeta, TaskPill } from './parts';
 
 // Impresión del cronograma (T337; boceto 26–29): el botón pide `schedule.exportPdf` con la vista visible y el
 // proceso principal imprime la ventana con la maquetación `@media print` (`schedule.css`). Aquí viven el estado del
@@ -132,8 +133,39 @@ export function PrintHeader({
 }
 
 /** La Tabla completa para papel: todas las columnas capturadas y el estado con glifo. */
-export function PrintTable({ schedule, computed }: { schedule: ScheduleData; computed: ScheduleComputed }) {
+export function PrintTable({
+  schedule,
+  computed,
+  groups,
+}: {
+  schedule: ScheduleData;
+  computed: ScheduleComputed;
+  /** Los pasos de una planta: la hoja sale agrupada y completa, con o sin pasos plegados en pantalla. */
+  groups: readonly StepGroup[] | null;
+}) {
   const dash = (v: string | number | null): string => (v === null ? '—' : String(v));
+  const row = (i: number) => {
+    const t = schedule.tasks[i];
+    if (t === undefined) return null;
+    const c = computed.tasks[i];
+    return (
+      <tr key={`${t.id}-${String(i)}`}>
+        <td className="mono">{t.id}</td>
+        <td title={PHASE_NAMES[t.phase]}>{t.phase}</td>
+        <td>{t.activity}</td>
+        <td>{dash(t.owner)}</td>
+        <td>{t.isMilestone ? 'Sí' : 'No'}</td>
+        <td>{dash(t.dependsOn)}</td>
+        <td className="r">{dash(t.durationDays)}</td>
+        <td className="r">{dash(t.plannedStart)}</td>
+        <td className="r">{dash(t.plannedEnd)}</td>
+        <td className="r">{dash(t.actualStart)}</td>
+        <td className="r">{dash(t.actualEnd)}</td>
+        <td className="r">{t.progressPct === null ? '—' : `${String(roundPct(t.progressPct))} %`}</td>
+        <td>{c === undefined ? null : <TaskPill status={c.status} />}</td>
+      </tr>
+    );
+  };
   return (
     <table className="cr-print-table" aria-hidden="true">
       <thead>
@@ -153,28 +185,18 @@ export function PrintTable({ schedule, computed }: { schedule: ScheduleData; com
           <th>Estado</th>
         </tr>
       </thead>
-      <tbody>
-        {schedule.tasks.map((t, i) => {
-          const c = computed.tasks[i];
-          return (
-            <tr key={`${t.id}-${String(i)}`}>
-              <td className="mono">{t.id}</td>
-              <td title={PHASE_NAMES[t.phase]}>{t.phase}</td>
-              <td>{t.activity}</td>
-              <td>{dash(t.owner)}</td>
-              <td>{t.isMilestone ? 'Sí' : 'No'}</td>
-              <td>{dash(t.dependsOn)}</td>
-              <td className="r">{dash(t.durationDays)}</td>
-              <td className="r">{dash(t.plannedStart)}</td>
-              <td className="r">{dash(t.plannedEnd)}</td>
-              <td className="r">{dash(t.actualStart)}</td>
-              <td className="r">{dash(t.actualEnd)}</td>
-              <td className="r">{t.progressPct === null ? '—' : `${String(roundPct(t.progressPct))} %`}</td>
-              <td>{c === undefined ? null : <TaskPill status={c.status} />}</td>
+      {groups === null ? (
+        <tbody>{schedule.tasks.map((_, i) => row(i))}</tbody>
+      ) : (
+        groups.map((g) => (
+          <tbody key={g.title}>
+            <tr className="cr-print-step">
+              <th colSpan={13}>{`${g.title} — ${stepMeta(g.indexes.length, g.pct)}`}</th>
             </tr>
-          );
-        })}
-      </tbody>
+            {g.indexes.map(row)}
+          </tbody>
+        ))
+      )}
     </table>
   );
 }

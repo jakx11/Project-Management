@@ -3,9 +3,11 @@ import { Dialog } from '../../../../renderer/ui/Dialog';
 import { Pill } from '../../../../renderer/ui/Pill';
 import { removeEffects, nextTaskId, removeTask } from '../../schedule/edit';
 import { MAX_TASKS } from '../../schedule/validate';
+import { insertIndexFor, nextStepTaskId, stepGroups, type StepGroup } from '../../schedule/groups';
+import { phaseNumberOfStep, stepOf } from '../../schedule/steps';
 import type { Task } from '../../schedule/types';
 import { PHASE_NAMES, roundPct, taskKey } from '../../schedule/compute';
-import { Dash, MilestoneMark, TaskPill } from './parts';
+import { Dash, MilestoneMark, stepMeta, TaskPill } from './parts';
 import { taskErrors, TaskEditor } from './TaskEditor';
 import { blankTask, taskToForm, type TaskForm } from './task-form';
 import { TaskEntryRow } from './TaskEntryRow';
@@ -38,6 +40,8 @@ type Ask = { kind: 'first' } | { kind: 'remove'; taskId: string } | null;
 /** La fila nueva en blanco: dónde se inserta (posición en la lista) y lo escrito. */
 interface Entry {
   at: number;
+  /** En una planta, el paso donde entra. */
+  step: number | null;
   form: TaskForm;
   /** Ya se intentó guardar: se muestran todos los errores. */
   attempted: boolean;
@@ -65,6 +69,8 @@ export function TaskTable({
   editorOpen,
   setEditorOpen,
   focusTask,
+  plant,
+  loadActivities,
 }: ViewProps) {
   const [ask, setAsk] = useState<Ask>(null);
   const [capNotice, setCapNotice] = useState(false);
@@ -91,29 +97,43 @@ export function TaskTable({
     setEditing({ kind: 'task', at, form });
     setEditorOpen(true);
   };
-  /** Abre la fila nueva en blanco debajo de `afterId` (por omisión, la fila activa; sin ella, al final). */
-  const startEntry = (afterId: string | null = activeId.current) => {
+  /**
+   * Abre la fila nueva en blanco debajo de `afterId` (por omisión, la fila activa; sin ella, al final). En una planta
+   * entra en un paso: el pedido, el de esa fila o el actual.
+   */
+  const startEntry = (afterId: string | null = activeId.current, wanted?: number) => {
     const found = afterId === null ? -1 : schedule.tasks.findIndex((t) => t.id === afterId);
-    const at = found === -1 ? schedule.tasks.length : found + 1;
+    const step =
+      plant === null ? null : (wanted ?? (found === -1 ? null : stepOf(afterId ?? '')) ?? plant.current);
+    const inPlace = found !== -1 && (step === null || stepOf(afterId ?? '') === step);
+    const at = inPlace
+      ? found + 1
+      : step === null
+        ? schedule.tasks.length
+        : insertIndexFor(schedule.tasks, step);
     const above = at === 0 ? undefined : schedule.tasks[at - 1];
-    const id = nextTaskId(schedule.tasks);
-    const form = { ...taskToForm(blankTask(id)), phase: String(above?.phase ?? 2) };
-    setEntry({ at, form, attempted: false });
+    const id = step === null ? nextTaskId(schedule.tasks) : nextStepTaskId(schedule.tasks, step);
+    const phase = step === null ? (above?.phase ?? 2) : phaseNumberOfStep(step);
+    plant?.reveal(step);
+    setEntry({ at, step, form: { ...taskToForm(blankTask(id)), phase: String(phase) }, attempted: false });
     setFocusTick((n) => n + 1);
-    setAnnouncement(
-      above === undefined
-        ? `Fila nueva en blanco: tarea ${id}. Escribe la actividad.`
-        : `Fila nueva en blanco: tarea ${id}, debajo de la tarea ${above.id}. Escribe la actividad.`,
-    );
+    const where =
+      step !== null
+        ? `, en el paso ${String(step)}`
+        : above === undefined
+          ? ''
+          : `, debajo de la tarea ${above.id}`;
+    setAnnouncement(`Fila nueva en blanco: tarea ${id}${where}. Escribe la actividad.`);
   };
-  const add = () => {
+  const add = (step?: number) => {
     if (count >= MAX_TASKS) {
       setCapNotice(true);
       return;
     }
     setCapNotice(false);
     if (count === 0 && reference !== null) setAsk({ kind: 'first' });
-    else startEntry();
+    else if (step === undefined) startEntry();
+    else startEntry(null, step);
   };
   const entryResult = entry === null ? null : taskErrors(entry.form, 'new', schedule, stored);
   // La actividad vacía solo se marca al intentar guardar; lo demás (fechas, números, ciclos) se dice al escribirlo.
@@ -135,9 +155,10 @@ export function TaskTable({
     activeId.current = task.id;
     setEntry(null);
     if (next && tasks.length < MAX_TASKS) {
-      const id = nextTaskId(tasks);
+      const id = entry.step === null ? nextTaskId(tasks) : nextStepTaskId(tasks, entry.step);
       setEntry({
         at: entry.at + 1,
+        step: entry.step,
         form: { ...taskToForm(blankTask(id)), phase: String(task.phase) },
         attempted: false,
       });
@@ -306,13 +327,52 @@ export function TaskTable({
       />
     );
 
+  const groupRows = (g: StepGroup) => {
+    const open = plant?.isOpen(g.step) === true;
+    const here = entry !== null && entry.step === g.step;
+    return (
+      <tbody key={g.title}>
+        <tr className="cr-step">
+          <th colSpan={11} scope="rowgroup">
+            <button type="button" aria-expanded={open} onClick={() => plant?.toggle(g.step)}>
+              <span aria-hidden="true">{open ? '▾' : '▸'}</span>
+              {g.title}
+            </button>
+            <span className="meta">{stepMeta(g.indexes.length, g.pct)}</span>
+          </th>
+        </tr>
+        {open ? (
+          <>
+            {g.indexes.map((i) => (
+              <Fragment key={`${String(schedule.tasks[i]?.id)}-${String(i)}`}>
+                {here && entry.at === i ? entryRow() : null}
+                {taskRow(schedule.tasks[i] as Task, i)}
+              </Fragment>
+            ))}
+            {here && !g.indexes.includes(entry.at) ? entryRow() : null}
+            {g.step === null ? null : (
+              <tr className="cr-step-add">
+                <td colSpan={11}>
+                  <AddRowButton
+                    label={`Agregar tarea al paso ${String(g.step)}`}
+                    onClick={() => add(g.step as number)}
+                  />
+                </td>
+              </tr>
+            )}
+          </>
+        ) : null}
+      </tbody>
+    );
+  };
+
   return (
     <section className="panel" aria-labelledby="h-tareas" onKeyDown={onTableKeyDown}>
       <div className="panel-h">
         <h2 id="h-tareas">Tareas</h2>
         <div className="cr-right">
           <span className="meta">{`${String(count)} tareas · tope ${String(MAX_TASKS)}`}</span>
-          <AddRowButton label="Agregar tarea" onClick={add} />
+          <AddRowButton label="Agregar tarea" onClick={() => add()} />
         </div>
       </div>
       {capNotice ? (
@@ -327,8 +387,15 @@ export function TaskTable({
       {count === 0 && entry === null ? (
         <div className="empty" role="status">
           <p>
-            Sin tareas todavía. Agrega la primera tarea o importa el libro de cronograma (.xlsx) del proyecto.
+            {loadActivities === null
+              ? 'Sin tareas todavía. Agrega la primera tarea o importa el libro de cronograma (.xlsx) del proyecto.'
+              : 'Sin tareas todavía. Carga las actividades del protocolo, agrega una tarea o importa el libro de cronograma (.xlsx).'}
           </p>
+          {loadActivities === null ? null : (
+            <button className="btn primary" type="button" onClick={loadActivities.run}>
+              Cargar las {String(loadActivities.count)} actividades
+            </button>
+          )}
         </div>
       ) : (
         <>
@@ -356,22 +423,26 @@ export function TaskTable({
                   </th>
                 </tr>
               </thead>
-              <tbody>
-                {schedule.tasks.map((t, i) => (
-                  <Fragment key={`${t.id}-${String(i)}`}>
-                    {entry !== null && entry.at === i ? entryRow() : null}
-                    {taskRow(t, i)}
-                  </Fragment>
-                ))}
-                {entry !== null && entry.at >= schedule.tasks.length ? entryRow() : null}
-              </tbody>
+              {plant === null ? (
+                <tbody>
+                  {schedule.tasks.map((t, i) => (
+                    <Fragment key={`${t.id}-${String(i)}`}>
+                      {entry !== null && entry.at === i ? entryRow() : null}
+                      {taskRow(t, i)}
+                    </Fragment>
+                  ))}
+                  {entry !== null && entry.at >= schedule.tasks.length ? entryRow() : null}
+                </tbody>
+              ) : (
+                stepGroups(schedule.tasks, plant.names).map(groupRows)
+              )}
             </table>
           </div>
         </>
       )}
       {count === 0 ? null : (
         <div className="add-row-foot">
-          <AddRowButton label="Agregar tarea" onClick={add} />
+          <AddRowButton label="Agregar tarea" onClick={() => add()} />
         </div>
       )}
 

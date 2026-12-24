@@ -3,7 +3,8 @@ import { StateIcon } from '../../../../renderer/ui/icons';
 import { roundPct } from '../../schedule/compute';
 import { daysBetween } from '../../schedule/dates';
 import { model, type GanttRow } from '../../schedule/gantt';
-import { TASK_TONE, TaskPill } from './parts';
+import { stepGroups } from '../../schedule/groups';
+import { stepMeta, TASK_TONE, TaskPill } from './parts';
 import type { ViewProps } from './ScheduleTab';
 
 // Gantt (boceto 21–23; D-11): lista HTML con las barras dibujadas aparte y ocultas a las ayudas técnicas. Solo
@@ -28,11 +29,38 @@ const BAR_TONE: Record<string, string> = {
   neutral: 'neutral',
 };
 
-export function Gantt({ schedule, computed, cutoff, goToTask }: ViewProps) {
+interface Group {
+  key: string;
+  title: string;
+  rows: GanttRow[];
+  /** `null` en los grupos por fase: no se pliegan. */
+  step: { n: number | null; meta: string; open: boolean; toggle: () => void } | null;
+}
+
+export function Gantt({ schedule, computed, cutoff, goToTask, plant }: ViewProps) {
   const gantt = model(schedule, computed, cutoff);
-  const flat: { row: GanttRow; task: (typeof schedule.tasks)[number] | undefined }[] = gantt.groups.flatMap(
-    (g) => g.rows.map((row) => ({ row, task: schedule.tasks.find((t) => t.id === row.taskId) })),
-  );
+  // Una planta se lee por sus 12 pasos; los demás proyectos, por fase.
+  const byId = new Map(gantt.groups.flatMap((g) => g.rows).map((row) => [row.taskId, row]));
+  const groups: Group[] =
+    plant === null || schedule.tasks.length === 0
+      ? gantt.groups.map((g) => ({
+          key: String(g.phase),
+          title: `${String(g.phase)} · ${g.phaseName}`,
+          rows: g.rows,
+          step: null,
+        }))
+      : stepGroups(schedule.tasks, plant.names).map((g) => ({
+          key: g.step === null ? 'sin' : String(g.step),
+          title: g.title,
+          rows: g.indexes.flatMap((i) => byId.get(schedule.tasks[i]?.id ?? '') ?? []),
+          step: {
+            n: g.step,
+            meta: stepMeta(g.indexes.length, g.pct),
+            open: plant.isOpen(g.step),
+            toggle: () => plant.toggle(g.step),
+          },
+        }));
+  const flat = groups.flatMap((g) => (g.step?.open === false ? [] : g.rows)).map((row) => ({ row }));
   const [active, setActive] = useState<string | null>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const focusedId = flat.some((f) => f.row.taskId === active) ? active : (flat[0]?.row.taskId ?? null);
@@ -73,7 +101,6 @@ export function Gantt({ schedule, computed, cutoff, goToTask }: ViewProps) {
   };
 
   const cutText = `Corte ${cutoff.slice(8).replace(/^0/, '')} ${MONTHS[Number(cutoff.slice(5, 7)) - 1] ?? ''}`;
-  let index = -1;
 
   return (
     <section className="panel" aria-labelledby="h-gantt">
@@ -116,15 +143,29 @@ export function Gantt({ schedule, computed, cutoff, goToTask }: ViewProps) {
               )}
             </div>
           </div>
-          {gantt.groups.map((g) => (
-            <div key={g.phase}>
-              <div className="cr-gph" id={`gph-${String(g.phase)}`}>
-                {`${String(g.phase)} · ${g.phaseName}`}
+          {groups.map((g) => (
+            <div key={g.key}>
+              <div className="cr-gph" id={`gph-${g.key}`}>
+                {g.step === null ? (
+                  g.title
+                ) : (
+                  <>
+                    <button type="button" aria-expanded={g.step.open} onClick={g.step.toggle}>
+                      <span aria-hidden="true">{g.step.open ? '▾' : '▸'}</span>
+                      {g.title}
+                    </button>
+                    <span className="meta">{g.step.meta}</span>
+                  </>
+                )}
               </div>
-              <ul className="cr-glist" aria-labelledby={`gph-${String(g.phase)}`}>
+              <ul
+                className="cr-glist"
+                id={`gl-${g.key}`}
+                aria-labelledby={`gph-${g.key}`}
+                hidden={g.step?.open === false}
+              >
                 {g.rows.map((row) => {
-                  index += 1;
-                  const at = index;
+                  const at = flat.findIndex((f) => f.row.taskId === row.taskId);
                   const task = schedule.tasks.find((t) => t.id === row.taskId);
                   const tone = BAR_TONE[TASK_TONE[row.status][0]] ?? 'neutral';
                   const eff =

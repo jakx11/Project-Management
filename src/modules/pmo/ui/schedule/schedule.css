@@ -969,6 +969,49 @@ table.data td.nw {
   }
 }
 
+/* Los 12 pasos de una planta (plantas-cronograma CP-06): cabecera que pliega y despliega, en la Tabla y el Gantt. */
+.schedule-tab tr.cr-step th {
+  text-align: left;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 8px 10px;
+}
+.schedule-tab tr.cr-step button,
+.schedule-tab .cr-gph button {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--text);
+}
+.schedule-tab tr.cr-step button:focus-visible,
+.schedule-tab .cr-gph button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.schedule-tab tr.cr-step .meta,
+.schedule-tab .cr-gph .meta {
+  margin-left: 12px;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.schedule-tab .cr-print-table .cr-print-step th {
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text);
+  border-bottom-width: 1px;
+  padding-top: 3mm;
+}
+@media print {
+  /* La hoja lleva todos los pasos, también los plegados en pantalla. */
+  .schedule-tab .cr-glist[hidden] {
+    display: block;
+  }
+}
+
 /* Fila nueva en blanco de la tabla de tareas (CA-09, T519): campos compactos dentro de las celdas. */
 .schedule-tab tr.cr-entry td {
   vertical-align: top;
