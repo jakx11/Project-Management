@@ -78,7 +78,9 @@ describe('T614: fechas «del Levantamiento» en el cronograma (CA-20)', () => {
   it('marca solo las oficiales', async () => {
     await open();
     const row = (name: string) => screen.getByRole('button', { name }).closest('tr')!;
-    expect(within(row(OFFICIAL)).getByText('del Levantamiento')).toBeTruthy();
+    const mark = within(row(OFFICIAL)).getByText('del Levantamiento');
+    // La celda del nombre recorta con «…» todo `span` (`.cut span`): la marca no puede ser uno, o se lee a medias.
+    expect(mark.closest('span')).toBeNull();
     expect(within(row('Fecha propia')).queryByText('del Levantamiento')).toBeNull();
   });
 

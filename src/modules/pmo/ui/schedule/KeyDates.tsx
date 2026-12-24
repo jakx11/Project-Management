@@ -197,20 +197,15 @@ export function KeyDates({
                       <button className="rowlink" type="button" onClick={() => open(i)}>
                         {k.name}
                       </button>
-                      {fromPlant.has(i) ? (
-                        <>
-                          {' '}
-                          <Pill tone="neutral">del Levantamiento</Pill>
-                        </>
-                      ) : null}
+                      {fromPlant.has(i) ? <small>del Levantamiento</small> : null}
                       {c?.phaseName == null ? null : (
                         <small>{`${String(task?.phase ?? '')} · ${c.phaseName}`}</small>
                       )}
                     </td>
-                    <td className="r l2" data-label="Fecha plan">
+                    <td className="r l2 nw" data-label="Fecha plan">
                       {k.plannedDate ?? <Dash label="Sin fecha" />}
                     </td>
-                    <td className="r l2" data-label="Real o confirmada">
+                    <td className="r l2 nw" data-label="Real o confirmada">
                       {k.actualDate ?? <Dash label="Sin fecha" />}
                     </td>
                     <td className="l2" data-label="Actividad ligada">
