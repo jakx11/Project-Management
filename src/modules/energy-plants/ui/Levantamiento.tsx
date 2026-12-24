@@ -5,10 +5,13 @@ import { SaveBar } from '../../../renderer/ui/fields';
 import { Pill } from '../../../renderer/ui/Pill';
 import { ChecklistSub } from './ChecklistSub';
 import { CuestionarioSub } from './CuestionarioSub';
+import { EquiposSub } from './EquiposSub';
 import { FechasSub } from './FechasSub';
 import { useLevantamiento, type LevEditor } from './plant-state';
+import { PersonalSub } from './PersonalSub';
 import { ProyectoSub } from './ProyectoSub';
 import { RequerimientosSub } from './RequerimientosSub';
+import { TicketsSub } from './TicketsSub';
 import './plant.css';
 
 // Pestaña «Levantamiento»: sub-navegación, avisos, la sub-pantalla y la barra de guardar. El documento, su borrador y
@@ -27,6 +30,9 @@ const SUBS: { key: string; label: string; Screen: ComponentType<SubProps> }[] = 
   { key: 'cuestionario', label: 'Cuestionario', Screen: CuestionarioSub },
   { key: 'checklist', label: 'Checklist', Screen: ChecklistSub },
   { key: 'requerimientos', label: 'Requerimientos', Screen: RequerimientosSub },
+  { key: 'equipos', label: 'Equipos', Screen: EquiposSub },
+  { key: 'personal', label: 'Personal y equipos', Screen: PersonalSub },
+  { key: 'tickets', label: 'Tickets técnicos', Screen: TicketsSub },
 ];
 
 export function Levantamiento({
