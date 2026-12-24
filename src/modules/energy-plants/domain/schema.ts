@@ -75,6 +75,7 @@ export const plantSchema = z.strictObject({
       verification: text,
       status: z.enum(REQUIREMENT_STATUSES),
       auto: z.boolean(),
+      manual: z.boolean().optional(),
       owner: text,
       date: day,
       trace: z.tuple([mark, mark, mark, mark, mark]),

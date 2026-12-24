@@ -241,6 +241,67 @@ describe('guardar el Levantamiento (CA-14, CA-20, CA-21)', () => {
   });
 });
 
+describe('inicio, COD y fin planificado', () => {
+  const COD = '2027-12-01';
+  const startIssue = {
+    field: 'general.startDate',
+    message:
+      'La fecha de inicio no puede ser posterior a la fecha de COD del Levantamiento (01/12/2027). Cambia primero el COD en Levantamiento > Fechas.',
+  };
+
+  it.each([
+    ['con el fin anterior (el COD)', COD],
+    ['con un fin posterior al inicio', '2028-06-01'],
+    ['sin fin', null],
+  ])('«Editar datos» no acepta un inicio posterior al COD, %s', (_label, plannedEndDate) => {
+    createPlant();
+    save('plant', fakePlant({ cod: COD }));
+    const result = service.update('P-001', 'general', {
+      ...GENERAL,
+      startDate: '2028-01-01',
+      plannedEndDate,
+    });
+    expect(issuesOf(result)).toEqual([startIssue]);
+    expect(repo.get('P-001')?.general).toMatchObject({ startDate: '2027-02-01', plannedEndDate: COD });
+  });
+
+  it('un inicio igual al COD se acepta, por los dos caminos', () => {
+    createPlant();
+    save('plant', fakePlant({ cod: '2027-02-01' }));
+    const view = save('general', { ...GENERAL, startDate: '2027-02-01' });
+    expect(view.general.plannedEndDate).toBe('2027-02-01');
+  });
+
+  it('si el inicio llega por otro camino, no se guarda un fin anterior a él y se avisa', () => {
+    createPlant();
+    save('plant', fakePlant({ cod: COD }));
+    repo.writeImport([
+      {
+        kind: 'complete',
+        id: 'P-001',
+        sections: { general: { ...GENERAL, startDate: '2028-01-01' } },
+        before: {},
+      },
+    ]);
+    const refreshed = service.refresh('P-001');
+    expect(repo.get('P-001')?.general.plannedEndDate).toBeNull();
+    expect(refreshed.ok && refreshed.value.notices.join(' ')).toContain('anterior a la fecha de inicio');
+  });
+
+  it('borrar el COD borra el fin planificado que venía de él', () => {
+    createPlant();
+    save('plant', fakePlant({ cod: COD }));
+    expect(save('plant', fakePlant()).general.plannedEndDate).toBeNull();
+  });
+
+  it('borrar el COD no borra un fin que no venía de él', () => {
+    createPlant();
+    save('plant', fakePlant({ cod: COD }));
+    repo.updateSection('P-001', 'general', { ...GENERAL, plannedEndDate: '2028-03-01' });
+    expect(save('plant', fakePlant()).general.plannedEndDate).toBe('2028-03-01');
+  });
+});
+
 describe('documento dañado, ID y borrado (CA-16)', () => {
   const damage = () => db.prepare("UPDATE plant SET document = '{roto' WHERE project_id = 'P-001'").run();
 

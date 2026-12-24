@@ -1,6 +1,7 @@
 // En pruebas, los índices del documento inicial existen siempre.
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
 import { initialDocument } from './initial';
+import { parsePlant } from './schema';
 import {
   applyAutoRequirements,
   checklistPct,
@@ -186,5 +187,22 @@ describe('ticket completo (CA-12)', () => {
       missing: ['proveedor'],
     });
     expect(ticketState({ ...full, assignee: 'Externo', vendor: 'Proveedor X' })?.complete).toBe(true);
+  });
+});
+
+describe('requerimiento «Por confirmar» puesto a mano (CA-10)', () => {
+  it('el cuestionario no lo cambia', () => {
+    const doc = initialDocument();
+    const target = doc.requirements.find((r) => codesOf(r.origin).length > 0)!;
+    Object.assign(target, { status: 'Por confirmar', manual: true });
+    for (const code of codesOf(target.origin)) answer(doc, code, 'No');
+    const result = applyAutoRequirements(doc).doc;
+    expect(result.requirements.find((r) => r.id === target.id)).toMatchObject({
+      status: 'Por confirmar',
+      auto: false,
+    });
+    const stored = initialDocument();
+    stored.requirements[0]!.manual = true;
+    expect(parsePlant(stored).ok).toBe(true);
   });
 });

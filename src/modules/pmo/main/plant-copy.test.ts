@@ -207,7 +207,21 @@ describe('publicar, recuperar y el Tablero (CA-14, CA-15, CA-22)', () => {
     expect(scanned.ok && scanned.value.found[0]?.plantIssue).toContain('El avance no es válido.');
     const applied = recovery().apply(['P-001'], ['P-001']);
     expect(applied.ok && applied.value.plantIssues?.[0]?.id).toBe('P-001');
-    expect(repo.get('P-001')?.plant).toBeNull();
+    expect(applied.ok && applied.value.plantIssues?.[0]?.reason).toContain('Se conservó el Levantamiento');
+    // Al reemplazar se queda el Levantamiento que ya había en la app.
+    expect(repo.get('P-001')?.plant).toEqual(plant);
+  });
+
+  it('recuperar como nuevo un Levantamiento ilegible deja una planta con el documento vacío', () => {
+    const json = JSON.parse(readFileSync(copyFile('P-001'), 'utf8')) as { data: { plant: unknown } };
+    json.data.plant = { schemaVersion: 1 };
+    writeFileSync(copyFile('P-001'), JSON.stringify(json));
+    repo.remove('P-001');
+    const applied = recovery().apply(['P-001'], []);
+    expect(applied.ok && applied.value.restored).toEqual(['P-001']);
+    expect(applied.ok && applied.value.plantIssues?.[0]?.reason).toContain('El avance no es válido.');
+    expect(applied.ok && applied.value.plantIssues?.[0]?.reason).not.toContain('Se conservó');
+    expect(repo.get('P-001')?.plant).toEqual(fakePlant());
   });
 
   it('la copia v4 ocupa su ID', () => {

@@ -23,11 +23,28 @@ export interface PlantSync {
 }
 
 /**
- * COD → fin planificado (solo si hay COD), paso → fase, y las fechas clave oficiales en el cronograma por su nombre:
+ * Fin planificado: el COD; al borrarlo se borra el que venía de él (`previousCod`). Nunca queda antes del inicio.
+ */
+function plannedEnd(general: GeneralData, cod: string | null, previousCod: string | null): string | null {
+  const fits = (end: string | null): boolean =>
+    end === null || general.startDate === null || end >= general.startDate;
+  const kept = general.plannedEndDate === previousCod ? null : general.plannedEndDate;
+  const wanted = cod ?? kept;
+  if (fits(wanted)) return wanted;
+  return fits(kept) ? kept : null;
+}
+
+/**
+ * COD → fin planificado, paso → fase, y las fechas clave oficiales en el cronograma por su nombre:
  * las que ya están conservan su fecha real y su actividad ligada; las propias no se tocan; las que faltan entran
  * mientras quepan, primero las que tienen fecha.
  */
-export function syncWithPlant(general: GeneralData, schedule: ScheduleData, digest: PlantDigest): PlantSync {
+export function syncWithPlant(
+  general: GeneralData,
+  schedule: ScheduleData,
+  digest: PlantDigest,
+  previousCod: string | null = null,
+): PlantSync {
   const official = new Map(digest.keyDates.map((k) => [keyDateKey(k.name), k]));
   const present = new Set<string>();
   const keyDates: KeyDate[] = schedule.keyDates.map((k) => {
@@ -59,7 +76,7 @@ export function syncWithPlant(general: GeneralData, schedule: ScheduleData, dige
   return {
     general: {
       ...general,
-      plannedEndDate: digest.cod ?? general.plannedEndDate,
+      plannedEndDate: plannedEnd(general, digest.cod, previousCod),
       phase: phaseOfStep(digest.nextStep?.n ?? null),
     },
     schedule: { ...schedule, keyDates },

@@ -32,6 +32,19 @@ const toDraft = (view: ProjectView): LevDraft => ({ ...plantDocOf(view), ...UNTO
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** Datos generales que un guardado del Levantamiento puede cambiar (los de «Proyecto» y los que derivan de él). */
+const SYNCED_FIELDS = [...Object.values(GENERAL_KEYS), 'plannedEndDate', 'phase'] as const;
+
+/** El borrador pendiente de «Editar datos» con solo lo que cambió aquí; lo demás queda como la persona lo escribió. */
+function mergeGeneralDraft(
+  draft: Record<string, unknown>,
+  before: ProjectView['general'],
+  after: ProjectView['general'],
+): Record<string, unknown> {
+  const changed = SYNCED_FIELDS.filter((f) => before[f] !== after[f]);
+  return { ...draft, ...Object.fromEntries(changed.map((f) => [f, after[f] ?? ''])) };
+}
+
 /** Cambios sin guardar contados uno a uno: cada fila de una lista y cada punto, respuesta o fecha. */
 export function countLevChanges(current: LevDraft, saved: LevDraft): number {
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -118,6 +131,7 @@ export function useLevantamiento(client: Client, view: ProjectView, onSaved: (vi
       for (const issue of parsed.issues) errors[issue.field.replace(/^plant\./, '')] ??= issue.message;
     if (value('gName') === null) errors.gName = 'El nombre del proyecto es obligatorio.';
     const cod = doc.dates.cod.date;
+    const oldCod = plantDocOf(view).dates.cod.date;
     const start = value('gStartDate');
     if (cod !== null && start !== null && cod < start)
       errors['dates.cod.date'] ??= 'La fecha de COD no puede ser anterior a la fecha de inicio del proyecto.';
@@ -126,43 +140,67 @@ export function useLevantamiento(client: Client, view: ProjectView, onSaved: (vi
       return;
     }
     setBusy(true);
-    try {
-      if ((Object.keys(GENERAL_KEYS) as GeneralKey[]).some((k) => sent[k] !== null)) {
-        const general = {
-          ...view.general,
-          name: value('gName') ?? '',
-          location: value('gLocation'),
-          startDate: start,
-          projectManager: value('gProjectManager'),
-          sponsor: value('gSponsor'),
-          // El COD es el fin planificado: viaja junto para que un inicio nuevo no choque con el fin anterior.
-          plannedEndDate: cod ?? view.general.plannedEndDate,
-        };
-        const result = await client.projects.update(view.id, 'general', general);
-        if (!result.ok) {
-          reject(result, (field) => {
-            const name = field.replace(/^general\./, '');
-            const key = (Object.keys(GENERAL_KEYS) as GeneralKey[]).find((k) => GENERAL_KEYS[k] === name);
-            return key ?? field;
-          });
-          return;
-        }
-        onSaved(result.value);
+    let current = view;
+    let pending: Record<string, unknown> | null = null;
+
+    const saveGeneral = async (): Promise<boolean> => {
+      const general = {
+        ...current.general,
+        name: value('gName') ?? '',
+        location: value('gLocation'),
+        startDate: start,
+        projectManager: value('gProjectManager'),
+        sponsor: value('gSponsor'),
+        // El COD es el fin planificado: viaja junto para que un inicio nuevo no choque con el fin anterior.
+        plannedEndDate: cod ?? (view.general.plannedEndDate === oldCod ? null : view.general.plannedEndDate),
+      };
+      const result = await client.projects.update(view.id, 'general', general);
+      if (!result.ok) {
+        reject(result, (field) => {
+          const name = field.replace(/^general\./, '');
+          const key = (Object.keys(GENERAL_KEYS) as GeneralKey[]).find((k) => GENERAL_KEYS[k] === name);
+          return key ?? field;
+        });
+        return false;
       }
+      current = result.value;
+      onSaved(current);
+      return true;
+    };
+
+    try {
+      const touched = (Object.keys(GENERAL_KEYS) as GeneralKey[]).some((k) => sent[k] !== null);
+      // Guardar «general» borra el borrador de «Editar datos»: se lee antes y se repone al final.
+      const stored = await client.drafts.get(`${view.id}:general`);
+      pending = stored.ok ? stored.value : null;
+      // Un inicio posterior al COD guardado solo se acepta cuando el COD nuevo ya está guardado.
+      const plantFirst = touched && oldCod !== null && start !== null && start > oldCod;
+      if (touched && !plantFirst && !(await saveGeneral())) return;
       const result = await client.projects.update(view.id, 'plant', doc);
       if (!result.ok) {
         reject(result, (field) => field.replace(/^plant\./, ''));
         return;
       }
-      const next = toDraft(result.value);
+      current = result.value;
+      if (plantFirst && !(await saveGeneral())) {
+        onSaved(current);
+        // El documento ya quedó; lo tecleado sigue como borrador.
+        draft.replace(latest.current);
+        return;
+      }
+      const next = toDraft(current);
       form.clearAll();
       setBase(next);
       draft.markSaved(next, sent);
       setSaved(true);
-      onSaved(result.value);
+      onSaved(current);
     } catch {
       setFailure(SAVE_FAILED);
     } finally {
+      if (pending !== null && current !== view)
+        await client.drafts
+          .save(`${view.id}:general`, mergeGeneralDraft(pending, view.general, current.general))
+          .catch(() => undefined);
       setBusy(false);
     }
   };

@@ -104,7 +104,7 @@ export function applyAutoRequirements(doc: PlantData): { doc: PlantData; changed
   let changed = 0;
   const requirements = doc.requirements.map((r) => {
     const codes = codesOf(r.origin);
-    if (codes.length === 0) return r;
+    if (codes.length === 0 || r.manual) return r;
     const off = codes.every((id) => questionOff(doc, id));
     if (off && r.status === 'Por confirmar') {
       changed += 1;

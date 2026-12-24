@@ -150,6 +150,112 @@ describe('T607: «Proyecto»', () => {
   });
 });
 
+describe('CA-05: guardar desde «Proyecto» con un borrador de «Editar datos» pendiente', () => {
+  const KEY = 'P-007:general';
+  const typed = (view: ProjectView) => ({
+    name: view.general.name,
+    location: view.general.location ?? '',
+    startDate: view.general.startDate ?? '',
+    projectManager: view.general.projectManager ?? '',
+    sponsor: view.general.sponsor ?? '',
+    plannedEndDate: '',
+    approvedBudgetUsd: '123.456',
+    statusComment: 'A medias',
+  });
+
+  /** Como el servicio: guardar «general» borra su borrador. */
+  function openWithDraft(rejectPlant = false) {
+    const view = plantView();
+    const drafts = new Map<string, unknown>([[KEY, typed(view)]]);
+    let general = view.general;
+    const update = vi.fn((_id: string, section: string, data: unknown) => {
+      if (section === 'plant')
+        return rejectPlant
+          ? { ok: false as const, code: 'Internal', message: 'No se pudo.' }
+          : ok(plantView(data as PlantData, { general }));
+      drafts.delete(KEY);
+      general = data as ProjectView['general'];
+      return ok({ ...view, general });
+    });
+    renderApp(
+      plantClient(view, {
+        projects: { update: update as unknown as Client['projects']['update'] },
+        drafts: {
+          get: ((key: string) => ok(drafts.get(key) ?? null)) as Client['drafts']['get'],
+          save: ((key: string, value: unknown) => {
+            drafts.set(key, value);
+            return ok(null);
+          }) as Client['drafts']['save'],
+          discard: ((key: string) => {
+            drafts.delete(key);
+            return ok(null);
+          }) as Client['drafts']['discard'],
+        },
+      }),
+      '#/p/P-007/levantamiento/proyecto',
+    );
+    return { view, drafts, update, user: userEvent.setup() };
+  }
+
+  it.each([
+    ['', false],
+    [', aunque falle el guardado del Levantamiento', true],
+  ])('el borrador sobrevive y solo cambia lo cambiado aquí%s', async (_label, rejectPlant) => {
+    const { view, drafts, update, user } = openWithDraft(rejectPlant);
+    const sponsor = await screen.findByLabelText('Sponsor Ejecutivo');
+    await user.clear(sponsor);
+    await user.type(sponsor, 'Nueva Persona');
+    await user.click(saveButton());
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(drafts.get(KEY)).toEqual({ ...typed(view), sponsor: 'Nueva Persona' }));
+  });
+});
+
+describe('inicio y COD cambiados en el mismo guardado', () => {
+  it.each([
+    ['hacia adelante: primero el documento', '2028-01-10', '2028-06-30', ['plant', 'general']],
+    ['hacia atrás: primero los datos generales', '2025-01-10', '2025-06-30', ['general', 'plant']],
+  ])('%s', async (_label, start, cod, order) => {
+    const doc = plantDoc((d) => {
+      d.dates.cod.date = '2027-06-30';
+    });
+    const { update, user } = open('proyecto', plantView(doc));
+    fireEvent.change(await screen.findByLabelText('Fecha de inicio del proyecto'), {
+      target: { value: start },
+    });
+    await user.click(screen.getByRole('link', { name: 'Fechas' }));
+    fireEvent.change(await screen.findByLabelText(/^Fecha: Fecha de COD/), { target: { value: cod } });
+    await user.click(saveButton());
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
+    expect(update.mock.calls.map((c) => c[1])).toEqual(order);
+    expect(update.mock.calls.find((c) => c[1] === 'general')?.[2]).toMatchObject({
+      startDate: start,
+      plannedEndDate: cod,
+    });
+  });
+});
+
+describe('borrar el COD y mover el inicio', () => {
+  it('no manda como fin planificado el COD borrado', async () => {
+    const doc = plantDoc((d) => {
+      d.dates.cod.date = '2027-06-30';
+    });
+    const view = plantView(doc);
+    const { update, user } = open('proyecto', {
+      ...view,
+      general: { ...view.general, plannedEndDate: '2027-06-30' },
+    });
+    fireEvent.change(await screen.findByLabelText('Fecha de inicio del proyecto'), {
+      target: { value: '2027-09-01' },
+    });
+    await user.click(screen.getByRole('link', { name: 'Fechas' }));
+    fireEvent.change(await screen.findByLabelText(/^Fecha: Fecha de COD/), { target: { value: '' } });
+    await user.click(saveButton());
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
+    expect(update.mock.calls.find((c) => c[1] === 'general')?.[2]).toMatchObject({ plannedEndDate: null });
+  });
+});
+
 describe('T607: «Fechas»', () => {
   it('CA-06: 8 fechas con paso y compromiso; «¿Recibida?» es automática', async () => {
     const { update, user } = open('fechas');

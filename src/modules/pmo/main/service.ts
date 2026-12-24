@@ -126,6 +126,9 @@ function healthCauseOf(computed: ProjectComputed): ProjectSummary['healthCause']
   return cause === undefined || signal === undefined ? null : { signal: cause, reason: signal.reason };
 }
 
+/** `2027-12-01` → `01/12/2027`, para los mensajes. */
+const esDay = (iso: string): string => iso.split('-').reverse().join('/');
+
 export function createProjectService(deps: ProjectServiceDeps): ProjectService {
   const { repo, ids, publisher, teamParams, today, plant: plantPort } = deps;
 
@@ -138,7 +141,8 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
   const syncPlant = (project: Project, plant?: Project['plant']): void => {
     const digest = digestOf(plant === undefined ? project : { ...project, plant });
     if (digest === null) return;
-    const { general, schedule } = syncWithPlant(project.general, project.schedule, digest);
+    const previousCod = plant === undefined ? null : (digestOf(project)?.cod ?? null);
+    const { general, schedule } = syncWithPlant(project.general, project.schedule, digest, previousCod);
     const unchanged =
       plant === undefined &&
       JSON.stringify([general, schedule]) === JSON.stringify([project.general, project.schedule]);
@@ -155,6 +159,11 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
     if (unfitted.length > 0)
       notices.push(
         `No caben en las Fechas clave del cronograma (máximo 12): ${unfitted.join(', ')}. Quita alguna fecha clave propia.`,
+      );
+    const cod = digest?.cod ?? null;
+    if (cod !== null && project.general.startDate !== null && cod < project.general.startDate)
+      notices.push(
+        `La fecha de COD del Levantamiento (${esDay(cod)}) es anterior a la fecha de inicio del proyecto y no se usa como fin planificado. Corrige una de las dos.`,
       );
     return { ...project, computed: computeProject(project, read.params, today(), plantPort), notices };
   };
@@ -292,6 +301,22 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
           code: 'Validation',
           issues: [{ field: 'milestones', message: MILESTONES_READ_ONLY }],
         };
+      // El COD es el fin planificado: un inicio posterior a él se rechaza en el inicio, antes que ninguna otra regla.
+      if (section === 'general' && project !== null) {
+        const cod = digestOf(project)?.cod ?? null;
+        const start = (rows as Partial<GeneralData> | null)?.startDate;
+        if (cod !== null && typeof start === 'string' && cod < start)
+          return {
+            ok: false,
+            code: 'Validation',
+            issues: [
+              {
+                field: 'general.startDate',
+                message: `La fecha de inicio no puede ser posterior a la fecha de COD del Levantamiento (${esDay(cod)}). Cambia primero el COD en Levantamiento > Fechas.`,
+              },
+            ],
+          };
+      }
       const validated = validateSection(section, rows, stored, plantPort);
       if (!validated.ok) return { ok: false, code: 'Validation', issues: validated.issues };
       let value = validated.value as SectionRows[typeof section];

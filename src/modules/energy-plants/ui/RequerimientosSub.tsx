@@ -126,7 +126,9 @@ export function RequerimientosSub({ editor }: SubProps) {
                   className="input"
                   aria-label={`¿La planta tendrá ${what}?`}
                   value={r.status}
-                  onChange={(e) => f.set({ status: e.target.value as Requirement['status'], auto: false })}
+                  onChange={(e) =>
+                    f.set({ status: e.target.value as Requirement['status'], auto: false, manual: true })
+                  }
                   onBlur={editor.flush}
                 >
                   {REQUIREMENT_STATUSES.map((s) => (

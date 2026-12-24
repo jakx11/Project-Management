@@ -94,7 +94,12 @@ export interface ProjectRepository {
    * datos de su copia publicada, en una sola transacción. Queda «Publicado» en `publishedAt`. */
   restore(
     id: string,
-    data: CopyData & { transfer?: TransferData | null; plant?: PlantDocument | null },
+    data: CopyData & {
+      transfer?: TransferData | null;
+      plant?: PlantDocument | null;
+      /** La copia trae un Levantamiento ilegible: se conserva el de la app o nace vacío. */
+      plantUnreadable?: boolean;
+    },
     paramsUsed: TeamParams,
     publishedAt: string,
     lastLevel?: string | null,
@@ -715,6 +720,9 @@ export function createProjectRepository(
       const prefix = `${id}:`;
       const at = now();
       inTransaction(() => {
+        // Antes de borrar: el borrado del proyecto se lleva su Levantamiento.
+        const local = db.prepare('SELECT document, updated_at FROM plant WHERE project_id = ?').get(id) as
+          { document: string; updated_at: string } | undefined;
         db.prepare('DELETE FROM project WHERE id = ?').run(id);
         db.prepare('DELETE FROM draft WHERE substr(form_key, 1, ?) = ?').run(prefix.length, prefix);
         db.prepare(
@@ -726,7 +734,15 @@ export function createProjectRepository(
         }
         // La novena sección: una copia v1 o v2 no la trae y el proyecto queda sin transferencia.
         writeTransfer(id, data.transfer ?? null);
-        writePlant(id, data.plant ?? null);
+        // Un Levantamiento ilegible no convierte la planta en otra cosa: queda el de la app o uno vacío.
+        if (!data.plantUnreadable) writePlant(id, data.plant ?? null);
+        else if (local === undefined) writePlant(id, plantPort?.empty() ?? null);
+        else
+          db.prepare('INSERT INTO plant (project_id, document, updated_at) VALUES (?, ?, ?)').run(
+            id,
+            local.document,
+            local.updated_at,
+          );
       });
       return ok(null);
     },

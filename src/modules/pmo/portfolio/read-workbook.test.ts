@@ -1431,6 +1431,17 @@ describe('readWorkbook — Levantamiento de Plantas Nuevas (CA-19)', () => {
     expect(await readWorkbook(bytes, 'planta.xlsx')).toEqual({ unreadable: REASON });
   });
 
+  it('un workbook.xml hostil no congela la lectura', async () => {
+    const zip = await JSZip.loadAsync(await book(['Hoja1']));
+    zip.file('xl/media/a.png', 'x');
+    zip.file('xl/workbook.xml', '<sheet '.repeat(100_000));
+    const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+    const started = performance.now();
+    const result = await readWorkbook(bytes, 'hostil.xlsx');
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect((result as { unreadable: string }).unreadable).toContain('que un libro PULSE no lleva');
+  });
+
   it('un libro que solo se parece no se toma por Levantamiento', async () => {
     const result = await readWorkbook(await book(['Proyecto', 'Checklist']), 'otro.xlsx');
     expect(result).toEqual({ unreadable: 'No es un libro PULSE: no tiene la hoja «Proyectos».' });

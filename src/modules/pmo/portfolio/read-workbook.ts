@@ -857,7 +857,7 @@ async function refusedPlantBook(bytes: Uint8Array): Promise<boolean> {
     const entry = (await JSZip.loadAsync(bytes)).file('xl/workbook.xml');
     if (entry === null || (await measure(entry, LIMITS.otherPartBytes, false)).stop !== null) return false;
     const xml = await entry.async('string');
-    return isPlantBook([...xml.matchAll(/<(?:\w+:)?sheet\s[^>]*?name="([^"]*)"/g)].map((m) => m[1] ?? ''));
+    return isPlantBook([...xml.matchAll(/<(?:\w+:)?sheet\s[^<>]*?name="([^<"]*)"/g)].map((m) => m[1] ?? ''));
   } catch {
     return false;
   }

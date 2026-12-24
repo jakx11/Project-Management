@@ -1,7 +1,7 @@
 import type { PlantDocument } from '../../../shared/plant/types';
 
-// El documento `plant` v1 (plan plantas-levantamiento §2 y §3): solo lo capturado; nada calculado, salvo `auto`
-// en un requerimiento (dice si su «No» lo puso la regla y no la persona).
+// El documento `plant` v1 (plan plantas-levantamiento §2 y §3): solo lo capturado; nada calculado, salvo `auto` y
+// `manual` en un requerimiento (si su «No» lo puso la regla, o su respuesta la puso la persona).
 
 export const DATE_KEYS = [
   'construccion',
@@ -67,6 +67,8 @@ export interface Requirement {
   verification: Text;
   status: RequirementStatus;
   auto: boolean;
+  /** La respuesta la puso la persona: el cuestionario ya no la cambia. */
+  manual?: boolean;
   owner: Text;
   date: Text;
   /** Alcance, Diseño, Contrato, Instalación, Prueba. */

@@ -54,7 +54,7 @@ export interface Recovery {
 }
 
 export interface RecoveryDeps {
-  repo: Pick<ProjectRepository, 'listIds' | 'restore'>;
+  repo: Pick<ProjectRepository, 'listIds' | 'hasPlant' | 'restore'>;
   /** Usuario de la sesión: solo se recuperan sus copias. */
   author: string;
   teamFolder(): string | null;
@@ -142,12 +142,19 @@ export function createRecovery({ repo, author, teamFolder, plant }: RecoveryDeps
           continue;
         }
         if (local.has(id) && !replaceConflicts.includes(id)) continue;
+        const unreadable = own.copy.plantIssue !== null;
+        const keepsPlant = unreadable && repo.hasPlant(id);
         let saved: boolean;
         try {
           // `restore` es una transacción: si falla, ese proyecto queda como estaba y se sigue con los demás.
           saved = repo.restore(
             id,
-            { ...own.copy.data, transfer: own.copy.transfer, plant: own.copy.plant },
+            {
+              ...own.copy.data,
+              transfer: own.copy.transfer,
+              plant: own.copy.plant,
+              plantUnreadable: unreadable,
+            },
             own.copy.paramsUsed,
             own.copy.meta.publishedAt,
             own.copy.computed.level,
@@ -159,7 +166,13 @@ export function createRecovery({ repo, author, teamFolder, plant }: RecoveryDeps
         if (saved) {
           restored.push(id);
           if (own.copy.transferIssue !== null) transferIssues.push({ id, reason: own.copy.transferIssue });
-          if (own.copy.plantIssue !== null) plantIssues.push({ id, reason: own.copy.plantIssue });
+          if (own.copy.plantIssue !== null)
+            plantIssues.push({
+              id,
+              reason: keepsPlant
+                ? `${own.copy.plantIssue} Se conservó el Levantamiento que ya tenías en la app.`
+                : own.copy.plantIssue,
+            });
         } else failed.push({ id, reason: notSaved(id) });
       }
       return {

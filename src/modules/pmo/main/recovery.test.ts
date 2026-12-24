@@ -285,6 +285,7 @@ describe('recovery.apply (CA-18)', () => {
     const failing = createRecovery({
       repo: {
         listIds: () => repo.listIds(),
+        hasPlant: (id) => repo.hasPlant(id),
         restore: (id, ...rest) => {
           if (id === 'P-001') throw new Error('disco lleno');
           return repo.restore(id, ...rest);

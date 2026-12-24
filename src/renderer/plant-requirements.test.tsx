@@ -113,3 +113,14 @@ describe('T610: «Requerimientos»', () => {
     expect(screen.getByText('Sin cambios.')).toBeTruthy();
   }, 60_000);
 });
+
+describe('CA-10: la elección a mano se recuerda', () => {
+  it('volver a «Por confirmar» queda marcado como manual', async () => {
+    const { user, update, saved } = openLev('requerimientos', three());
+    await screen.findByRole('table', { name: 'Requerimientos' });
+    await user.selectOptions(combo('¿La planta tendrá BB-01?'), 'Por confirmar');
+    await user.click(save());
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    expect(saved().requirements[2]).toMatchObject({ status: 'Por confirmar', auto: false, manual: true });
+  });
+});
