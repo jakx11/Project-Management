@@ -72,3 +72,26 @@ Modo: autopiloto (sí adelantado del responsable, 2026-12-23). Rama `claude/plan
 - Transferencia prellenada: semilla neutra (`src/modules/pmo/transfer/seed.ts`) que arma `src/renderer/plant-screens.tsx`; solo mientras no hay una guardada. Fechas «del Levantamiento» en Fechas clave. Un Levantamiento en la carpeta del equipo se lista con su motivo.
 - Controles: prettier, eslint sin avisos, tsc y vitest 3469 pasan, 7 omitidas. Un libro de muestra con datos inventados abrió con openpyxl y con Microsoft Excel (solo lectura, sin aviso de daño; fórmulas calculadas). No se ejecutaron: la app empaquetada ni `npm run make`, los recorridos e2e, capturas. Antes de fusionar, `src/main`, `src/preload` y `src/shared` piden revisión humana.
 - Esto cierra S19.
+
+### Revisión, ronda 1
+
+Panel de tres revisores. Todos los hallazgos se cerraron con prueba primero.
+
+Defectos:
+
+1. Borrador de «Editar datos» borrado al guardar desde «Proyecto»: `plant-state.ts` lo lee antes y lo repone con solo los datos que cambiaron.
+2. Fin planificado anterior al inicio: el servicio rechaza en la fecha de inicio; `plant-sync.ts` nunca escribe un fin anterior al inicio y la ficha avisa. Si inicio y COD cambian juntos, la pantalla guarda primero el que no choca.
+3. CA-10, «Por confirmar» a mano: nuevo campo opcional `manual` en el requerimiento.
+4. Recuperar con Levantamiento ilegible: al reemplazar se conserva el local; como nuevo, planta con documento vacío; el aviso se mantiene.
+5. Borrar el COD: se borra el fin planificado solo si era igual al COD anterior.
+6. Seguridad: expresión lineal para los nombres de hoja, con prueba de entrada hostil y tope de tiempo.
+
+Huecos de prueba: a (columnas del Excel), b (celdas amarillas), c (dos pasos), d (fila que cede su sitio), e (CA-09 y KPI de vencidas), f (publicador), g (fechas del Checklist), h (modalidad «Definitiva»), i (COD igual al inicio). Ninguno destapó un defecto nuevo. En b, la plantilla ya trae esas celdas desbloqueadas: quitar el desbloqueo en `excel-fixes.ts` no cambia el libro; la prueba fija el resultado.
+
+Controles: prettier (`src`, `e2e`), eslint sin avisos, tsc y vitest 3505 pasan, 7 omitidas. No se ejecutaron: recorridos e2e, la app real, `npm run build`, `npm audit` (sin dependencias nuevas).
+
+Suposiciones:
+
+- [review-after] S32 — Un requerimiento guardado antes de este cambio no tiene `manual`: su «Por confirmar» sigue siendo automático.
+- [review-after] S33 — «El fin venía del COD» significa que es igual al COD anterior, aunque la persona haya escrito la misma fecha a mano.
+- [review-after] S34 — Si el inicio llega posterior al COD por una importación, el fin planificado queda como estaba (si es válido) o vacío.
