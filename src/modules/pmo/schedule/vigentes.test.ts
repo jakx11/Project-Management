@@ -206,7 +206,7 @@ describe('vigentes', () => {
         },
       ],
     });
-    expect(digest(schedule([]))).toEqual({ taskCount: 0, globalPct: null, milestones: [] });
+    expect(digest(schedule([]))).toEqual({ taskCount: 0, globalPct: null, started: false, milestones: [] });
   });
 });
 
