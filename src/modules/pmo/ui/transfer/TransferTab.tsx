@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import type { Client, ProjectView } from '../../../../renderer/api';
 import { Pill } from '../../../../renderer/ui/Pill';
-import { applyList, capturedPoints, createdMessage, isGenericList } from '../../transfer/delivery';
+import {
+  applyList,
+  capturedPoints,
+  createdMessage,
+  customGroups,
+  isGenericList,
+} from '../../transfer/delivery';
 import type { TransferSeed } from '../../transfer/seed';
 import { TEXTS } from '../../transfer/texts';
 import { SaveBar } from '../../../../renderer/ui/fields';
@@ -61,6 +67,7 @@ export function TransferTab({
   }
   return (
     <TransferOpened
+      key={load.view.id}
       client={client}
       view={load.view}
       today={today}
@@ -159,9 +166,16 @@ function TransferEditor({
         </div>
       ) : null}
       <SwapNotices swapped={swapped} failure={swapFailure} />
+      {state.listed && state.restored ? (
+        <div className="notice" style={{ marginBottom: 16 }} role="status">
+          <Pill tone="acc">Lista de plantas</Pill>
+          <p>Se cambió a la lista de plantas. No había puntos capturados; lo demás se conserva.</p>
+        </div>
+      ) : null}
       {!readOnly && list !== undefined && isGenericList(state.transfer, list) ? (
         <SwapOffer
           captured={capturedPoints(state.transfer)}
+          groups={customGroups(state.transfer)}
           total={list.points.length}
           onConfirm={() => state.edit((t) => applyList(t, list))}
         />

@@ -57,6 +57,8 @@ export function useDraft<V extends FormValues>(
   section: Section,
   saved: V,
   delay: number = DRAFT_DELAY_MS,
+  /** Pone al día un borrador viejo en el momento de recuperarlo (solo entonces). */
+  upgrade?: (recovered: V) => V,
 ): Draft<V> {
   const key = `${projectId}:${section}`;
   const [values, setValues] = useState<V>(saved);
@@ -71,6 +73,10 @@ export function useDraft<V extends FormValues>(
   const inFlight = useRef(0);
   // Sube con cada cambio: un descarte que vuelve tarde no pisa lo tecleado mientras estaba en vuelo.
   const edits = useRef(0);
+  const upgradeRef = useRef(upgrade);
+  useEffect(() => {
+    upgradeRef.current = upgrade;
+  });
 
   const persist = useCallback(async () => {
     if (timer.current !== null) window.clearTimeout(timer.current);
@@ -119,7 +125,8 @@ export function useDraft<V extends FormValues>(
       if (dirty.current) return;
       const known = new Set(Object.keys(latest.current));
       const kept = Object.fromEntries(Object.entries(result.value).filter(([field]) => known.has(field)));
-      const next = { ...latest.current, ...kept } as V;
+      const merged = { ...latest.current, ...kept } as V;
+      const next = upgradeRef.current?.(merged) ?? merged;
       latest.current = next;
       setValues(next);
       setRestored(true);

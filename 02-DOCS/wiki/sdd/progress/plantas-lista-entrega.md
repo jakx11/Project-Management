@@ -31,6 +31,9 @@ T-26 (Acta de Transferencia) y T-27 (Acta de Aceptación Final) no son críticos
 de Transferencia puede decir «SÍ» sin el acta de Aceptación Final. La hoja oficial los marca como críticos; es la
 única diferencia en la marca de crítico.
 
+Arreglos de la revisión (2026-12-24): el cambio automático solo ocurre al abrir la pestaña; la confirmación avisa de
+los grupos descartados; un borrador de la 2.0.0 nunca guardado sigue la regla de LE-04/LE-05.
+
 ## Decision queue
 
 - [review-after] S1 — Al confirmar «Cambiar la lista» los puntos quedan como borrador; se guardan con «Guardar transferencia» (solo el cambio de LE-04 se guarda solo), spec LE-05, T703
@@ -38,4 +41,4 @@ de Transferencia puede decir «SÍ» sin el acta de Aceptación Final. La hoja o
 - [review-after] S3 — «Lista genérica» = sus puntos coinciden (ID y texto) más con la plantilla de 44 que con la de plantas, spec LE-05, T703
 - [review-after] S4 — Los condicionales llevan al final del texto oficial la primera frase de «Aplica / nota» («Solo si…»), spec LE-02, T701
 - [review-after] S5 — Las carpetas llevan tildes aunque en el libro de Operaciones no las tengan; las carpetas reales de 2.1 deberán compararse sin tildes, spec LE-02, T701
-- [review-after] S6 — Textos nuevos de interfaz (aviso del cambio, botón, confirmación y aviso de lista genérica) no están en el apéndice aprobado del boceto, spec LE-04/LE-05, T703
+- [review-after] S6 — Textos nuevos de interfaz (aviso del cambio, botón, confirmación, aviso de lista genérica, frase de grupos descartados y aviso al recuperar un borrador de la 2.0.0) no están en el apéndice aprobado del boceto, spec LE-04/LE-05, T703

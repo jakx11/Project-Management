@@ -44,8 +44,10 @@ export function useListSwap(
   readOnly: boolean,
   onSwapped: (view: ProjectView) => void,
 ): Swap | null {
-  const needed =
-    !readOnly && list !== undefined && view.transfer !== null && isUntouchedGeneric(view.transfer);
+  // Se decide una sola vez, al abrir la pestaña (LE-04): un guardado posterior no vuelve a disparar el cambio.
+  const [needed] = useState(
+    () => !readOnly && list !== undefined && view.transfer !== null && isUntouchedGeneric(view.transfer),
+  );
   const [done, setDone] = useState<Swap | null>(null);
   const started = useRef<Promise<Swap> | null>(null);
   const notify = useRef(onSwapped);
@@ -54,7 +56,7 @@ export function useListSwap(
   });
 
   useEffect(() => {
-    if (!needed || done !== null) return;
+    if (!needed || done !== null || list === undefined) return;
     let live = true;
     started.current ??= swapUntouched(client, view, list);
     void started.current.then((swap) => {
@@ -99,13 +101,23 @@ const lost = (n: number): string => {
   return n === 1 ? 'Se pierde 1 punto capturado.' : `Se pierden ${String(n)} puntos capturados.`;
 };
 
+const dropped = (n: number): string => {
+  if (n === 0) return '';
+  return n === 1
+    ? ' Se descarta 1 grupo renombrado o añadido.'
+    : ` Se descartan ${String(n)} grupos renombrados o añadidos.`;
+};
+
 /** El aviso de LE-05, con su confirmación. */
 export function SwapOffer({
   captured,
+  groups,
   total,
   onConfirm,
 }: {
   captured: number;
+  /** Grupos renombrados o añadidos, que se descartan. */
+  groups: number;
   total: number;
   onConfirm: () => void;
 }) {
@@ -145,8 +157,8 @@ export function SwapOffer({
           }
         >
           <p id="tc-swap-text">
-            Los puntos se reemplazan por los {String(total)} de la lista de plantas. {lost(captured)} Los
-            pendientes, contratos, firmas y fases se conservan.
+            Los puntos se reemplazan por los {String(total)} de la lista de plantas. {lost(captured)}
+            {dropped(groups)} Los pendientes, contratos, firmas y fases se conservan.
           </p>
         </Dialog>
       ) : null}

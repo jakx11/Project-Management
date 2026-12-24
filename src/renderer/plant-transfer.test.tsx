@@ -2,6 +2,8 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { addGroup, renameGroup } from '../modules/pmo/transfer/edit';
+import { seedTransfer } from '../modules/pmo/transfer/seed';
 import { newTransfer } from '../modules/pmo/transfer/template';
 import type { TransferData } from '../modules/pmo/transfer/types';
 import { TransferTab } from '../modules/pmo/ui/transfer/TransferTab';
@@ -63,13 +65,19 @@ const markDone = (t: TransferData) => {
 
 const storedView = (transfer: TransferData) => plantView(plantDoc(), { transfer });
 
-function setup(transfer: TransferData, opts: { draft?: unknown; update?: () => Promise<unknown> } = {}) {
+function setup(
+  transfer: TransferData,
+  opts: { draft?: unknown; draftGet?: () => Promise<unknown>; update?: () => Promise<unknown> } = {},
+) {
   const update = vi.fn((_id: string, _section: string, data: unknown) =>
     opts.update === undefined ? ok(storedView(data as TransferData)) : opts.update(),
   );
   const client = plantClient(storedView(transfer), {
     projects: { update: update as unknown as Client['projects']['update'] },
-    drafts: { get: () => ok((opts.draft ?? null) as Record<string, unknown> | null) },
+    drafts: {
+      get: (opts.draftGet ??
+        (() => ok((opts.draft ?? null) as Record<string, unknown> | null))) as Client['drafts']['get'],
+    },
   });
   const sent = () => update.mock.calls[0]?.[2] as TransferData;
   return { client, update, sent, user: userEvent.setup() };
@@ -121,6 +129,35 @@ describe('T703: planta con la lista genérica sin puntos tocados (LE-04)', () =>
     expect(await screen.findByText('0 de 44 puntos activos')).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toContain('No se pudo guardar. Vuelve a intentarlo.');
     expect(screen.queryByText(/Se cambió a la lista de plantas/)).toBeNull();
+  });
+
+  it('solo cambia al abrir: un guardado a mitad de sesión no vuelve a dispararlo', async () => {
+    const stored = genericStored(markDone);
+    const draft = structuredClone(stored);
+    draft.delivery.system = 'Otro nombre';
+    // Como en la app: al guardar, el borrador desaparece.
+    let pending: unknown = draft;
+    const s = setup(stored, {
+      draftGet: () => ok(pending as Record<string, unknown> | null),
+      update: () => {
+        pending = null;
+        return ok(storedView(genericStored()));
+      },
+    });
+    renderApp(s.client, openTab());
+    await s.user.click(await screen.findByRole('button', { name: 'Guardar transferencia' }));
+    expect(await screen.findByText('0 de 44 puntos activos')).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('button', { name: SWITCH })).toBeTruthy());
+    expect(s.update).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/Se cambió a la lista de plantas/)).toBeNull();
+  });
+
+  it('si no se puede leer el borrador, no cambia solo: puede haber trabajo sin guardar', async () => {
+    const s = setup(genericStored(), { draftGet: () => err('Unexpected', 'No se pudo leer el borrador.') });
+    renderApp(s.client, openTab());
+    expect(await screen.findByRole('button', { name: SWITCH })).toBeTruthy();
+    expect(screen.getByText('0 de 44 puntos activos')).toBeTruthy();
+    expect(s.update).not.toHaveBeenCalled();
   });
 
   it('en solo lectura no cambia nada ni ofrece cambiar', async () => {
@@ -183,6 +220,44 @@ describe('T703: planta con puntos capturados (LE-05)', () => {
     expect(screen.getByRole('dialog').textContent).toContain('Se pierde 1 punto capturado.');
   });
 
+  it('Escape en la confirmación equivale a cancelar', async () => {
+    const s = setup(genericStored(markDone));
+    renderApp(s.client, openTab());
+    await s.user.click(await screen.findByRole('button', { name: SWITCH }));
+    await s.user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('2 de 44 puntos activos')).toBeTruthy();
+    expect(s.update).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, (t: TransferData) => void, string]>([
+    [
+      'un grupo renombrado',
+      (t) => Object.assign(t, renameGroup(t, 'G-01', 'Mi grupo')),
+      'Se descarta 1 grupo renombrado o añadido.',
+    ],
+    [
+      'un grupo renombrado y uno añadido',
+      (t) => Object.assign(t, addGroup(renameGroup(t, 'G-01', 'Mi grupo'), 'Extra')),
+      'Se descartan 2 grupos renombrados o añadidos.',
+    ],
+  ])('la confirmación dice que se descarta %s', async (_name, patch, expected) => {
+    const s = setup(genericStored(patch));
+    renderApp(s.client, openTab());
+    await s.user.click(await screen.findByRole('button', { name: SWITCH }));
+    const text = screen.getByRole('dialog').textContent;
+    expect(text).toContain('por los 33 de la lista de plantas');
+    expect(text).toContain('No hay puntos capturados que se pierdan.');
+    expect(text).toContain(expected);
+  });
+
+  it('sin grupos propios, la confirmación no habla de grupos', async () => {
+    const s = setup(genericStored(markDone));
+    renderApp(s.client, openTab());
+    await s.user.click(await screen.findByRole('button', { name: SWITCH }));
+    expect(screen.getByRole('dialog').textContent).not.toContain('renombrado');
+  });
+
   it('un proyecto que no es planta no ofrece nada ni cambia', async () => {
     const s = setup(genericStored());
     const view = plantView(undefined, { plant: null, transfer: genericStored() });
@@ -192,6 +267,61 @@ describe('T703: planta con puntos capturados (LE-05)', () => {
     );
     expect(await screen.findByText('0 de 44 puntos activos')).toBeTruthy();
     expect(screen.queryByRole('button', { name: SWITCH })).toBeNull();
+    expect(s.update).not.toHaveBeenCalled();
+  });
+});
+
+/** Borrador que dejó la 2.0.0 en una planta sin transferencia guardada: la plantilla genérica sembrada. */
+function oldDraft(patch: (t: TransferData) => void = () => undefined): TransferData {
+  const seed = plantScreens.transferSeed(plantView());
+  if (seed === undefined) throw new Error('la vista de ejemplo no es planta');
+  const withoutList = { ...seed };
+  delete withoutList.list;
+  const t = seedTransfer(newTransfer(), withoutList);
+  t.delivery.system = 'Nombre escrito a mano';
+  t.punchList = genericStored().punchList;
+  t.counters.punch = 2;
+  patch(t);
+  return t;
+}
+
+function setupDraft(draft: TransferData) {
+  const update = vi.fn((_id: string, _section: string, data: unknown) =>
+    ok(storedView(data as TransferData)),
+  );
+  const client = plantClient(plantView(), {
+    projects: { update: update as unknown as Client['projects']['update'] },
+    drafts: { get: () => ok(draft as unknown as Record<string, unknown>) },
+  });
+  const sent = () => update.mock.calls[0]?.[2] as TransferData;
+  return { client, update, sent, user: userEvent.setup() };
+}
+
+describe('T703: borrador de la 2.0.0 de una transferencia de planta nunca guardada', () => {
+  it('sin puntos tocados pasa a la lista de plantas, avisa y conserva lo escrito', async () => {
+    const draft = oldDraft();
+    const s = setupDraft(draft);
+    renderApp(s.client, openTab());
+    // La plantilla de plantas se ve antes de que llegue el borrador: se espera el aviso de la recuperación.
+    expect(
+      await screen.findByText(/Se cambió a la lista de plantas\. No había puntos capturados/),
+    ).toBeTruthy();
+    expect(screen.getByText('0 de 33 puntos activos')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: SWITCH })).toBeNull();
+    expect(s.update).not.toHaveBeenCalled();
+    await s.user.click(screen.getByRole('button', { name: 'Guardar transferencia' }));
+    await waitFor(() => expect(s.update).toHaveBeenCalledTimes(1));
+    expect(s.sent().points).toHaveLength(33);
+    expect(s.sent().delivery).toEqual(draft.delivery);
+    expect(s.sent().punchList).toEqual(draft.punchList);
+  });
+
+  it('con puntos tocados los conserva y ofrece el botón', async () => {
+    const s = setupDraft(oldDraft(markDone));
+    renderApp(s.client, openTab());
+    expect(await screen.findByText('2 de 44 puntos activos')).toBeTruthy();
+    expect(screen.getByRole('button', { name: SWITCH })).toBeTruthy();
+    expect(screen.queryByText(/Se cambió a la lista de plantas/)).toBeNull();
     expect(s.update).not.toHaveBeenCalled();
   });
 });

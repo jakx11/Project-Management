@@ -52,6 +52,12 @@ const sameRecord = (a: object, b: object): boolean => {
 const byPointId = (points: readonly Point[]): Map<string, Point> =>
   new Map(points.map((p) => [p.pointId, p]));
 
+/** Grupos renombrados o añadidos a la plantilla: se descartan al reemplazar la lista. */
+export function customGroups(t: TransferData): number {
+  const generic = newTransfer().groups;
+  return t.groups.filter((g) => !generic.some((other) => sameRecord(g, other))).length;
+}
+
 /** Ningún punto tocado: los mismos puntos y grupos de la plantilla, sin nada capturado encima (LE-04). */
 export function isUntouchedGeneric(t: TransferData): boolean {
   const generic = newTransfer();
@@ -59,7 +65,7 @@ export function isUntouchedGeneric(t: TransferData): boolean {
     t.points.length === generic.points.length &&
     capturedPoints(t) === 0 &&
     t.groups.length === generic.groups.length &&
-    t.groups.every((g) => generic.groups.some((other) => sameRecord(g, other)))
+    customGroups(t) === 0
   );
 }
 

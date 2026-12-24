@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DeliveryList } from '../../../shared/delivery-list';
 import type { Point, TransferData } from './types';
 import { applyList, capturedPoints, createdMessage, isGenericList, isUntouchedGeneric } from './delivery';
+import { addGroup } from './edit';
 import { seedTransfer } from './seed';
 import { newTransfer } from './template';
 import { TEXTS } from './texts';
@@ -137,6 +138,12 @@ describe('T703: lista genérica y puntos tocados (LE-04, LE-05)', () => {
     const renamed = { ...t, groups: t.groups.map((g, i) => (i === 0 ? { ...g, name: 'Mío' } : g)) };
     expect([added, removed, renamed].map(isUntouchedGeneric)).toEqual([false, false, false]);
     expect([added, removed, renamed].map(capturedPoints)).toEqual([1, 0, 0]);
+  });
+
+  it('un grupo añadido también la toca', () => {
+    const t = addGroup(newTransfer(), 'Mi grupo');
+    expect(isUntouchedGeneric(t)).toBe(false);
+    expect(capturedPoints(t)).toBe(0);
   });
 
   it('con la lista propia ya puesta (aun con cambios) no es genérica', () => {

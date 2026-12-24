@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Client, ProjectView } from '../../../../renderer/api';
+import { applyList, isUntouchedGeneric } from '../../transfer/delivery';
 import { summarize } from '../../transfer/summary';
 import { seedTransfer, type TransferSeed } from '../../transfer/seed';
 import { newTransfer } from '../../transfer/template';
@@ -91,6 +92,8 @@ export interface UseTransfer {
   stamp: string | null;
   /** Se recuperó un borrador de una sesión anterior. */
   restored: boolean;
+  /** El borrador recuperado traía la lista genérica sin tocar y pasó a la lista propia. */
+  listed: boolean;
   /** Fallo del guardado o del borrador, en español. */
   failure: string | null;
   errors: TransferErrors;
@@ -118,7 +121,17 @@ export function useTransfer(
   );
   const [stored, setStored] = useState<TransferData | null>(view.transfer);
   const base = stored ?? template;
-  const draft = useDraft<TransferDraft>(client, view.id, 'transfer', base);
+  const [listed, setListed] = useState(false);
+  // Un borrador de la 2.0.0 en una planta nunca guardada trae los 44 puntos genéricos: la misma regla que las
+  // guardadas (LE-04/LE-05). Sin tocar pasa a la lista propia, con lo demás que se escribió; tocado se queda y la
+  // pestaña ofrece cambiar.
+  const upgrade = (recovered: TransferDraft): TransferDraft => {
+    const list = opts.seed?.list;
+    if (view.transfer !== null || list === undefined || !isUntouchedGeneric(recovered)) return recovered;
+    setListed(true);
+    return applyList(recovered, list);
+  };
+  const draft = useDraft<TransferDraft>(client, view.id, 'transfer', base, undefined, upgrade);
   const [errors, setErrors] = useState<TransferErrors>({});
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -204,6 +217,7 @@ export function useTransfer(
     changes,
     stamp: draft.stamp,
     restored: draft.restored,
+    listed,
     failure: failure ?? draft.failure,
     errors,
     busy,
