@@ -33,6 +33,11 @@ Modo: autopiloto (sí adelantado del responsable, 2026-12-23). Rama `claude/plan
 - [review-after] S24 — Una fila nueva recibe un ID libre editable (REQ-001, EQ-01, S-01), spec CA-10, T610
 - [review-after] S25 — Las listas anchas (requerimientos, equipos, personal, tickets) se editan con el lápiz bajo la fila; las cortas, en la propia fila y sin lápiz, spec CA-10 a CA-13, T610
 - [review-after] S26 — Al pasar el encargado de un ticket a no externo, el proveedor se borra para no guardar un dato que no se ve, spec CA-12, T611
+- [review-after] S27 — «Proyecto / PID» del libro exportado es «nombre del proyecto · PID»; la columna A de «Supuestos» lleva el ID editado en la app, spec CA-18, T613
+- [review-after] S28 — Las hojas protegidas permiten ajustar anchos y altos, como la plantilla (el dashboard de referencia lo bloqueaba), spec CA-18, T613
+- [review-after] S29 — El diálogo de eliminar un proyecto sigue exportando el libro PMO, que no lleva el Levantamiento; «Exportar a Excel» de la ficha sí lo lleva, spec CA-18, T613
+- [review-after] S30 — Con entrega parcial la transferencia sin guardar nace con una fase «Sección n» por sección (hasta 30; con más, «Proyecto completo»), spec CA-23, T614
+- [review-after] S31 — Un libro con las hojas Proyecto, Fechas, Cuestionario y Checklist y sin «Proyectos» se toma por Levantamiento, spec CA-19, T614
 
 ## Bloques
 
@@ -60,3 +65,10 @@ Modo: autopiloto (sí adelantado del responsable, 2026-12-23). Rama `claude/plan
 - La pieza común es `src/modules/energy-plants/ui/row-list.tsx` (tabla, «Agregar» arriba y abajo, tope explicado, lápiz y papelera, fila que se abre sola si se rechaza un dato).
 - El Resumen (CA-09) ya mostraba las cifras de estas secciones; se añadió la prueba.
 - Controles: prettier (`src`, `e2e`), eslint sin avisos, tsc y vitest pasan. No se ejecutó la app ni hubo capturas: falta mirar estas pantallas en los dos temas.
+
+### Bloque D (T613–T614) — terminado
+
+- Exportación en `src/modules/energy-plants/export/` (`plant-xlsx.ts` llena la plantilla; `excel-fixes.ts` son los rodeos a exceljs). La plantilla va dentro del paquete de main con el sufijo `?base64` (`vite.base64.ts`), sin reglas de empaquetado. IPC `plant.exportExcel(id)`; `_meta` compartido en `src/shared/xlsx/meta.ts`.
+- Transferencia prellenada: semilla neutra (`src/modules/pmo/transfer/seed.ts`) que arma `src/renderer/plant-screens.tsx`; solo mientras no hay una guardada. Fechas «del Levantamiento» en Fechas clave. Un Levantamiento en la carpeta del equipo se lista con su motivo.
+- Controles: prettier, eslint sin avisos, tsc y vitest 3469 pasan, 7 omitidas. Un libro de muestra con datos inventados abrió con openpyxl y con Microsoft Excel (solo lectura, sin aviso de daño; fórmulas calculadas). No se ejecutaron: la app empaquetada ni `npm run make`, los recorridos e2e, capturas. Antes de fusionar, `src/main`, `src/preload` y `src/shared` piden revisión humana.
+- Esto cierra S19.
