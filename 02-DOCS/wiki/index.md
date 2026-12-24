@@ -53,3 +53,4 @@
 | Plan técnico y tareas T601–T616: `plantas-levantamiento` | `02-DOCS/wiki/sdd/plans/plantas-levantamiento.md` |
 | Análisis de coherencia: `plantas-levantamiento` (PASA; 3 MEDIUM) | `02-DOCS/wiki/sdd/analysis/plantas-levantamiento.md` |
 | Progreso y decision queue: `plantas-levantamiento` | `02-DOCS/wiki/sdd/progress/plantas-levantamiento.md` |
+| Revisión: `plantas-levantamiento` (panel de tres refutadores y pendientes) | `02-DOCS/wiki/sdd/reviews/plantas-levantamiento.md` |
