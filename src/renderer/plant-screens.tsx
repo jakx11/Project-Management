@@ -1,3 +1,4 @@
+import { PLANT_DELIVERY_LIST } from '../modules/energy-plants/domain/delivery-list';
 import { Levantamiento } from '../modules/energy-plants/ui/Levantamiento';
 import { PlantResumen } from '../modules/energy-plants/ui/PlantResumen';
 import type { PlantScreens } from '../modules/pmo/ui/plant-slots';
@@ -20,6 +21,7 @@ export const plantScreens: PlantScreens = {
       opsTechOwner: plant.opsRep,
       modality,
       sections: plant.sections,
+      list: PLANT_DELIVERY_LIST,
     };
   },
   summary: (props) => <PlantResumen {...props} />,

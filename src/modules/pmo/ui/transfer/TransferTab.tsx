@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Client, ProjectView } from '../../../../renderer/api';
 import { Pill } from '../../../../renderer/ui/Pill';
+import { createdMessage } from '../../transfer/delivery';
 import type { TransferSeed } from '../../transfer/seed';
 import { TEXTS } from '../../transfer/texts';
 import { SaveBar } from '../../../../renderer/ui/fields';
@@ -145,7 +146,7 @@ function TransferEditor({
       {!readOnly && !state.started && !state.restored ? (
         <div className="notice" style={{ marginBottom: 16 }} role="status">
           <Pill tone="acc">{TEXTS.t005}</Pill>
-          <p>{TEXTS.t006}</p>
+          <p>{createdMessage(state.transfer)}</p>
         </div>
       ) : null}
       {!readOnly && state.restored ? (
