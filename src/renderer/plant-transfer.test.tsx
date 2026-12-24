@@ -2,7 +2,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { addGroup, renameGroup } from '../modules/pmo/transfer/edit';
+import { addGroup, removePoint, renameGroup } from '../modules/pmo/transfer/edit';
 import { seedTransfer } from '../modules/pmo/transfer/seed';
 import { newTransfer } from '../modules/pmo/transfer/template';
 import type { TransferData } from '../modules/pmo/transfer/types';
@@ -117,7 +117,11 @@ describe('T703: planta con la lista genérica sin puntos tocados (LE-04)', () =>
     draft.delivery.system = 'Otro nombre';
     const s = setup(stored, { draft });
     renderApp(s.client, openTab());
-    expect(await screen.findByRole('button', { name: SWITCH })).toBeTruthy();
+    // Lo guardado se ve antes de que llegue el borrador: se espera la recuperación.
+    expect(await screen.findByText(/La app se cerró antes de guardar/)).toBeTruthy();
+    expect(screen.getByText('0 de 44 puntos activos')).toBeTruthy();
+    expect(screen.getByRole('button', { name: SWITCH })).toBeTruthy();
+    expect(screen.queryByText(/Se cambió a la lista de plantas/)).toBeNull();
     expect(s.update).not.toHaveBeenCalled();
   });
 
@@ -314,6 +318,29 @@ describe('T703: borrador de la 2.0.0 de una transferencia de planta nunca guarda
     expect(s.sent().points).toHaveLength(33);
     expect(s.sent().delivery).toEqual(draft.delivery);
     expect(s.sent().punchList).toEqual(draft.punchList);
+    await waitFor(() => expect(screen.queryByText(/Se cambió a la lista de plantas/)).toBeNull());
+  });
+
+  it('al descartar el borrador recuperado, el aviso del cambio desaparece', async () => {
+    const s = setupDraft(oldDraft());
+    renderApp(s.client, openTab());
+    expect(await screen.findByText(/Se cambió a la lista de plantas/)).toBeTruthy();
+    await s.user.click(screen.getByRole('button', { name: 'Descartar cambios' }));
+    await waitFor(() => expect(screen.queryByText(/Se cambió a la lista de plantas/)).toBeNull());
+    expect(s.update).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, (t: TransferData) => void, string]>([
+    ['un grupo renombrado', (t) => Object.assign(t, renameGroup(t, 'G-01', 'Mi grupo')), '0 de 44'],
+    ['un punto quitado', (t) => Object.assign(t, removePoint(t, 'T-05')), '0 de 43'],
+  ])('con solo %s, sin puntos capturados, se conserva y muestra el aviso', async (_name, patch, count) => {
+    const s = setupDraft(oldDraft(patch));
+    renderApp(s.client, openTab());
+    expect(await screen.findByText(/La app se cerró antes de guardar/)).toBeTruthy();
+    expect(screen.getByText(`${count} puntos activos`)).toBeTruthy();
+    expect(screen.getByRole('button', { name: SWITCH })).toBeTruthy();
+    expect(screen.queryByText(/Se cambió a la lista de plantas/)).toBeNull();
+    expect(s.update).not.toHaveBeenCalled();
   });
 
   it('con puntos tocados los conserva y ofrece el botón', async () => {
