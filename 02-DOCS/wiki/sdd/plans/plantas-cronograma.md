@@ -1,6 +1,6 @@
 ---
 title: Plan · Cronograma precargado de una planta
-status: borrador, pendiente de aprobación
+status: aprobado por el responsable el 2026-12-24; implementación en sesión aparte
 date: 2026-12-24
 spec: ../specs/plantas-cronograma.md
 ---
