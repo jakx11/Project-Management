@@ -32,12 +32,36 @@ const DEFAULT_SORT: SortSpec = { column: 'health', direction: 'desc' };
 
 const Dash = () => <span className="dash">—</span>;
 
+/** En una planta, la siguiente compuerta ocupa el lugar del próximo PC (CA-22). */
+function NextGate({ row }: { row: ProjectRow }) {
+  const { plant } = row;
+  if (plant === null)
+    return (
+      <>
+        <Dash />
+        <span className="sub1">Levantamiento ilegible</span>
+      </>
+    );
+  const step = plant.nextStep;
+  if (step === null) return <span className="muted">Las 12 compuertas listas</span>;
+  return (
+    <>
+      Compuerta paso {step.n}
+      <span className="sub1">{step.name}</span>
+      <span className="sub1">
+        Faltan {step.gatePending} de {step.gateTotal} puntos
+      </span>
+    </>
+  );
+}
+
 function NextControlPoint({ row }: { row: ProjectRow }) {
   const next = row.nextControlPoint;
   const count =
     next.applicableCount > 0
       ? `${String(next.approvedCount)} de ${String(next.applicableCount)} que aplican, aprobados`
       : null;
+  if (row.isPlant) return <NextGate row={row} />;
   if (next.kind === 'next') {
     return (
       <>
@@ -179,7 +203,7 @@ export function ProjectTable({ summary, projects, cutoff, filters, includeClosed
                     ))}
                   </td>
                   <td className="nowrap">
-                    <LevelTag level={r.level} />
+                    <LevelTag level={r.level} plant={r.isPlant} />
                   </td>
                   <td>{r.phase ?? <Dash />}</td>
                   <td>

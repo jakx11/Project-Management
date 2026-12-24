@@ -6,7 +6,13 @@ import { ALL_APPROVED_MESSAGE, controlPoints, type ControlPoint } from '../../do
 import { formatDecimal } from '../../domain/format';
 import type { MilestoneStatus } from '../../domain/health';
 import { ANCHOR_LABELS } from '../../domain/types';
-import { benefitsByProject, milestoneAlerts, riskMatrix, summarize } from '../../portfolio/aggregate';
+import {
+  benefitsByProject,
+  milestoneAlerts,
+  resolveVigentes,
+  riskMatrix,
+  summarize,
+} from '../../portfolio/aggregate';
 import {
   NO_FILTERS,
   NO_MANAGER,
@@ -19,6 +25,7 @@ import {
 import type { PortfolioProject } from '../../portfolio/model';
 import { classificationInputOf, teamParamsOf } from '../../portfolio/team-params';
 import { Dash } from '../list-parts';
+import { ORIGIN_TEXT } from '../origin';
 import { daysBetween, longDate } from '../../../../renderer/ui/format';
 import { ProjectTransfer } from './ProjectTransfer';
 import type { TabProps } from './tab-types';
@@ -101,17 +108,27 @@ function ProjectDetail({ project, cutoff }: { project: PortfolioProject; cutoff:
       ) : null}
       <div className="grid2 prj-first">
         <HealthPanel row={row} />
-        <LevelPanel row={row} classified={view.classified} />
+        {row.isPlant ? (
+          <PlantPanel project={project} row={row} cutoff={cutoff} />
+        ) : (
+          <LevelPanel row={row} classified={view.classified} />
+        )}
       </div>
-      <RoutePanel project={project} row={row} points={view.points} cutoff={cutoff} />
+      {row.isPlant ? (
+        <PlantGates row={row} cutoff={cutoff} />
+      ) : (
+        <RoutePanel project={project} row={row} points={view.points} cutoff={cutoff} />
+      )}
       <div className="grid2 one">
         <MilestonesPanel project={project} overdue={view.overdue} cutoff={cutoff} />
         <RaidPanel items={view.raid} />
       </div>
-      <div className="grid2 wr">
-        <TestsPanel project={project} />
-        <BenefitsPanel benefits={view.benefits} />
-      </div>
+      {row.isPlant ? null : (
+        <div className="grid2 wr">
+          <TestsPanel project={project} />
+          <BenefitsPanel benefits={view.benefits} />
+        </div>
+      )}
       <ProjectTransfer project={project} row={row} />
     </>
   );
@@ -125,7 +142,7 @@ function ProjectHead({ project, row }: { project: PortfolioProject; row: Project
         <span className="id">{project.key}</span> {g.name}
       </h2>
       {row.closed ? <Pill tone="neutral">Cerrado</Pill> : <HealthPill status={row.health} />}
-      <span className="tag">{row.level ?? 'Sin clasificar'}</span>
+      <span className="tag">{row.isPlant ? 'Planta nueva' : (row.level ?? 'Sin clasificar')}</span>
       {g.status === null ? null : <span className="tag">{g.status}</span>}
       <div className="meta">
         <span>
@@ -175,6 +192,94 @@ function HealthPanel({ row }: { row: ProjectRow }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+/** Planta (CA-17): avance, paso actual y compuertas, sin edición. */
+function PlantPanel({
+  project,
+  row,
+  cutoff,
+}: {
+  project: PortfolioProject;
+  row: ProjectRow;
+  cutoff: string;
+}) {
+  const { plant } = row;
+  const source = resolveVigentes([project], cutoff)[0]?.vigentesSource?.progress;
+  return (
+    <section className="panel" aria-labelledby="prj-h-lev">
+      <div className="panel-h">
+        <h2 id="prj-h-lev">Levantamiento de la planta</h2>
+      </div>
+      {plant === null ? (
+        <div className="notice" role="status">
+          <Pill tone="warn">Ilegible</Pill>
+          <p>{project.plantIssue ?? 'El Levantamiento no se pudo leer.'}</p>
+        </div>
+      ) : (
+        <dl className="kv">
+          <dt>Avance</dt>
+          <dd>
+            {row.progressPct === null ? <Dash /> : `${formatDecimal(row.progressPct, 1)} %`}
+            {source == null ? null : <small className="sub1">{ORIGIN_TEXT[source]}</small>}
+          </dd>
+          <dt>Paso actual</dt>
+          <dd>
+            {plant.nextStep === null
+              ? 'Todas las compuertas listas'
+              : `Paso ${String(plant.nextStep.n)} · ${plant.nextStep.name}`}
+          </dd>
+          <dt>Compuertas listas</dt>
+          <dd>{plant.gatesReady} de 12</dd>
+        </dl>
+      )}
+    </section>
+  );
+}
+
+function PlantGates({ row, cutoff }: { row: ProjectRow; cutoff: string }) {
+  const { plant } = row;
+  if (plant === null) return null;
+  return (
+    <div className="grid2 one">
+      <section className="panel sec" aria-labelledby="prj-h-compuertas">
+        <div className="panel-h">
+          <h2 id="prj-h-compuertas">Compuertas de los 12 pasos</h2>
+        </div>
+        <ol className="prj-gates">
+          {plant.steps.map((s) => (
+            <li key={s.n}>
+              <span>
+                {s.n}. {s.name}
+              </span>
+              <span className="muted">
+                {s.done} de {s.active} puntos
+              </span>
+              {s.gateReady ? <Pill tone="good">Lista</Pill> : <Pill tone="neutral">Pendiente</Pill>}
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section className="panel" aria-labelledby="prj-h-fechas">
+        <div className="panel-h">
+          <h2 id="prj-h-fechas">Fechas clave</h2>
+        </div>
+        <dl className="kv">
+          {plant.keyDates.map((k) => (
+            <div key={k.key} style={{ display: 'contents' }}>
+              <dt>{k.name}</dt>
+              <dd>
+                {k.date === null ? 'Sin fecha' : longDate(k.date)}
+                {k.date !== null && k.date < cutoff && !k.stepsReady ? (
+                  <span className="sub1 late">Vencida</span>
+                ) : null}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </div>
   );
 }
 

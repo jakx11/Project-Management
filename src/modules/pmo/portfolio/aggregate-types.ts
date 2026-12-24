@@ -1,5 +1,6 @@
 // Contratos de los agregados del Tablero (plan §3.4, T110). Solo tipos: los usan `aggregate.ts` y, después, la
 // interfaz de las pestañas. `Summary` es extensible: T111 agrega los datos derivados de cada pestaña.
+import type { PlantDigest } from '../../../shared/plant/types';
 import type { BenefitType } from '../domain/benefits';
 import type { ControlPointNumber, Decision } from '../domain/control-points';
 import type { MilestoneStatus, SignalName } from '../domain/health';
@@ -98,6 +99,10 @@ export interface ProjectRow {
   projectType: string | null;
   /** `null` = sin clasificar. */
   level: Level | null;
+  /** Planta nueva: sin Clasificación ni Puntos de Control, así que no cuenta como «sin clasificar» (CA-22). */
+  isPlant: boolean;
+  /** Resumen del Levantamiento; `null` si no es planta o si es ilegible. */
+  plant: PlantDigest | null;
   /** Motivo de «Sin clasificar», del dominio. */
   unclassifiedReason: string | null;
   phase: Phase | null;
@@ -140,7 +145,7 @@ export interface TopRisk {
 
 export interface Kpis {
   /** 1. Proyectos visibles y reparto por nivel (los sin clasificar van aparte y no entran en el nivel). */
-  projects: { total: number; byLevel: Record<Level, number>; unclassified: number };
+  projects: { total: number; byLevel: Record<Level, number>; unclassified: number; plants?: number };
   /** 2. Salud del portafolio. */
   health: Record<HealthStatus, number>;
   /** 3. Presupuesto ejecutado frente al aprobado (suma de los visibles). */

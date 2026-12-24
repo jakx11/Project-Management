@@ -140,7 +140,8 @@ function transferRowOf(project: PortfolioProject, cutoff: string): TransferRow |
 function computeProject(project: PortfolioProject, cutoff: string): Computed {
   const { general } = project;
   const classification = classify(classificationInputOf(project), teamParamsOf(project));
-  const level: Level | null = classification.kind === 'classified' ? classification.level : null;
+  const isPlant = project.plantDigest !== undefined || project.plantIssue !== undefined;
+  const level: Level | null = !isPlant && classification.kind === 'classified' ? classification.level : null;
 
   const healthInput: HealthInput = {
     phase: general.phase,
@@ -195,7 +196,7 @@ function computeProject(project: PortfolioProject, cutoff: string): Computed {
   const nextView = nextControlPointView(project, level);
 
   const warnings = [...project.warnings];
-  if (classification.kind === 'unclassified') warnings.push(classification.reason);
+  if (!isPlant && classification.kind === 'unclassified') warnings.push(classification.reason);
   if (general.startDate === null || general.plannedEndDate === null) {
     warnings.push('Sin fechas de inicio o de fin: no entra en el calendario del portafolio');
   }
@@ -213,7 +214,9 @@ function computeProject(project: PortfolioProject, cutoff: string): Computed {
     manager: general.projectManager,
     projectType: general.projectType,
     level,
-    unclassifiedReason: classification.kind === 'unclassified' ? classification.reason : null,
+    isPlant,
+    plant: project.plantDigest ?? null,
+    unclassifiedReason: !isPlant && classification.kind === 'unclassified' ? classification.reason : null,
     phase: general.phase,
     status: general.status,
     closed: general.status === 'Cerrado',
@@ -252,7 +255,7 @@ function matches(row: ProjectRow, f: Filters): boolean {
     (f.file === null || row.file === f.file) &&
     (f.manager === null || managerOf(row) === f.manager) &&
     (f.projectType === null || typeOf(row) === f.projectType) &&
-    (f.level === null || (row.level ?? 'Sin clasificar') === f.level) &&
+    (f.level === null || (!row.isPlant && (row.level ?? 'Sin clasificar') === f.level)) &&
     (f.health === null || row.health === f.health) &&
     (!f.readyToSign || row.transfer?.ready === true)
   );
@@ -303,6 +306,7 @@ function buildKpis(visible: Computed[]): Kpis {
   const byLevel: Record<Level, number> = { Simple: 0, Estándar: 0, Estratégico: 0 };
   const healthCount: Record<HealthStatus, number> = { Saludable: 0, Atención: 0, Crítico: 0 };
   let unclassified = 0;
+  let plants = 0;
   let approved = 0;
   let executed = 0;
   let highRisks = 0;
@@ -310,7 +314,8 @@ function buildKpis(visible: Computed[]): Kpis {
   let overdue = 0;
   const benefitValues: number[] = [];
   for (const { row, benefitProgressPct } of visible) {
-    if (row.level === null) unclassified++;
+    if (row.isPlant) plants++;
+    else if (row.level === null) unclassified++;
     else byLevel[row.level]++;
     healthCount[row.health]++;
     approved += row.approvedBudgetUsd ?? 0;
@@ -321,7 +326,7 @@ function buildKpis(visible: Computed[]): Kpis {
     if (benefitProgressPct !== null) benefitValues.push(benefitProgressPct);
   }
   return {
-    projects: { total: visible.length, byLevel, unclassified },
+    projects: { total: visible.length, byLevel, unclassified, ...(plants > 0 ? { plants } : {}) },
     health: healthCount,
     budget: {
       approvedUsd: approved,

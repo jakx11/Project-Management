@@ -37,8 +37,14 @@ export function ProjectChip({
   );
 }
 
-export const LevelTag = ({ level }: { level: Level | null }) =>
-  level === null ? <Pill tone="neutral">Sin clasificar</Pill> : <span className="tag">{level}</span>;
+export const LevelTag = ({ level, plant = false }: { level: Level | null; plant?: boolean }) =>
+  plant ? (
+    <span className="tag">Planta nueva</span>
+  ) : level === null ? (
+    <Pill tone="neutral">Sin clasificar</Pill>
+  ) : (
+    <span className="tag">{level}</span>
+  );
 
 export const RowHealth = ({ row }: { row: ProjectRow }) =>
   row.closed ? <Pill tone="neutral">Cerrado</Pill> : <HealthPill status={row.health} />;
@@ -50,6 +56,8 @@ export function KpiStrip({ kpis }: { kpis: Kpis }) {
   const levels = LEVELS_DESC.filter((l) => kpis.projects.byLevel[l] > 0).map(
     (l) => `${String(kpis.projects.byLevel[l])} ${l}`,
   );
+  const { plants = 0 } = kpis.projects;
+  if (plants > 0) levels.push(`${String(plants)} ${plants === 1 ? 'planta nueva' : 'plantas nuevas'}`);
   const { health, budget, highRisks, overdueMilestones, benefits } = kpis;
   return (
     <ul className="kpis ptab-k6" aria-label="Indicadores del portafolio">

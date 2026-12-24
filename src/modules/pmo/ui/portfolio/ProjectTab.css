@@ -1,3 +1,18 @@
+/* Planta: las 12 compuertas como lista. */
+.prj-gates {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.prj-gates li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--s3);
+  align-items: center;
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+  font-size: var(--fs-data);
+}
 /* Estilos propios de la pestaña Proyecto (boceto T114 aprobado). Lo compartido vive en portfolio-common.css. */
 .portfolio .prj-head {
   display: flex;
