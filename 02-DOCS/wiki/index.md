@@ -55,3 +55,4 @@
 | Progreso y decision queue: `plantas-levantamiento` | `02-DOCS/wiki/sdd/progress/plantas-levantamiento.md` |
 | Revisión: `plantas-levantamiento` (panel de tres refutadores y pendientes) | `02-DOCS/wiki/sdd/reviews/plantas-levantamiento.md` |
 | Spec — Plantas Nuevas: lista de entrega propia (`plantas-lista-entrega`, 2.0.1) | `02-DOCS/wiki/sdd/specs/plantas-lista-entrega.md` |
+| Plan y tareas T701–T705: `plantas-lista-entrega` | `02-DOCS/wiki/sdd/plans/plantas-lista-entrega.md` |
