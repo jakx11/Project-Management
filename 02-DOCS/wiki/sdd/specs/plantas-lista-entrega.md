@@ -6,7 +6,7 @@ tags: [sdd, spec, plantas, transferencia, v2.0.1]
 timestamp: 2026-12-24T12:00:00Z
 topic: sdd
 slug: plantas-lista-entrega
-status: draft
+status: approved
 branch: claude/plantas-nuevas-lev-f73a88
 ---
 
