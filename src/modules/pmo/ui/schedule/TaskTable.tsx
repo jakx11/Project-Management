@@ -405,7 +405,7 @@ export function TaskTable({
             Solo la actividad es obligatoria.
           </p>
           <div className="tablewrap">
-            <table className="data stackable">
+            <table className={plant === null ? 'data stackable' : 'data stackable cr-plant'}>
               <thead>
                 <tr>
                   <th>ID</th>

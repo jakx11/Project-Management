@@ -970,11 +970,30 @@ table.data td.nw {
 }
 
 /* Los 12 pasos de una planta (plantas-cronograma CP-06): cabecera que pliega y despliega, en la Tabla y el Gantt. */
-.schedule-tab tr.cr-step th {
+/* Va en el cuerpo de la tabla: no hereda lo fijo ni el filete de los encabezados de columna. */
+.schedule-tab table.data tr.cr-step th {
+  position: static;
   text-align: left;
+  white-space: normal;
   background: var(--surface);
   border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--rule);
   padding: 8px 10px;
+}
+@media (min-width: 761px) {
+  .schedule-tab table.cr-plant td.cut {
+    min-width: 260px;
+  }
+}
+@media (max-width: 760px) {
+  /* Apilada: la cabecera del paso y su botón ocupan toda la fila. */
+  .schedule-tab table.data.stackable tr.cr-step th,
+  .schedule-tab table.data.stackable tr.cr-step-add td {
+    display: block;
+    grid-column: 1 / -1;
+    padding: 0;
+    border: 0;
+  }
 }
 .schedule-tab tr.cr-step button,
 .schedule-tab .cr-gph button {
@@ -997,6 +1016,7 @@ table.data td.nw {
   text-transform: none;
   letter-spacing: 0;
   color: var(--muted);
+  white-space: nowrap;
 }
 .schedule-tab .cr-print-table .cr-print-step th {
   text-transform: none;
