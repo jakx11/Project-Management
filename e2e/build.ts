@@ -2,6 +2,7 @@ import { builtinModules } from 'node:module';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { build, type InlineConfig } from 'vite';
+import { base64Asset } from '../vite.base64';
 
 // Compila main, preload y renderer SIN empaquetar para que Playwright maneje la app Electron real.
 // El paquete (`electron-forge package`) activa fusibles (RunAsNode y EnableNodeCliInspectArguments apagados) que
@@ -17,6 +18,7 @@ const external = ['electron', ...builtinModules.flatMap((m) => [m, `node:${m}`])
 const nodeBundle = (entry: string, define: Record<string, string>): InlineConfig => ({
   root: ROOT,
   configFile: false,
+  plugins: [base64Asset()],
   clearScreen: false,
   logLevel: 'error',
   define,

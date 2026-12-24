@@ -96,7 +96,7 @@ async function tabTour(
   scope: string,
   max = 250,
 ): Promise<{ unreached: string[]; noRing: string[]; reached: number }> {
-  const selector = `${scope} :is(button, a[href], input, select, textarea, [tabindex="0"]):not([disabled]):not([type="hidden"])`;
+  const selector = `${scope} :is(button, a[href], input, select, textarea, [tabindex="0"]):not([disabled]):not([type="hidden"]):not([tabindex="-1"])`;
   // El punto de partida de Tab es el inicio del documento (si no, sigue desde el último control con foco).
   await page.evaluate(() => {
     document.body.tabIndex = -1;
@@ -114,7 +114,10 @@ async function tabTour(
       const style = getComputedStyle(el);
       const ring =
         (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0) || style.boxShadow !== 'none';
-      const name = `${el.tagName.toLowerCase()}:${(el.getAttribute('aria-label') ?? el.textContent ?? el.id).trim().slice(0, 40)}#${el.id}`;
+      // Por elemento y no por nombre: hay controles repetidos («Agregar tarea» arriba y abajo).
+      const tagged = el as HTMLElement;
+      tagged.dataset.tour ??= String(document.querySelectorAll('[data-tour]').length);
+      const name = `${el.tagName.toLowerCase()}:${(el.getAttribute('aria-label') ?? el.textContent ?? el.id).trim().slice(0, 40)}#${el.id}@${tagged.dataset.tour}`;
       return { key: name, inScope: el.matches(sel), ring };
     }, selector);
     if (info === null) continue;
@@ -126,12 +129,16 @@ async function tabTour(
     if (info.inScope && !info.ring) noRing.add(info.key);
   }
   const all = await page.evaluate((sel) => {
-    return [...document.querySelectorAll<HTMLElement>(sel)]
-      .filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden')
-      .map(
-        (el) =>
-          `${el.tagName.toLowerCase()}:${(el.getAttribute('aria-label') ?? el.textContent ?? el.id).trim().slice(0, 40)}#${el.id}`,
-      );
+    return (
+      [...document.querySelectorAll<HTMLElement>(sel)]
+        .filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden')
+        // En un grupo de radios, Tab para solo en el marcado; a los demás se llega con las flechas.
+        .filter((el) => !(el instanceof HTMLInputElement && el.type === 'radio' && !el.checked))
+        .map(
+          (el) =>
+            `${el.tagName.toLowerCase()}:${(el.getAttribute('aria-label') ?? el.textContent ?? el.id).trim().slice(0, 40)}#${el.id}@${el.dataset.tour ?? '-'}`,
+        )
+    );
   }, selector);
   return { unreached: all.filter((k) => !seen.has(k)), noRing: [...noRing], reached: seen.size };
 }
@@ -171,7 +178,8 @@ describe('e2e: cronograma del proyecto (T360)', () => {
       });
       await saveSchedule(page);
       const rows = page.locator('table.data tbody tr');
-      await expect.poll(() => rows.count()).toBe(2);
+      // Las 4 tareas macro con las que nace el proyecto, más las dos agregadas.
+      await expect.poll(() => rows.count()).toBe(6);
 
       // Contraste real (WCAG 2.2 AA) de cada vista con tareas, en oscuro y en claro: tabla, Resumen, fechas y Gantt.
       for (const view of VIEWS) {
@@ -289,7 +297,7 @@ describe('e2e: cronograma del proyecto (T360)', () => {
         'projects.get',
         SCADA_ID,
       );
-      expect(saved.value?.schedule.tasks).toHaveLength(0);
+      expect(saved.value?.schedule.tasks).toHaveLength(4); // solo las macro
     } finally {
       await closeGracefully(second);
     }

@@ -18,23 +18,32 @@ export const showView = (page: Page, name: string) =>
     .getByRole('button', { name, exact: true })
     .click();
 
-/** Agrega una tarea por el diálogo (lo escrito queda en el borrador hasta guardar). */
+/** Agrega una tarea en la fila nueva de la tabla (lo escrito queda en el borrador hasta guardar). */
 export async function addTask(
   page: Page,
   task: { activity: string; start: string; end: string; milestone: boolean },
 ): Promise<void> {
-  await page.getByRole('button', { name: 'Agregar tarea', exact: true }).click();
-  // Con valores de referencia, la primera tarea pide una confirmación antes del diálogo.
+  await page.getByRole('button', { name: 'Agregar tarea', exact: true }).first().click();
+  // Con valores de referencia, la primera tarea pide una confirmación antes de la fila.
   const first = page.getByRole('button', { name: 'Agregar la primera tarea' });
   if (await first.isVisible().catch(() => false)) await first.click();
-  const dialog = page.getByRole('dialog', { name: 'Agregar tarea' });
-  await dialog.waitFor({ state: 'visible' });
-  await dialog.getByLabel('Actividad').fill(task.activity);
-  await dialog.getByLabel('Responsable').fill('PMO');
-  await dialog.getByLabel('Inicio plan').fill(task.start);
-  await dialog.getByLabel('Fin plan').fill(task.end);
-  await dialog.getByRole('radio', { name: task.milestone ? 'Sí' : 'No', exact: true }).check();
-  await dialog.getByRole('button', { name: /^Agregar tarea \d*/ }).click();
+  const row = page.getByRole('row', { name: 'Tarea nueva' });
+  await row.waitFor({ state: 'visible' });
+  await row.getByLabel('Actividad de la tarea nueva').fill(task.activity);
+  await row.getByLabel('Responsable de la tarea nueva').fill('PMO');
+  await row.getByLabel('Inicio plan de la tarea nueva').fill(task.start);
+  await row.getByLabel('Fin plan de la tarea nueva').fill(task.end);
+  await row.getByRole('button', { name: /^Agregar/ }).click();
+  await row.waitFor({ state: 'detached' });
+  if (!task.milestone) return;
+  // «Hito» solo se marca en el editor de la tarea ya creada.
+  await page
+    .getByRole('button', { name: /^Editar tarea / })
+    .last()
+    .click();
+  const dialog = page.getByRole('dialog', { name: /^Editar tarea/ });
+  await dialog.getByRole('radio', { name: 'Sí', exact: true }).check();
+  await dialog.getByRole('button', { name: /^Aplicar a la tarea/ }).click();
   await dialog.waitFor({ state: 'detached' });
 }
 

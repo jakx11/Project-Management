@@ -58,7 +58,7 @@ describe('capturas: cronograma (T362)', () => {
       await shoot(page, '56-proyecto-sin-cronograma');
 
       await openTab(page);
-      await page.getByRole('button', { name: 'Agregar tarea', exact: true }).click();
+      await page.getByRole('button', { name: 'Agregar tarea', exact: true }).first().click();
       const first = page.getByRole('button', { name: 'Agregar la primera tarea' });
       if (await first.isVisible().catch(() => false)) {
         await shoot(page, '07-primera-tarea');

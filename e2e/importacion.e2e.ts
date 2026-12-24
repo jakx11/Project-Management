@@ -414,6 +414,8 @@ describe('e2e: importación desde Excel (T236)', () => {
         name: 'Proyecto en la app',
         projectManager: null,
         businessOwner: null,
+        // Con cronograma los hitos no se importan (salen de él); aquí se capturan a mano.
+        scheduleMode: 'sin' as const,
       };
       expect((await pulse<Response<unknown>>(page, 'projects.create', 'P-001', general)).ok).toBe(true);
       const before = (await pulse<Response<ProjectData>>(page, 'projects.get', 'P-001')).value as ProjectData;

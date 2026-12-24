@@ -64,7 +64,7 @@ describe('e2e: seguridad de la ventana (constitución 16)', () => {
             .sort(),
         };
       });
-      expect(OPERATIONS).toHaveLength(33);
+      expect(OPERATIONS).toHaveLength(35);
       expect(exposed.operations).toEqual(OPERATIONS.map((op) => `${op}:function`).sort());
       expect(exposed.groups).toEqual([...new Set(OPERATIONS.map((op) => op.split('.')[0]))].sort());
 
@@ -80,7 +80,8 @@ describe('e2e: seguridad de la ventana (constitución 16)', () => {
           .filter((name) => !baseline.has(name))
           .sort();
       });
-      expect(added).toEqual(['pulse']);
+      // zod (validación en la interfaz) deja sus dos registros en `globalThis`; no son parte del preload.
+      expect(added.filter((name) => !name.startsWith('__zod_'))).toEqual(['pulse']);
 
       // 4. Navegación y ventanas nuevas bloqueadas.
       const home = page.url();
