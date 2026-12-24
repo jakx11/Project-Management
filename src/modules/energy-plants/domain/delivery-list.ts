@@ -1,7 +1,8 @@
 import type { DeliveryList } from '../../../shared/delivery-list';
 
 // T701 · la lista de entrega de Operaciones para Plantas Nuevas: hoja «Solicitud» del libro «Solicitud de
-// Entregables» (IDs T-01 a T-33). Si el libro cambia, cambia esta tabla.
+// Entregables» (IDs T-01 a T-33). Si el libro cambia, cambia esta tabla. Única diferencia con la hoja, decidida el
+// 2026-12-24: T-26 y T-27 (las actas) no son críticos, como los puntos de acta de la lista general.
 
 const GROUPS = [
   'Documentación técnica',
@@ -219,7 +220,7 @@ const POINTS: readonly (readonly [string, string, string, boolean, string, strin
     'T-26',
     'G-07',
     'Acta de Transferencia a Operaciones firmada (una por sección si la entrega es parcial).',
-    true,
+    false,
     'Gerente de Planta (Operaciones)',
     '08 Actas y Firmas/08.1 Acta de Transferencia',
   ],
@@ -227,7 +228,7 @@ const POINTS: readonly (readonly [string, string, string, boolean, string, strin
     'T-27',
     'G-07',
     'Acta de Aceptación Final firmada tras superar el periodo de garantía sin observaciones críticas abiertas.',
-    true,
+    false,
     'Gerente de Planta (Operaciones)',
     '08 Actas y Firmas/08.2 Acta de Aceptación Final',
   ],

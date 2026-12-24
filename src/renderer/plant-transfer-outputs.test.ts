@@ -32,10 +32,10 @@ const ids = (from: number, to: number): string[] =>
   Array.from({ length: to - from + 1 }, (_, i) => `T-${String(from + i).padStart(2, '0')}`);
 
 describe('T704: salidas con la lista de plantas', () => {
-  it('Tablero: 33 puntos activos y 23 críticos', () => {
+  it('Tablero: 33 puntos activos y 21 críticos', () => {
     const d = digest(plantTransfer());
     expect(d.activePoints).toBe(33);
-    expect(d.critical).toEqual({ active: 23, done: 0, pending: 23 });
+    expect(d.critical).toEqual({ active: 21, done: 0, pending: 21 });
   });
 
   it('Acta de Transferencia: los 33 puntos en sus 7 grupos', () => {
@@ -57,25 +57,20 @@ describe('T704: salidas con la lista de plantas', () => {
     const model = buildActaFinal(actaInput(plantTransfer()));
     const values = Object.fromEntries(model.verification.map((r) => [r.label, r.value]));
     expect(values['Puntos cumplidos']).toBe('0 de 33');
-    expect(values['Puntos críticos cumplidos']).toBe('0 de 23');
-    expect(model.criticalUnmet).toHaveLength(23);
+    expect(values['Puntos críticos cumplidos']).toBe('0 de 21');
+    expect(model.criticalUnmet).toHaveLength(21);
     expect(model.closing.map((p) => p.id)).toEqual(ids(26, 33));
   });
 
-  it('LE-03: T-26 cuenta para la transferencia y T-27 no se exige para la Aceptación Final', () => {
+  it('LE-03: el Acta de Transferencia dice «SÍ» sin el acta de Aceptación Final (T-27)', () => {
     const t = plantTransfer();
     const done = {
       ...t,
       points: t.points.map((p) => ({ ...p, status: p.pointId === 'T-27' ? p.status : 'cumplido' }) as const),
       phases: t.phases.map((f) => ({ ...f, transferActSigned: true })),
     };
+    expect(verdicts(done).verdictTransfer).toEqual({ ok: true, text: 'SÍ: se puede firmar', reasons: [] });
     expect(verdicts(done).verdictFinal.ok).toBe(true);
-    expect(verdicts(done).verdictTransfer.ok).toBe(false);
-    const without26 = {
-      ...done,
-      points: done.points.map((p) => (p.pointId === 'T-26' ? { ...p, status: 'pendiente' as const } : p)),
-    };
-    expect(verdicts(without26).verdictFinal.ok).toBe(false);
   });
 
   it('Excel: la hoja Paquete trae T-01 a T-33 y Listas los 7 grupos', async () => {

@@ -19,11 +19,11 @@ afterEach(() => {
 const openTab = () => '#/p/P-007/transferencia';
 
 describe('T702: planta sin transferencia guardada', () => {
-  it('LE-01/LE-07: abre con 33 puntos, 23 críticos y el mensaje cuenta la lista real', async () => {
+  it('LE-01/LE-07: abre con 33 puntos, 21 críticos y el mensaje cuenta la lista real', async () => {
     renderApp(plantClient(plantView()), openTab());
     expect(await screen.findByText('0 de 33 puntos activos')).toBeTruthy();
-    expect(screen.getByText('0 de 23 cumplidos')).toBeTruthy();
-    expect(screen.getByText(/33 puntos en 7 grupos \(23 críticos\)/)).toBeTruthy();
+    expect(screen.getByText('0 de 21 cumplidos')).toBeTruthy();
+    expect(screen.getByText(/33 puntos en 7 grupos \(21 críticos\)/)).toBeTruthy();
     expect(screen.queryByText(/44 puntos/)).toBeNull();
   });
 

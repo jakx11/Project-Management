@@ -762,3 +762,7 @@ Detalle en [el plan](plans/pmo-transferencia-cierre.md) §7 y en el [análisis](
 | Implementación | Subagentes Sonnet (esfuerzo medio) por bloques, en esta misma rama | Sesiones hijas con ramas propias | Un solo árbol, sin fusiones entre sesiones. |
 | Diseño | Boceto aprobado en autopiloto contra los principios; revisión humana pendiente | Esperar aprobación | Sí adelantado del responsable. |
 
+## 2026-12-24 · Lista de plantas (2.0.1): actas sin marca de crítico
+| Decisión | Elegida | Opciones consideradas | Porqué |
+|---|---|---|---|
+| Críticos de T-26 y T-27 | No críticos (21 críticos); difiere de la hoja oficial en esos dos puntos | Seguir la hoja (23 críticos) | Decisión del responsable: como los puntos de acta de la lista general; el Acta de Transferencia puede decir «SÍ» sin la de Aceptación Final. |
