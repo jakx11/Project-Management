@@ -48,3 +48,8 @@
 | Boceto de la pantalla de importación: notas y aprobación (`pmo-importacion`) | `02-DOCS/wiki/sdd/progress/pmo-importacion-boceto.md` |
 | Boceto HTML de la pantalla de importación (`pmo-importacion`) | `02-DOCS/wiki/sdd/progress/img/pmo-importacion-pantallas/pmo-importacion-boceto.html` |
 | Prueba manual del responsable: importación desde Excel (T237) | `02-DOCS/wiki/sdd/progress/pmo-importacion-prueba-manual.md` |
+| Spec — Plantas Nuevas · Levantamiento y Seguimiento (`plantas-levantamiento`, 2.0.0) | `02-DOCS/wiki/sdd/specs/plantas-levantamiento.md` |
+| Boceto HTML de Plantas Nuevas (datos inventados) | `02-DOCS/wiki/sdd/progress/plantas-levantamiento-boceto.html` |
+| Plan técnico y tareas T601–T616: `plantas-levantamiento` | `02-DOCS/wiki/sdd/plans/plantas-levantamiento.md` |
+| Análisis de coherencia: `plantas-levantamiento` (PASA; 3 MEDIUM) | `02-DOCS/wiki/sdd/analysis/plantas-levantamiento.md` |
+| Progreso y decision queue: `plantas-levantamiento` | `02-DOCS/wiki/sdd/progress/plantas-levantamiento.md` |

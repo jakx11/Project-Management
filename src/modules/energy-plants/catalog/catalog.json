@@ -1,0 +1,2561 @@
+{
+  "proyecto": [
+    {
+      "k": "Proyecto / PID",
+      "t": "text"
+    },
+    {
+      "k": "Planta",
+      "t": "text"
+    },
+    {
+      "k": "Capacidad (MW)",
+      "t": "text"
+    },
+    {
+      "k": "Tipo de proyecto",
+      "t": "tipo"
+    },
+    {
+      "k": "Modalidad de entrega",
+      "t": "mod"
+    },
+    {
+      "k": "N.º de secciones (si la entrega es parcial)",
+      "t": "text"
+    },
+    {
+      "k": "Ubicación (país, departamento, municipio)",
+      "t": "text"
+    },
+    {
+      "k": "Fecha de inicio del proyecto",
+      "t": "date"
+    },
+    {
+      "k": "Gerente de Proyecto de Tecnología",
+      "t": "text"
+    },
+    {
+      "k": "Sponsor Ejecutivo",
+      "t": "text"
+    },
+    {
+      "k": "Representante de Operaciones",
+      "t": "text"
+    },
+    {
+      "k": "Representante EPC",
+      "t": "text"
+    },
+    {
+      "k": "Versión y fecha",
+      "t": "text"
+    }
+  ],
+  "fechas": [
+    {
+      "k": "construccion",
+      "f": "Inicio de construcción de la planta",
+      "paso": "6",
+      "comp": "Arranque de diseño de detalle y compras"
+    },
+    {
+      "k": "internet",
+      "f": "Fecha en que se necesita el enlace de internet",
+      "paso": "7",
+      "comp": "Contrato y entrega del enlace, con alta en la plataforma de monitoreo"
+    },
+    {
+      "k": "colaboradores",
+      "f": "Fecha de entrada de colaboradores nuevos o transferidos al proyecto",
+      "paso": "7",
+      "comp": "Equipos, licencias y accesos del personal listos antes de su llegada"
+    },
+    {
+      "k": "equipos",
+      "f": "Fecha en que se necesitan los equipos de TI instalados",
+      "paso": "8",
+      "comp": "Plan de instalación y logística de equipos"
+    },
+    {
+      "k": "mudanza",
+      "f": "Fecha de mudanza administrativa a las oficinas permanentes (si hubo oficinas temporales)",
+      "paso": "8, 12",
+      "comp": "Oficinas permanentes listas y cierre de las temporales"
+    },
+    {
+      "k": "pruebas",
+      "f": "Fecha de ejecución de las pruebas de puesta en marcha",
+      "paso": "10",
+      "comp": "Pruebas funcionales y de aceptación con Operaciones"
+    },
+    {
+      "k": "energizacion",
+      "f": "Fecha de energización",
+      "paso": "11",
+      "comp": "Sistemas listos para energizar y monitorear"
+    },
+    {
+      "k": "cod",
+      "f": "Fecha de COD (operación comercial)",
+      "paso": "11, 12",
+      "comp": "Entrega a Operaciones y cierre"
+    }
+  ],
+  "cuest": [
+    {
+      "bloque": "A · El proyecto",
+      "preguntas": [
+        {
+          "id": "A1",
+          "q": "Tipo de proyecto (marcar todos los que apliquen si la planta es una combinación, por ejemplo Solar + BESS)",
+          "pasos": "2 a 6",
+          "kind": "proy"
+        },
+        {
+          "id": "A2",
+          "q": "Ubicación del proyecto (país, departamento, municipio)",
+          "pasos": "4, 6",
+          "kind": "proy"
+        },
+        {
+          "id": "A3",
+          "q": "Medio de enlace de internet disponible en el sitio",
+          "pasos": "4, 6, 7",
+          "kind": "list",
+          "opts": [
+            "Fibra (recomendado)",
+            "Radioenlace",
+            "Por definir"
+          ]
+        },
+        {
+          "id": "A4",
+          "q": "¿Tendrá alta disponibilidad? (depende del presupuesto del proyecto)",
+          "pasos": "5, 6, 10",
+          "kind": "list",
+          "opts": [
+            "Sí",
+            "No",
+            "Por definir con el presupuesto"
+          ]
+        },
+        {
+          "id": "A5",
+          "q": "Planos de la planta enviados por el equipo de construcción (civiles, eléctricos, de implantación y de subestación): versión y fecha de recepción",
+          "pasos": "1, 2, 4, 5",
+          "kind": "list",
+          "opts": [
+            "Recibidos",
+            "Pendientes",
+            "Recibidos parcialmente"
+          ]
+        },
+        {
+          "id": "A6",
+          "q": "Entrega de la planta a Operaciones: ¿parcial (por secciones, en grupos más pequeños de aerogeneradores o bloques) o definitiva (one-shot, toda la planta de una vez)?",
+          "pasos": "3, 11, 12",
+          "kind": "proy"
+        }
+      ]
+    },
+    {
+      "bloque": "B · Oficinas temporales",
+      "preguntas": [
+        {
+          "id": "B1",
+          "q": "¿Habrá oficinas temporales?",
+          "pasos": "7, 8",
+          "kind": "list",
+          "opts": [
+            "Sí",
+            "No"
+          ]
+        },
+        {
+          "id": "B2",
+          "q": "Si hay: ¿tendrán enlace de internet? ¿Por qué medio?",
+          "pasos": "7, 8",
+          "kind": "list",
+          "opts": [
+            "Sí",
+            "No"
+          ]
+        },
+        {
+          "id": "B3",
+          "q": "Si hay: ¿se instalará un switch y un access point para el Wi-Fi de las oficinas temporales?",
+          "pasos": "7, 8",
+          "kind": "list",
+          "opts": [
+            "Sí",
+            "No",
+            "Por definir"
+          ]
+        },
+        {
+          "id": "B4",
+          "q": "Si hay: ¿tendrán sala de juntas? ¿Necesitarán un sistema de cámaras OWL (o Teams Room)?",
+          "pasos": "7, 8",
+          "kind": "list",
+          "opts": [
+            "Sí - con OWL",
+            "Sí - con Teams Room",
+            "Sí - sin equipo",
+            "No tendrán sala de juntas"
+          ]
+        }
+      ]
+    },
+    {
+      "bloque": "C · Servicios de la planta",
+      "preguntas": [
+        {
+          "id": "C1",
+          "q": "¿Tendrá servicio de radiocomunicaciones?",
+          "pasos": "6, 9, 10",
+          "kind": "list",
+          "opts": [
+            "Sí",
+            "No"
+          ]
+        },
+        {
+          "id": "C2",
+          "q": "¿Tendrá servicio de telefonía? Si sí: ¿teléfono en sitio o llamada por gateway hacia el Centro de Operaciones?",
+          "pasos": "6, 9, 10",
+          "kind": "list",
+          "opts": [
+            "No",
+            "Sí - teléfono en sitio",
+            "Sí - solo gateway al Centro de Operaciones"
+          ]
+        },
+        {
+          "id": "C3",
+          "q": "¿Tendrá servicio de impresión?",
+          "pasos": "6, 9",
+          "kind": "list",
+          "opts": [
+            "Sí",
+            "No"
+          ]
+        },
+        {
+          "id": "C4",
+          "q": "¿Tendrá servicios de red adicionales (fibra oscura, enlaces de datos entre subestaciones, etc.)?",
+          "pasos": "6, 9",
+          "kind": "list",
+          "opts": [
+            "Sí",
+            "No"
+          ]
+        },
+        {
+          "id": "C5",
+          "q": "¿Tendrá enlace de internet redundante?",
+          "pasos": "6, 7, 10",
+          "kind": "list",
+          "opts": [
+            "Sí",
+            "No"
+          ]
+        },
+        {
+          "id": "C6",
+          "q": "¿Necesitará más de 5 IPs públicas de los proveedores de internet?",
+          "pasos": "6, 7",
+          "kind": "list",
+          "opts": [
+            "Sí",
+            "No"
+          ]
+        },
+        {
+          "id": "C7",
+          "q": "¿Tendrá algún servicio adicional por normativa de un ente regulatorio (AMM, INDE, ICE, etc.)?",
+          "pasos": "4, 6, 9",
+          "kind": "list",
+          "opts": [
+            "Sí",
+            "No"
+          ]
+        },
+        {
+          "id": "C8",
+          "q": "Salas de juntas de la planta: ¿se habilitarán Teams Rooms o, en su defecto, se comprará un sistema de cámaras OWL? ¿Cuántas salas?",
+          "pasos": "4, 6, 7, 8, 10",
+          "kind": "list",
+          "opts": [
+            "Teams Room",
+            "OWL",
+            "No"
+          ]
+        }
+      ]
+    },
+    {
+      "bloque": "D · Infraestructura y energía del sitio",
+      "preguntas": [
+        {
+          "id": "D1",
+          "q": "¿Quién proveerá los gabinetes (racks) de TI y comunicaciones?",
+          "pasos": "6, 7, 8",
+          "kind": "list",
+          "opts": [
+            "CMI",
+            "Contratista EPC",
+            "Proveedor del equipo (OEM)",
+            "Por definir"
+          ]
+        },
+        {
+          "id": "D2",
+          "q": "Sala o caseta de TI y control: ¿existe, la construye el EPC o será prefabricada?",
+          "pasos": "5, 6, 8",
+          "kind": "list",
+          "opts": [
+            "Existente",
+            "Nueva (EPC)",
+            "Caseta o contenedor prefabricado"
+          ]
+        },
+        {
+          "id": "D3",
+          "q": "¿Habrá climatización en el cuarto de cableados?",
+          "pasos": "5, 6",
+          "kind": "list",
+          "opts": [
+            "Sí",
+            "No",
+            "Por definir"
+          ]
+        },
+        {
+          "id": "D4",
+          "q": "¿Habrá detección y extinción de incendios en el cuarto de cableados?",
+          "pasos": "5, 6",
+          "kind": "list",
+          "opts": [
+            "Sí",
+            "No",
+            "Por definir"
+          ]
+        },
+        {
+          "id": "D5",
+          "q": "¿Habrá cableado estructurado (oficinas, sala de control, edificios)? ¿Quién lo instala?",
+          "pasos": "6, 7, 8",
+          "kind": "list",
+          "opts": [
+            "Sí",
+            "No"
+          ]
+        },
+        {
+          "id": "D6",
+          "q": "¿La obra civil incluirá canalización y ductería para el cableado de TI (a sala de control, oficinas y campo)?",
+          "pasos": "5, 8",
+          "kind": "list",
+          "opts": [
+            "Sí",
+            "No",
+            "Por definir"
+          ]
+        },
+        {
+          "id": "D7",
+          "q": "Red de telecomunicaciones entre edificios y equipos: ¿por qué medio y quién la tiende?",
+          "pasos": "6, 7, 8",
+          "kind": "list",
+          "opts": [
+            "Fibra",
+            "Radio",
+            "Cobre"
+          ]
+        },
+        {
+          "id": "D8",
+          "q": "Protección de energía de los equipos de TI",
+          "pasos": "5, 6, 7",
+          "kind": "list",
+          "opts": [
+            "UPS",
+            "UPS con banco de baterías",
+            "Sistema DC",
+            "Generador de respaldo"
+          ]
+        },
+        {
+          "id": "D9",
+          "q": "Si hay UPS: autonomía requerida, capacidad (kVA) y quién la provee e instala",
+          "pasos": "6, 7, 8",
+          "kind": "texto"
+        },
+        {
+          "id": "D10",
+          "q": "¿Quién entrega la alimentación eléctrica (tablero y circuitos dedicados) para los equipos de TI?",
+          "pasos": "5, 8",
+          "kind": "list",
+          "opts": [
+            "EPC",
+            "CMI",
+            "Por definir"
+          ]
+        },
+        {
+          "id": "D11",
+          "q": "¿Habrá protección contra descargas y sobretensiones, y puesta a tierra para los equipos de TI?",
+          "pasos": "5, 6, 8",
+          "kind": "list",
+          "opts": [
+            "Sí",
+            "No",
+            "Por definir con el EPC"
+          ]
+        },
+        {
+          "id": "D12",
+          "q": "¿Quién proveerá los equipos de red y seguridad (switches, firewalls y access points)?",
+          "pasos": "6, 7",
+          "kind": "list",
+          "opts": [
+            "CMI (catálogo)",
+            "Proveedor del SCADA",
+            "EPC"
+          ]
+        },
+        {
+          "id": "D13",
+          "q": "¿Quién proveerá el SCADA o sistema de control?",
+          "pasos": "5, 6, 7",
+          "kind": "list",
+          "opts": [
+            "OEM del equipo",
+            "Proveedor independiente",
+            "Por definir"
+          ]
+        },
+        {
+          "id": "D14",
+          "q": "¿Habrá video vigilancia y control de acceso físico? ¿Quién los provee?",
+          "pasos": "6, 7, 8",
+          "kind": "list",
+          "opts": [
+            "Sí",
+            "No"
+          ]
+        },
+        {
+          "id": "D15",
+          "q": "¿Habrá red inalámbrica (Wi-Fi) en oficinas y sala de control?",
+          "pasos": "6, 8",
+          "kind": "list",
+          "opts": [
+            "Sí",
+            "No"
+          ]
+        },
+        {
+          "id": "D16",
+          "q": "Si hay radio o radioenlace: ¿se requiere torre o mástil? ¿Quién lo provee e instala?",
+          "pasos": "5, 6, 8",
+          "kind": "list",
+          "opts": [
+            "Sí",
+            "No"
+          ]
+        },
+        {
+          "id": "D17",
+          "q": "¿Habrá bodegas en el sitio? ¿Cuántas y para qué fin?",
+          "pasos": "5, 6, 7, 8",
+          "kind": "list",
+          "opts": [
+            "Sí",
+            "No"
+          ]
+        },
+        {
+          "id": "D18",
+          "q": "Si hay bodegas: ¿necesitarán Wi-Fi dentro?",
+          "pasos": "6, 8, 9",
+          "kind": "list",
+          "opts": [
+            "Sí",
+            "No",
+            "Por definir"
+          ]
+        }
+      ]
+    },
+    {
+      "bloque": "E · OT: PMU y RTU",
+      "preguntas": [
+        {
+          "id": "E1",
+          "q": "¿Existirán PMU (unidad de medición fasorial) y RTU (unidad terminal remota) en la planta?",
+          "pasos": "4, 6, 9",
+          "kind": "list",
+          "opts": [
+            "PMU",
+            "RTU",
+            "Ambos",
+            "Ninguno"
+          ]
+        },
+        {
+          "id": "E2",
+          "q": "Si existen: ¿se necesitará un enlace dedicado solo para ellos?",
+          "pasos": "6, 7, 8, 9",
+          "kind": "list",
+          "opts": [
+            "Sí",
+            "No",
+            "Por definir"
+          ]
+        },
+        {
+          "id": "E3",
+          "q": "Fechas en que se implementarán la PMU y la RTU (Respuesta: fecha de la PMU · Detalle: fecha de la RTU)",
+          "pasos": "3, 9, 11",
+          "kind": "f2"
+        },
+        {
+          "id": "E4",
+          "q": "Acuerdos reglamentarios con los entes regulatorios para activar estos equipos: ente, acuerdo y fecha de activación (Respuesta: ente y acuerdo · Detalle: fecha de activación)",
+          "pasos": "4, 9, 11",
+          "kind": "texto"
+        }
+      ]
+    },
+    {
+      "bloque": "F · Infraestructura compartida",
+      "preguntas": [
+        {
+          "id": "F1",
+          "q": "¿La planta podrá compartir equipos con otras operaciones existentes en el lugar (otra planta, una planta de alimentos u otro elemento)? ¿Cuáles y con qué capacidad?",
+          "pasos": "4, 5, 6",
+          "kind": "list",
+          "opts": [
+            "Sí",
+            "No"
+          ]
+        },
+        {
+          "id": "F2",
+          "q": "Horarios de trabajo del personal en sitio (si se comparte infraestructura con otra área, proyecto o planta)",
+          "pasos": "3, 8, 9, 10",
+          "kind": "texto"
+        },
+        {
+          "id": "F3",
+          "q": "Si se comparten firewalls o switches: ¿cuántos puertos de cada uno se necesitan y el equipo local tiene disponibilidad? (Respuesta: puertos necesarios · Detalle: disponibilidad del equipo local)",
+          "pasos": "5, 6, 7",
+          "kind": "texto"
+        },
+        {
+          "id": "F4",
+          "q": "Si se comparten enlaces de internet: ¿qué ancho de banda tienen, cómo se están utilizando y qué tan estables son? (Respuesta: ancho de banda y uso · Detalle: estabilidad)",
+          "pasos": "5, 6, 7, 11",
+          "kind": "texto"
+        }
+      ]
+    },
+    {
+      "bloque": "G · Personas, equipos y accesos",
+      "preguntas": [
+        {
+          "id": "G1",
+          "q": "Listado del personal de nuevas contrataciones para la planta",
+          "pasos": "4, 7, 8",
+          "kind": "pers"
+        },
+        {
+          "id": "G2",
+          "q": "Listado del personal que proviene de otros proyectos y participará en el levantamiento de la planta",
+          "pasos": "4, 7, 8",
+          "kind": "pers"
+        },
+        {
+          "id": "G3",
+          "q": "Por persona: equipo de cómputo (laptop o tablet), licencias y accesos (SAP, Prometheus, Autodesk, Office 365 y otros)",
+          "pasos": "7, 8",
+          "kind": "pers"
+        }
+      ]
+    },
+    {
+      "bloque": "H · Otros elementos",
+      "preguntas": [
+        {
+          "id": "H1",
+          "q": "Otros elementos: consideraciones especiales que haya que tener en cuenta para esta planta",
+          "pasos": "2 a 12",
+          "kind": "texto"
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "nombre": "Kickoff del proyecto",
+      "corto": "Kickoff",
+      "aprueba": "Sponsor Ejecutivo",
+      "fk": [],
+      "items": [
+        {
+          "id": "1.1",
+          "t": "Equipo de construcción: convocar y liderar la reunión de kickoff con Tecnología, el representante EPC, la PMO, Finanzas y Legal.",
+          "tipo": "Acción",
+          "rol": "Equipo de construcción"
+        },
+        {
+          "id": "1.2",
+          "t": "Equipo de construcción: presentar el proyecto (tipo, que puede ser una combinación; ubicación; alcance de obra; cronograma general y modalidad de entrega: parcial, por secciones, o definitiva, one-shot).",
+          "tipo": "Acción",
+          "rol": "Equipo de construcción"
+        },
+        {
+          "id": "1.3",
+          "t": "Equipo de construcción: enviar a Tecnología los planos de la planta en su última versión (civiles, eléctricos, de implantación y de subestación) y acordar cómo se enviarán sus actualizaciones.",
+          "tipo": "Acción",
+          "rol": "Equipo de construcción"
+        },
+        {
+          "id": "1.4",
+          "t": "Equipo de construcción: entregar las fechas clave: inicio de construcción, enlace de internet, entrada de colaboradores nuevos o transferidos, equipos de TI instalados, mudanza administrativa a las oficinas permanentes (si hay oficinas temporales), pruebas de puesta en marcha, energización y COD.",
+          "tipo": "Acción",
+          "rol": "Equipo de construcción"
+        },
+        {
+          "id": "1.5",
+          "t": "Confirmar al Gerente de Proyecto de Tecnología, al Sponsor Ejecutivo y los contactos de Construcción, EPC y Tecnología.",
+          "tipo": "Acción",
+          "rol": "Equipo de construcción"
+        },
+        {
+          "id": "1.6",
+          "t": "Acordar la frecuencia de las reuniones de seguimiento y el canal de comunicación entre Construcción y Tecnología.",
+          "tipo": "Acción",
+          "rol": "Equipo de construcción"
+        },
+        {
+          "id": "1.7",
+          "t": "Kickoff realizado y acta firmada.",
+          "tipo": "Compuerta",
+          "rol": "Sponsor Ejecutivo"
+        },
+        {
+          "id": "1.8",
+          "t": "Planos de la planta recibidos en su última versión.",
+          "tipo": "Compuerta",
+          "rol": "Sponsor Ejecutivo"
+        },
+        {
+          "id": "1.9",
+          "t": "Fechas clave y modalidad de entrega recibidas del equipo de construcción.",
+          "tipo": "Compuerta",
+          "rol": "Sponsor Ejecutivo"
+        },
+        {
+          "id": "1.10",
+          "t": "Gerente de Proyecto de Tecnología, Sponsor y contactos de cada equipo designados.",
+          "tipo": "Compuerta",
+          "rol": "Sponsor Ejecutivo"
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "nombre": "Llenar el cuestionario y planificar",
+      "corto": "Cuestionario",
+      "aprueba": "Comité Directivo (plan) y Finanzas (presupuesto)",
+      "fk": [],
+      "items": [
+        {
+          "id": "2.1",
+          "t": "Definir el tipo de proyecto (Eólico, Solar, Solar DGR, BESS u Otros; puede ser una combinación) y llenar el Cuestionario de arranque con el negocio: proyecto y modalidad de entrega, planos recibidos, oficinas temporales, servicios, infraestructura y energía del sitio, OT (PMU y RTU), infraestructura compartida, personal y otros elementos.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "2.2",
+          "t": "Revisar los planos recibidos para responder el bloque de infraestructura y energía del sitio (cuarto de cableados, canalización, alimentación, bodegas) y pedir a Construcción los que falten.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "2.3",
+          "t": "Verificar que las fechas clave recibidas en el kickoff están completas (incluidas la entrada de colaboradores y la mudanza administrativa) y registradas en la hoja “Fechas”.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "2.4",
+          "t": "Definir el alcance tecnológico macro a partir del cuestionario, los planos y las restricciones regulatorias locales.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "2.5",
+          "t": "Armar un único plan: presupuesto estimado (ROM), riesgos principales y compras de mayor tiempo de entrega. El cronograma se construye en el Paso 3.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "2.6",
+          "t": "Si la planta requiere sociedad propia: iniciar la Solicitud de Nueva Sociedad (frente SAP) y decidir el modelo.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "2.7",
+          "t": "Tipo de proyecto definido y cuestionario completo.",
+          "tipo": "Compuerta",
+          "rol": "Comité Directivo / Finanzas"
+        },
+        {
+          "id": "2.8",
+          "t": "Planos y fechas clave revisados contra el cuestionario.",
+          "tipo": "Compuerta",
+          "rol": "Comité Directivo / Finanzas"
+        },
+        {
+          "id": "2.9",
+          "t": "Presupuesto estimado aprobado por Finanzas.",
+          "tipo": "Compuerta",
+          "rol": "Comité Directivo / Finanzas"
+        },
+        {
+          "id": "2.10",
+          "t": "Plan aprobado por el Comité Directivo.",
+          "tipo": "Compuerta",
+          "rol": "Comité Directivo / Finanzas"
+        },
+        {
+          "id": "2.11",
+          "t": "Decisión de sociedad SAP tomada (si aplica).",
+          "tipo": "Compuerta",
+          "rol": "Comité Directivo / Finanzas"
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "nombre": "Crear el cronograma",
+      "corto": "Cronograma",
+      "aprueba": "Sponsor Ejecutivo y Equipo de construcción",
+      "fk": [],
+      "items": [
+        {
+          "id": "3.1",
+          "t": "Partir de las fechas clave y de la modalidad de entrega (parcial por secciones o definitiva, one-shot) registradas en el cuestionario.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "3.2",
+          "t": "Cargar en el Dashboard de Cronograma las actividades de cada paso, con responsable, fecha de inicio y de fin; marcar los hitos y la actividad de la que depende cada una.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "3.3",
+          "t": "Ubicar en el cronograma las compras de mayor tiempo de entrega, los enlaces de internet, la entrada de colaboradores y, si hay oficinas temporales, la mudanza administrativa.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "3.4",
+          "t": "Si la entrega es parcial: definir las secciones (grupos de aerogeneradores o bloques) y las fechas de cada una.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "3.5",
+          "t": "Validar el cronograma con Construcción, EPC, Operaciones y Abastecimiento Estratégico, y resolver los choques de fechas.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "3.6",
+          "t": "Guardar la línea base y definir cómo se da seguimiento: revisión semanal con el Dashboard y reporte en cada compuerta.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "3.7",
+          "t": "Cronograma con todos los pasos, responsables y fechas, y con las fechas clave incluidas.",
+          "tipo": "Compuerta",
+          "rol": "Sponsor / Equipo de construcción"
+        },
+        {
+          "id": "3.8",
+          "t": "Fechas clave y modalidad de entrega comprometidas con Construcción y Operaciones.",
+          "tipo": "Compuerta",
+          "rol": "Sponsor / Equipo de construcción"
+        },
+        {
+          "id": "3.9",
+          "t": "Hitos y dependencias marcados; sin choques de fechas abiertos.",
+          "tipo": "Compuerta",
+          "rol": "Sponsor / Equipo de construcción"
+        },
+        {
+          "id": "3.10",
+          "t": "Línea base guardada y aprobada.",
+          "tipo": "Compuerta",
+          "rol": "Sponsor / Equipo de construcción"
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "nombre": "Definir qué se necesita",
+      "corto": "Requerimientos",
+      "aprueba": "Representante de Operaciones y Sponsor Ejecutivo",
+      "fk": [],
+      "items": [
+        {
+          "id": "4.1",
+          "t": "Entrevistar a Operaciones, EPC, Operador O&M, Ingeniería, Seguridad Física y Finanzas.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "4.2",
+          "t": "Usar los planos de la planta para confirmar ubicación de salas, rutas de cableado y puntos de conexión que afectan a los requisitos.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "4.3",
+          "t": "Documentar en la hoja “Requerimientos” los requisitos funcionales, de operación remota, de datos, de red y de ciberseguridad, incluidos los servicios que marcó el cuestionario (Teams Rooms u OWL, bodegas, PMU y RTU, infraestructura compartida).",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "4.4",
+          "t": "Levantar los equipos de red y seguridad de la planta (switches, firewalls y access points): tipo, capacidad, marca preferente, número de puertos y redundancia, en la hoja “Equipos” de este Excel.",
+          "tipo": "Acción",
+          "rol": "Arquitecto de Infraestructura"
+        },
+        {
+          "id": "4.5",
+          "t": "Confirmar los requisitos del operador de red y de los entes regulatorios aplicables (AMM, INDE, ICE, etc.) y si exigen algún servicio adicional.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "4.6",
+          "t": "Validar la ubicación y el medio de enlace disponible: fibra (recomendado) o radioenlace; Starlink solo para oficinas temporales.",
+          "tipo": "Acción",
+          "rol": "Líder de Telecomunicaciones"
+        },
+        {
+          "id": "4.7",
+          "t": "Consolidar el listado de personal (nuevo y de otros proyectos) con sus equipos, licencias y accesos.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "4.8",
+          "t": "Cruzar cada requerimiento con el alcance aprobado y registrar las firmas de los interesados clave en la hoja “Aprobaciones”.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "4.9",
+          "t": "Frente SAP: nombrar al Líder SAP, dueños de proceso y key users; confirmar al integrador y preparar el ambiente sandbox.",
+          "tipo": "Acción",
+          "rol": "Líder SAP"
+        },
+        {
+          "id": "4.10",
+          "t": "Requerimientos firmados, ligados al alcance y sin pendientes críticos.",
+          "tipo": "Compuerta",
+          "rol": "Operaciones / Sponsor"
+        },
+        {
+          "id": "4.11",
+          "t": "Servicios regulatorios y medio de enlace confirmados.",
+          "tipo": "Compuerta",
+          "rol": "Operaciones / Sponsor"
+        },
+        {
+          "id": "4.12",
+          "t": "Equipos de red y seguridad definidos: tipo, puertos y redundancia.",
+          "tipo": "Compuerta",
+          "rol": "Operaciones / Sponsor"
+        },
+        {
+          "id": "4.13",
+          "t": "Listado de personal, equipos y accesos consolidado.",
+          "tipo": "Compuerta",
+          "rol": "Operaciones / Sponsor"
+        },
+        {
+          "id": "4.14",
+          "t": "Control SAP 1 cerrado: plan, equipo y sandbox listos (si aplica).",
+          "tipo": "Compuerta",
+          "rol": "Operaciones / Sponsor"
+        }
+      ]
+    },
+    {
+      "n": 5,
+      "nombre": "Diseñar la solución",
+      "corto": "Diseño",
+      "aprueba": "Comité Técnico de Arquitectura",
+      "fk": [],
+      "items": [
+        {
+          "id": "5.1",
+          "t": "Definir, a partir de los planos de la planta, la arquitectura general: niveles de control, SCADA/EMS, zonas de red, sistemas de campo y salas; incluir alta disponibilidad solo si el cuestionario la marcó.",
+          "tipo": "Acción",
+          "rol": "Arquitecto de Infraestructura"
+        },
+        {
+          "id": "5.2",
+          "t": "Seleccionar equipos y plataformas del catálogo corporativo homologado; justificar cada desviación.",
+          "tipo": "Acción",
+          "rol": "Arquitecto de Infraestructura"
+        },
+        {
+          "id": "5.3",
+          "t": "Revisar el diseño en el Comité Técnico de Arquitectura.",
+          "tipo": "Acción",
+          "rol": "Arquitecto de Infraestructura"
+        },
+        {
+          "id": "5.4",
+          "t": "Levantar con el equipo de Arquitectura, en la hoja “Tickets técnicos”, los tickets de solicitudes técnicas (reglas de firewall, accesos, IPs, VLAN) con la estructura oficial: razón, IP origen, IP destino, red, puertos e información adicional.",
+          "tipo": "Acción",
+          "rol": "Arquitecto de Infraestructura"
+        },
+        {
+          "id": "5.5",
+          "t": "Reunirse con Ingeniería y Construcción para acordar el cuarto de cableados, la canalización, la alimentación eléctrica, la climatización, la puesta a tierra y las interferencias (según el bloque D del cuestionario).",
+          "tipo": "Acción",
+          "rol": "Arquitecto de Infraestructura"
+        },
+        {
+          "id": "5.6",
+          "t": "Congelar el diseño (Design Freeze) y registrar cómo se cerró cada interferencia.",
+          "tipo": "Acción",
+          "rol": "Arquitecto de Infraestructura"
+        },
+        {
+          "id": "5.7",
+          "t": "Diseño aprobado por el Comité Técnico de Arquitectura.",
+          "tipo": "Compuerta",
+          "rol": "Comité de Arquitectura"
+        },
+        {
+          "id": "5.8",
+          "t": "Equipos del catálogo homologado o desviaciones justificadas.",
+          "tipo": "Compuerta",
+          "rol": "Comité de Arquitectura"
+        },
+        {
+          "id": "5.9",
+          "t": "Solicitudes técnicas levantadas en tickets completos (razón, IP origen y destino, red, puertos).",
+          "tipo": "Compuerta",
+          "rol": "Comité de Arquitectura"
+        },
+        {
+          "id": "5.10",
+          "t": "Cero interferencias abiertas con Ingeniería y Construcción.",
+          "tipo": "Compuerta",
+          "rol": "Comité de Arquitectura"
+        },
+        {
+          "id": "5.11",
+          "t": "Design Freeze firmado.",
+          "tipo": "Compuerta",
+          "rol": "Comité de Arquitectura"
+        }
+      ]
+    },
+    {
+      "n": 6,
+      "nombre": "Diseñar infraestructura, comunicaciones, seguridad y servicios",
+      "corto": "Diseño de sistemas",
+      "aprueba": "Comité Técnico de Arquitectura y Gerente de Proyecto de Tecnología",
+      "fk": [
+        "construccion"
+      ],
+      "items": [
+        {
+          "id": "6.1",
+          "t": "Infraestructura: salas, cuartos de cableados, gabinetes, cableado estructurado, red local (switches, firewalls y access points), servidores, protección de energía (UPS u otra), climatización y almacenamiento, según quién provea cada elemento (bloque D).",
+          "tipo": "Acción",
+          "rol": "Arquitecto de Infraestructura"
+        },
+        {
+          "id": "6.2",
+          "t": "Telecomunicaciones: enlace principal (fibra recomendado; radio si no hay fibra), enlace redundante si aplica, IPs públicas (más de 5 requieren solicitud especial), red de telecomunicaciones y conexión con el operador de red.",
+          "tipo": "Acción",
+          "rol": "Líder de Telecomunicaciones"
+        },
+        {
+          "id": "6.3",
+          "t": "Servicios de la planta según el cuestionario: radio, telefonía (en sitio o gateway al Centro de Operaciones), impresión, redes adicionales (fibra oscura, enlaces entre subestaciones), salas de juntas con Teams Rooms u OWL, Wi-Fi en bodegas y enlace dedicado para PMU y RTU.",
+          "tipo": "Acción",
+          "rol": "Líder de Telecomunicaciones"
+        },
+        {
+          "id": "6.4",
+          "t": "Si el sitio comparte equipos o enlaces con otras operaciones: confirmar puertos de firewall y switch disponibles, ancho de banda, uso y estabilidad del enlace (bloque F del cuestionario).",
+          "tipo": "Acción",
+          "rol": "Arquitecto de Infraestructura"
+        },
+        {
+          "id": "6.5",
+          "t": "Ciberseguridad: zonas y conductos, DMZ industrial, acceso remoto controlado, respaldos y plan de respuesta a incidentes.",
+          "tipo": "Acción",
+          "rol": "Arquitecto de Ciberseguridad"
+        },
+        {
+          "id": "6.6",
+          "t": "Servicios corporativos: identidades, correo, SAP, mantenimiento (CMMS), video y control de acceso físico.",
+          "tipo": "Acción",
+          "rol": "CIO/CTO — Servicios"
+        },
+        {
+          "id": "6.7",
+          "t": "Frente SAP: cerrar el Formulario de Discovery (escenarios, regla fiscal, datos de prueba, aprobaciones) y el Blueprint.",
+          "tipo": "Acción",
+          "rol": "Líder SAP"
+        },
+        {
+          "id": "6.8",
+          "t": "Consolidar la lista de equipos y servicios a contratar (BOM).",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "6.9",
+          "t": "Diseños aprobados por el Comité Técnico de Arquitectura.",
+          "tipo": "Compuerta",
+          "rol": "Comité de Arquitectura"
+        },
+        {
+          "id": "6.10",
+          "t": "Ciberseguridad aprobada por el Arquitecto de Ciberseguridad.",
+          "tipo": "Compuerta",
+          "rol": "Comité de Arquitectura"
+        },
+        {
+          "id": "6.11",
+          "t": "Cada servicio marcado en el cuestionario tiene diseño aprobado.",
+          "tipo": "Compuerta",
+          "rol": "Comité de Arquitectura"
+        },
+        {
+          "id": "6.12",
+          "t": "Lista de equipos y servicios (BOM) completa y sin cambios pendientes.",
+          "tipo": "Compuerta",
+          "rol": "Comité de Arquitectura"
+        },
+        {
+          "id": "6.13",
+          "t": "Control SAP 2 cerrado: Discovery completo y Blueprint firmado (si aplica).",
+          "tipo": "Compuerta",
+          "rol": "Comité de Arquitectura"
+        }
+      ]
+    },
+    {
+      "n": 7,
+      "nombre": "Presupuestar y contratar con Abastecimiento Estratégico",
+      "corto": "Abastecimiento Estratégico",
+      "aprueba": "Gerente de Proyecto de Tecnología, Finanzas y Comité Directivo (compras mayores)",
+      "fk": [
+        "internet",
+        "colaboradores"
+      ],
+      "items": [
+        {
+          "id": "7.1",
+          "t": "Cerrar el presupuesto definitivo (CAPEX y OPEX) con reserva de contingencia y aprobarlo.",
+          "tipo": "Acción",
+          "rol": "Abastecimiento Estratégico"
+        },
+        {
+          "id": "7.2",
+          "t": "Con Abastecimiento Estratégico, emitir las solicitudes de cotización con requisitos técnicos y de ciberseguridad; empezar por los equipos de mayor tiempo de entrega.",
+          "tipo": "Acción",
+          "rol": "Abastecimiento Estratégico"
+        },
+        {
+          "id": "7.3",
+          "t": "Evaluar propuestas con criterios técnicos y económicos, y adjudicar; homologar técnicamente a cada proveedor.",
+          "tipo": "Acción",
+          "rol": "Abastecimiento Estratégico"
+        },
+        {
+          "id": "7.4",
+          "t": "Contratar equipos y servicios (incluidos gabinetes, switches, firewalls, access points, UPS y cableado estructurado cuando los provee CMI) con SLA, garantías, calendario de entregas, cláusulas de ciberseguridad y pruebas FAT/SAT; incluir Teams Rooms u OWL si aplica.",
+          "tipo": "Acción",
+          "rol": "Abastecimiento Estratégico"
+        },
+        {
+          "id": "7.5",
+          "t": "Contratar los enlaces de internet (planta, oficinas temporales y redundante), IPs públicas, radio y telefonía que marcó el cuestionario, con fecha de entrega igual o anterior a la fecha de enlace pedida por el negocio, y con alta en la plataforma de monitoreo.",
+          "tipo": "Acción",
+          "rol": "Abastecimiento Estratégico"
+        },
+        {
+          "id": "7.6",
+          "t": "Dotar al personal antes de su fecha de entrada: adquirir y preparar equipos de cómputo (laptop o tablet), licencias y accesos (SAP, Prometheus, Autodesk, Office 365 y otros).",
+          "tipo": "Acción",
+          "rol": "Soporte TI / Abastecimiento Estratégico"
+        },
+        {
+          "id": "7.7",
+          "t": "Dar seguimiento periódico a cada proveedor: fabricación, entregas y pendientes.",
+          "tipo": "Acción",
+          "rol": "Abastecimiento Estratégico"
+        },
+        {
+          "id": "7.8",
+          "t": "Frente SAP: contratar al integrador.",
+          "tipo": "Acción",
+          "rol": "Líder SAP"
+        },
+        {
+          "id": "7.9",
+          "t": "Presupuesto aprobado.",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Proyecto de Tecnología / Finanzas"
+        },
+        {
+          "id": "7.10",
+          "t": "Contratos clave firmados con SLA, garantías, pruebas y cláusulas de ciberseguridad.",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Proyecto de Tecnología / Finanzas"
+        },
+        {
+          "id": "7.11",
+          "t": "Contratos de enlace con fecha comprometida igual o anterior a la pedida por el negocio.",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Proyecto de Tecnología / Finanzas"
+        },
+        {
+          "id": "7.12",
+          "t": "Equipos, licencias y accesos del personal listos antes de la fecha de entrada de colaboradores.",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Proyecto de Tecnología / Finanzas"
+        },
+        {
+          "id": "7.13",
+          "t": "Calendario de entregas confirmado contra el cronograma de construcción.",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Proyecto de Tecnología / Finanzas"
+        }
+      ]
+    },
+    {
+      "n": 8,
+      "nombre": "Construir e instalar",
+      "corto": "Instalación",
+      "aprueba": "Gerente de Proyecto de Tecnología",
+      "fk": [
+        "equipos",
+        "mudanza"
+      ],
+      "items": [
+        {
+          "id": "8.1",
+          "t": "Instalar primero las oficinas temporales, con su enlace de internet (fibra, radio o Starlink), un switch y un access point para el Wi-Fi y, si se marcó, el sistema OWL de la sala de juntas.",
+          "tipo": "Acción",
+          "rol": "Líder de Telecomunicaciones"
+        },
+        {
+          "id": "8.2",
+          "t": "Dar de alta en la plataforma de monitoreo cada enlace de internet desde el momento en que se entrega (principal, redundante o temporal), aunque la planta aún no esté en COD.",
+          "tipo": "Acción",
+          "rol": "Líder de Telecomunicaciones"
+        },
+        {
+          "id": "8.3",
+          "t": "Recibir los equipos en sitio e inspeccionarlos contra la orden de compra.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "8.4",
+          "t": "Supervisar la obra civil y eléctrica que afecta a Tecnología: salas, ductería, tierras y canalizaciones.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "8.5",
+          "t": "Instalar gabinetes, cableado estructurado y de fibra, UPS y equipos de red; probar fibra y continuidad.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "8.6",
+          "t": "Configurar con las plantillas corporativas (red, servidores, seguridad, SCADA); eliminar credenciales y servicios por defecto.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "8.7",
+          "t": "Respaldar cada configuración, entregar al personal sus equipos, licencias y accesos, y mantener los planos as-built actualizados.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "8.8",
+          "t": "Preparar las oficinas permanentes (red y Wi-Fi) y acompañar la mudanza administrativa en la fecha acordada, si hubo oficinas temporales.",
+          "tipo": "Acción",
+          "rol": "Líder de Telecomunicaciones"
+        },
+        {
+          "id": "8.9",
+          "t": "Equipos instalados conforme a planos y lista de materiales, con sala, energía y canalización entregadas por el EPC, en la fecha pedida por el negocio.",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "8.10",
+          "t": "Cada enlace de internet entregado (principal, redundante o temporal) monitoreado desde su entrega, aunque la planta aún no esté en COD.",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "8.11",
+          "t": "Fibra y cableado probados.",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "8.12",
+          "t": "Configuración base aplicada y respaldada; credenciales por defecto eliminadas.",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "8.13",
+          "t": "Personal con equipos, licencias y accesos activos; as-built e inventario actualizados.",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Proyecto de Tecnología"
+        }
+      ]
+    },
+    {
+      "n": 9,
+      "nombre": "Integrar los sistemas",
+      "corto": "Integración",
+      "aprueba": "Gerente de Proyecto de Tecnología",
+      "fk": [],
+      "items": [
+        {
+          "id": "9.1",
+          "t": "Conectar SCADA/EMS, protecciones, medidores, inversores o turbinas, BESS y equipos de subestación; validar protocolos.",
+          "tipo": "Acción",
+          "rol": "Líder de Integración OT/IT"
+        },
+        {
+          "id": "9.2",
+          "t": "Conectar la planta con el centro de control y con el operador de red; validar telemetría y comandos.",
+          "tipo": "Acción",
+          "rol": "Líder de Integración OT/IT"
+        },
+        {
+          "id": "9.3",
+          "t": "Poner en servicio radiocomunicaciones, telefonía (en sitio o por gateway), impresión, redes adicionales, salas de juntas (Teams Rooms u OWL) y Wi-Fi en bodegas que marcó el cuestionario.",
+          "tipo": "Acción",
+          "rol": "Líder de Telecomunicaciones"
+        },
+        {
+          "id": "9.4",
+          "t": "Si hay PMU y RTU: integrarlos, con enlace dedicado si se definió, y activarlos en las fechas y con los acuerdos reglamentarios acordados con el ente regulatorio.",
+          "tipo": "Acción",
+          "rol": "Líder de Integración OT/IT"
+        },
+        {
+          "id": "9.5",
+          "t": "Integrar con SAP, mantenimiento, historiador y monitoreo, siempre a través de la DMZ; habilitar los servicios que exija el ente regulatorio (AMM, INDE, ICE, etc.) si aplica.",
+          "tipo": "Acción",
+          "rol": "Líder de Integración OT/IT"
+        },
+        {
+          "id": "9.6",
+          "t": "Probar la integración extremo a extremo por escenarios.",
+          "tipo": "Acción",
+          "rol": "Líder de Integración OT/IT"
+        },
+        {
+          "id": "9.7",
+          "t": "Frente SAP: configuración final y pruebas de integración de interfaces en calidad (QAS).",
+          "tipo": "Acción",
+          "rol": "Líder SAP"
+        },
+        {
+          "id": "9.8",
+          "t": "Señales y comandos validados de extremo a extremo.",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "9.9",
+          "t": "Telemetría llegando al centro de control y al operador de red.",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "9.10",
+          "t": "Servicios del cuestionario y servicios regulatorios en operación.",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "9.11",
+          "t": "PMU y RTU operativos según los acuerdos con el ente regulatorio (si aplica).",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "9.12",
+          "t": "Interfaces corporativas probadas a través de la DMZ; sin defectos críticos abiertos. Control SAP 3 cerrado (si aplica).",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Proyecto de Tecnología"
+        }
+      ]
+    },
+    {
+      "n": 10,
+      "nombre": "Probar y aceptar",
+      "corto": "Pruebas",
+      "aprueba": "Gerente de Proyecto de Tecnología y Representante de Operaciones",
+      "fk": [
+        "pruebas"
+      ],
+      "items": [
+        {
+          "id": "10.1",
+          "t": "Confirmar con el encargado de construcción la fecha de las pruebas de puesta en marcha.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología con el encargado de construcción"
+        },
+        {
+          "id": "10.2",
+          "t": "FAT: aprobar el protocolo y probar en fábrica los sistemas críticos antes del despacho.",
+          "tipo": "Acción",
+          "rol": "Ing. de Puesta en Marcha"
+        },
+        {
+          "id": "10.3",
+          "t": "SAT: probar en sitio con el equipo instalado y cerrar las no conformidades del FAT.",
+          "tipo": "Acción",
+          "rol": "Ing. de Puesta en Marcha"
+        },
+        {
+          "id": "10.4",
+          "t": "Funcionales: operar escenarios reales (arranque, paro, alarmas, comandos, limitación de potencia, carga y descarga del BESS) con Operaciones; probar cada servicio marcado en el cuestionario (radio, telefonía, impresión, Teams Room u OWL, PMU y RTU).",
+          "tipo": "Acción",
+          "rol": "Ing. de Puesta en Marcha"
+        },
+        {
+          "id": "10.5",
+          "t": "Ciberseguridad: probar vulnerabilidades, accesos, segmentación y respaldos.",
+          "tipo": "Acción",
+          "rol": "Arquitecto de Ciberseguridad"
+        },
+        {
+          "id": "10.6",
+          "t": "Redundancia: forzar fallas (enlace de internet, servidor, energía) y verificar conmutación, recuperación y alertas en la plataforma de monitoreo; solo si hay alta disponibilidad o enlace redundante.",
+          "tipo": "Acción",
+          "rol": "Ing. de Puesta en Marcha"
+        },
+        {
+          "id": "10.7",
+          "t": "Llevar una sola lista de pendientes (punch list) con responsable y fecha.",
+          "tipo": "Acción",
+          "rol": "Ing. de Puesta en Marcha"
+        },
+        {
+          "id": "10.8",
+          "t": "Frente SAP: UAT, pruebas de volumen y ensayos de corte.",
+          "tipo": "Acción",
+          "rol": "Líder SAP"
+        },
+        {
+          "id": "10.9",
+          "t": "Actas de aceptación firmadas; cero pendientes críticos.",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Proyecto de Tecnología / Operaciones"
+        },
+        {
+          "id": "10.10",
+          "t": "Vulnerabilidades críticas y altas cerradas.",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Proyecto de Tecnología / Operaciones"
+        },
+        {
+          "id": "10.11",
+          "t": "Servicios del cuestionario probados; redundancia demostrada si aplica.",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Proyecto de Tecnología / Operaciones"
+        },
+        {
+          "id": "10.12",
+          "t": "Operaciones acepta. Control SAP 4 cerrado: Go/No-Go SAP aprobado (si aplica).",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Proyecto de Tecnología / Operaciones"
+        }
+      ]
+    },
+    {
+      "n": 11,
+      "nombre": "Poner en marcha y estabilizar",
+      "corto": "Go Live",
+      "aprueba": "Sponsor Ejecutivo y Comité Directivo (Go/No-Go)",
+      "fk": [
+        "energizacion",
+        "cod"
+      ],
+      "items": [
+        {
+          "id": "11.1",
+          "t": "Confirmar con el encargado de construcción las fechas de energización y COD.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología con el encargado de construcción"
+        },
+        {
+          "id": "11.2",
+          "t": "Preparar el plan de corte: secuencia, responsables, ventana de tiempo y criterios de retorno (rollback).",
+          "tipo": "Acción",
+          "rol": "Ing. de Puesta en Marcha"
+        },
+        {
+          "id": "11.3",
+          "t": "Reunión Go/No-Go; confirmar autorizaciones regulatorias y comerciales (COD).",
+          "tipo": "Acción",
+          "rol": "Ing. de Puesta en Marcha"
+        },
+        {
+          "id": "11.4",
+          "t": "Energizar y pasar a producción; confirmar telemetría hacia el despachador.",
+          "tipo": "Acción",
+          "rol": "Ing. de Puesta en Marcha"
+        },
+        {
+          "id": "11.5",
+          "t": "Mantener vigilancia reforzada (NOC/SOC) y atención en sitio durante la estabilización (hypercare); registrar y cerrar cada incidente.",
+          "tipo": "Acción",
+          "rol": "Ing. de Puesta en Marcha"
+        },
+        {
+          "id": "11.6",
+          "t": "Si la entrega es parcial, repetir el Go/No-Go y la estabilización por cada sección entregada.",
+          "tipo": "Acción",
+          "rol": "Ing. de Puesta en Marcha"
+        },
+        {
+          "id": "11.7",
+          "t": "Frente SAP: corte a producción SAP antes del Go Live de la planta.",
+          "tipo": "Acción",
+          "rol": "Líder SAP"
+        },
+        {
+          "id": "11.8",
+          "t": "Energización y COD en las fechas confirmadas con el negocio (o desvío aprobado).",
+          "tipo": "Compuerta",
+          "rol": "Sponsor / Comité Directivo"
+        },
+        {
+          "id": "11.9",
+          "t": "Go Live ejecutado con decisión Go/No-Go documentada y telemetría activa.",
+          "tipo": "Compuerta",
+          "rol": "Sponsor / Comité Directivo"
+        },
+        {
+          "id": "11.10",
+          "t": "Hypercare cerrado, sin incidentes críticos abiertos.",
+          "tipo": "Compuerta",
+          "rol": "Sponsor / Comité Directivo"
+        },
+        {
+          "id": "11.11",
+          "t": "Operaciones confirma estabilidad durante el periodo definido.",
+          "tipo": "Compuerta",
+          "rol": "Sponsor / Comité Directivo"
+        }
+      ]
+    },
+    {
+      "n": 12,
+      "nombre": "Entregar a Operaciones y cerrar",
+      "corto": "Entrega y cierre",
+      "aprueba": "Gerente de Planta (Operaciones) y PMO",
+      "fk": [
+        "mudanza",
+        "cod"
+      ],
+      "items": [
+        {
+          "id": "12.1",
+          "t": "Entregar el paquete a Operaciones: documentación as-built, configuraciones, accesos e inventario. Llevar la transferencia y el cierre en el Excel y el Dashboard de Transferencia y Cierre.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "12.2",
+          "t": "Transferir accesos y credenciales con firma.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "12.3",
+          "t": "Registrar garantías, contratos de soporte y servicios de terceros (enlaces, IPs públicas, telefonía, radio): proveedor, contacto y SLA.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "12.4",
+          "t": "Firmar el Acta de Transferencia y el Acta de Aceptación Final (una por sección si la entrega es parcial).",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "12.5",
+          "t": "Cerrar contratos, presupuesto y accesos temporales del proyecto; dar de baja las oficinas, los equipos y los enlaces temporales.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "12.6",
+          "t": "Hacer el taller de lecciones aprendidas y actualizar plantillas, incluido el cuestionario de arranque.",
+          "tipo": "Acción",
+          "rol": "Gerente de Proyecto de Tecnología"
+        },
+        {
+          "id": "12.7",
+          "t": "Frente SAP: soporte transferido, activos conciliados y primer cierre contable.",
+          "tipo": "Acción",
+          "rol": "Líder SAP"
+        },
+        {
+          "id": "12.8",
+          "t": "100% de los puntos críticos del paquete de transferencia cumplidos.",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Planta / PMO"
+        },
+        {
+          "id": "12.9",
+          "t": "Operaciones firma la recepción; garantías y soporte registrados.",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Planta / PMO"
+        },
+        {
+          "id": "12.10",
+          "t": "Accesos temporales del proyecto revocados.",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Planta / PMO"
+        },
+        {
+          "id": "12.11",
+          "t": "Lecciones aprendidas entregadas a la PMO. Control SAP 5 cerrado (si aplica).",
+          "tipo": "Compuerta",
+          "rol": "Gerente de Planta / PMO"
+        }
+      ]
+    }
+  ],
+  "areas": [
+    "Operación y datos",
+    "Red y telecomunicaciones",
+    "Infraestructura y energía del sitio",
+    "Equipos de red y seguridad",
+    "Servicios de la planta",
+    "Salas de juntas y colaboración",
+    "Oficinas temporales",
+    "PMU y RTU (OT)",
+    "Infraestructura compartida",
+    "Ciberseguridad y protección de datos",
+    "Disponibilidad, respaldo y recuperación",
+    "Servicios corporativos y SAP",
+    "Operador de red y entes regulatorios",
+    "Personas, equipos y accesos"
+  ],
+  "reqs": [
+    {
+      "id": "OP-01",
+      "area": "Operación y datos",
+      "req": "La planta se monitoreará en tiempo real desde el Centro de Operaciones.",
+      "origen": "Operaciones",
+      "prio": "Alta",
+      "verif": "Prueba funcional: telemetría visible en el centro de control"
+    },
+    {
+      "id": "OP-02",
+      "area": "Operación y datos",
+      "req": "La planta permitirá ejecutar comandos remotos (arranque, paro, consignas, limitación de potencia), con registro de quién los ejecuta.",
+      "origen": "Operaciones",
+      "prio": "Alta",
+      "verif": "Prueba funcional de comandos y revisión del registro"
+    },
+    {
+      "id": "OP-03",
+      "area": "Operación y datos",
+      "req": "La planta mantendrá una operación local de respaldo si se pierde el enlace con el Centro de Operaciones.",
+      "origen": "Operaciones",
+      "prio": "Media",
+      "verif": "Prueba de pérdida de enlace"
+    },
+    {
+      "id": "OP-04",
+      "area": "Operación y datos",
+      "req": "La planta registrará alarmas y eventos con la hora sincronizada en todos los sistemas.",
+      "origen": "Operaciones",
+      "prio": "Alta",
+      "verif": "Revisión de alarmas durante las pruebas en sitio"
+    },
+    {
+      "id": "OP-05",
+      "area": "Operación y datos",
+      "req": "La planta tendrá BESS (solo o combinado con otro tipo de planta) y expondrá en el SCADA su estado de carga, potencia y alarmas.",
+      "origen": "A1 · Tipo",
+      "prio": "Media",
+      "verif": "Prueba funcional de carga y descarga"
+    },
+    {
+      "id": "OP-06",
+      "area": "Operación y datos",
+      "req": "La planta tendrá definida su modalidad de entrega (parcial por secciones o definitiva, one-shot) y, si es parcial, sus secciones y fechas.",
+      "origen": "A6 · Entrega",
+      "prio": "Alta",
+      "verif": "Modalidad y secciones registradas en el cronograma (Paso 3)"
+    },
+    {
+      "id": "OP-07",
+      "area": "Operación y datos",
+      "req": "La planta combinará varios tipos (por ejemplo, Solar + BESS) y tendrá un solo conjunto de servicios comunes (enlace, cuarto de cableados, red), más los sistemas propios de cada tipo.",
+      "origen": "A1 · Tipo",
+      "prio": "Media",
+      "verif": "Diseño con servicios comunes sin duplicar"
+    },
+    {
+      "id": "DAT-01",
+      "area": "Operación y datos",
+      "req": "La planta tendrá acordada con Operaciones la lista de señales y puntos que se integran.",
+      "origen": "Operaciones",
+      "prio": "Alta",
+      "verif": "Lista de señales validada (Paso 9)"
+    },
+    {
+      "id": "DAT-02",
+      "area": "Operación y datos",
+      "req": "La planta historizará sus datos de operación con un periodo de retención definido.",
+      "origen": "Operaciones",
+      "prio": "Media",
+      "verif": "Consulta de datos históricos en pruebas"
+    },
+    {
+      "id": "DAT-03",
+      "area": "Operación y datos",
+      "req": "La planta entregará datos al operador de red y al despachador según sus requisitos.",
+      "origen": "Operador de red",
+      "prio": "Alta",
+      "verif": "Telemetría recibida y confirmada por el operador"
+    },
+    {
+      "id": "DAT-04",
+      "area": "Operación y datos",
+      "req": "La planta generará reportes de producción y disponibilidad para la gestión corporativa.",
+      "origen": "CMI",
+      "prio": "Baja",
+      "verif": "Reporte de muestra aprobado por Operaciones"
+    },
+    {
+      "id": "RED-01",
+      "area": "Red y telecomunicaciones",
+      "req": "La planta tendrá un enlace principal de internet por el medio definido (fibra recomendado), con ancho de banda y SLA acordados.",
+      "origen": "A3 · Medio de enlace",
+      "prio": "Alta",
+      "verif": "Prueba de enlace y de ancho de banda"
+    },
+    {
+      "id": "RED-02",
+      "area": "Red y telecomunicaciones",
+      "req": "La planta tendrá un enlace de internet redundante por una ruta física distinta.",
+      "origen": "C5 · Redundante",
+      "prio": "Media",
+      "verif": "Corte del principal en prueba real"
+    },
+    {
+      "id": "RED-03",
+      "area": "Red y telecomunicaciones",
+      "req": "La planta tendrá IPs públicas contratadas (más de 5 requieren solicitud especial al proveedor).",
+      "origen": "C6 · IPs públicas",
+      "prio": "Media",
+      "verif": "Direccionamiento confirmado por el proveedor"
+    },
+    {
+      "id": "RED-04",
+      "area": "Red y telecomunicaciones",
+      "req": "La planta tendrá una red de telecomunicaciones entre edificios y equipos, por fibra, radio o cobre.",
+      "origen": "D7 · Red telecom.",
+      "prio": "Alta",
+      "verif": "Prueba de fibra y continuidad"
+    },
+    {
+      "id": "RED-05",
+      "area": "Red y telecomunicaciones",
+      "req": "La planta estará conectada con el operador de red.",
+      "origen": "Operador de red",
+      "prio": "Alta",
+      "verif": "Enlace operativo confirmado"
+    },
+    {
+      "id": "RED-06",
+      "area": "Red y telecomunicaciones",
+      "req": "La planta tendrá oficinas temporales con internet (fibra, radio o Starlink; Starlink solo para temporales).",
+      "origen": "B1, B2 · Oficinas",
+      "prio": "Media",
+      "verif": "Servicio activo en la fecha pedida"
+    },
+    {
+      "id": "RED-07",
+      "area": "Red y telecomunicaciones",
+      "req": "La planta tendrá segmentadas las redes de TI y de OT, con DMZ entre ambas.",
+      "origen": "Ciberseguridad",
+      "prio": "Alta",
+      "verif": "Revisión de segmentación y pruebas de acceso"
+    },
+    {
+      "id": "RED-08",
+      "area": "Red y telecomunicaciones",
+      "req": "Cada enlace de internet de la planta (principal, redundante o temporal) estará dado de alta en la plataforma de monitoreo desde el momento en que se entrega.",
+      "origen": "A3, B2, C5 · Enlaces",
+      "prio": "Alta",
+      "verif": "Enlace visible en la plataforma de monitoreo el día de su entrega"
+    },
+    {
+      "id": "INF-01",
+      "area": "Infraestructura y energía del sitio",
+      "req": "La planta tendrá una sala o caseta de TI y control, con espacio de crecimiento.",
+      "origen": "D2 · Sala de TI",
+      "prio": "Alta",
+      "verif": "Inspección de la sala entregada"
+    },
+    {
+      "id": "INF-02",
+      "area": "Infraestructura y energía del sitio",
+      "req": "La planta tendrá gabinetes (racks) de TI y comunicaciones.",
+      "origen": "D1 · Gabinetes",
+      "prio": "Alta",
+      "verif": "Recepción contra orden de compra"
+    },
+    {
+      "id": "INF-03",
+      "area": "Infraestructura y energía del sitio",
+      "req": "La planta tendrá climatizado el cuarto de cableados.",
+      "origen": "D3 · Climatización",
+      "prio": "Media",
+      "verif": "Medición de temperatura en operación"
+    },
+    {
+      "id": "INF-04",
+      "area": "Infraestructura y energía del sitio",
+      "req": "La planta tendrá detección y extinción de incendios en el cuarto de cableados.",
+      "origen": "D4 · Incendios",
+      "prio": "Media",
+      "verif": "Inspección y prueba del sistema"
+    },
+    {
+      "id": "INF-05",
+      "area": "Infraestructura y energía del sitio",
+      "req": "La planta tendrá cableado estructurado en oficinas, sala de control y edificios.",
+      "origen": "D5 · Cableado",
+      "prio": "Media",
+      "verif": "Certificación del cableado"
+    },
+    {
+      "id": "INF-06",
+      "area": "Infraestructura y energía del sitio",
+      "req": "La obra civil de la planta incluirá canalización y ductería para el cableado de TI.",
+      "origen": "D6 · Canalización",
+      "prio": "Alta",
+      "verif": "Inspección antes de cerrar la obra civil"
+    },
+    {
+      "id": "INF-07",
+      "area": "Infraestructura y energía del sitio",
+      "req": "La planta tendrá protegida la energía de los equipos de TI (UPS u otra), con autonomía y capacidad definidas.",
+      "origen": "D8, D9 · Energía",
+      "prio": "Alta",
+      "verif": "Prueba de autonomía con carga real"
+    },
+    {
+      "id": "INF-08",
+      "area": "Infraestructura y energía del sitio",
+      "req": "La planta tendrá alimentación eléctrica dedicada (tablero y circuitos) para los equipos de TI.",
+      "origen": "D10 · Alimentación",
+      "prio": "Alta",
+      "verif": "Verificación de tablero y circuitos"
+    },
+    {
+      "id": "INF-09",
+      "area": "Infraestructura y energía del sitio",
+      "req": "La planta tendrá protección contra descargas y sobretensiones y puesta a tierra para los equipos de TI.",
+      "origen": "D11 · Tierra",
+      "prio": "Alta",
+      "verif": "Medición de puesta a tierra"
+    },
+    {
+      "id": "INF-10",
+      "area": "Infraestructura y energía del sitio",
+      "req": "La planta recibirá del equipo de construcción sus planos en la última versión y con sus actualizaciones.",
+      "origen": "A5 · Planos",
+      "prio": "Alta",
+      "verif": "Planos recibidos y versionados (Paso 1)"
+    },
+    {
+      "id": "INF-11",
+      "area": "Infraestructura y energía del sitio",
+      "req": "La planta usará radio o radioenlace y tendrá la torre o mástil necesario.",
+      "origen": "D16 · Torre",
+      "prio": "Media",
+      "verif": "Inspección de la estructura y alineación"
+    },
+    {
+      "id": "INF-12",
+      "area": "Infraestructura y energía del sitio",
+      "req": "La planta tendrá bodegas en el sitio, con cantidad y fin definidos (repuestos, materiales, equipos de TI u otro).",
+      "origen": "D17 · Bodegas",
+      "prio": "Media",
+      "verif": "Cantidad y fin de cada bodega registrados"
+    },
+    {
+      "id": "INF-13",
+      "area": "Infraestructura y energía del sitio",
+      "req": "Las bodegas de la planta que lo necesiten tendrán Wi-Fi.",
+      "origen": "D18 · Wi-Fi en bodegas",
+      "prio": "Baja",
+      "verif": "Medición de cobertura dentro de cada bodega"
+    },
+    {
+      "id": "EQP-01",
+      "area": "Equipos de red y seguridad",
+      "req": "La planta tendrá firewalls, con cantidad, capacidad, número de puertos, marca del catálogo homologado y redundancia definidos.",
+      "origen": "D12 · Equipos de red",
+      "prio": "Alta",
+      "verif": "Firewalls definidos en el Documento de Levantamiento de Equipos y aprobados por Arquitectura"
+    },
+    {
+      "id": "EQP-02",
+      "area": "Equipos de red y seguridad",
+      "req": "La planta tendrá switches (core, distribución, acceso e industriales), con cantidad, puertos de cobre y fibra, PoE y redundancia definidos.",
+      "origen": "D12 · Equipos de red",
+      "prio": "Alta",
+      "verif": "Switches definidos y puertos validados contra el diseño"
+    },
+    {
+      "id": "EQP-03",
+      "area": "Equipos de red y seguridad",
+      "req": "La planta tendrá access points en oficinas, sala de control y, si aplica, bodegas, con cantidad, cobertura y alimentación PoE definidas.",
+      "origen": "D12, D15 · Wi-Fi",
+      "prio": "Media",
+      "verif": "Cobertura confirmada en el diseño y medida en sitio"
+    },
+    {
+      "id": "EQP-04",
+      "area": "Equipos de red y seguridad",
+      "req": "La planta tendrá puertos libres de reserva en firewalls y switches para crecimiento.",
+      "origen": "D12 · Equipos de red",
+      "prio": "Media",
+      "verif": "Porcentaje de puertos libres verificado en la instalación"
+    },
+    {
+      "id": "EQP-05",
+      "area": "Equipos de red y seguridad",
+      "req": "La planta tendrá redundancia en los equipos que lo requieran, según la alta disponibilidad y el presupuesto.",
+      "origen": "A4 · Alta disponibilidad",
+      "prio": "Media",
+      "verif": "Decisión registrada por equipo en el Documento de Levantamiento de Equipos"
+    },
+    {
+      "id": "EQP-06",
+      "area": "Equipos de red y seguridad",
+      "req": "La planta usará equipos del catálogo corporativo homologado, con cada desviación justificada.",
+      "origen": "D12 · Equipos de red",
+      "prio": "Media",
+      "verif": "Desviaciones aprobadas por el Comité Técnico de Arquitectura"
+    },
+    {
+      "id": "EQP-07",
+      "area": "Equipos de red y seguridad",
+      "req": "La planta tendrá completo y aprobado el Documento de Levantamiento de Equipos antes del Design Freeze.",
+      "origen": "CMI",
+      "prio": "Alta",
+      "verif": "Documento firmado por el Arquitecto de Infraestructura (Paso 5)"
+    },
+    {
+      "id": "SRV-01",
+      "area": "Servicios de la planta",
+      "req": "La planta tendrá servicio de radiocomunicaciones.",
+      "origen": "C1 · Radio",
+      "prio": "Media",
+      "verif": "Prueba de cobertura y comunicación"
+    },
+    {
+      "id": "SRV-02",
+      "area": "Servicios de la planta",
+      "req": "La planta tendrá servicio de telefonía, en sitio o por gateway al Centro de Operaciones.",
+      "origen": "C2 · Telefonía",
+      "prio": "Media",
+      "verif": "Llamadas de prueba en ambos sentidos"
+    },
+    {
+      "id": "SRV-03",
+      "area": "Servicios de la planta",
+      "req": "La planta tendrá servicio de impresión.",
+      "origen": "C3 · Impresión",
+      "prio": "Baja",
+      "verif": "Impresión de prueba desde equipos del personal"
+    },
+    {
+      "id": "SRV-04",
+      "area": "Servicios de la planta",
+      "req": "La planta tendrá servicios de red adicionales (fibra oscura, enlaces entre subestaciones).",
+      "origen": "C4 · Redes adicionales",
+      "prio": "Media",
+      "verif": "Prueba de enlace extremo a extremo"
+    },
+    {
+      "id": "SRV-05",
+      "area": "Servicios de la planta",
+      "req": "La planta tendrá video vigilancia y control de acceso físico.",
+      "origen": "D14 · Video y acceso",
+      "prio": "Media",
+      "verif": "Prueba de cámaras y accesos"
+    },
+    {
+      "id": "SRV-06",
+      "area": "Servicios de la planta",
+      "req": "La planta tendrá red inalámbrica (Wi-Fi) en oficinas y sala de control.",
+      "origen": "D15 · Wi-Fi",
+      "prio": "Baja",
+      "verif": "Medición de cobertura"
+    },
+    {
+      "id": "COL-01",
+      "area": "Salas de juntas y colaboración",
+      "req": "La planta tendrá salas de juntas (indicar cuántas en el cuestionario).",
+      "origen": "C8 · Salas de juntas",
+      "prio": "Media",
+      "verif": "Número de salas registrado en el cuestionario"
+    },
+    {
+      "id": "COL-02",
+      "area": "Salas de juntas y colaboración",
+      "req": "Cada sala de juntas de la planta tendrá un Teams Room o, en su defecto, un sistema de cámaras OWL.",
+      "origen": "C8 · Teams Room u OWL",
+      "prio": "Media",
+      "verif": "Reunión de prueba de Teams desde cada sala"
+    },
+    {
+      "id": "COL-03",
+      "area": "Salas de juntas y colaboración",
+      "req": "Cada sala de juntas de la planta tendrá los puntos de red y la alimentación que necesita su equipo (puerto de red, PoE o toma eléctrica).",
+      "origen": "C8 · Salas de juntas",
+      "prio": "Media",
+      "verif": "Inspección de puntos de red y alimentación"
+    },
+    {
+      "id": "COL-04",
+      "area": "Salas de juntas y colaboración",
+      "req": "Los equipos de sala de la planta (Teams Room u OWL) estarán registrados en el inventario de activos y en el Documento de Levantamiento de Equipos.",
+      "origen": "C8 · Salas de juntas",
+      "prio": "Baja",
+      "verif": "Equipos en el inventario de activos"
+    },
+    {
+      "id": "OFT-01",
+      "area": "Oficinas temporales",
+      "req": "Las oficinas temporales de la planta tendrán un switch que reparta la red del enlace de internet.",
+      "origen": "B3 · Switch y Wi-Fi",
+      "prio": "Alta",
+      "verif": "Puertos activos y red funcional en las oficinas"
+    },
+    {
+      "id": "OFT-02",
+      "area": "Oficinas temporales",
+      "req": "Las oficinas temporales de la planta tendrán un access point que propague el Wi-Fi.",
+      "origen": "B3 · Switch y Wi-Fi",
+      "prio": "Alta",
+      "verif": "Medición de cobertura en las oficinas"
+    },
+    {
+      "id": "OFT-03",
+      "area": "Oficinas temporales",
+      "req": "La planta tendrá una sala de juntas temporal con un sistema de cámaras OWL (o un Teams Room).",
+      "origen": "B4 · Sala de juntas",
+      "prio": "Media",
+      "verif": "Reunión de prueba desde la sala de juntas"
+    },
+    {
+      "id": "OFT-04",
+      "area": "Oficinas temporales",
+      "req": "El enlace de las oficinas temporales estará dado de alta en la plataforma de monitoreo desde el día en que se entrega.",
+      "origen": "B1, B2 · Oficinas",
+      "prio": "Alta",
+      "verif": "Enlace visible en la plataforma de monitoreo"
+    },
+    {
+      "id": "OFT-05",
+      "area": "Oficinas temporales",
+      "req": "La planta tendrá acordada la fecha de mudanza administrativa a las oficinas permanentes, con su red y su Wi-Fi listos antes de esa fecha.",
+      "origen": "Fechas clave",
+      "prio": "Media",
+      "verif": "Mudanza realizada en la fecha acordada sin pérdida de servicio"
+    },
+    {
+      "id": "OFT-06",
+      "area": "Oficinas temporales",
+      "req": "Al terminar su uso, las oficinas temporales de la planta se darán de baja: equipos retirados, enlace cerrado y accesos revocados.",
+      "origen": "B1 · Oficinas",
+      "prio": "Media",
+      "verif": "Equipos y enlace temporales dados de baja (Paso 12)"
+    },
+    {
+      "id": "PMU-01",
+      "area": "PMU y RTU (OT)",
+      "req": "La planta tendrá PMU y RTU (indicar cuántas unidades).",
+      "origen": "E1 · PMU y RTU",
+      "prio": "Alta",
+      "verif": "Existencia y cantidad registradas con el Líder de Integración OT/IT"
+    },
+    {
+      "id": "PMU-02",
+      "area": "PMU y RTU (OT)",
+      "req": "La PMU y la RTU de la planta tendrán un enlace dedicado solo para ellas (indicar el medio).",
+      "origen": "E2 · Enlace dedicado",
+      "prio": "Alta",
+      "verif": "Decisión registrada en el diseño de telecomunicaciones"
+    },
+    {
+      "id": "PMU-03",
+      "area": "PMU y RTU (OT)",
+      "req": "La planta tendrá acordadas las fechas de implementación de la PMU y la RTU, reflejadas en el cronograma.",
+      "origen": "E3 · Fechas",
+      "prio": "Alta",
+      "verif": "Fechas registradas en el Dashboard de Cronograma"
+    },
+    {
+      "id": "PMU-04",
+      "area": "PMU y RTU (OT)",
+      "req": "La planta tendrá documentados los acuerdos reglamentarios con los entes regulatorios para activar estos equipos (ente, acuerdo y fecha de activación).",
+      "origen": "E4 · Acuerdos reglamentarios",
+      "prio": "Alta",
+      "verif": "Acuerdos archivados y confirmados por el ente"
+    },
+    {
+      "id": "PMU-05",
+      "area": "PMU y RTU (OT)",
+      "req": "La PMU y la RTU de la planta se integrarán con segmentación de red, sin conexión directa entre TI y OT.",
+      "origen": "E1, E2 · PMU y RTU",
+      "prio": "Alta",
+      "verif": "Prueba de integración y revisión de segmentación (Paso 9)"
+    },
+    {
+      "id": "COM-01",
+      "area": "Infraestructura compartida",
+      "req": "La planta compartirá equipos con otras operaciones del sitio (otra planta, planta de alimentos u otro elemento), con su capacidad disponible identificada.",
+      "origen": "F1 · Equipos compartidos",
+      "prio": "Alta",
+      "verif": "Lista de equipos compartidos con capacidad confirmada por su responsable"
+    },
+    {
+      "id": "COM-02",
+      "area": "Infraestructura compartida",
+      "req": "La planta tendrá acordados los horarios de trabajo del personal en sitio cuando comparta infraestructura con otra área, proyecto o planta.",
+      "origen": "F2 · Horarios",
+      "prio": "Media",
+      "verif": "Horarios acordados y comunicados"
+    },
+    {
+      "id": "COM-03",
+      "area": "Infraestructura compartida",
+      "req": "La planta compartirá firewalls o switches, con los puertos necesarios confirmados y disponibilidad en el equipo local.",
+      "origen": "F3 · Puertos compartidos",
+      "prio": "Alta",
+      "verif": "Puertos necesarios y disponibles confirmados por escrito"
+    },
+    {
+      "id": "COM-04",
+      "area": "Infraestructura compartida",
+      "req": "La planta compartirá enlaces de internet, con su ancho de banda, uso actual y estabilidad validados antes de depender de ellos.",
+      "origen": "F4 · Enlaces compartidos",
+      "prio": "Alta",
+      "verif": "Medición de ancho de banda y estabilidad"
+    },
+    {
+      "id": "COM-05",
+      "area": "Infraestructura compartida",
+      "req": "La planta tendrá registradas, con el responsable de cada equipo o enlace compartido, las reglas de uso y los acuerdos de servicio.",
+      "origen": "F1 a F4 · Compartido",
+      "prio": "Media",
+      "verif": "Acuerdo de uso firmado por ambas partes"
+    },
+    {
+      "id": "SEG-01",
+      "area": "Ciberseguridad y protección de datos",
+      "req": "La planta tendrá definido y aprobado con el Arquitecto de Ciberseguridad su nivel de seguridad objetivo.",
+      "origen": "Ciberseguridad",
+      "prio": "Alta",
+      "verif": "Aprobación firmada (Paso 6)"
+    },
+    {
+      "id": "SEG-02",
+      "area": "Ciberseguridad y protección de datos",
+      "req": "La planta tendrá separadas sus zonas y conductos, con DMZ industrial.",
+      "origen": "Ciberseguridad",
+      "prio": "Alta",
+      "verif": "Revisión del diseño y pruebas de segmentación"
+    },
+    {
+      "id": "SEG-03",
+      "area": "Ciberseguridad y protección de datos",
+      "req": "La planta tendrá controlado el acceso remoto, con autenticación reforzada y registro de sesiones.",
+      "origen": "Ciberseguridad",
+      "prio": "Alta",
+      "verif": "Prueba de acceso y revisión de registros"
+    },
+    {
+      "id": "SEG-04",
+      "area": "Ciberseguridad y protección de datos",
+      "req": "Los equipos de la planta estarán endurecidos: sin credenciales ni servicios por defecto.",
+      "origen": "Ciberseguridad",
+      "prio": "Alta",
+      "verif": "Revisión de configuración antes de conectar"
+    },
+    {
+      "id": "SEG-05",
+      "area": "Ciberseguridad y protección de datos",
+      "req": "La planta tendrá respaldadas las configuraciones de sus equipos y probada su restauración.",
+      "origen": "Ciberseguridad",
+      "prio": "Alta",
+      "verif": "Prueba de restauración"
+    },
+    {
+      "id": "SEG-06",
+      "area": "Ciberseguridad y protección de datos",
+      "req": "La planta tendrá activo un plan de respuesta a incidentes desde el primer día.",
+      "origen": "Ciberseguridad",
+      "prio": "Alta",
+      "verif": "Plan aprobado y contactos vigentes"
+    },
+    {
+      "id": "SEG-07",
+      "area": "Ciberseguridad y protección de datos",
+      "req": "La planta tendrá limitadas las cuentas temporales de proveedores y del equipo del proyecto, y las revocará al cierre.",
+      "origen": "Ciberseguridad",
+      "prio": "Alta",
+      "verif": "Revisión de cuentas en el Paso 12"
+    },
+    {
+      "id": "SEG-08",
+      "area": "Ciberseguridad y protección de datos",
+      "req": "La planta protegerá los datos personales y de operación según la ley local aplicable.",
+      "origen": "Legal",
+      "prio": "Media",
+      "verif": "Revisión con Legal"
+    },
+    {
+      "id": "DIS-01",
+      "area": "Disponibilidad, respaldo y recuperación",
+      "req": "La planta tendrá alta disponibilidad (depende del presupuesto del proyecto) en los sistemas que se definan.",
+      "origen": "A4 · Alta disponibilidad",
+      "prio": "Media",
+      "verif": "Decisión registrada en el Plan de Gestión y en el diseño"
+    },
+    {
+      "id": "DIS-02",
+      "area": "Disponibilidad, respaldo y recuperación",
+      "req": "La planta tendrá acordado con Operaciones el tiempo máximo aceptable sin servicio y de recuperación.",
+      "origen": "Operaciones",
+      "prio": "Alta",
+      "verif": "Valores firmados en este documento"
+    },
+    {
+      "id": "DIS-03",
+      "area": "Disponibilidad, respaldo y recuperación",
+      "req": "La planta demostrará la conmutación y recuperación ante falla de enlace, servidor y energía.",
+      "origen": "DIS-01, C5",
+      "prio": "Media",
+      "verif": "Pruebas de falla forzada (Paso 10)"
+    },
+    {
+      "id": "COR-01",
+      "area": "Servicios corporativos y SAP",
+      "req": "El personal de la planta tendrá identidades, correo y colaboración corporativos.",
+      "origen": "CMI",
+      "prio": "Media",
+      "verif": "Cuentas activas antes de la operación"
+    },
+    {
+      "id": "COR-02",
+      "area": "Servicios corporativos y SAP",
+      "req": "La planta estará integrada con SAP y mantenimiento (CMMS) a través de la DMZ.",
+      "origen": "CMI",
+      "prio": "Alta",
+      "verif": "Prueba de interfaces (Paso 9)"
+    },
+    {
+      "id": "COR-03",
+      "area": "Servicios corporativos y SAP",
+      "req": "La planta tendrá sociedad propia y llevará el frente SAP en paralelo, con sus cinco controles.",
+      "origen": "Frente SAP",
+      "prio": "Alta",
+      "verif": "Controles SAP 1 a 5 cerrados"
+    },
+    {
+      "id": "COR-04",
+      "area": "Servicios corporativos y SAP",
+      "req": "La planta estará incorporada al monitoreo de red y seguridad (NOC/SOC).",
+      "origen": "CMI",
+      "prio": "Media",
+      "verif": "Alertas recibidas en el centro de monitoreo"
+    },
+    {
+      "id": "REG-01",
+      "area": "Operador de red y entes regulatorios",
+      "req": "La planta tendrá documentados los requisitos técnicos del operador de red.",
+      "origen": "Operador de red",
+      "prio": "Alta",
+      "verif": "Requisitos firmados por el operador"
+    },
+    {
+      "id": "REG-02",
+      "area": "Operador de red y entes regulatorios",
+      "req": "La planta tendrá habilitados los servicios adicionales que exija el ente regulatorio (AMM, INDE, ICE, etc.).",
+      "origen": "C7 · Regulatorio",
+      "prio": "Alta",
+      "verif": "Servicio en operación y confirmado por el ente"
+    },
+    {
+      "id": "REG-03",
+      "area": "Operador de red y entes regulatorios",
+      "req": "La planta tendrá las autorizaciones necesarias para energización y COD.",
+      "origen": "Regulatorio",
+      "prio": "Alta",
+      "verif": "Autorizaciones archivadas"
+    },
+    {
+      "id": "PER-01",
+      "area": "Personas, equipos y accesos",
+      "req": "El personal nuevo de la planta tendrá equipo de cómputo (laptop o tablet), licencias y accesos.",
+      "origen": "G1, G3 · Personal",
+      "prio": "Media",
+      "verif": "Equipos y accesos activos"
+    },
+    {
+      "id": "PER-02",
+      "area": "Personas, equipos y accesos",
+      "req": "La planta tendrá confirmado el personal que viene de otros proyectos, con sus equipos y accesos.",
+      "origen": "G2, G3 · Personal",
+      "prio": "Media",
+      "verif": "Listado consolidado en el Excel"
+    },
+    {
+      "id": "PER-03",
+      "area": "Personas, equipos y accesos",
+      "req": "El personal de la planta tendrá activos sus accesos a SAP, Prometheus, Autodesk y Office 365 antes de empezar la instalación.",
+      "origen": "G3 · Accesos",
+      "prio": "Media",
+      "verif": "Verificación de accesos por persona"
+    },
+    {
+      "id": "PER-04",
+      "area": "Personas, equipos y accesos",
+      "req": "La planta tendrá listos los equipos, licencias y accesos antes de la fecha de entrada de los colaboradores nuevos o transferidos.",
+      "origen": "Fechas clave · G3",
+      "prio": "Media",
+      "verif": "Equipos y accesos activos antes de la fecha de entrada"
+    }
+  ],
+  "roles": [
+    "Gerente de Proyecto de Tecnología (elabora)",
+    "Representante de Operaciones",
+    "Arquitecto de Infraestructura",
+    "Arquitecto de Ciberseguridad",
+    "Líder de Integración OT/IT",
+    "Representante EPC (cuando aplique)",
+    "Sponsor Ejecutivo"
+  ],
+  "tipos": [
+    "Eólico",
+    "Solar",
+    "Solar DGR",
+    "BESS",
+    "Otros"
+  ],
+  "modalidades": [
+    "Parcial (por secciones)",
+    "Definitiva (one-shot)"
+  ],
+  "equipos": [
+    {
+      "id": "EQ-01",
+      "tipo": "Firewall",
+      "ubic": "Cuarto de cableados",
+      "cant": "",
+      "cap": "",
+      "marca": "",
+      "cobre": "",
+      "fibra": "",
+      "poe": "",
+      "red": "",
+      "comp": "",
+      "prov": "Por definir",
+      "est": "Por definir",
+      "desc": "Firewall principal de la planta: definir capacidad, puertos y redundancia.",
+      "notas": ""
+    },
+    {
+      "id": "EQ-02",
+      "tipo": "Switch core",
+      "ubic": "Cuarto de cableados",
+      "cant": "",
+      "cap": "",
+      "marca": "",
+      "cobre": "",
+      "fibra": "",
+      "poe": "",
+      "red": "",
+      "comp": "",
+      "prov": "Por definir",
+      "est": "Por definir",
+      "desc": "Switch central de la red local.",
+      "notas": ""
+    },
+    {
+      "id": "EQ-03",
+      "tipo": "Switch de acceso",
+      "ubic": "Sala de control",
+      "cant": "",
+      "cap": "",
+      "marca": "",
+      "cobre": "",
+      "fibra": "",
+      "poe": "",
+      "red": "",
+      "comp": "",
+      "prov": "Por definir",
+      "est": "Por definir",
+      "desc": "Switches de acceso de oficinas y sala de control.",
+      "notas": ""
+    },
+    {
+      "id": "EQ-04",
+      "tipo": "Switch industrial",
+      "ubic": "Campo",
+      "cant": "",
+      "cap": "",
+      "marca": "",
+      "cobre": "",
+      "fibra": "",
+      "poe": "",
+      "red": "",
+      "comp": "",
+      "prov": "Por definir",
+      "est": "Por definir",
+      "desc": "Switches industriales de la red de telecomunicaciones de campo.",
+      "notas": ""
+    },
+    {
+      "id": "EQ-05",
+      "tipo": "Access point",
+      "ubic": "Oficina",
+      "cant": "",
+      "cap": "",
+      "marca": "",
+      "cobre": "",
+      "fibra": "",
+      "poe": "",
+      "red": "",
+      "comp": "",
+      "prov": "Por definir",
+      "est": "Por definir",
+      "desc": "Access points de oficinas y sala de control (D15).",
+      "notas": ""
+    },
+    {
+      "id": "EQ-06",
+      "tipo": "Access point",
+      "ubic": "Bodega",
+      "cant": "",
+      "cap": "",
+      "marca": "",
+      "cobre": "",
+      "fibra": "",
+      "poe": "",
+      "red": "",
+      "comp": "",
+      "prov": "Por definir",
+      "est": "Por definir",
+      "desc": "Solo si se marcó Wi-Fi dentro de las bodegas (D18).",
+      "notas": ""
+    },
+    {
+      "id": "EQ-07",
+      "tipo": "Switch de acceso",
+      "ubic": "Oficina temporal",
+      "cant": 1,
+      "cap": "",
+      "marca": "",
+      "cobre": "",
+      "fibra": "",
+      "poe": "",
+      "red": "",
+      "comp": "",
+      "prov": "Por definir",
+      "est": "Por definir",
+      "desc": "Switch de las oficinas temporales (B3).",
+      "notas": ""
+    },
+    {
+      "id": "EQ-08",
+      "tipo": "Access point",
+      "ubic": "Oficina temporal",
+      "cant": 1,
+      "cap": "",
+      "marca": "",
+      "cobre": "",
+      "fibra": "",
+      "poe": "",
+      "red": "",
+      "comp": "",
+      "prov": "Por definir",
+      "est": "Por definir",
+      "desc": "Access point de Wi-Fi de las oficinas temporales (B3).",
+      "notas": ""
+    },
+    {
+      "id": "EQ-09",
+      "tipo": "Teams Room",
+      "ubic": "Oficina",
+      "cant": "",
+      "cap": "",
+      "marca": "",
+      "cobre": "",
+      "fibra": "",
+      "poe": "",
+      "red": "",
+      "comp": "",
+      "prov": "Por definir",
+      "est": "Por definir",
+      "desc": "Sala de juntas de la planta: Teams Room u OWL (C8).",
+      "notas": ""
+    },
+    {
+      "id": "EQ-10",
+      "tipo": "Cámara OWL",
+      "ubic": "Oficina temporal",
+      "cant": 1,
+      "cap": "",
+      "marca": "",
+      "cobre": "",
+      "fibra": "",
+      "poe": "",
+      "red": "",
+      "comp": "",
+      "prov": "Por definir",
+      "est": "Por definir",
+      "desc": "Sala de juntas de las oficinas temporales (B4).",
+      "notas": ""
+    }
+  ],
+  "eq": {
+    "tipos": [
+      "Firewall",
+      "Switch core",
+      "Switch de distribución",
+      "Switch de acceso",
+      "Switch industrial",
+      "Access point",
+      "Router o radio",
+      "Cámara OWL",
+      "Teams Room",
+      "Otro"
+    ],
+    "ubic": [
+      "Cuarto de cableados",
+      "Sala de control",
+      "Oficina",
+      "Bodega",
+      "Campo",
+      "Oficina temporal",
+      "Otro"
+    ],
+    "red": [
+      "Ninguna",
+      "Activo-pasivo",
+      "Activo-activo",
+      "Apilado"
+    ],
+    "prov": [
+      "CMI",
+      "EPC",
+      "OEM",
+      "Por definir"
+    ],
+    "est": [
+      "Por definir",
+      "Definido",
+      "Aprobado"
+    ],
+    "sn": [
+      "Sí",
+      "No"
+    ]
+  },
+  "pers": {
+    "origen": [
+      "Nueva contratación",
+      "Otro proyecto"
+    ],
+    "equipo": [
+      "Laptop",
+      "Tablet",
+      "Otros"
+    ],
+    "estado": [
+      "Por solicitar",
+      "Solicitado",
+      "Entregado"
+    ]
+  },
+  "tic": {
+    "estado": [
+      "Abierto",
+      "En revisión",
+      "Atendido",
+      "Rechazado"
+    ],
+    "enc": [
+      "Interno",
+      "Externo"
+    ],
+    "redes": [
+      "OT",
+      "TI",
+      "DMZ",
+      "Invitados (Wi-Fi)",
+      "Telecomunicaciones",
+      "Video vigilancia",
+      "Gestión",
+      "Otra"
+    ]
+  }
+}
