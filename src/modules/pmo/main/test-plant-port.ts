@@ -1,3 +1,4 @@
+import type { ScheduleTemplate } from '../../../shared/plant/schedule-template';
 import type { PlantDigest, PlantDocument, PlantPort } from '../../../shared/plant/types';
 
 // Apoyo de pruebas: un puerto de planta falso. El núcleo no conoce la forma del documento (constitución 10), así que
@@ -56,7 +57,25 @@ const fakeDigest = (doc: FakePlant): PlantDigest => ({
   steps: [],
 });
 
+/** Plantilla corta y distinta de la real: el núcleo solo depende de su forma. */
+export const fakeTemplate: ScheduleTemplate = {
+  activities: [
+    { id: 'P1-01', activity: 'Arranque', owner: 'PMO', durationDays: 2, dependsOn: null, isMilestone: false },
+    {
+      id: 'P1-02',
+      activity: 'Planos',
+      owner: 'EPC',
+      durationDays: 5,
+      dependsOn: 'P1-01',
+      isMilestone: false,
+    },
+    { id: 'P8-01', activity: 'Enlace', owner: 'PMO', durationDays: 1, dependsOn: 'P1-02', isMilestone: true },
+  ],
+  keyDateLinks: { internet: 'P8-01' },
+};
+
 export const fakePlantPort: PlantPort = {
+  scheduleTemplate: fakeTemplate,
   empty: () => fakePlant(),
   parse(raw) {
     const doc = raw as Partial<FakePlant> | null;

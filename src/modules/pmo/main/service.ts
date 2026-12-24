@@ -1,4 +1,5 @@
 import type { PlantDigest, PlantPort } from '../../../shared/plant/types';
+import { loadTemplate } from '../schedule/template';
 import type { SignalName } from '../domain/health';
 import type { HealthStatus, Level, TeamParams } from '../domain/types';
 import type { GeneralData, Project, ProjectStatus, PublicationStatus, Section, SectionRows } from '../model';
@@ -168,6 +169,20 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
     return { ...project, computed: computeProject(project, read.params, today(), plantPort), notices };
   };
 
+  /**
+   * Una planta nueva nace con las actividades del protocolo (spec plantas-cronograma, CP-01): fechadas desde la fecha
+   * de inicio y con las fechas clave oficiales ligadas a las suyas.
+   */
+  const seedPlantSchedule = (project: Project, port: PlantPort) => {
+    const digest = port.digest(project.plant ?? port.empty(), { location: project.general.location });
+    const { schedule } = syncWithPlant(project.general, emptySchedule(), digest);
+    return repo.updateSection(
+      project.id,
+      'schedule',
+      loadTemplate(schedule, port.scheduleTemplate, project.general.startDate, digest.keyDates),
+    );
+  };
+
   /** El proyecto para la lista: completo, o sin el documento que esté dañado. */
   const readable = (id: string): Project | null => {
     try {
@@ -219,11 +234,14 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
       };
       const created = repo.create(id, data, plant ? plantPort?.empty() : undefined);
       if (!created.ok) return { ok: false, code: created.code };
-      // CA-10: un proyecto nuevo con cronograma nace con las 4 macro (las de Plantas Nuevas no se copian).
-      if (!plant && created.value.general.scheduleMode !== 'sin') {
-        const seeded = repo.updateSection(id, 'schedule', { ...emptySchedule(), tasks: macroTasks() });
-        if (!seeded.ok) return { ok: false, code: seeded.code };
-      }
+      // CA-10: un proyecto nuevo con cronograma nace con las 4 macro; una planta, con las actividades del protocolo.
+      const seeded =
+        plant && plantPort !== undefined
+          ? seedPlantSchedule(created.value, plantPort)
+          : created.value.general.scheduleMode !== 'sin'
+            ? repo.updateSection(id, 'schedule', { ...emptySchedule(), tasks: macroTasks() })
+            : null;
+      if (seeded !== null && !seeded.ok) return { ok: false, code: seeded.code };
       return refresh(id);
     },
 

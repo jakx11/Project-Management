@@ -2,6 +2,8 @@
 // El núcleo guarda, publica y recupera el documento sin conocer su forma: solo usa este puerto y el resumen que
 // devuelve. Tipos neutros: este archivo no importa de ningún módulo.
 
+import type { ScheduleTemplate } from './schedule-template';
+
 /** El documento del Levantamiento, opaco para el núcleo: solo se sabe que es JSON y de qué versión. */
 export interface PlantDocument {
   readonly schemaVersion: 1;
@@ -71,6 +73,8 @@ export interface PlantContext {
 }
 
 export interface PlantPort {
+  /** El cronograma con que nace una planta. */
+  readonly scheduleTemplate: ScheduleTemplate;
   /** El documento de una planta nueva. */
   empty(): PlantDocument;
   /** Forma, reglas y topes; nada entra a la base ni a una copia sin pasar por aquí. */
