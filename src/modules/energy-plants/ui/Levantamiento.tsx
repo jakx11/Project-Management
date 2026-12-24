@@ -3,6 +3,8 @@ import type { Client, ProjectView } from '../../../renderer/api';
 import { hrefOf } from '../../../renderer/route';
 import { SaveBar } from '../../../renderer/ui/fields';
 import { Pill } from '../../../renderer/ui/Pill';
+import { ChecklistSub } from './ChecklistSub';
+import { CuestionarioSub } from './CuestionarioSub';
 import { FechasSub } from './FechasSub';
 import { useLevantamiento, type LevEditor } from './plant-state';
 import { ProyectoSub } from './ProyectoSub';
@@ -21,6 +23,8 @@ export interface SubProps {
 const SUBS: { key: string; label: string; Screen: ComponentType<SubProps> }[] = [
   { key: 'proyecto', label: 'Proyecto', Screen: ProyectoSub },
   { key: 'fechas', label: 'Fechas', Screen: FechasSub },
+  { key: 'cuestionario', label: 'Cuestionario', Screen: CuestionarioSub },
+  { key: 'checklist', label: 'Checklist', Screen: ChecklistSub },
 ];
 
 export function Levantamiento({

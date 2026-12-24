@@ -74,3 +74,86 @@ table.data.plant-table tbody th small {
 table.data.plant-table td .input {
   min-width: 140px;
 }
+
+/* Cuestionario */
+.plant-q {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 0;
+  padding: var(--s3) 0;
+  min-width: 0;
+}
+.plant-q legend {
+  float: left;
+  width: 100%;
+  font-weight: 600;
+  font-size: var(--fs-data);
+}
+.plant-q legend + * {
+  clear: left;
+}
+.plant-q > .hint {
+  margin: 0 0 var(--s2);
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+/* Atenuada: se dice con texto; la raya punteada solo lo acompaña. */
+.plant-q.off {
+  border-left: 3px dashed var(--control);
+  padding-left: var(--s3);
+  color: var(--muted);
+}
+.plant-answer {
+  margin: 0;
+}
+.plant-answer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--s3);
+  align-items: end;
+}
+.plant-q textarea {
+  width: 100%;
+}
+
+/* Checklist */
+.plant-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--s2);
+  margin-bottom: var(--s4);
+}
+.plant-steps a {
+  display: flex;
+  flex-direction: column;
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  text-decoration: none;
+  font-size: var(--fs-data);
+}
+.plant-steps a small {
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+.plant-steps a[aria-current='step'] {
+  border: 2px solid var(--accent-text);
+  background: var(--accent-soft);
+}
+.plant-step-head h3 {
+  margin: 0;
+}
+.plant-step-head p,
+.plant-step-head ul {
+  margin: var(--s1) 0;
+}
+table.data.plant-check .plant-point {
+  min-width: 320px;
+}
+table.data.plant-check .plant-point .tag {
+  margin-left: var(--s2);
+}
+.plant-pager {
+  justify-content: flex-end;
+}

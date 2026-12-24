@@ -60,7 +60,12 @@ describe('T607: «Proyecto»', () => {
     expect(screen.getByRole('group', { name: 'Tipo de proyecto' })).toBeTruthy();
     expect(screen.queryByLabelText('N.º de secciones (si la entrega es parcial)')).toBeNull();
     const subs = within(screen.getByRole('navigation', { name: 'Secciones del Levantamiento' }));
-    expect(subs.getAllByRole('link').map((a) => a.textContent)).toEqual(['Proyecto', 'Fechas']);
+    expect(subs.getAllByRole('link').map((a) => a.textContent)).toEqual([
+      'Proyecto',
+      'Fechas',
+      'Cuestionario',
+      'Checklist',
+    ]);
     expect(subs.getByRole('link', { name: 'Proyecto' }).getAttribute('aria-current')).toBe('page');
     await expectNoViolations();
   });
