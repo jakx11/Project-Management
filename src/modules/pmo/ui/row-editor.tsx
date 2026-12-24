@@ -3,10 +3,10 @@ import type { Client, ProjectView, Section } from '../../../renderer/api';
 import { Dialog } from '../../../renderer/ui/Dialog';
 import { StateIcon } from '../../../renderer/ui/icons';
 import { Pill } from '../../../renderer/ui/Pill';
-import { SavedPill } from './fields';
+import { SavedPill } from '../../../renderer/ui/fields';
 import { idError, type RowResult } from './row-forms';
 import { issueKey, SAVE_FAILED, useFormErrors } from './section-kit';
-import { countChanges, useDraft } from './useDraft';
+import { countChanges, useDraft } from '../../../renderer/ui/useDraft';
 
 // Listas con un editor por fila (hitos, RAID, pruebas, beneficios; boceto captura.html #raid-editar, #raid-borrador).
 // La tabla muestra lo guardado; cada fila se edita en un diálogo y se guarda sola (la sección entera, con esa fila

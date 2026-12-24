@@ -2,7 +2,7 @@ import { PageHeader } from '../../../../renderer/ui/PageHeader';
 import { StateIcon } from '../../../../renderer/ui/icons';
 import type { Summary } from '../../portfolio/aggregate-types';
 import type { LoadResult } from '../../portfolio/model';
-import { longDate, when } from '../format';
+import { longDate, when } from '../../../../renderer/ui/format';
 import { plural, type ScreenView } from './portfolio-state';
 
 // Cabecera del Tablero (boceto T114): título con logo y tema, y la fila de datos; más el titular con las acciones.

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Client, ProjectView } from '../../../renderer/api';
 import { hrefOf } from '../../../renderer/route';
 import { Pill } from '../../../renderer/ui/Pill';
-import { SaveBar } from './fields';
+import { SaveBar } from '../../../renderer/ui/fields';
 import { GeneralFields } from './GeneralFields';
 import {
   formToGeneral,
@@ -11,9 +11,9 @@ import {
   type GeneralField,
   type GeneralForm as GeneralValues,
 } from './general-form';
-import { fmt1 } from './format';
+import { fmt1 } from '../../../renderer/ui/format';
 import { NO_PROGRESS, NO_PROGRESS_DATES, ORIGIN_TEXT } from './origin';
-import { useDraft } from './useDraft';
+import { useDraft } from '../../../renderer/ui/useDraft';
 
 // Datos generales (boceto captura.html #datos, #datos-error; CA-16). Cada campo se guarda solo como borrador;
 // «Guardar datos generales» valida, guarda la sección, recalcula y publica. Nada se guarda si hay un error.

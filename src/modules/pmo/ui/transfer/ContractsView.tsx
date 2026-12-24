@@ -8,7 +8,7 @@ import type { Contract, TransferData } from '../../transfer/types';
 import { daysBetween } from '../../schedule/dates';
 import { ContractDialog } from './ContractDialog';
 import type { TransferViewProps } from './view-props';
-import { AddRowButton, RowActions } from '../row-kit';
+import { AddRowButton, RowActions } from '../../../../renderer/ui/row-kit';
 
 // T431 · Contratos y servicios (boceto 19–21, D12): pastillas con glifo y texto, resumen con «hoy», y alta, edición
 // y baja en un diálogo. Antes de aplicar se valida el documento candidato: con errores no se guarda nada (CT-29).

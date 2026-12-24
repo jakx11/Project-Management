@@ -9,7 +9,7 @@ import type { HealthStatus } from '../domain/types';
 import type { ScheduleMode } from '../model';
 import { UI_TEXTS } from '../import/reasons';
 import { DeleteProjectDialogs } from './DeleteProjectDialogs';
-import { longDate, todayIso, when } from './format';
+import { longDate, todayIso, when } from '../../../renderer/ui/format';
 import { GeneralFields, type GeneralFieldProps } from './GeneralFields';
 import {
   formToGeneral,

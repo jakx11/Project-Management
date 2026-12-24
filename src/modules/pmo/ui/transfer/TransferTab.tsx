@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Client, ProjectView } from '../../../../renderer/api';
 import { Pill } from '../../../../renderer/ui/Pill';
 import { TEXTS } from '../../transfer/texts';
-import { SaveBar } from '../fields';
+import { SaveBar } from '../../../../renderer/ui/fields';
 import { ActaFinal } from './ActaFinal';
 import { ActaTransferencia } from './ActaTransferencia';
 import { CloseView } from './CloseView';

@@ -4,7 +4,7 @@ import type { RaidStatus, RaidType } from '../domain/risk';
 import { ANCHOR_LABELS, ANCHORS, type AnchorName, type Rating } from '../domain/types';
 import type { BenefitRecord, MilestoneRecord, RaidRecord, TestRecord } from '../model';
 import { NUMBER_HINT } from './general-form';
-import { parseNumber } from './format';
+import { parseNumber } from '../../../renderer/ui/format';
 
 // Filas de las listas (hitos, RAID, pruebas, beneficios) como texto de formulario (CA-16: el borrador guarda lo
 // que la persona escribió, también a medias). Vacío = sin dato. Aquí no hay React: son funciones puras.

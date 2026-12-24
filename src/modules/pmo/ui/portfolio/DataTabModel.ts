@@ -1,5 +1,5 @@
 import type { FileInfo, LoadResult } from '../../portfolio/model';
-import { daysBetween, longDate } from '../format';
+import { daysBetween, longDate } from '../../../../renderer/ui/format';
 
 // Lógica pura de la pestaña Datos (T118): textos seguros para pantalla, fechas de lectura y archivos que no cuentan.
 

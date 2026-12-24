@@ -3,7 +3,7 @@ import type { Client, ProjectView } from '../../../renderer/api';
 import { Pill } from '../../../renderer/ui/Pill';
 import { riskLevel, type RiskAssessment, type RiskLevel } from '../domain/risk';
 import { ANCHOR_LABELS, ANCHORS, type AnchorName, type Rating } from '../domain/types';
-import { RateField, SelectField, TextAreaField, TextField } from './fields';
+import { RateField, SelectField, TextAreaField, TextField } from '../../../renderer/ui/fields';
 import { AddBar, Dash, EmptyList, Live, plural, RowLink, SortTh } from './list-parts';
 import { DraftNotice, EditorDialog, SavedNotice, useRowEditor } from './row-editor';
 import { RAID_TITLE } from './section-kit';
@@ -17,7 +17,7 @@ import {
   RAID_TYPES,
   raidToForm,
 } from './row-forms';
-import { AddRowButton, RowActions } from './row-kit';
+import { AddRowButton, RowActions } from '../../../renderer/ui/row-kit';
 
 // RAID (boceto captura.html #raid, #raid-editar, #raid-borrador; CA-09, CA-10, CA-16). Riesgo, Incidencia,
 // Dependencia y Supuesto se puntúan igual: probabilidad × impacto, y un ancla afectada da Alto sin importar el

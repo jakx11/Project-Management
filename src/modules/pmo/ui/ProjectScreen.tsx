@@ -10,7 +10,7 @@ import { splitTitle } from '../../../renderer/ui/title';
 import { GeneralTab } from './GeneralTab';
 import { Kpis } from './Kpis';
 import { nextStep } from './next-step';
-import { daysBetween, longDate, todayIso, when } from './format';
+import { daysBetween, longDate, todayIso, when } from '../../../renderer/ui/format';
 import { SectionView } from './sections';
 import { Summary } from './Summary';
 

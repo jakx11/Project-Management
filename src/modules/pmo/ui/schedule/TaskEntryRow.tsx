@@ -2,7 +2,7 @@ import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { StateIcon } from '../../../../renderer/ui/icons';
 import { OWNERS, PHASE_NAMES } from '../../schedule/compute';
 import { PHASE_NUMBERS, type Task } from '../../schedule/types';
-import { filterName, filterNumber } from '../input-filters';
+import { filterName, filterNumber } from '../../../../renderer/ui/input-filters';
 import type { TaskForm } from './task-form';
 
 // Fila nueva en blanco de la tabla de tareas (CA-09, T519), al estilo de una hoja: se escribe en la propia tabla y

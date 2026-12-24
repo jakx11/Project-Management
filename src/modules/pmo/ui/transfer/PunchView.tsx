@@ -6,7 +6,7 @@ import { TEXTS } from '../../transfer/texts';
 import type { PunchItem, PunchSeverity, PunchStatus } from '../../transfer/types';
 import { PunchDialog } from './PunchDialog';
 import type { TransferViewProps } from './view-props';
-import { AddRowButton, RowActions } from '../row-kit';
+import { AddRowButton, RowActions } from '../../../../renderer/ui/row-kit';
 
 // T431 · Pendientes (punch list, boceto 16–18): severidad y estado en texto con glifo; agregar, editar y quitar en
 // un diálogo. Los IDs `P-nn` salen de `nextId` (nunca se reutilizan) y cerrar sin fecha toma la de hoy (CT-13).

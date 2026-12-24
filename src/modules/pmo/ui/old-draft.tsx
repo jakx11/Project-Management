@@ -3,7 +3,7 @@ import type { Client, ProjectView } from '../../../renderer/api';
 import { Pill } from '../../../renderer/ui/Pill';
 import type { MilestoneRecord } from '../model';
 import { formToGeneral, generalToForm, GENERAL_FIELDS } from './general-form';
-import { parseNumber } from './format';
+import { parseNumber } from '../../../renderer/ui/format';
 import { EMPTY_MILESTONE, formToMilestone, type MilestoneForm } from './row-forms';
 
 // Borradores de antes del cronograma (D-6): un borrador de Hitos, o de Datos generales con el campo

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { fakeClient, ok } from '../../../renderer/test-utils';
+import { fakeClient, ok } from '../test-utils';
 import { useDraft } from './useDraft';
 
 // T033 (CA-16): cerrar la ventana a menos de 400 ms de teclear no pierde el texto.

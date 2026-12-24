@@ -5,9 +5,9 @@ import { StateIcon } from '../../../renderer/ui/icons';
 import { PageHeader } from '../../../renderer/ui/PageHeader';
 import { Pill } from '../../../renderer/ui/Pill';
 import { FACTOR_LABELS, WEIGHTED_FACTORS, ANNEX_A_PARAMS, type WeightedFactor } from '../domain/types';
-import { SavedPill } from './fields';
-import { fmt1, fmt2, fmtInt } from './format';
-import { filterNumber } from './input-filters';
+import { SavedPill } from '../../../renderer/ui/fields';
+import { fmt1, fmt2, fmtInt } from '../../../renderer/ui/format';
+import { filterNumber } from '../../../renderer/ui/input-filters';
 import {
   draftToParams,
   isHundred,

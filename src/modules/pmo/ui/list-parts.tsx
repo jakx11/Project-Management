@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { SortIcon } from '../../../renderer/ui/icons';
 import './capture.css';
-import { AddRowButton } from './row-kit';
+import { AddRowButton } from '../../../renderer/ui/row-kit';
 
 // Piezas de las listas de captura (hitos, RAID, pruebas, beneficios): raya con nombre accesible, columna ordenable,
 // nombre de fila que abre su editor y pie con la acción de agregar.

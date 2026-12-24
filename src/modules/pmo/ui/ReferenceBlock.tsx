@@ -1,6 +1,6 @@
 import type { MilestoneRecord } from '../model';
 import { MilestoneRows } from './MilestoneRows';
-import { fmt1 } from './format';
+import { fmt1 } from '../../../renderer/ui/format';
 import { plural } from './list-parts';
 import { ORIGIN_TEXT } from './origin';
 

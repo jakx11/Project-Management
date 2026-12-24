@@ -5,9 +5,9 @@ import { fixBaseline } from '../../schedule/edit';
 import { computeSchedule, cutoffOf, roundPct, type ScheduleComputed } from '../../schedule/compute';
 import type { ScheduleData } from '../../schedule/types';
 import { scheduleIssues } from '../../schedule/validate';
-import { SaveBar } from '../fields';
+import { SaveBar } from '../../../../renderer/ui/fields';
 import { SAVE_FAILED } from '../section-kit';
-import { useDraft } from '../useDraft';
+import { useDraft } from '../../../../renderer/ui/useDraft';
 import {
   countScheduleChanges,
   draftOf,

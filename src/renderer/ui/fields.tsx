@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { StateIcon } from '../../../renderer/ui/icons';
-import { Pill } from '../../../renderer/ui/Pill';
-import { Tip } from '../../../renderer/ui/Tip';
-import type { Rating } from '../domain/types';
+import { StateIcon } from './icons';
+import { Pill } from './Pill';
+import { Tip } from './Tip';
+import type { Rating } from '../../modules/pmo/domain/types';
 import { filterName, filterNumber } from './input-filters';
 
 // Campos de captura (DESIGN.md «Campos»): etiqueta arriba, control de 34 px, error bajo el campo con ✕ y la regla en

@@ -9,7 +9,7 @@ import { GroupsDialog, type GroupsResult } from './GroupsDialog';
 import { PointDialog, STATUS_LABELS, type PointErrors, type PointField } from './PointDialog';
 import type { TransferViewProps } from './view-props';
 import './PackageView.css';
-import { AddRowButton, RowActions } from '../row-kit';
+import { AddRowButton, RowActions } from '../../../../renderer/ui/row-kit';
 
 // Paquete de verificación (T430; boceto 10–15, 42, 43; D4, D13): lista con filtros, estado desde la lista, editor de
 // punto, grupos y quitar con confirmación. Toda la edición estructural pasa por `edit.ts`; el ID quitado no vuelve (CT-15).

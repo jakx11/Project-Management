@@ -5,11 +5,11 @@ import { taskKey } from '../../schedule/compute';
 import { daysBetween } from '../../schedule/dates';
 import type { KeyDate, ScheduleData } from '../../schedule/types';
 import { MAX_KEY_DATES, scheduleIssues } from '../../schedule/validate';
-import { SelectField, TextField } from '../fields';
+import { SelectField, TextField } from '../../../../renderer/ui/fields';
 import { blankKeyDate, formToKeyDate, keyDateToForm, signed, type KeyDateForm } from './key-date-form';
 import { Dash, KeyDatePill } from './parts';
 import type { ViewProps } from './ScheduleTab';
-import { AddRowButton, RowActions } from '../row-kit';
+import { AddRowButton, RowActions } from '../../../../renderer/ui/row-kit';
 
 // Fechas clave (boceto 18–20): fase de la tarea ligada, fin plan de la actividad, margen y estado. Cada fecha clave
 // se edita en su diálogo y pasa al borrador al aplicarla (CR-09, CR-21).

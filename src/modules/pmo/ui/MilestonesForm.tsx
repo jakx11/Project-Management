@@ -5,7 +5,7 @@ import { HealthPill, Pill } from '../../../renderer/ui/Pill';
 import { health } from '../domain/health';
 import type { MilestoneRecord } from '../model';
 import { SAVE_FAILED } from './section-kit';
-import { SelectField, TextAreaField, TextField } from './fields';
+import { SelectField, TextAreaField, TextField } from '../../../renderer/ui/fields';
 import { AddBar, EmptyList, Live, plural, RowLink, SortTh } from './list-parts';
 import { DraftNotice, EditorDialog, SavedNotice, useRowEditor } from './row-editor';
 import {
@@ -16,7 +16,7 @@ import {
   MILESTONE_STATUSES,
   milestoneToForm,
 } from './row-forms';
-import { AddRowButton, RowActions } from './row-kit';
+import { AddRowButton, RowActions } from '../../../renderer/ui/row-kit';
 
 // Hitos de un proyecto SIN cronograma (S7 de la 1.2, CA-12): se capturan, editan y quitan a mano. Con cronograma los
 // hitos son los vigentes y no se editan (`ProjectMilestones`).

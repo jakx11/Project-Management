@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Dialog } from '../../../../renderer/ui/Dialog';
 import { TEXTS } from '../../transfer/texts';
 import { POINT_STATUSES, type Group, type Phase, type Point, type PointStatus } from '../../transfer/types';
-import { SelectField, TextAreaField, TextField } from '../fields';
+import { SelectField, TextAreaField, TextField } from '../../../../renderer/ui/fields';
 
 // Editor de punto del Paquete (boceto 13 y 14; D4): solo texto, sin crear carpetas ni abrir evidencias.
 // Trabaja sobre una copia: nada cambia hasta «Aplicar» (o «Agregar punto T-xx»), que valida con `transferIssues`.

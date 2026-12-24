@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Dialog } from '../../../../renderer/ui/Dialog';
 import type { Baseline, ScheduleData } from '../../schedule/types';
-import { TextField } from '../fields';
+import { TextField } from '../../../../renderer/ui/fields';
 
 // Línea base (boceto 24 y 25; CR-20, D-3): «Fijar» y «Reemplazar» piden la versión y guardan en un solo paso, con
 // los cambios pendientes del cronograma. Reemplazar muestra la versión y la fecha actuales antes de confirmar.

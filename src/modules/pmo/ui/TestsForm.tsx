@@ -2,7 +2,7 @@ import type { Client, ProjectView } from '../../../renderer/api';
 import { HealthPill, Pill } from '../../../renderer/ui/Pill';
 import { health } from '../domain/health';
 import type { TestRecord } from '../model';
-import { SelectField, TextAreaField, TextField } from './fields';
+import { SelectField, TextAreaField, TextField } from '../../../renderer/ui/fields';
 import { AddBar, Dash, EmptyList, Live, plural, RowLink } from './list-parts';
 import { DraftNotice, EditorDialog, SavedNotice, useRowEditor } from './row-editor';
 import {
@@ -14,7 +14,7 @@ import {
   TEST_RESULTS,
   testToForm,
 } from './row-forms';
-import { AddRowButton, RowActions } from './row-kit';
+import { AddRowButton, RowActions } from '../../../renderer/ui/row-kit';
 
 // Pruebas (boceto captura.html #pruebas; CA-13, CA-16). Una prueba «No pasa» de severidad Crítica o Alta pone la
 // calidad en Crítico; el editor muestra en vivo cómo queda la señal de calidad del proyecto.

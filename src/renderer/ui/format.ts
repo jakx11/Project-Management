@@ -1,5 +1,5 @@
-import { localDay } from '../../../shared/day';
-import { formatDecimal } from '../domain/format';
+import { localDay } from '../../shared/day';
+import { formatDecimal } from '../../modules/pmo/domain/format';
 
 // Formato en pantalla (plan §0): miles con punto, decimales con coma, fechas ISO en tablas.
 

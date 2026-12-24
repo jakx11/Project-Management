@@ -1,6 +1,6 @@
 import { PHASES } from '../domain/types';
 import type { GeneralData, ProjectStatus, ScheduleMode } from '../model';
-import { parseNumber } from './format';
+import { parseNumber } from '../../../renderer/ui/format';
 
 // Datos generales como texto de formulario (CA-16: el borrador guarda lo que la persona escribió, también a medias).
 // El % de avance ya no se captura (viene del cronograma): no es un campo del formulario ni del borrador. Vacío = sin dato. Los números se escriben como en pantalla: `420.000`, `31,5`.

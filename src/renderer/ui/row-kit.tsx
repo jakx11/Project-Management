@@ -1,4 +1,4 @@
-import { PencilIcon, TrashIcon } from '../../../renderer/ui/icons';
+import { PencilIcon, TrashIcon } from './icons';
 
 // Piezas de las listas con filas agregables (CA-15, CA-16): el botón «+ Agregar …» (arriba y debajo de la última
 // fila) y los íconos de lápiz y papelera de cada fila.

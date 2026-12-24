@@ -6,7 +6,7 @@ import { anchorLevel } from '../domain/classify';
 import type { ControlPoint } from '../domain/control-points';
 import { ANCHOR_LABELS, ANCHORS, type Level } from '../domain/types';
 import type { ControlPointRecord } from '../model';
-import { fmt1, fmt2, fmtInt } from './format';
+import { fmt1, fmt2, fmtInt } from '../../../renderer/ui/format';
 import { NO_PROGRESS, ORIGIN_TEXT } from './origin';
 
 // Resumen del proyecto (boceto pmo-proyecto.html): matriz de Puntos de Control con la línea de vida PULSE, y los

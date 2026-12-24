@@ -124,33 +124,21 @@
           "q": "Medio de enlace de internet disponible en el sitio",
           "pasos": "4, 6, 7",
           "kind": "list",
-          "opts": [
-            "Fibra (recomendado)",
-            "Radioenlace",
-            "Por definir"
-          ]
+          "opts": ["Fibra (recomendado)", "Radioenlace", "Por definir"]
         },
         {
           "id": "A4",
           "q": "¿Tendrá alta disponibilidad? (depende del presupuesto del proyecto)",
           "pasos": "5, 6, 10",
           "kind": "list",
-          "opts": [
-            "Sí",
-            "No",
-            "Por definir con el presupuesto"
-          ]
+          "opts": ["Sí", "No", "Por definir con el presupuesto"]
         },
         {
           "id": "A5",
           "q": "Planos de la planta enviados por el equipo de construcción (civiles, eléctricos, de implantación y de subestación): versión y fecha de recepción",
           "pasos": "1, 2, 4, 5",
           "kind": "list",
-          "opts": [
-            "Recibidos",
-            "Pendientes",
-            "Recibidos parcialmente"
-          ]
+          "opts": ["Recibidos", "Pendientes", "Recibidos parcialmente"]
         },
         {
           "id": "A6",
@@ -168,43 +156,28 @@
           "q": "¿Habrá oficinas temporales?",
           "pasos": "7, 8",
           "kind": "list",
-          "opts": [
-            "Sí",
-            "No"
-          ]
+          "opts": ["Sí", "No"]
         },
         {
           "id": "B2",
           "q": "Si hay: ¿tendrán enlace de internet? ¿Por qué medio?",
           "pasos": "7, 8",
           "kind": "list",
-          "opts": [
-            "Sí",
-            "No"
-          ]
+          "opts": ["Sí", "No"]
         },
         {
           "id": "B3",
           "q": "Si hay: ¿se instalará un switch y un access point para el Wi-Fi de las oficinas temporales?",
           "pasos": "7, 8",
           "kind": "list",
-          "opts": [
-            "Sí",
-            "No",
-            "Por definir"
-          ]
+          "opts": ["Sí", "No", "Por definir"]
         },
         {
           "id": "B4",
           "q": "Si hay: ¿tendrán sala de juntas? ¿Necesitarán un sistema de cámaras OWL (o Teams Room)?",
           "pasos": "7, 8",
           "kind": "list",
-          "opts": [
-            "Sí - con OWL",
-            "Sí - con Teams Room",
-            "Sí - sin equipo",
-            "No tendrán sala de juntas"
-          ]
+          "opts": ["Sí - con OWL", "Sí - con Teams Room", "Sí - sin equipo", "No tendrán sala de juntas"]
         }
       ]
     },
@@ -216,82 +189,56 @@
           "q": "¿Tendrá servicio de radiocomunicaciones?",
           "pasos": "6, 9, 10",
           "kind": "list",
-          "opts": [
-            "Sí",
-            "No"
-          ]
+          "opts": ["Sí", "No"]
         },
         {
           "id": "C2",
           "q": "¿Tendrá servicio de telefonía? Si sí: ¿teléfono en sitio o llamada por gateway hacia el Centro de Operaciones?",
           "pasos": "6, 9, 10",
           "kind": "list",
-          "opts": [
-            "No",
-            "Sí - teléfono en sitio",
-            "Sí - solo gateway al Centro de Operaciones"
-          ]
+          "opts": ["No", "Sí - teléfono en sitio", "Sí - solo gateway al Centro de Operaciones"]
         },
         {
           "id": "C3",
           "q": "¿Tendrá servicio de impresión?",
           "pasos": "6, 9",
           "kind": "list",
-          "opts": [
-            "Sí",
-            "No"
-          ]
+          "opts": ["Sí", "No"]
         },
         {
           "id": "C4",
           "q": "¿Tendrá servicios de red adicionales (fibra oscura, enlaces de datos entre subestaciones, etc.)?",
           "pasos": "6, 9",
           "kind": "list",
-          "opts": [
-            "Sí",
-            "No"
-          ]
+          "opts": ["Sí", "No"]
         },
         {
           "id": "C5",
           "q": "¿Tendrá enlace de internet redundante?",
           "pasos": "6, 7, 10",
           "kind": "list",
-          "opts": [
-            "Sí",
-            "No"
-          ]
+          "opts": ["Sí", "No"]
         },
         {
           "id": "C6",
           "q": "¿Necesitará más de 5 IPs públicas de los proveedores de internet?",
           "pasos": "6, 7",
           "kind": "list",
-          "opts": [
-            "Sí",
-            "No"
-          ]
+          "opts": ["Sí", "No"]
         },
         {
           "id": "C7",
           "q": "¿Tendrá algún servicio adicional por normativa de un ente regulatorio (AMM, INDE, ICE, etc.)?",
           "pasos": "4, 6, 9",
           "kind": "list",
-          "opts": [
-            "Sí",
-            "No"
-          ]
+          "opts": ["Sí", "No"]
         },
         {
           "id": "C8",
           "q": "Salas de juntas de la planta: ¿se habilitarán Teams Rooms o, en su defecto, se comprará un sistema de cámaras OWL? ¿Cuántas salas?",
           "pasos": "4, 6, 7, 8, 10",
           "kind": "list",
-          "opts": [
-            "Teams Room",
-            "OWL",
-            "No"
-          ]
+          "opts": ["Teams Room", "OWL", "No"]
         }
       ]
     },
@@ -303,89 +250,56 @@
           "q": "¿Quién proveerá los gabinetes (racks) de TI y comunicaciones?",
           "pasos": "6, 7, 8",
           "kind": "list",
-          "opts": [
-            "CMI",
-            "Contratista EPC",
-            "Proveedor del equipo (OEM)",
-            "Por definir"
-          ]
+          "opts": ["CMI", "Contratista EPC", "Proveedor del equipo (OEM)", "Por definir"]
         },
         {
           "id": "D2",
           "q": "Sala o caseta de TI y control: ¿existe, la construye el EPC o será prefabricada?",
           "pasos": "5, 6, 8",
           "kind": "list",
-          "opts": [
-            "Existente",
-            "Nueva (EPC)",
-            "Caseta o contenedor prefabricado"
-          ]
+          "opts": ["Existente", "Nueva (EPC)", "Caseta o contenedor prefabricado"]
         },
         {
           "id": "D3",
           "q": "¿Habrá climatización en el cuarto de cableados?",
           "pasos": "5, 6",
           "kind": "list",
-          "opts": [
-            "Sí",
-            "No",
-            "Por definir"
-          ]
+          "opts": ["Sí", "No", "Por definir"]
         },
         {
           "id": "D4",
           "q": "¿Habrá detección y extinción de incendios en el cuarto de cableados?",
           "pasos": "5, 6",
           "kind": "list",
-          "opts": [
-            "Sí",
-            "No",
-            "Por definir"
-          ]
+          "opts": ["Sí", "No", "Por definir"]
         },
         {
           "id": "D5",
           "q": "¿Habrá cableado estructurado (oficinas, sala de control, edificios)? ¿Quién lo instala?",
           "pasos": "6, 7, 8",
           "kind": "list",
-          "opts": [
-            "Sí",
-            "No"
-          ]
+          "opts": ["Sí", "No"]
         },
         {
           "id": "D6",
           "q": "¿La obra civil incluirá canalización y ductería para el cableado de TI (a sala de control, oficinas y campo)?",
           "pasos": "5, 8",
           "kind": "list",
-          "opts": [
-            "Sí",
-            "No",
-            "Por definir"
-          ]
+          "opts": ["Sí", "No", "Por definir"]
         },
         {
           "id": "D7",
           "q": "Red de telecomunicaciones entre edificios y equipos: ¿por qué medio y quién la tiende?",
           "pasos": "6, 7, 8",
           "kind": "list",
-          "opts": [
-            "Fibra",
-            "Radio",
-            "Cobre"
-          ]
+          "opts": ["Fibra", "Radio", "Cobre"]
         },
         {
           "id": "D8",
           "q": "Protección de energía de los equipos de TI",
           "pasos": "5, 6, 7",
           "kind": "list",
-          "opts": [
-            "UPS",
-            "UPS con banco de baterías",
-            "Sistema DC",
-            "Generador de respaldo"
-          ]
+          "opts": ["UPS", "UPS con banco de baterías", "Sistema DC", "Generador de respaldo"]
         },
         {
           "id": "D9",
@@ -398,95 +312,63 @@
           "q": "¿Quién entrega la alimentación eléctrica (tablero y circuitos dedicados) para los equipos de TI?",
           "pasos": "5, 8",
           "kind": "list",
-          "opts": [
-            "EPC",
-            "CMI",
-            "Por definir"
-          ]
+          "opts": ["EPC", "CMI", "Por definir"]
         },
         {
           "id": "D11",
           "q": "¿Habrá protección contra descargas y sobretensiones, y puesta a tierra para los equipos de TI?",
           "pasos": "5, 6, 8",
           "kind": "list",
-          "opts": [
-            "Sí",
-            "No",
-            "Por definir con el EPC"
-          ]
+          "opts": ["Sí", "No", "Por definir con el EPC"]
         },
         {
           "id": "D12",
           "q": "¿Quién proveerá los equipos de red y seguridad (switches, firewalls y access points)?",
           "pasos": "6, 7",
           "kind": "list",
-          "opts": [
-            "CMI (catálogo)",
-            "Proveedor del SCADA",
-            "EPC"
-          ]
+          "opts": ["CMI (catálogo)", "Proveedor del SCADA", "EPC"]
         },
         {
           "id": "D13",
           "q": "¿Quién proveerá el SCADA o sistema de control?",
           "pasos": "5, 6, 7",
           "kind": "list",
-          "opts": [
-            "OEM del equipo",
-            "Proveedor independiente",
-            "Por definir"
-          ]
+          "opts": ["OEM del equipo", "Proveedor independiente", "Por definir"]
         },
         {
           "id": "D14",
           "q": "¿Habrá video vigilancia y control de acceso físico? ¿Quién los provee?",
           "pasos": "6, 7, 8",
           "kind": "list",
-          "opts": [
-            "Sí",
-            "No"
-          ]
+          "opts": ["Sí", "No"]
         },
         {
           "id": "D15",
           "q": "¿Habrá red inalámbrica (Wi-Fi) en oficinas y sala de control?",
           "pasos": "6, 8",
           "kind": "list",
-          "opts": [
-            "Sí",
-            "No"
-          ]
+          "opts": ["Sí", "No"]
         },
         {
           "id": "D16",
           "q": "Si hay radio o radioenlace: ¿se requiere torre o mástil? ¿Quién lo provee e instala?",
           "pasos": "5, 6, 8",
           "kind": "list",
-          "opts": [
-            "Sí",
-            "No"
-          ]
+          "opts": ["Sí", "No"]
         },
         {
           "id": "D17",
           "q": "¿Habrá bodegas en el sitio? ¿Cuántas y para qué fin?",
           "pasos": "5, 6, 7, 8",
           "kind": "list",
-          "opts": [
-            "Sí",
-            "No"
-          ]
+          "opts": ["Sí", "No"]
         },
         {
           "id": "D18",
           "q": "Si hay bodegas: ¿necesitarán Wi-Fi dentro?",
           "pasos": "6, 8, 9",
           "kind": "list",
-          "opts": [
-            "Sí",
-            "No",
-            "Por definir"
-          ]
+          "opts": ["Sí", "No", "Por definir"]
         }
       ]
     },
@@ -498,23 +380,14 @@
           "q": "¿Existirán PMU (unidad de medición fasorial) y RTU (unidad terminal remota) en la planta?",
           "pasos": "4, 6, 9",
           "kind": "list",
-          "opts": [
-            "PMU",
-            "RTU",
-            "Ambos",
-            "Ninguno"
-          ]
+          "opts": ["PMU", "RTU", "Ambos", "Ninguno"]
         },
         {
           "id": "E2",
           "q": "Si existen: ¿se necesitará un enlace dedicado solo para ellos?",
           "pasos": "6, 7, 8, 9",
           "kind": "list",
-          "opts": [
-            "Sí",
-            "No",
-            "Por definir"
-          ]
+          "opts": ["Sí", "No", "Por definir"]
         },
         {
           "id": "E3",
@@ -538,10 +411,7 @@
           "q": "¿La planta podrá compartir equipos con otras operaciones existentes en el lugar (otra planta, una planta de alimentos u otro elemento)? ¿Cuáles y con qué capacidad?",
           "pasos": "4, 5, 6",
           "kind": "list",
-          "opts": [
-            "Sí",
-            "No"
-          ]
+          "opts": ["Sí", "No"]
         },
         {
           "id": "F2",
@@ -985,9 +855,7 @@
       "nombre": "Diseñar infraestructura, comunicaciones, seguridad y servicios",
       "corto": "Diseño de sistemas",
       "aprueba": "Comité Técnico de Arquitectura y Gerente de Proyecto de Tecnología",
-      "fk": [
-        "construccion"
-      ],
+      "fk": ["construccion"],
       "items": [
         {
           "id": "6.1",
@@ -1074,10 +942,7 @@
       "nombre": "Presupuestar y contratar con Abastecimiento Estratégico",
       "corto": "Abastecimiento Estratégico",
       "aprueba": "Gerente de Proyecto de Tecnología, Finanzas y Comité Directivo (compras mayores)",
-      "fk": [
-        "internet",
-        "colaboradores"
-      ],
+      "fk": ["internet", "colaboradores"],
       "items": [
         {
           "id": "7.1",
@@ -1164,10 +1029,7 @@
       "nombre": "Construir e instalar",
       "corto": "Instalación",
       "aprueba": "Gerente de Proyecto de Tecnología",
-      "fk": [
-        "equipos",
-        "mudanza"
-      ],
+      "fk": ["equipos", "mudanza"],
       "items": [
         {
           "id": "8.1",
@@ -1335,9 +1197,7 @@
       "nombre": "Probar y aceptar",
       "corto": "Pruebas",
       "aprueba": "Gerente de Proyecto de Tecnología y Representante de Operaciones",
-      "fk": [
-        "pruebas"
-      ],
+      "fk": ["pruebas"],
       "items": [
         {
           "id": "10.1",
@@ -1418,10 +1278,7 @@
       "nombre": "Poner en marcha y estabilizar",
       "corto": "Go Live",
       "aprueba": "Sponsor Ejecutivo y Comité Directivo (Go/No-Go)",
-      "fk": [
-        "energizacion",
-        "cod"
-      ],
+      "fk": ["energizacion", "cod"],
       "items": [
         {
           "id": "11.1",
@@ -1496,10 +1353,7 @@
       "nombre": "Entregar a Operaciones y cerrar",
       "corto": "Entrega y cierre",
       "aprueba": "Gerente de Planta (Operaciones) y PMO",
-      "fk": [
-        "mudanza",
-        "cod"
-      ],
+      "fk": ["mudanza", "cod"],
       "items": [
         {
           "id": "12.1",
@@ -2293,17 +2147,8 @@
     "Representante EPC (cuando aplique)",
     "Sponsor Ejecutivo"
   ],
-  "tipos": [
-    "Eólico",
-    "Solar",
-    "Solar DGR",
-    "BESS",
-    "Otros"
-  ],
-  "modalidades": [
-    "Parcial (por secciones)",
-    "Definitiva (one-shot)"
-  ],
+  "tipos": ["Eólico", "Solar", "Solar DGR", "BESS", "Otros"],
+  "modalidades": ["Parcial (por secciones)", "Definitiva (one-shot)"],
   "equipos": [
     {
       "id": "EQ-01",
@@ -2498,55 +2343,19 @@
       "Oficina temporal",
       "Otro"
     ],
-    "red": [
-      "Ninguna",
-      "Activo-pasivo",
-      "Activo-activo",
-      "Apilado"
-    ],
-    "prov": [
-      "CMI",
-      "EPC",
-      "OEM",
-      "Por definir"
-    ],
-    "est": [
-      "Por definir",
-      "Definido",
-      "Aprobado"
-    ],
-    "sn": [
-      "Sí",
-      "No"
-    ]
+    "red": ["Ninguna", "Activo-pasivo", "Activo-activo", "Apilado"],
+    "prov": ["CMI", "EPC", "OEM", "Por definir"],
+    "est": ["Por definir", "Definido", "Aprobado"],
+    "sn": ["Sí", "No"]
   },
   "pers": {
-    "origen": [
-      "Nueva contratación",
-      "Otro proyecto"
-    ],
-    "equipo": [
-      "Laptop",
-      "Tablet",
-      "Otros"
-    ],
-    "estado": [
-      "Por solicitar",
-      "Solicitado",
-      "Entregado"
-    ]
+    "origen": ["Nueva contratación", "Otro proyecto"],
+    "equipo": ["Laptop", "Tablet", "Otros"],
+    "estado": ["Por solicitar", "Solicitado", "Entregado"]
   },
   "tic": {
-    "estado": [
-      "Abierto",
-      "En revisión",
-      "Atendido",
-      "Rechazado"
-    ],
-    "enc": [
-      "Interno",
-      "Externo"
-    ],
+    "estado": ["Abierto", "En revisión", "Atendido", "Rechazado"],
+    "enc": ["Interno", "Externo"],
     "redes": [
       "OT",
       "TI",

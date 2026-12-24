@@ -12,7 +12,7 @@ import { Dialog } from '../../../renderer/ui/Dialog';
 import { StateIcon } from '../../../renderer/ui/icons';
 import { PageHeader } from '../../../renderer/ui/PageHeader';
 import { Pill } from '../../../renderer/ui/Pill';
-import { when } from './format';
+import { when } from '../../../renderer/ui/format';
 
 // «Recuperar mis proyectos» (boceto recuperar.html, CA-18). Pregunta: «¿Qué copias mías hay en la carpeta del equipo,
 // y cuáles traigo a esta app?». Con la base dañada (`MigrationFailed`) el mismo botón la aparta y crea una nueva (T026).

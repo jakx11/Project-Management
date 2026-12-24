@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { localDay } from '../../../shared/day';
+import { localDay } from '../../shared/day';
 import { todayIso } from './format';
 
 // D-12 (plan pmo-cronograma §4.6): la interfaz usa el mismo «hoy» local que el proceso principal.

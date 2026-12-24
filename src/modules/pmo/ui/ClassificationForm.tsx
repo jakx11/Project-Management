@@ -25,11 +25,11 @@ import {
 } from '../domain/types';
 import type { ClassificationData } from '../model';
 import { countMarked, effectiveTechScore, type TechChecklist } from '../domain/tech-checklist';
-import { FieldError, Rate, SaveBar } from './fields';
-import { fmt1, fmt2, fmtInt } from './format';
+import { FieldError, Rate, SaveBar } from '../../../renderer/ui/fields';
+import { fmt1, fmt2, fmtInt } from '../../../renderer/ui/format';
 import { SectionNotices, useSectionSave } from './section-kit';
 import { TechChecklistBox } from './TechChecklistBox';
-import { useDraft } from './useDraft';
+import { useDraft } from '../../../renderer/ui/useDraft';
 
 // Clasificación (boceto captura.html #clasificacion, #clasificacion-falta; CA-02, CA-03, CA-05, CA-16). Pregunta:
 // «¿Qué dato falta o está mal, y qué cambia el resultado?». La responde el panel «Nivel de gobierno», que se

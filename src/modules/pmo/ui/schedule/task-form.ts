@@ -1,4 +1,4 @@
-import { parseNumber } from '../format';
+import { parseNumber } from '../../../../renderer/ui/format';
 import type { IsoDay, PhaseNumber, Task } from '../../schedule/types';
 
 // Una tarea como texto de formulario: lo que la persona escribe en el editor (fechas `AAAA-MM-DD`, números con coma).

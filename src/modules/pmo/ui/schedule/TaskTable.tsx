@@ -10,7 +10,7 @@ import { taskErrors, TaskEditor } from './TaskEditor';
 import { blankTask, taskToForm, type TaskForm } from './task-form';
 import { TaskEntryRow } from './TaskEntryRow';
 import type { ViewProps } from './ScheduleTab';
-import { AddRowButton, RowActions } from '../row-kit';
+import { AddRowButton, RowActions } from '../../../../renderer/ui/row-kit';
 
 // Tabla de tareas (boceto 01–08). Las tareas ya creadas se editan con el lápiz, en su diálogo (D-4). Agregar (CA-09,
 // T519) abre una fila nueva en blanco en la propia tabla, debajo de la fila activa, con el ID siguiente y la fase de la

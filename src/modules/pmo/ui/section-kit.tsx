@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useState } from 'react';
 import type { Client, ProjectView, Section } from '../../../renderer/api';
+import { SAVE_FAILED, useFormErrors } from '../../../renderer/ui/form-errors';
 import { Pill } from '../../../renderer/ui/Pill';
 import type { ValidationIssue } from '../main/validation';
 import type { FormErrors } from './row-forms';
-import type { FormValues } from './useDraft';
+import type { FormValues } from '../../../renderer/ui/useDraft';
 
 // Piezas comunes de las secciones de captura (T024): errores por campo con foco al primero inválido, el aviso de
 // errores y el guardado de una sección entera (clasificación y Puntos de Control).
@@ -11,7 +12,7 @@ import type { FormValues } from './useDraft';
 /** Título de la sección RAID: un solo sitio para cambiarlo. */
 export const RAID_TITLE = 'RAID (Risk, Assumption, Issue, Dependency)';
 
-export const SAVE_FAILED = 'No se pudo guardar. Lo escrito sigue como borrador.';
+export { SAVE_FAILED, useFormErrors };
 
 /**
  * Ruta del servicio → clave de campo del formulario: `classification.factors.dependencies` → `factors.dependencies`,
@@ -33,39 +34,6 @@ export function issuesToErrors(
   const errors: FormErrors = {};
   for (const { field, message } of issues) errors[issueKey(section, field, indexMap)] ??= message;
   return errors;
-}
-
-/** Errores por campo: se limpian al corregir el campo, y el foco va al primero inválido tras un intento fallido. */
-export function useFormErrors() {
-  const [errors, setErrors] = useState<FormErrors>({});
-  const [focusTick, setFocusTick] = useState(0);
-  // El contenedor del formulario se marca con `data-capture={scope}` y se busca en el documento al fallar.
-  const scope = useId();
-
-  useEffect(() => {
-    if (focusTick === 0) return;
-    const box = [...document.querySelectorAll('[data-capture]')].find(
-      (el) => el.getAttribute('data-capture') === scope,
-    );
-    const bad = box?.querySelector<HTMLElement>('[aria-invalid="true"]');
-    // Una calificación 1-5 es un grupo de botones: el foco va al primero.
-    (bad?.getAttribute('role') === 'radiogroup' ? bad.querySelector<HTMLElement>('button') : bad)?.focus();
-  }, [focusTick, scope]);
-
-  /** Muestra los errores y lleva el foco al primero. */
-  const fail = useCallback((next: FormErrors) => {
-    setErrors(next);
-    setFocusTick((t) => t + 1);
-  }, []);
-  const clear = useCallback(
-    (key: string) =>
-      setErrors((prev) =>
-        key in prev ? Object.fromEntries(Object.entries(prev).filter(([k]) => k !== key)) : prev,
-      ),
-    [],
-  );
-  const clearAll = useCallback(() => setErrors({}), []);
-  return { errors, fail, clear, clearAll, scope };
 }
 
 /** Avisos sobre la captura: borrador recuperado y datos no válidos (con los que no caben bajo un campo). El guardado va en `SaveBar`. */

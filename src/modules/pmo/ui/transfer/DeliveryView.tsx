@@ -4,11 +4,11 @@ import { Pill, type Tone } from '../../../../renderer/ui/Pill';
 import { FULL_PROJECT_PHASE, nextId, removePhase, setModality } from '../../transfer/edit';
 import { TEXTS } from '../../transfer/texts';
 import { MODALITIES, type Delivery, type Phase, type TransferPhaseStatus } from '../../transfer/types';
-import { SelectField, TextField } from '../fields';
+import { SelectField, TextField } from '../../../../renderer/ui/fields';
 import './DeliveryView.css';
 import { DefinitiveDialog, PhaseDialog, RemovePhaseDialog } from './PhaseDialog';
 import type { TransferViewProps } from './view-props';
-import { AddRowButton, RowActions } from '../row-kit';
+import { AddRowButton, RowActions } from '../../../../renderer/ui/row-kit';
 
 // T429 · Entrega y fases (boceto 07, 08, 09 y 41; CT-09, CT-16, CT-28). Los datos del proyecto se leen de «Datos
 // generales» y no se editan aquí; los de la entrega y las fases sí. La estructura la cambia solo `edit.ts`.

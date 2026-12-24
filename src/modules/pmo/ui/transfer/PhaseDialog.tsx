@@ -9,7 +9,7 @@ import {
 } from '../../transfer/types';
 import { TEXTS } from '../../transfer/texts';
 import { transferIssues } from '../../transfer/validate';
-import { SelectField, TextAreaField, TextField } from '../fields';
+import { SelectField, TextAreaField, TextField } from '../../../../renderer/ui/fields';
 import { errorKey } from './transfer-state';
 
 // T429 · diálogo de fase (boceto 09) y confirmación de quitar (boceto 41). El diálogo valida con `transferIssues`

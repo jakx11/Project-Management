@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Client } from '../../../renderer/api';
-import type { Section } from '../model';
+import type { Client } from '../api';
+import type { Section } from '../../modules/pmo/model';
 
 // Borrador por campo (CA-16, plan R-5): cada cambio se guarda solo, con una espera corta y al salir del campo,
 // para que un cierre inesperado pierda como máximo el último campo editado. «Guardar» de la vista valida y

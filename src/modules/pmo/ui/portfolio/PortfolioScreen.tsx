@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type Rea
 import type { Client, PdfRequest } from '../../../../renderer/api';
 import { NO_FILTERS } from '../../portfolio/aggregate-types';
 import { summarize } from '../../portfolio/aggregate';
-import { longDate, todayIso, when } from '../format';
+import { longDate, todayIso, when } from '../../../../renderer/ui/format';
 import { PortfolioFilters, type ProjectOption } from './PortfolioFilters';
 import { PortfolioHeader, PortfolioTitleRow } from './PortfolioHeader';
 import { DataNotices, StaleNotice } from './PortfolioNotices';

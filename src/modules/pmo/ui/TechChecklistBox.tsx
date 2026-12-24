@@ -7,7 +7,7 @@ import {
   techScoreFor,
   type TechChecklist,
 } from '../domain/tech-checklist';
-import { FieldError } from './fields';
+import { FieldError } from '../../../renderer/ui/fields';
 
 // Lista de verificación de Complejidad tecnológica (fase A): seis preguntas de sí/no de las que sale el puntaje
 // 1-5. Debajo de la fila «Complejidad tecnológica» de Factores. Casillas como botones `role="checkbox"`: se operan

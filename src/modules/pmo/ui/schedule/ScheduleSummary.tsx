@@ -3,7 +3,7 @@ import { StateIcon } from '../../../../renderer/ui/icons';
 import { PHASE_NAMES, roundPct } from '../../schedule/compute';
 import { addDays, daysBetween } from '../../schedule/dates';
 import { PHASE_NUMBERS, TASK_STATUSES } from '../../schedule/types';
-import { longDate } from '../format';
+import { longDate } from '../../../../renderer/ui/format';
 import { signed } from './key-date-form';
 import { Dash, TaskPill } from './parts';
 import type { ViewProps } from './ScheduleTab';

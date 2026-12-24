@@ -33,7 +33,7 @@ import { backupName } from '../shared/db/backup';
 import { openDatabase } from '../shared/db/connection';
 import { migrate } from '../shared/db/migrations';
 import { DATA_CHANGING_OPERATIONS, OPERATIONS, type IpcResult, type Operation } from '../shared/ipc/channels';
-import { todayIso } from '../modules/pmo/ui/format';
+import { todayIso } from '../renderer/ui/format';
 import { createApp, MESSAGES, type App, type AppOptions } from './api';
 
 const ROOT = path.resolve(__dirname, '../..');

@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { Rate, SaveBar } from './fields';
+import { Rate, SaveBar } from '../../../renderer/ui/fields';
 import { sectionClient, showSection } from './section-test-utils';
 import { SectionView } from './sections';
 import { scadaView, TODAY } from './test-fixtures';

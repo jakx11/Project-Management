@@ -5,7 +5,7 @@ import { newTransfer } from '../../transfer/template';
 import type { TransferData, TransferSummary } from '../../transfer/types';
 import { transferIssues } from '../../transfer/validate';
 import { SAVE_FAILED } from '../section-kit';
-import { countChanges, useDraft } from '../useDraft';
+import { countChanges, useDraft } from '../../../../renderer/ui/useDraft';
 
 // T426 · estado de la pestaña «Transferencia y cierre». Dos ganchos:
 // - `useTransferView` abre el proyecto (`projects.get`): cargando, error al abrir (también con la transferencia

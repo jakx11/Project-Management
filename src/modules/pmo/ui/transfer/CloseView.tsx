@@ -5,11 +5,11 @@ import { computeSchedule } from '../../schedule/compute';
 import type { ScheduleData } from '../../schedule/types';
 import { TEXTS } from '../../transfer/texts';
 import type { Indicators, Lesson, Signature, TransferData } from '../../transfer/types';
-import { NumberField, TextField } from '../fields';
+import { NumberField, TextField } from '../../../../renderer/ui/fields';
 import './transfer.css';
 import './CloseView.css';
 import type { TransferViewProps } from './view-props';
-import { AddRowButton, RowActions } from '../row-kit';
+import { AddRowButton, RowActions } from '../../../../renderer/ui/row-kit';
 
 // T432 · Cierre y firmas (boceto estados 22–26; D6, D7): indicadores al cierre sin umbrales ni metas, las seis
 // firmas (registro: no cambian ningún veredicto) y las lecciones aprendidas. Lo calculado sale de `summary`.

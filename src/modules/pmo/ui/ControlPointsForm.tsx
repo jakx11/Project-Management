@@ -13,9 +13,9 @@ import {
 } from '../domain/control-points';
 import { PHASES } from '../domain/types';
 import type { ControlPointRecord } from '../model';
-import { FieldError, SaveBar, TextAreaField, TextField } from './fields';
+import { FieldError, SaveBar, TextAreaField, TextField } from '../../../renderer/ui/fields';
 import { SectionNotices, useSectionSave, type ToRows } from './section-kit';
-import { countChanges, useDraft } from './useDraft';
+import { countChanges, useDraft } from '../../../renderer/ui/useDraft';
 
 // Puntos de Control (boceto captura.html #pc, #pc-veto; CA-06 a CA-08, CA-14, CA-16). Pregunta: «¿Qué falta para
 // pasar el próximo Punto de Control?». El modo y quién aprueba salen del nivel y de las anclas (dominio); aquí se

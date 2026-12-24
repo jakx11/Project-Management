@@ -1,8 +1,8 @@
 import type { Client, ProjectView } from '../../../renderer/api';
 import { BENEFIT_TYPES, benefitProgress, isMonetaryBenefit, type BenefitType } from '../domain/benefits';
 import { BENEFITS_HELP } from './benefits-help';
-import { NumberField, SelectField, TextField } from './fields';
-import { fmt1, parseNumber } from './format';
+import { NumberField, SelectField, TextField } from '../../../renderer/ui/fields';
+import { fmt1, parseNumber } from '../../../renderer/ui/format';
 import { AddBar, Dash, EmptyList, Live, plural, RowLink } from './list-parts';
 import { DraftNotice, EditorDialog, SavedNotice, useRowEditor } from './row-editor';
 import {
@@ -13,7 +13,7 @@ import {
   EMPTY_BENEFIT,
   formToBenefit,
 } from './row-forms';
-import { AddRowButton, RowActions } from './row-kit';
+import { AddRowButton, RowActions } from '../../../renderer/ui/row-kit';
 
 // Beneficios (boceto captura.html #beneficios; CA-15, CA-16). Avance = (real − línea base) ÷ (meta − línea base),
 // entre 0 y 100; sin valor real queda vacío, no es 0 %. El editor lo muestra en vivo mientras se escribe.

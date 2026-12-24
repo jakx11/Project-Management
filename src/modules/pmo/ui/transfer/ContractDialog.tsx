@@ -11,7 +11,7 @@ import {
   type Monitored,
   type ServiceClass,
 } from '../../transfer/types';
-import { SelectField, TextAreaField, TextField } from '../fields';
+import { SelectField, TextAreaField, TextField } from '../../../../renderer/ui/fields';
 
 // T431 · Editor de un contrato (boceto 20 y 21). Trabaja sobre una copia: «Aplicar» entrega el contrato a la vista,
 // que valida el documento candidato; si hay errores no se aplica nada y se muestran junto al campo (CT-29).

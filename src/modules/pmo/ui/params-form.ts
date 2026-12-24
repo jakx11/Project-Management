@@ -1,6 +1,6 @@
 import { classify, type ClassificationInput } from '../domain/classify';
 import { FACTOR_LABELS, WEIGHTED_FACTORS, type TeamParams, type WeightedFactor } from '../domain/types';
-import { parseNumber } from './format';
+import { parseNumber } from '../../../renderer/ui/format';
 
 // Parámetros del equipo como texto de formulario: lo que se escribe (`420.000`, `7,5`) se valida y se convierte
 // aquí, sin tocar la pantalla. Una clave por campo: `w:<factor>`, `b:<0-3>` (presupuesto), `d:<0-3>` (duración).

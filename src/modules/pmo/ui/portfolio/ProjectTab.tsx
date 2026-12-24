@@ -19,7 +19,7 @@ import {
 import type { PortfolioProject } from '../../portfolio/model';
 import { classificationInputOf, teamParamsOf } from '../../portfolio/team-params';
 import { Dash } from '../list-parts';
-import { daysBetween, longDate } from '../format';
+import { daysBetween, longDate } from '../../../../renderer/ui/format';
 import { ProjectTransfer } from './ProjectTransfer';
 import type { TabProps } from './tab-types';
 import './ProjectTab.css';

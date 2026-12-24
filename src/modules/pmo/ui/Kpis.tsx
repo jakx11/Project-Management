@@ -3,7 +3,7 @@ import type { ProjectView } from '../../../renderer/api';
 import { benefitProgress } from '../domain/benefits';
 import { riskLevel } from '../domain/risk';
 import type { HealthStatus } from '../domain/types';
-import { fmt1, fmtInt } from './format';
+import { fmt1, fmtInt } from '../../../renderer/ui/format';
 
 // Tarjetas KPI de la pantalla del proyecto (look and feel de CMI): borde superior naranja, cifra grande en Archivo
 // con el color de su estado. Todo se deriva de la vista del proyecto; el estado va siempre en glifo + texto.

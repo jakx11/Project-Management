@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { PHASES } from '../domain/types';
 import type { ScheduleMode } from '../model';
-import { NumberField, SelectField, TextAreaField, TextField } from './fields';
+import { NumberField, SelectField, TextAreaField, TextField } from '../../../renderer/ui/fields';
 import { STATUSES, type GeneralField } from './general-form';
 
 // Los campos de «Datos generales», agrupados como en el boceto (Proyecto, Personas, Fechas y presupuesto,
