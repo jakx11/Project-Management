@@ -95,3 +95,14 @@ Suposiciones:
 - [review-after] S32 — Un requerimiento guardado antes de este cambio no tiene `manual`: su «Por confirmar» sigue siendo automático.
 - [review-after] S33 — «El fin venía del COD» significa que es igual al COD anterior, aunque la persona haya escrito la misma fecha a mano.
 - [review-after] S34 — Si el inicio llega posterior al COD por una importación, el fin planificado queda como estaba (si es válido) o vacío.
+
+### Cierre 2.0.0 (T615)
+
+- **e2e:** la primera corrida no compilaba (faltaba `base64Asset` en `e2e/build.ts`) y luego fallaban 7 recorridos por expectativas viejas (esquema v4, 33 operaciones, diálogo de «Agregar tarea», tareas macro, hitos con cronograma, globales de zod). Corregidos los recorridos; corrida final: 15 archivos, 51 de 51 pasan; arranque ≤ 2,3 s.
+- **App real** (perfil temporal, datos inventados): planta creada por la interfaz, las 11 pestañas, ficha, cronograma, RAID, transferencia, «Editar datos», lista y Tablero, en oscuro y claro, a 1280 y 420 px, sin errores de consola; exportación a Excel con 15 hojas. La app empaquetada arranca y muestra `v2.0.0` abajo a la izquierda.
+- **Correcciones:** un Levantamiento sin llenar borraba las fechas clave y la fase recuperadas; «Editar datos» se rechazaba siempre con un inicio ya posterior al COD; la marca «del Levantamiento» salía cortada en Fechas clave.
+- **Instalador:** `entrega/PULSE PMO 2.0.0/PULSE PMO-2.0.0 Setup.exe`, 156 974 592 bytes, SHA-256 `6c6803c2f469c5cec63a8dfcdc453942dc57bb4942c0f953470999f6512d2c99`, sin firmar. Junto a él, «Guía de instalación y uso.html».
+- **Pendiente:** no se ejecutó el `Setup.exe` (instalar o actualizar sobre 1.2.1 sin probar); sin `npm audit` ni los `.shots.ts`; antes de fusionar, `src/main`, `src/preload` y `src/shared` piden revisión humana.
+  - En «Aprobaciones» la casilla «Firmado» se ve doble (casilla y «☐»).
+  - En Fechas clave la tabla se desplaza a lo ancho a 1280 px y «Estado» queda cortado a la vista.
+  - Una fecha clave recuperada que el Levantamiento no tiene no se puede borrar sin escribirla allí y luego vaciarla.
