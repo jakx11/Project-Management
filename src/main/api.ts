@@ -10,11 +10,13 @@ import { buildTransferWorkbook } from '../modules/pmo/export/transfer-xlsx';
 import { exportProjectToXlsx } from '../modules/pmo/export/xlsx';
 import { createIdService, PROJECT_ID_PATTERN, readPublishedIds } from '../modules/pmo/main/ids';
 import { readTeamParams, saveTeamParams } from '../modules/pmo/main/params';
-import { COPY_MODULE, COPY_SCHEMAS } from '../modules/pmo/main/published-copy';
+import { energyPlantPort } from '../modules/energy-plants/domain/port';
+import { COPY_MODULE, COPY_SCHEMAS, createCopySchemas } from '../modules/pmo/main/published-copy';
 import { createPublisher, type Publisher } from '../modules/pmo/main/publisher';
 import { createRecovery, findOwnSubfolder } from '../modules/pmo/main/recovery';
 import {
   createProjectRepository,
+  PlantUnreadableError,
   TransferUnreadableError,
   type ProjectRepository,
 } from '../modules/pmo/main/repository';
@@ -238,7 +240,8 @@ const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
   'setup.setSubfolder': z.tuple([subfolderName]),
   'projects.list': z.tuple([]),
   'projects.proposeId': z.tuple([]),
-  'projects.create': z.tuple([projectId, fieldValues]),
+  // El tercer argumento crea la planta (proyecto con Levantamiento).
+  'projects.create': z.tuple([projectId, fieldValues, z.boolean().optional()]),
   'projects.get': z.tuple([projectId]),
   'projects.update': z.tuple([projectId, section, rows]),
   'projects.reassignId': z.tuple([projectId, projectId]),
@@ -277,6 +280,8 @@ const isScheduleDraft = (key: string): boolean => key.endsWith(':schedule');
 /** El borrador de la transferencia (44 puntos, pendientes y contratos con sus textos) tiene tope propio de 1 MiB (D-8). */
 const MAX_TRANSFER_DRAFT_CHARS = 1024 * 1024;
 const isTransferDraft = (key: string): boolean => key.endsWith(':transfer');
+/** El borrador del Levantamiento (141 ítems, 87 requisitos y equipos) comparte ese tope de 1 MiB. */
+const isPlantDraft = (key: string): boolean => key.endsWith(':plant');
 
 const isOperation = (value: string): value is Operation => (OPERATIONS as readonly string[]).includes(value);
 
@@ -377,7 +382,9 @@ export function createApp(options: AppOptions): App {
   open();
 
   function wire(db: DatabaseSync): Ready {
-    const repo = createProjectRepository(db, now);
+    // El núcleo recibe el módulo de plantas por este puerto: `modules/pmo` nunca lo importa (constitución 10).
+    const plant = energyPlantPort;
+    const repo = createProjectRepository(db, now, plant);
     const teamFolder = (): string | null => {
       const folder = repo.getPreference('teamFolder');
       return folder !== null && isDirectory(folder) ? folder : null;
@@ -390,7 +397,8 @@ export function createApp(options: AppOptions): App {
         if (folder === null || repo.getPreference(SUBFOLDER_MISSING) === '1') return null;
         return { teamFolder: folder, subfolder: repo.getPreference('subfolder') };
       },
-      buildCopy: makeBuildCopy({ currentParams, author, appVersion: options.appVersion, now, today }),
+      buildCopy: makeBuildCopy({ currentParams, author, appVersion: options.appVersion, now, today, plant }),
+      schemas: createCopySchemas(plant),
       now,
       author,
     });
@@ -409,6 +417,7 @@ export function createApp(options: AppOptions): App {
       teamParams: () => readTeamParams(teamFolder()),
       author,
       today,
+      plant,
     });
     // UN registro de deshacer para toda la app (T340): lo comparten la importación de portafolio y la del cronograma.
     const undoStore = createUndoStore();
@@ -442,7 +451,8 @@ export function createApp(options: AppOptions): App {
   /** Caché, carga en vuelo y última lectura buena del Tablero: viven mientras viva la app (plan §4). */
   const loaderState = createLoaderState();
   const loadTeamPortfolio =
-    options.loadPortfolio ?? ((root: string) => loadPortfolio(root, { state: loaderState }));
+    options.loadPortfolio ??
+    ((root: string) => loadPortfolio(root, { state: loaderState, plant: energyPlantPort }));
 
   const teamFolderOf = (r: Ready): string | null => {
     const folder = r.repo.getPreference('teamFolder');
@@ -561,7 +571,8 @@ export function createApp(options: AppOptions): App {
       const ids = createIdService({ repo: r.repo, readCopies: () => readPublishedIds(folder) });
       return fromService(ids.proposeId());
     },
-    'projects.create': (r, [id, general]: [string, unknown]) => fromService(r.service.create(id, general)),
+    'projects.create': (r, [id, general, plant]: [string, unknown, boolean?]) =>
+      fromService(r.service.create(id, general, plant)),
     'projects.get': (r, [id]: [string]) => {
       const project = r.service.get(id);
       return project === null ? failure('NotFound') : success(project);
@@ -584,7 +595,7 @@ export function createApp(options: AppOptions): App {
       if (isScheduleDraft(key)) {
         if (size > MAX_SCHEDULE_DRAFT_CHARS)
           return failure('DraftTooLarge', 'El borrador es demasiado grande para guardarse (más de 2 MB).');
-      } else if (isTransferDraft(key)) {
+      } else if (isTransferDraft(key) || isPlantDraft(key)) {
         if (size > MAX_TRANSFER_DRAFT_CHARS)
           return failure('DraftTooLarge', 'El borrador es demasiado grande para guardarse (más de 1 MB).');
       } else if (size > MAX_DRAFT_CHARS) return failure('DraftTooLarge');
@@ -863,7 +874,7 @@ export function createApp(options: AppOptions): App {
   };
 
   const recoveryOf = (r: Ready) =>
-    createRecovery({ repo: r.repo, author, teamFolder: () => teamFolderOf(r) });
+    createRecovery({ repo: r.repo, author, teamFolder: () => teamFolderOf(r), plant: energyPlantPort });
 
   const getState = (): Result => {
     // «Reintentar» (T031): un fallo pasajero se vuelve a intentar al leer el estado, sin apartar nada.
@@ -913,8 +924,8 @@ export function createApp(options: AppOptions): App {
         if (changedData(operation, result)) dataRevision += 1;
         return result;
       } catch (error) {
-        // El documento de la transferencia guardado no se pudo leer: error visible y tipado, con el motivo en español.
-        if (error instanceof TransferUnreadableError) {
+        // Un documento guardado (transferencia o Levantamiento) no se pudo leer: error tipado, con el motivo en español.
+        if (error instanceof TransferUnreadableError || error instanceof PlantUnreadableError) {
           if (DATA_CHANGING_OPERATIONS.includes(operation)) dataRevision += 1;
           return failure(error.code, error.message);
         }

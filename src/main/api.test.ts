@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { initialDocument } from '../modules/energy-plants/domain/initial';
 import { publishedCopyV1Schema, type PublishedCopyV1 } from '../modules/pmo/main/published-copy';
 import { pmoMigrations } from '../modules/pmo/main/schema';
 import { dumpAll, seedBaseV2 } from '../modules/pmo/main/test-base-v2';
@@ -2944,5 +2945,83 @@ describe('CT-18, CT-25: la copia v3 por window.pulse (publicar, choques y recupe
       value: { transfer: null },
     });
     expect(readFileSync(file, 'utf8')).toBe(before);
+  });
+});
+
+// T604 (plantas-levantamiento): la composición inyecta el módulo de Plantas Nuevas en todo lo que lee o escribe.
+describe('plantas por window.pulse (CA-01, CA-14, CA-15, CA-22)', () => {
+  interface View {
+    plant: unknown;
+    computed: { plant: { nextStep: { n: number } | null } | null };
+  }
+
+  const createPlant = async () => {
+    await ok('setup.chooseTeamFolder');
+    return ok<View>('projects.create', 'P-001', COPY.data.general, true);
+  };
+
+  const copyText = (): string => {
+    const file = readdirSync(team, { recursive: true, encoding: 'utf8' }).find((f) =>
+      f.endsWith('P-001.json'),
+    );
+    if (file === undefined) throw new Error('sin copia');
+    return readFileSync(path.join(team, file), 'utf8');
+  };
+
+  it('crea una planta con su Levantamiento inicial; sin la marca, un proyecto como siempre', async () => {
+    const view = await createPlant();
+    expect(view.plant).toEqual(initialDocument());
+    expect(view.computed.plant?.nextStep?.n).toBe(1);
+
+    const other = await ok<View>('projects.create', 'P-002', COPY.data.general);
+    expect([other.plant, other.computed.plant]).toEqual([null, null]);
+  });
+
+  it('guardar el Levantamiento publica la v4, se ve en la lista y el Tablero y se recupera', async () => {
+    await createPlant();
+    const doc = initialDocument();
+    const info = { ...doc.info, plantName: 'Planta de ejemplo' };
+    await ok('projects.update', 'P-001', 'plant', { ...doc, info });
+
+    expect(JSON.parse(copyText())).toMatchObject({
+      meta: { schemaVersion: 4 },
+      data: { plant: { info: { plantName: 'Planta de ejemplo' } } },
+    });
+    expect(await ok('projects.list')).toEqual([expect.objectContaining({ isPlant: true })]);
+    expect(await ok('teamFolder.problems')).toEqual([]);
+    const loaded = await ok<LoadResult>('portfolio.load');
+    expect(loaded.projects[0]?.plantDigest?.plantName).toBe('Planta de ejemplo');
+
+    // Base local perdida: se recupera la planta completa desde la carpeta del equipo.
+    app.close();
+    for (const f of ['', '-wal', '-shm']) rmSync(path.join(userData, `pulse.db${f}`), { force: true });
+    app = start();
+    await ok('setup.chooseTeamFolder');
+    await ok('recovery.apply', ['P-001'], []);
+    expect((await ok<View>('projects.get', 'P-001')).plant).toEqual({ ...doc, info });
+  });
+
+  it('el borrador del Levantamiento admite hasta 1 MiB', async () => {
+    const draft = (chars: number) => ({ text: 'x'.repeat(chars) });
+    expect(await app.handle('drafts.save', ['P-001:plant', draft(900 * 1024)])).toMatchObject({ ok: true });
+    expect(await app.handle('drafts.save', ['P-001:plant', draft(1100 * 1024)])).toMatchObject({
+      ok: false,
+      code: 'DraftTooLarge',
+      message: 'El borrador es demasiado grande para guardarse (más de 1 MB).',
+    });
+  });
+
+  it('un Levantamiento dañado en la base da un error claro, no «Unexpected»', async () => {
+    await createPlant();
+    app.close();
+    const db = openDatabase(path.join(userData, 'pulse.db'));
+    db.prepare('UPDATE plant SET document = ? WHERE project_id = ?').run('{', 'P-001');
+    db.close();
+    app = start();
+
+    expect(await app.handle('projects.get', ['P-001'])).toMatchObject({
+      ok: false,
+      code: 'PlantUnreadable',
+    });
   });
 });

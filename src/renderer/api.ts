@@ -114,7 +114,8 @@ export interface Client {
   projects: {
     list(): Promise<Result<ProjectSummary[]>>;
     proposeId(): Promise<Result<string>>;
-    create(id: string, general: unknown): Promise<Result<ProjectView>>;
+    /** `plant: true` crea una planta, con su Levantamiento inicial. */
+    create(id: string, general: unknown, plant?: boolean): Promise<Result<ProjectView>>;
     get(id: string): Promise<Result<ProjectView>>;
     update(id: string, section: Section, rows: unknown): Promise<Result<ProjectView>>;
     reassignId(oldId: string, newId: string): Promise<Result<null>>;
