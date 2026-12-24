@@ -540,24 +540,22 @@ describe('CA-17: «Nuevo proyecto» pregunta si es de Plantas Nuevas', () => {
     const { dialog } = await open();
     const toggle = within(dialog).getByRole('switch', { name: '¿Es proyecto de Plantas Nuevas?' });
     expect(toggle.getAttribute('aria-checked')).toBe('false');
-    expect(within(dialog).queryByText('Módulo disponible hasta v2.0')).toBeNull();
     expect(
       (within(dialog).getByRole('button', { name: 'Crear proyecto' }) as HTMLButtonElement).disabled,
     ).toBe(false);
   });
 
-  it('«Sí» muestra el error como alerta y deshabilita «Crear proyecto»; volver a «No» lo restablece', async () => {
-    const { dialog, create } = await open();
+  it('«Sí» explica que nace con el Levantamiento, sin modo de cronograma, y deja crear; «No» lo restablece', async () => {
+    const { dialog } = await open();
     const toggle = within(dialog).getByRole('switch', { name: '¿Es proyecto de Plantas Nuevas?' });
     await userEvent.click(toggle);
     expect(toggle.getAttribute('aria-checked')).toBe('true');
-    expect((await within(dialog).findByRole('alert')).textContent).toContain('Módulo disponible hasta v2.0');
+    expect(within(dialog).getByText(/Nace con el Levantamiento en blanco/)).toBeTruthy();
+    expect(within(dialog).queryByRole('radio', { name: 'Sin cronograma' })).toBeNull();
     const submit = within(dialog).getByRole('button', { name: 'Crear proyecto' }) as HTMLButtonElement;
-    expect(submit.disabled).toBe(true);
-    expect(create).not.toHaveBeenCalled();
-    await userEvent.click(toggle);
-    expect(within(dialog).queryByText('Módulo disponible hasta v2.0')).toBeNull();
     expect(submit.disabled).toBe(false);
+    await userEvent.click(toggle);
+    expect(within(dialog).getByRole('radio', { name: 'Sin cronograma' })).toBeTruthy();
   });
 });
 

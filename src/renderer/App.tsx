@@ -7,6 +7,7 @@ import { ProjectScreen } from '../modules/pmo/ui/ProjectScreen';
 import { ProjectsList } from '../modules/pmo/ui/ProjectsList';
 import { ImportScreen } from '../modules/pmo/ui/import/ImportScreen';
 import { RecoverScreen } from '../modules/pmo/ui/RecoverScreen';
+import { plantScreens } from './plant-screens';
 import { FirstRun } from './screens/FirstRun';
 import { PageHeader } from './ui/PageHeader';
 import { LoadingScreen } from './ui/LoadingScreen';
@@ -86,7 +87,14 @@ export function App({ client }: { client: Client }) {
       ) : route.name === 'projects' ? (
         <ProjectsList client={client} state={state} onChanged={reload} />
       ) : route.name === 'project' ? (
-        <ProjectScreen key={route.id} client={client} id={route.id} tab={route.tab} />
+        <ProjectScreen
+          key={route.id}
+          client={client}
+          id={route.id}
+          tab={route.tab}
+          sub={route.sub}
+          plantScreens={plantScreens}
+        />
       ) : route.name === 'import' ? (
         <ImportScreen
           key={route.target ?? 'nuevo'}

@@ -286,7 +286,7 @@ function LevelPanel({ view }: { view: ProjectView }) {
   );
 }
 
-function HealthPanel({ view }: { view: ProjectView }) {
+export function HealthPanel({ view }: { view: ProjectView }) {
   const h = view.computed.health;
   return (
     <section className="panel" aria-labelledby="h-salud">
@@ -326,7 +326,7 @@ function HealthPanel({ view }: { view: ProjectView }) {
   );
 }
 
-function GeneralPanel({ view }: { view: ProjectView }) {
+export function GeneralPanel({ view }: { view: ProjectView }) {
   const g = view.general;
   const { vigentes } = view.computed;
   const c = view.computed.classification;

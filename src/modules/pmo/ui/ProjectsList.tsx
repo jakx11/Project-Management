@@ -35,7 +35,7 @@ const compare = (a: ProjectSummary, b: ProjectSummary, key: SortKey): number => 
     case 'name':
       return a.name.localeCompare(b.name, 'es');
     case 'level':
-      return (LEVEL_RANK[a.level] ?? 9) - (LEVEL_RANK[b.level] ?? 9);
+      return (a.isPlant ? 4 : (LEVEL_RANK[a.level] ?? 9)) - (b.isPlant ? 4 : (LEVEL_RANK[b.level] ?? 9));
     case 'health':
       return HEALTH_RANK[a.health] - HEALTH_RANK[b.health] || a.id.localeCompare(b.id);
     case 'status':
@@ -425,7 +425,9 @@ function Row({ project: p, onDelete }: { project: ProjectSummary; onDelete: () =
         {p.projectType === null ? null : <small>{p.projectType}</small>}
       </td>
       <td className="l2" data-label="Nivel">
-        {p.level === 'Sin clasificar' ? (
+        {p.isPlant ? (
+          <span className="tag">Planta nueva</span>
+        ) : p.level === 'Sin clasificar' ? (
           <Pill tone="neutral">Sin clasificar</Pill>
         ) : (
           <span className="tag">{p.level}</span>
@@ -557,19 +559,22 @@ function NewProjectDialog({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (busy || newPlants) return;
+    if (busy) return;
     setIdError(null);
     setFieldErrors({});
     setFailure(null);
     // El mismo formulario y las mismas reglas que «Datos generales»; solo el nombre es obligatorio.
-    const converted = formToGeneral(fields, null, scheduleMode);
+    // Una planta nace siempre con cronograma (S15).
+    const converted = formToGeneral(fields, null, newPlants ? 'con' : scheduleMode);
     if (!converted.ok) {
       setFieldErrors(converted.errors);
       return;
     }
     setBusy(true);
     try {
-      const result = await client.projects.create(id.trim(), converted.value);
+      const result = newPlants
+        ? await client.projects.create(id.trim(), converted.value, true)
+        : await client.projects.create(id.trim(), converted.value);
       if (result.ok) {
         onCreated(id.trim());
         return;
@@ -600,12 +605,7 @@ function NewProjectDialog({
           <button className="btn" type="button" onClick={onClose}>
             Cancelar
           </button>
-          <button
-            className="btn primary"
-            type="submit"
-            form="form-nuevo"
-            disabled={busy || id === '' || newPlants}
-          >
+          <button className="btn primary" type="submit" form="form-nuevo" disabled={busy || id === ''}>
             Crear proyecto
           </button>
         </>
@@ -650,9 +650,9 @@ function NewProjectDialog({
             )}
           </div>
           <NewPlantsToggle value={newPlants} onChange={setNewPlants} />
-          <ScheduleModeToggle value={scheduleMode} onChange={setScheduleMode} />
+          {newPlants ? null : <ScheduleModeToggle value={scheduleMode} onChange={setScheduleMode} />}
         </div>
-        <GeneralFields field={field} scheduleMode={scheduleMode} />
+        <GeneralFields field={field} scheduleMode={newPlants ? 'con' : scheduleMode} />
         <div className="form">
           {failure === null ? null : (
             <div className="field wide">
@@ -708,10 +708,7 @@ function ScheduleModeToggle({
   );
 }
 
-export const NEW_PLANTS_UNAVAILABLE = 'Módulo disponible hasta v2.0';
-
-/** «¿Es proyecto de Plantas Nuevas?» (CA-17): con «Sí» el módulo aún no existe y no se puede crear. Aparte para
- * moverlo con el resto de los campos nuevos del diálogo. */
+/** «¿Es proyecto de Plantas Nuevas?» (CA-01): con «Sí» nace una planta, con su Levantamiento en blanco. */
 function NewPlantsToggle({ value, onChange }: { value: boolean; onChange: (next: boolean) => void }) {
   return (
     <div className="field wide">
@@ -723,16 +720,15 @@ function NewPlantsToggle({ value, onChange }: { value: boolean; onChange: (next:
           role="switch"
           aria-checked={value}
           aria-labelledby="l-plantas"
-          aria-describedby={value ? 'e-plantas' : undefined}
+          aria-describedby={value ? 'h-plantas' : undefined}
           onClick={() => onChange(!value)}
         >
           {value ? 'Sí' : 'No'}
         </button>
       </div>
       {value ? (
-        <span className="err" id="e-plantas" role="alert">
-          <StateIcon glyph="crit" />
-          {NEW_PLANTS_UNAVAILABLE}
+        <span className="hint" id="h-plantas">
+          Nace con el Levantamiento en blanco (12 pasos y sus compuertas) y el cronograma vacío.
         </span>
       ) : null}
     </div>

@@ -10,9 +10,11 @@ import { splitTitle } from '../../../renderer/ui/title';
 import { GeneralTab } from './GeneralTab';
 import { Kpis } from './Kpis';
 import { nextStep } from './next-step';
+import { PlantKpis } from './PlantKpis';
+import type { PlantScreens } from './plant-slots';
 import { daysBetween, longDate, todayIso, when } from '../../../renderer/ui/format';
 import { SectionView } from './sections';
-import { Summary } from './Summary';
+import { GeneralPanel, HealthPanel, Summary } from './Summary';
 
 // Pantalla del proyecto (boceto pmo-proyecto.html). Pregunta: «¿Qué le falta para pasar su próximo Punto de
 // Control?». La responde la frase bajo el título y el botón principal.
@@ -29,6 +31,16 @@ const TABS: [string, string][] = [
   ['transferencia', 'Transferencia y cierre'],
 ];
 
+// Una planta (CA-03): sin Clasificación, Puntos de Control, Hitos, Pruebas ni Beneficios.
+const PLANT_TABS: [string, string][] = [
+  ['resumen', 'Resumen'],
+  ['levantamiento', 'Levantamiento'],
+  ['cronograma', 'Cronograma'],
+  ['raid', 'RAID'],
+  ['transferencia', 'Transferencia y cierre'],
+  ['datos', 'Editar datos'],
+];
+
 type Load =
   { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; view: ProjectView };
 
@@ -39,6 +51,19 @@ function dueIn(days: number): ReactNode {
 }
 
 function finding(view: ProjectView, today: string): ReactNode {
+  const plant = view.computed.plant;
+  if (plant !== null) {
+    const step = plant.nextStep;
+    if (step === null) return 'Las 12 compuertas están listas.';
+    return (
+      <>
+        <strong>
+          Paso {step.n} · {step.name}
+        </strong>
+        . Aprueba {step.approver}. Faltan {step.gatePending} de {step.gateTotal} puntos de la compuerta.
+      </>
+    );
+  }
   const { classification, nextControlPoint } = view.computed;
   if (classification.kind === 'unclassified') {
     return `${classification.reason}. Sin nivel no hay matriz de Puntos de Control.`;
@@ -63,12 +88,17 @@ export function ProjectScreen({
   client,
   id,
   tab,
+  sub,
   today = todayIso(),
+  plantScreens,
 }: {
   client: Client;
   id: string;
   tab: string;
+  sub?: string | undefined;
   today?: string;
+  /** Pantallas de Plantas Nuevas: las compone `src/renderer` (constitución 10). */
+  plantScreens?: PlantScreens;
 }) {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [exported, setExported] = useState<ExportOutcome | null>(null);
@@ -139,11 +169,16 @@ export function ProjectScreen({
   const title = splitTitle(view.general.name);
   // Solo si la transferencia empezó (se guardó): sin ella no hay veredicto ni aviso.
   const transfer = view.computed.transfer;
+  const isPlant = view.computed.plant !== null;
+  const tabs = isPlant ? PLANT_TABS : TABS;
+  // Una pestaña que este proyecto no tiene muestra el Resumen.
+  const active = !isPlant || PLANT_TABS.some(([key]) => key === tab) ? tab : 'resumen';
+  const onSaved = (v: ProjectView) => setLoad({ status: 'ready', view: v });
 
   return (
     <>
       <PageHeader
-        eyebrow={`Proyecto · ${classification.kind === 'classified' ? `Nivel ${classification.level}` : 'Sin clasificar'}`}
+        eyebrow={`Proyecto · ${isPlant ? 'Planta nueva' : classification.kind === 'classified' ? `Nivel ${classification.level}` : 'Sin clasificar'}`}
         id={view.id}
         {...title}
         meta={
@@ -194,12 +229,15 @@ export function ProjectScreen({
             )}
           </span>
           <ExportButton client={client} id={view.id} onOutcome={setExported} />
-          {/* D2: junto a «Exportar a Excel», también en un proyecto cerrado (completar no lo reabre, EDGE-3). */}
-          <a className="btn" href={hrefOf.import(view.id)}>
-            {UI_TEXTS.importFromExcel}
-          </a>
+          {/* D2: junto a «Exportar a Excel», también en un proyecto cerrado (completar no lo reabre, EDGE-3).
+              Una planta no se importa de Excel (S9). */}
+          {isPlant ? null : (
+            <a className="btn" href={hrefOf.import(view.id)}>
+              {UI_TEXTS.importFromExcel}
+            </a>
+          )}
           {primary === null ? null : (
-            <a className="btn primary" href={hrefOf.project(view.id, primary.tab)}>
+            <a className="btn primary" href={hrefOf.project(view.id, primary.tab, primary.sub)}>
               {primary.label}
             </a>
           )}
@@ -223,26 +261,32 @@ export function ProjectScreen({
           <p>{notice}</p>
         </div>
       ))}
-      <Kpis view={view} today={today} />
+      {isPlant ? <PlantKpis view={view} today={today} /> : <Kpis view={view} today={today} />}
       <nav className="tabs" aria-label="Secciones del proyecto">
-        {TABS.map(([key, label]) => (
-          <a key={key} href={hrefOf.project(view.id, key)} aria-current={key === tab ? 'page' : undefined}>
+        {tabs.map(([key, label]) => (
+          <a key={key} href={hrefOf.project(view.id, key)} aria-current={key === active ? 'page' : undefined}>
             {label}
           </a>
         ))}
       </nav>
-      {tab === 'resumen' ? (
-        <Summary view={view} />
-      ) : tab === 'datos' ? (
-        <GeneralTab client={client} view={view} onSaved={(v) => setLoad({ status: 'ready', view: v })} />
+      {active === 'resumen' ? (
+        isPlant ? (
+          <>
+            {plantScreens?.summary({ view, today })}
+            <div className="row3">
+              <HealthPanel view={view} />
+              <GeneralPanel view={view} />
+            </div>
+          </>
+        ) : (
+          <Summary view={view} />
+        )
+      ) : active === 'datos' ? (
+        <GeneralTab client={client} view={view} onSaved={onSaved} />
+      ) : active === 'levantamiento' && isPlant ? (
+        plantScreens?.levantamiento({ client, view, sub: sub ?? '', today, onSaved })
       ) : (
-        <SectionView
-          client={client}
-          view={view}
-          tab={tab}
-          today={today}
-          onSaved={(v) => setLoad({ status: 'ready', view: v })}
-        />
+        <SectionView client={client} view={view} tab={active} today={today} onSaved={onSaved} />
       )}
     </>
   );

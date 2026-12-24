@@ -1,0 +1,15 @@
+/* Plantas Nuevas: cifras del Resumen y sub-navegación del Levantamiento. Mismos tokens de pulse.css. */
+.plant-figs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--s3) var(--s5);
+  margin: 0;
+}
+.plant-figs dt {
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+.plant-figs dd {
+  margin: 0;
+  font-weight: 600;
+}
