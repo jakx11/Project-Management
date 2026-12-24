@@ -13,3 +13,64 @@
   margin: 0;
   font-weight: 600;
 }
+
+.subnav {
+  margin-top: var(--s2);
+}
+.subnav a.chip {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.subnav a.chip[aria-current='page'] {
+  background: var(--accent);
+  border-color: var(--accent-text);
+  color: var(--on-accent);
+}
+.plant-notice {
+  margin-bottom: var(--s4);
+}
+.plant-line {
+  display: block;
+}
+.plant-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.plant-checks {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.plant-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4);
+  min-height: 34px;
+  align-items: center;
+}
+/* El encabezado de fila no es el encabezado fijo de la tabla. */
+table.data.plant-table tbody th {
+  position: static;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: var(--fs-data);
+  font-weight: 500;
+  color: var(--text);
+  white-space: normal;
+  background: transparent;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+table.data.plant-table tbody th small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: var(--fs-small);
+}
+table.data.plant-table td .input {
+  min-width: 140px;
+}

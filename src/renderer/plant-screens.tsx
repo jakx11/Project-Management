@@ -1,3 +1,4 @@
+import { Levantamiento } from '../modules/energy-plants/ui/Levantamiento';
 import { PlantResumen } from '../modules/energy-plants/ui/PlantResumen';
 import type { PlantScreens } from '../modules/pmo/ui/plant-slots';
 
@@ -5,5 +6,5 @@ import type { PlantScreens } from '../modules/pmo/ui/plant-slots';
 
 export const plantScreens: PlantScreens = {
   summary: (props) => <PlantResumen {...props} />,
-  levantamiento: () => null,
+  levantamiento: (props) => <Levantamiento {...props} />,
 };
