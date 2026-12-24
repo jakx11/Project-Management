@@ -8,6 +8,7 @@ import { CuestionarioSub } from './CuestionarioSub';
 import { FechasSub } from './FechasSub';
 import { useLevantamiento, type LevEditor } from './plant-state';
 import { ProyectoSub } from './ProyectoSub';
+import { RequerimientosSub } from './RequerimientosSub';
 import './plant.css';
 
 // Pestaña «Levantamiento»: sub-navegación, avisos, la sub-pantalla y la barra de guardar. El documento, su borrador y
@@ -25,6 +26,7 @@ const SUBS: { key: string; label: string; Screen: ComponentType<SubProps> }[] = 
   { key: 'fechas', label: 'Fechas', Screen: FechasSub },
   { key: 'cuestionario', label: 'Cuestionario', Screen: CuestionarioSub },
   { key: 'checklist', label: 'Checklist', Screen: ChecklistSub },
+  { key: 'requerimientos', label: 'Requerimientos', Screen: RequerimientosSub },
 ];
 
 export function Levantamiento({

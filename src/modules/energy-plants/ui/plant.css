@@ -184,3 +184,18 @@ table.data.plant-check .plant-point .tag {
 .plant-pager {
   justify-content: flex-end;
 }
+
+/* Listas del Levantamiento */
+.plant-areas,
+.plant-filters {
+  margin-bottom: var(--s3);
+}
+.plant-list-bar {
+  margin-bottom: var(--s2);
+}
+.plant-req {
+  min-width: 260px;
+}
+table.data.plant-table tr.plant-detail td {
+  background: var(--surface);
+}

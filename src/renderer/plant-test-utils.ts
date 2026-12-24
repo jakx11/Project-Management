@@ -1,3 +1,5 @@
+import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import { energyPlantPort } from '../modules/energy-plants/domain/port';
 import { initialDocument } from '../modules/energy-plants/domain/initial';
 import type { PlantData } from '../modules/energy-plants/domain/types';
@@ -5,8 +7,8 @@ import { ANNEX_A_PARAMS } from '../modules/pmo/domain/types';
 import { computeProject } from '../modules/pmo/main/compute';
 import type { Project } from '../modules/pmo/model';
 import { scadaProject, TODAY } from '../modules/pmo/ui/test-fixtures';
-import type { ProjectView } from './api';
-import { fakeClient, ok } from './test-utils';
+import type { Client, ProjectView } from './api';
+import { fakeClient, ok, renderApp } from './test-utils';
 
 // Planta de ejemplo (datos inventados) para las pruebas de componente de Plantas Nuevas.
 
@@ -69,3 +71,15 @@ const plantState = {
   appVersion: '2.0.0',
   dbState: 'ok' as const,
 };
+
+/** Abre una sub-pantalla del Levantamiento; `saved()` es el documento que se mandó a guardar. */
+export function openLev(sub: string, doc: PlantData = plantDoc()) {
+  const update = vi.fn((_id: string, _section: string, data: unknown) => ok(plantView(data as PlantData)));
+  renderApp(
+    plantClient(plantView(doc), {
+      projects: { update: update as unknown as Client['projects']['update'] },
+    }),
+    `#/p/P-007/levantamiento/${sub}`,
+  );
+  return { update, saved: () => update.mock.calls[0]?.[2] as PlantData, user: userEvent.setup() };
+}
