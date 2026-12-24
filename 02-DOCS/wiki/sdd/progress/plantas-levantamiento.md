@@ -29,6 +29,10 @@ Modo: autopiloto (sí adelantado del responsable, 2026-12-23). Rama `claude/plan
 - [review-after] S20 — «Editar datos» se muestra como última pestaña de la planta, spec CA-03, T606
 - [review-after] S21 — En el Cuestionario cada pregunta de lista tiene además «Detalle»; E3 son dos fechas (respuesta = PMU, detalle = RTU), spec CA-07, T608
 - [review-after] S22 — Por una planta ilegible la ficha propia sigue la conducta del núcleo al abrir; el Tablero la marca «Planta nueva» con «Levantamiento ilegible», spec CA-16, T609
+- [review-after] S23 — Quitar una fila no pide confirmación: queda en el borrador y «Descartar cambios» la recupera hasta que se guarda, spec CA-10 a CA-13, T610
+- [review-after] S24 — Una fila nueva recibe un ID libre editable (REQ-001, EQ-01, S-01), spec CA-10, T610
+- [review-after] S25 — Las listas anchas (requerimientos, equipos, personal, tickets) se editan con el lápiz bajo la fila; las cortas, en la propia fila y sin lápiz, spec CA-10 a CA-13, T610
+- [review-after] S26 — Al pasar el encargado de un ticket a no externo, el proveedor se borra para no guardar un dato que no se ve, spec CA-12, T611
 
 ## Bloques
 
@@ -50,3 +54,9 @@ Modo: autopiloto (sí adelantado del responsable, 2026-12-23). Rama `claude/plan
 - `prettier --check .` marca 8 JSON de `fixtures/` que este bloque no tocó.
 - Pendiente: cierre (T616) con verificación y revisión del conjunto; fechas «del Levantamiento» en el cronograma y transferencia prellenada (T614).
 
+### Bloque C (T610–T612) — terminado
+
+- Siete sub-pantallas nuevas: Requerimientos, Equipos, Personal y equipos, Tickets técnicos, Supuestos, Aprobaciones y Cambios.
+- La pieza común es `src/modules/energy-plants/ui/row-list.tsx` (tabla, «Agregar» arriba y abajo, tope explicado, lápiz y papelera, fila que se abre sola si se rechaza un dato).
+- El Resumen (CA-09) ya mostraba las cifras de estas secciones; se añadió la prueba.
+- Controles: prettier (`src`, `e2e`), eslint sin avisos, tsc y vitest pasan. No se ejecutó la app ni hubo capturas: falta mirar estas pantallas en los dos temas.
