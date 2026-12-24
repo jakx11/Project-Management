@@ -96,8 +96,11 @@ garantía. Quedan 21 puntos críticos, no 23.
   «Pendiente», sin fecha, evidencia, notas ni fase, sin puntos agregados ni quitados): al abrir la pestaña, los
   puntos se cambian por los de plantas, se guarda y se avisa. Lo demás de la transferencia se conserva.
 - **LE-05.** Planta con algún punto tocado: se conserva y se muestra el aviso con «Cambiar a la lista de plantas».
-  Al confirmar, los puntos se reemplazan; antes, la confirmación dice cuántos puntos capturados se pierden. Al
+  Al confirmar, los puntos y los grupos se reemplazan; antes, la confirmación dice cuántos puntos capturados se
+  pierden y cuántos grupos renombrados o añadidos se descartan. Al
   cancelar no cambia nada. Los pendientes siguen en la lista.
+  Un borrador sin guardar de la 2.0.0 en una planta nunca guardada sigue la misma regla: sin puntos tocados se
+  recupera con la lista de plantas y se avisa (no se guarda solo); tocado se conserva con el aviso.
 - **LE-06.** Con la lista de plantas, el Tablero, las dos actas y el Excel muestran los 33 puntos y sus conteos.
 - **LE-07.** El mensaje de transferencia nueva y los demás conteos de la pestaña salen de la lista real, no de
   «44 puntos, 28 críticos» escritos a mano.
