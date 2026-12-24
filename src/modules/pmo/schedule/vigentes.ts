@@ -35,6 +35,8 @@ export interface DigestMilestone {
 export interface ScheduleDigest {
   taskCount: number;
   globalPct: number | null;
+  /** Alguna tarea tiene % mayor que 0 o fin real. */
+  started: boolean;
   milestones: DigestMilestone[];
 }
 
@@ -114,10 +116,11 @@ export interface Vigentes {
 
 /**
  * La regla de una planta (plan plantas-levantamiento §3), la misma en la ficha, la lista y el Tablero: sus fechas
- * clave se suman a los hitos («Completado» con las compuertas de sus pasos listas) y, sin tareas en el cronograma, el
- * avance es el del Checklist. Sin `digest` (no es planta) no cambia nada.
+ * clave se suman a los hitos («Completado» con las compuertas de sus pasos listas) y, mientras ninguna tarea del
+ * cronograma tenga avance ni fin real (`scheduleStarted`), el avance es el del Checklist: precargar las actividades
+ * no hace parecer que la planta perdió avance. Sin `digest` (no es planta) no cambia nada.
  */
-export function withPlant(base: Vigentes, digest: PlantDigest | null): Vigentes {
+export function withPlant(base: Vigentes, digest: PlantDigest | null, scheduleStarted: boolean): Vigentes {
   if (digest === null) return base;
   const milestones: VigenteMilestone[] = [
     ...base.milestones,
@@ -137,7 +140,7 @@ export function withPlant(base: Vigentes, digest: PlantDigest | null): Vigentes 
           ],
     ),
   ];
-  return base.milestonesSource === 'cronograma'
+  return base.milestonesSource === 'cronograma' && scheduleStarted
     ? { ...base, milestones }
     : { ...base, milestones, progressPct: digest.checklistPct, progressSource: 'levantamiento' };
 }
@@ -147,6 +150,7 @@ export function digest(s: ScheduleData): ScheduleDigest {
   return {
     taskCount: s.tasks.length,
     globalPct: weightedPct(s.tasks),
+    started: s.tasks.some((t) => (t.progressPct ?? 0) > 0 || t.actualEnd !== null),
     milestones: s.tasks
       .filter((t) => t.isMilestone)
       .map((t) => ({

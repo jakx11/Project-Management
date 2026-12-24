@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { health } from '../domain/health';
 import type { MilestoneRecord } from '../model';
 import { schedule, task } from './test-fixtures';
-import { digest, of, resolve, STATUS_TO_MILESTONE, type Reference } from './vigentes';
+import type { PlantDigest } from '../../../shared/plant/types';
+import { digest, of, resolve, STATUS_TO_MILESTONE, withPlant, type Reference } from './vigentes';
 
 // T312: hitos y % vigentes (spec pmo-cronograma, *Hitos y % de avance del proyecto*; CR-13, CR-14, CR-15, CR-17).
 
@@ -191,6 +192,7 @@ describe('vigentes', () => {
     expect(digest(s)).toEqual({
       taskCount: 2,
       globalPct: 55,
+      started: true,
       milestones: [
         {
           id: '2',
@@ -286,5 +288,44 @@ describe('vigentes · fechas manuales (modo sin cronograma)', () => {
       dates({ startDate: '2027-02-31' }),
     ])
       expect(pct(d, '2027-01-05')).toMatchObject({ progressPct: null, progressSource: null });
+  });
+});
+
+describe('withPlant: de dónde sale el avance de una planta (CP-07)', () => {
+  const plant = { checklistPct: 40, keyDates: [] } as unknown as PlantDigest;
+  const of73 = (over: Parameters<typeof task>[0][] = []) =>
+    schedule([task({ id: 'P1-01' }), task({ id: 'P1-02' }), ...over.map((t) => task(t))]);
+  const progressOf = (s: ReturnType<typeof schedule>) => {
+    const d = digest(s);
+    const v = withPlant(resolve(d, NO_REF, '2027-03-01'), plant, d.started);
+    return [v.progressPct, v.progressSource, v.milestonesSource];
+  };
+
+  it('con tareas pero ninguna con avance ni fin real, manda el Checklist; los hitos, el cronograma', () => {
+    expect(progressOf(of73())).toEqual([40, 'levantamiento', 'cronograma']);
+    expect(progressOf(of73([{ id: 'T', progressPct: 0, actualStart: '2027-02-01' }]))).toEqual([
+      40,
+      'levantamiento',
+      'cronograma',
+    ]);
+  });
+
+  it('al registrar avance en una tarea manda el cronograma', () => {
+    expect(progressOf(of73([{ id: 'T', progressPct: 50 }]))).toEqual([
+      expect.closeTo(16.7, 1),
+      'cronograma',
+      'cronograma',
+    ]);
+  });
+
+  it('un fin real también cuenta, aunque el % escrito sea 0', () => {
+    expect(progressOf(of73([{ id: 'T', actualEnd: '2027-02-01' }]))[1]).toBe('cronograma');
+    expect(progressOf(of73([{ id: 'T', progressPct: 0, actualEnd: '2027-02-01' }]))[1]).toBe('cronograma');
+  });
+
+  it('sin tareas sigue mandando el Checklist, y lo que no es planta no cambia', () => {
+    expect(progressOf(schedule([]))).toEqual([40, 'levantamiento', 'referencia']);
+    const base = resolve(digest(of73()), NO_REF, '2027-03-01');
+    expect(withPlant(base, null, false)).toBe(base);
   });
 });

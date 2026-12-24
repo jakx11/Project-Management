@@ -387,6 +387,7 @@ describe('T115: pestañas, filtros y avisos', () => {
       scheduleDigest: {
         taskCount: 2,
         globalPct: 10,
+        started: true,
         milestones: [
           {
             id: 'H1',

@@ -10,7 +10,7 @@ import {
 import { health, type Health } from '../domain/health';
 import type { TeamParams } from '../domain/types';
 import type { Project } from '../model';
-import { manualDatesOf, of as vigentesOf, withPlant, type Vigentes } from '../schedule/vigentes';
+import { digest, manualDatesOf, resolve, withPlant, type Vigentes } from '../schedule/vigentes';
 import { summarize } from '../transfer/summary';
 import type { TransferSummary } from '../transfer/types';
 import { toClassificationInput } from './params';
@@ -60,9 +60,10 @@ export function computeProject(
     project.plant === null || plantPort === undefined
       ? null
       : plantPort.digest(project.plant, { location: project.general.location });
+  const scheduleDigest = digest(project.schedule);
   const vigentes = withPlant(
-    vigentesOf(
-      project.schedule,
+    resolve(
+      scheduleDigest,
       {
         milestones: project.milestones,
         progressPct: project.general.scheduleProgressPct,
@@ -72,6 +73,7 @@ export function computeProject(
       today,
     ),
     plant,
+    scheduleDigest.started,
   );
 
   // Una fila sin estado o sin resultado cuenta como no terminada: riesgo abierto, hito sin completar, prueba
