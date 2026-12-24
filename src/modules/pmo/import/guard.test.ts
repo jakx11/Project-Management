@@ -70,6 +70,7 @@ function stored(over: Partial<SectionRows> = {}): SectionRows {
     benefits: [],
     schedule: emptySchedule(),
     transfer: null,
+    plant: null,
     ...over,
   };
 }

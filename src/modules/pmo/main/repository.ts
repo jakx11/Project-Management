@@ -1,4 +1,5 @@
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import type { PlantDocument, PlantPort } from '../../../shared/plant/types';
 import { checklistFromText, checklistToText } from '../domain/tech-checklist';
 import { ANCHORS, MANUAL_FACTORS, type Level, type Rating, type TeamParams } from '../domain/types';
 import type { ImportWrite } from '../import/types';
@@ -36,6 +37,20 @@ export class TransferUnreadableError extends Error {
   }
 }
 
+/**
+ * El Levantamiento guardado no se puede leer. Como la transferencia: nunca se responde «no es planta», porque el
+ * siguiente guardado lo pisaría sin que nadie lo supiera.
+ */
+export class PlantUnreadableError extends Error {
+  readonly code = 'PlantUnreadable';
+  constructor(readonly projectId: string) {
+    super(
+      `El Levantamiento de ${projectId} está guardado pero no se puede leer. El resto del proyecto no cambió. Recupera el proyecto desde su copia publicada o guarda el Levantamiento de nuevo.`,
+    );
+    this.name = 'PlantUnreadableError';
+  }
+}
+
 export type RepoResult<T> =
   { ok: true; value: T } | { ok: false; code: 'InvalidId' | 'DuplicateId' | 'NotFound' };
 
@@ -48,16 +63,24 @@ export const draftKey = (projectId: string, section: Section): string => `${proj
  * deshacer la transacción, para que nada quede a medias.
  */
 export interface ProjectRepository {
-  create(id: string, general: GeneralData): RepoResult<Project>;
-  /** Carga el proyecto con su transferencia (`null` sin fila). Lanza `TransferUnreadableError` si el documento
-   * guardado no se puede leer. */
+  create(id: string, general: GeneralData, plant?: PlantDocument): RepoResult<Project>;
+  /** Carga el proyecto con sus documentos (`null` sin fila). Lanza `TransferUnreadableError` o
+   * `PlantUnreadableError` si uno guardado no se puede leer. */
   get(id: string): Project | null;
   /** Como `get`, para todos los proyectos. */
   list(): Project[];
   listIds(): string[];
-  /** El proyecto **sin leer** su transferencia (`transfer: null`): para listarlo o sobrescribir un documento dañado.
-   * Quien lo use no debe mostrar ese `null` como «sin transferencia». */
+  /** El proyecto **sin leer** su transferencia (`transfer: null`) y con `plant: null` si su Levantamiento está
+   * dañado: para listarlo o sobrescribir un documento dañado. No mostrar esos `null` como «sin documento». */
   getIgnoringTransfer(id: string): Project | null;
+  /** ¿Es una planta? Vale aunque su documento no se pueda leer. */
+  hasPlant(id: string): boolean;
+  /** En **una** transacción: datos generales y cronograma derivados del Levantamiento y, si llega, el documento
+   * (entonces se borra su borrador). */
+  savePlant(
+    id: string,
+    rows: { general: GeneralData; schedule: ScheduleData; plant?: PlantDocument },
+  ): RepoResult<null>;
   /** Escribe la sección y borra su borrador en **una** transacción (plan, T011). */
   updateSection<S extends Section>(id: string, section: S, rows: SectionRows[S]): RepoResult<Project>;
   saveSnapshot(id: string, paramsSnapshot: TeamParams, lastLevel: Level | null): RepoResult<null>;
@@ -71,7 +94,7 @@ export interface ProjectRepository {
    * datos de su copia publicada, en una sola transacción. Queda «Publicado» en `publishedAt`. */
   restore(
     id: string,
-    data: CopyData & { transfer?: TransferData | null },
+    data: CopyData & { transfer?: TransferData | null; plant?: PlantDocument | null },
     paramsUsed: TeamParams,
     publishedAt: string,
     lastLevel?: string | null,
@@ -235,7 +258,12 @@ const KNOWN_LEVELS: readonly string[] = ['Simple', 'Estándar', 'Estratégico'];
 const knownLevel = (value: string | null | undefined): Level | null =>
   value !== null && value !== undefined && KNOWN_LEVELS.includes(value) ? (value as Level) : null;
 
-export function createProjectRepository(db: DatabaseSync, now: () => string): ProjectRepository {
+export function createProjectRepository(
+  db: DatabaseSync,
+  now: () => string,
+  /** Sin puerto, un Levantamiento guardado no se puede leer. */
+  plantPort?: PlantPort,
+): ProjectRepository {
   const inTransaction = <T>(work: () => T): T => {
     db.exec('BEGIN IMMEDIATE');
     try {
@@ -458,6 +486,40 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
     );
   };
 
+  const readPlant = (id: string): PlantDocument | null => {
+    const row = db.prepare('SELECT document FROM plant WHERE project_id = ?').get(id) as
+      { document: string } | undefined;
+    if (row === undefined) return null;
+    let raw: unknown;
+    try {
+      raw = JSON.parse(row.document);
+    } catch {
+      throw new PlantUnreadableError(id);
+    }
+    const parsed = plantPort?.parse(raw);
+    if (parsed?.ok !== true) throw new PlantUnreadableError(id);
+    return parsed.value;
+  };
+
+  const writePlant = (id: string, data: PlantDocument | null): void => {
+    db.prepare('DELETE FROM plant WHERE project_id = ?').run(id);
+    if (data === null) return;
+    db.prepare('INSERT INTO plant (project_id, document, updated_at) VALUES (?, ?, ?)').run(
+      id,
+      JSON.stringify(data),
+      now(),
+    );
+  };
+
+  const readablePlant = (id: string): PlantDocument | null => {
+    try {
+      return readPlant(id);
+    } catch (error) {
+      if (error instanceof PlantUnreadableError) return null;
+      throw error;
+    }
+  };
+
   const writeGeneral = (id: string, general: GeneralData): void => {
     const sets = GENERAL_COLUMNS.map(([, column]) => `${column} = ?`).join(', ');
     // Un registro sin modo (importación, borrador viejo) se guarda «con»: la columna no admite nulo.
@@ -468,7 +530,7 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
     db.prepare(`UPDATE project SET ${sets} WHERE id = ?`).run(...values(normalized, GENERAL_COLUMNS), id);
   };
 
-  const load = (id: string, withTransfer: boolean): Project | null => {
+  const load = (id: string, complete: boolean): Project | null => {
     const row = db.prepare('SELECT * FROM project WHERE id = ?').get(id) as Row | undefined;
     if (row === undefined) return null;
     return {
@@ -484,7 +546,8 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
       tests: readList(id, TESTS),
       benefits: readList(id, BENEFITS),
       schedule: readSchedule(id),
-      transfer: withTransfer ? readTransfer(id) : null,
+      transfer: complete ? readTransfer(id) : null,
+      plant: complete ? readPlant(id) : readablePlant(id),
       publicationStatus: row.publication_status as PublicationStatus,
       lastPublishedAt: (row.last_published_at ?? null) as string | null,
       paramsSnapshot: parseStoredJson<TeamParams>(row.params_snapshot),
@@ -506,12 +569,13 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
     benefits: (id, rows) => writeList(id, BENEFITS, rows),
     schedule: writeSchedule,
     transfer: writeTransfer,
+    plant: writePlant,
   };
 
   /** Solo la importación de libros de portafolio escribe por aquí: la transferencia no viaja en ellos y no se toca. */
   const writeSections = (id: string, rows: Partial<SectionRows>): void => {
     for (const section of SECTIONS) {
-      if (section === 'transfer') continue;
+      if (section === 'transfer' || section === 'plant') continue;
       const value = rows[section];
       if (value !== undefined)
         (writers[section] as (id: string, rows: SectionRows[Section]) => void)(id, value);
@@ -542,7 +606,7 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
   const notFound = { ok: false, code: 'NotFound' } as const;
 
   return {
-    create(id, general) {
+    create(id, general, plant) {
       if (!/^P-\d{3}$/.test(id)) return { ok: false, code: 'InvalidId' };
       if (exists(id)) return { ok: false, code: 'DuplicateId' };
       const at = now();
@@ -554,6 +618,7 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
           at,
         );
         writeGeneral(id, general);
+        if (plant !== undefined) writePlant(id, plant);
       });
       return ok(get(id) as Project);
     },
@@ -569,6 +634,22 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
     },
 
     listIds,
+
+    hasPlant: (id) => db.prepare('SELECT 1 FROM plant WHERE project_id = ?').get(id) !== undefined,
+
+    savePlant(id, rows) {
+      if (!exists(id)) return notFound;
+      inTransaction(() => {
+        writeGeneral(id, rows.general);
+        writeSchedule(id, rows.schedule);
+        if (rows.plant !== undefined) {
+          writePlant(id, rows.plant);
+          db.prepare('DELETE FROM draft WHERE form_key = ?').run(draftKey(id, 'plant'));
+        }
+        touch(id);
+      });
+      return ok(null);
+    },
 
     updateSection(id, section, rows) {
       if (!exists(id)) return notFound;
@@ -645,6 +726,7 @@ export function createProjectRepository(db: DatabaseSync, now: () => string): Pr
         }
         // La novena sección: una copia v1 o v2 no la trae y el proyecto queda sin transferencia.
         writeTransfer(id, data.transfer ?? null);
+        writePlant(id, data.plant ?? null);
       });
       return ok(null);
     },

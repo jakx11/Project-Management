@@ -36,6 +36,7 @@ function rowsOf(p: SyntheticProject): SectionRows {
     benefits,
     schedule: emptySchedule(),
     transfer: null,
+    plant: null,
   };
 }
 

@@ -509,9 +509,9 @@ describe('migración 5 — modo de cronograma y fechas reales (S7 de la 1.2)', (
     });
   });
 
-  it('S7: una base v1 con datos llega a v5 por las cuatro migraciones y los proyectos quedan «con»', () => {
+  it('S7: una base v1 con datos llega a v6 por las migraciones pendientes y los proyectos quedan «con»', () => {
     const db = baseV2();
-    expect(migrate(db, pmoMigrations)).toMatchObject({ ok: true, from: 2, to: 5 });
+    expect(migrate(db, pmoMigrations)).toMatchObject({ ok: true, from: 2, to: 6 });
     expect(
       (db.prepare('SELECT DISTINCT schedule_mode AS m FROM project').all() as { m: string }[]).map(
         (r) => r.m,
@@ -548,10 +548,10 @@ describe('migración 5 — modo de cronograma y fechas reales (S7 de la 1.2)', (
     expect(dumpAll(db)).toEqual(before);
   });
 
-  it('S7: una base de la versión 6 (de una app más nueva) se rechaza sin tocarla', () => {
+  it('S7: una base de la versión 7 (de una app más nueva) se rechaza sin tocarla', () => {
     const db = baseV3();
     expect(migrate(db, pmoMigrations).ok).toBe(true);
-    db.exec('UPDATE schema_version SET version = 6 WHERE id = 1');
+    db.exec('UPDATE schema_version SET version = 7 WHERE id = 1');
     expect(migrate(db, pmoMigrations)).toMatchObject({ ok: false, cause: 'newerVersion' });
   });
 });

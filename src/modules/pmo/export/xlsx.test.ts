@@ -40,6 +40,7 @@ const project: Project = {
   id: 'P-001',
   ...COPY.data,
   transfer: null,
+  plant: null,
   publicationStatus: 'Publicado',
   lastPublishedAt: COPY.meta.publishedAt,
   paramsSnapshot: COPY.paramsUsed,

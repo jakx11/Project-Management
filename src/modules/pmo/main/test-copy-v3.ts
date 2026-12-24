@@ -60,6 +60,7 @@ export function baseProject(): { project: Project; meta: { author: string; publi
     id: raw.meta.projectId,
     ...parsed.data,
     transfer: null,
+    plant: null,
     publicationStatus: 'Publicado',
     lastPublishedAt: raw.meta.publishedAt,
     paramsSnapshot: ANNEX_A_PARAMS,

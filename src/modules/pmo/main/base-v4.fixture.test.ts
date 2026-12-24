@@ -57,7 +57,7 @@ describe('ejemplo fixtures/base-v4/pulse.db (8a)', () => {
     expect(before.tables.project).toHaveLength(2);
     expect(before.tables.transfer).toHaveLength(1);
 
-    expect(migrate(db, pmoMigrations)).toEqual({ ok: true, from: 4, to: 5 });
+    expect(migrate(db, pmoMigrations.slice(0, 5))).toEqual({ ok: true, from: 4, to: 5 });
 
     const after = dumpAll(db);
     const { project: oldProject, ...oldRest } = before.tables;
@@ -71,7 +71,8 @@ describe('ejemplo fixtures/base-v4/pulse.db (8a)', () => {
       expect(row.actual_end_date).toBeNull();
     });
 
-    // Y la app lo lee con su repositorio: modo «con», sin fechas reales, transferencia intacta.
+    // Y la app (ya en su última versión) lo lee con su repositorio: modo «con», sin fechas reales, transferencia intacta.
+    expect(migrate(db, pmoMigrations).ok).toBe(true);
     const repo = createProjectRepository(db, () => '2027-03-01T10:00:00Z');
     const p1 = repo.get('P-001');
     expect(p1?.general).toMatchObject({ scheduleMode: 'con', actualStartDate: null, actualEndDate: null });

@@ -207,6 +207,16 @@ ALTER TABLE project ADD COLUMN actual_start_date TEXT;
 ALTER TABLE project ADD COLUMN actual_end_date TEXT;
 `;
 
+// v6: Levantamiento de Plantas Nuevas (plan plantas-levantamiento §3). **Solo agrega una tabla**: un documento JSON
+// validado por proyecto, como la transferencia. Un proyecto es planta si tiene fila aquí.
+const V6 = `
+CREATE TABLE plant (
+  project_id TEXT PRIMARY KEY REFERENCES project (id) ON DELETE CASCADE ON UPDATE CASCADE,
+  document TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+) STRICT;
+`;
+
 /** Migraciones del módulo PMO, en orden. v0 = base vacía (no hay versión anterior con datos). */
 export const pmoMigrations: readonly Migration[] = [
   { version: 1, description: 'esquema inicial del proyecto PMO', up: (db) => db.exec(V1) },
@@ -231,5 +241,10 @@ export const pmoMigrations: readonly Migration[] = [
     description:
       'modo de cronograma (con/sin) y fechas reales del proyecto (columnas nuevas; todo proyecto existente queda «con»)',
     up: (db) => db.exec(V5),
+  },
+  {
+    version: 6,
+    description: 'Levantamiento de Plantas Nuevas (tabla nueva; ningún proyecto existente es planta)',
+    up: (db) => db.exec(V6),
   },
 ];

@@ -197,7 +197,7 @@ const dataV1Schema: z.ZodType<Omit<CopyData, 'schedule'>> = z.strictObject(
 ) as unknown as z.ZodType<Omit<CopyData, 'schedule'>>;
 
 /** La copia v2 no lleva `transfer`: la v3 de `pmo-transferencia-cierre` lo suma (T420). */
-export type CopyData = Omit<SectionRows, 'transfer'>;
+export type CopyData = Omit<SectionRows, 'transfer' | 'plant'>;
 
 const dataSchema: z.ZodType<CopyData> = z
   .strictObject(SECTION_SCHEMAS)

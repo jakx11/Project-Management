@@ -838,7 +838,7 @@ describe('service.refresh — expuesto para la importación (T215)', () => {
   it('AC9, AC13: recalcula, guarda la instantánea, deja «Pendiente» y publica la copia con lo que hay en la base', () => {
     // Lo escribe la importación directo en la base (sin pasar por update): refresh lo recalcula y lo publica.
     repo.writeImport([
-      { kind: 'create', id: 'P-001', data: { ...COPY.data, transfer: null, general: GENERAL } },
+      { kind: 'create', id: 'P-001', data: { ...COPY.data, transfer: null, plant: null, general: GENERAL } },
     ]);
     expect(repo.get('P-001')?.paramsSnapshot).toBeNull();
     const states: string[] = [];
@@ -864,7 +864,7 @@ describe('service.refresh — expuesto para la importación (T215)', () => {
 
   it('AC9: sin carpeta del equipo deja «Pendiente de publicar» y no escribe copia', () => {
     repo.writeImport([
-      { kind: 'create', id: 'P-001', data: { ...COPY.data, transfer: null, general: GENERAL } },
+      { kind: 'create', id: 'P-001', data: { ...COPY.data, transfer: null, plant: null, general: GENERAL } },
     ]);
     teamFolder = null;
     const refreshed = service.refresh('P-001');

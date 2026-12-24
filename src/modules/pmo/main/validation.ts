@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import type { PlantPort } from '../../../shared/plant/types';
 import { ANCHOR_LABELS, FACTOR_LABELS } from '../domain/types';
 import { SECTIONS, type Section, type SectionRows } from '../model';
 import { scheduleIssues } from '../schedule/validate';
@@ -28,6 +29,7 @@ const SECTION_LABELS: Record<Section, string> = {
   benefits: 'Beneficios',
   schedule: 'Cronograma',
   transfer: 'Transferencia y cierre',
+  plant: 'Levantamiento',
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -296,13 +298,28 @@ function validateTransfer(rows: unknown): Validated<'transfer'> {
   return issues.length > 0 ? { ok: false, issues } : { ok: true, value: parsed.data };
 }
 
+function validatePlant(rows: unknown, port: PlantPort | undefined): Validated<'plant'> {
+  if (port === undefined)
+    return {
+      ok: false,
+      issues: [{ field: 'plant', message: 'El módulo de Plantas Nuevas no está disponible.' }],
+    };
+  const parsed = port.parse(rows);
+  return parsed.ok ? { ok: true, value: parsed.value } : { ok: false, issues: parsed.issues };
+}
+
 export function validateSection<S extends Section>(
   section: S,
   rows: unknown,
   stored?: unknown,
+  /** La forma y las reglas del Levantamiento las pone su módulo. */
+  plantPort?: PlantPort,
 ): Validated<S> {
   if (section === 'transfer') return validateTransfer(rows) as Validated<S>;
-  const schema = SECTION_SCHEMAS[section as Exclude<S, 'transfer'>] as unknown as z.ZodType<SectionRows[S]>;
+  if (section === 'plant') return validatePlant(rows, plantPort) as Validated<S>;
+  const schema = SECTION_SCHEMAS[section as Exclude<S, 'transfer' | 'plant'>] as unknown as z.ZodType<
+    SectionRows[S]
+  >;
   const parsed = schema.safeParse(rows);
   const shape: ValidationIssue[] = parsed.success
     ? []

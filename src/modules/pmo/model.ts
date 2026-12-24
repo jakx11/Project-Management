@@ -1,6 +1,7 @@
 // Datos capturados de un proyecto (paquete §3.1 + Patrocinador, Ubicación y «Ancla afectada»). Solo tipos:
 // los comparten el proceso principal y la interfaz. Lo calculado (nivel, salud…) no vive aquí: lo deriva el
 // dominio al leer.
+import type { PlantDocument } from '../../shared/plant/types';
 import type { BenefitType } from './domain/benefits';
 import type { ControlPointNumber, CyberOtConformity, Decision } from './domain/control-points';
 import type { MilestoneStatus, Severity, TestResult } from './domain/health';
@@ -122,10 +123,12 @@ export interface SectionRows {
   schedule: ScheduleData;
   /** Transferencia y cierre (plan pmo-transferencia-cierre §3.1): `null` = el proyecto aún no la tiene. */
   transfer: TransferData | null;
+  /** Levantamiento de Plantas Nuevas: `null` = no es planta. Opaco para el núcleo (constitución 10). */
+  plant: PlantDocument | null;
 }
 export type Section = keyof SectionRows;
 /** Las secciones del libro de portafolio de siempre: el cronograma y la transferencia tienen su propio libro. */
-export type BookSection = Exclude<Section, 'schedule' | 'transfer'>;
+export type BookSection = Exclude<Section, 'schedule' | 'transfer' | 'plant'>;
 export const BOOK_SECTIONS: readonly BookSection[] = [
   'general',
   'classification',
@@ -135,9 +138,12 @@ export const BOOK_SECTIONS: readonly BookSection[] = [
   'tests',
   'benefits',
 ];
-export const SECTIONS: readonly Section[] = [...BOOK_SECTIONS, 'schedule', 'transfer'];
+export const SECTIONS: readonly Section[] = [...BOOK_SECTIONS, 'schedule', 'transfer', 'plant'];
 /** Las secciones que lleva la copia publicada v2; la v3 sumará `transfer` (plan pmo-transferencia-cierre §3.5). */
-export const COPY_SECTIONS: readonly Exclude<Section, 'transfer'>[] = [...BOOK_SECTIONS, 'schedule'];
+export const COPY_SECTIONS: readonly Exclude<Section, 'transfer' | 'plant'>[] = [
+  ...BOOK_SECTIONS,
+  'schedule',
+];
 
 export interface Project extends SectionRows {
   id: string;

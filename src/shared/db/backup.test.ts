@@ -44,19 +44,19 @@ const backups = (): string[] => readdirSync(dir).filter((name) => name.startsWit
 
 describe('respaldo previo a migrar (CR-18, CT-19, D-7)', () => {
   it('CR-18: el nombre lleva la versión de destino y la fecha y hora locales', () => {
-    expect(BACKUP_BEFORE_VERSION).toBe(5);
-    expect(backupName(AT)).toBe('pulse.antes-v5-2027-03-09-190507.db');
-    expect(backupName(new Date(2027, 11, 1, 0, 0, 0))).toBe('pulse.antes-v5-2027-12-01-000000.db');
+    expect(BACKUP_BEFORE_VERSION).toBe(6);
+    expect(backupName(AT)).toBe('pulse.antes-v6-2027-03-09-190507.db');
+    expect(backupName(new Date(2027, 11, 1, 0, 0, 0))).toBe('pulse.antes-v6-2027-12-01-000000.db');
   });
 
-  it('CT-19: base v3 → copia con el contenido igual al original (cronograma incluido) antes de pasar a la v5', () => {
+  it('CT-19: base v3 → copia con el contenido igual al original (cronograma incluido) antes de pasar a la v6', () => {
     const db = baseV3();
     const before = dumpAll(db);
 
     const result = backupBeforeMigration(db, { dbFile, at: AT, latest: pmoMigrations.length });
 
-    expect(result).toEqual({ ok: true, file: path.join(dir, 'pulse.antes-v5-2027-03-09-190507.db') });
-    expect(backups()).toEqual(['pulse.antes-v5-2027-03-09-190507.db']);
+    expect(result).toEqual({ ok: true, file: path.join(dir, 'pulse.antes-v6-2027-03-09-190507.db') });
+    expect(backups()).toEqual(['pulse.antes-v6-2027-03-09-190507.db']);
     const copy = openDatabase(path.join(dir, backups()[0] as string));
     open.push(copy);
     expect(dumpAll(copy)).toEqual(before);
@@ -64,7 +64,7 @@ describe('respaldo previo a migrar (CR-18, CT-19, D-7)', () => {
     expect(copy.prepare('SELECT COUNT(*) AS n FROM schedule_task').get()).toEqual({ n: 3 });
   });
 
-  it('CT-19: base v5 (ya migrada) → no se crea respaldo', () => {
+  it('CT-19: base v6 (ya migrada) → no se crea respaldo', () => {
     const db = baseV3();
     expect(migrate(db, pmoMigrations).ok).toBe(true);
     expect(backupBeforeMigration(db, { dbFile, at: AT, latest: pmoMigrations.length })).toEqual({
@@ -106,14 +106,14 @@ describe('respaldo previo a migrar (CR-18, CT-19, D-7)', () => {
     expect(backups()).toEqual([]);
   });
 
-  it('CR-18: base v2 → copia con el contenido igual al original, incluido lo que aún estaba en el WAL (ahora «antes de v5»)', () => {
+  it('CR-18: base v2 → copia con el contenido igual al original, incluido lo que aún estaba en el WAL (ahora «antes de v6»)', () => {
     const db = baseV2();
     const before = dumpAll(db);
 
     const result = backupBeforeMigration(db, { dbFile, at: AT, latest: pmoMigrations.length });
 
-    expect(result).toEqual({ ok: true, file: path.join(dir, 'pulse.antes-v5-2027-03-09-190507.db') });
-    expect(backups()).toEqual(['pulse.antes-v5-2027-03-09-190507.db']);
+    expect(result).toEqual({ ok: true, file: path.join(dir, 'pulse.antes-v6-2027-03-09-190507.db') });
+    expect(backups()).toEqual(['pulse.antes-v6-2027-03-09-190507.db']);
     const copy = openDatabase(path.join(dir, backups()[0] as string));
     open.push(copy);
     expect(dumpAll(copy)).toEqual(before);
@@ -191,14 +191,14 @@ describe('respaldo previo a migrar (CR-18, CT-19, D-7)', () => {
 
   it('CR-18: nunca pisa un respaldo que ya existe con el mismo nombre', () => {
     const db = baseV2();
-    const existing = path.join(dir, 'pulse.antes-v5-2027-03-09-190507.db');
+    const existing = path.join(dir, 'pulse.antes-v6-2027-03-09-190507.db');
     writeFileSync(existing, 'respaldo anterior');
 
     const result = backupBeforeMigration(db, { dbFile, at: AT, latest: pmoMigrations.length });
 
     expect(result.ok).toBe(false);
     expect(existsSync(existing)).toBe(true);
-    expect(readdirSync(dir).includes('pulse.antes-v5-2027-03-09-190507.db')).toBe(true);
+    expect(readdirSync(dir).includes('pulse.antes-v6-2027-03-09-190507.db')).toBe(true);
   });
 
   it('CR-18: si otra conexión impide vaciar el WAL, no se copia una base incompleta', () => {

@@ -20,6 +20,7 @@ function project(id = 'P-001'): Project {
     benefits: sample.benefits,
     schedule: emptySchedule(),
     transfer: null,
+    plant: null,
   };
   return {
     id,

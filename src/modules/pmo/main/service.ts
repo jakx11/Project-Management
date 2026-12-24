@@ -1,3 +1,4 @@
+import type { PlantDigest, PlantPort } from '../../../shared/plant/types';
 import type { SignalName } from '../domain/health';
 import type { HealthStatus, Level, TeamParams } from '../domain/types';
 import type { GeneralData, Project, ProjectStatus, PublicationStatus, Section, SectionRows } from '../model';
@@ -7,8 +8,14 @@ import { computeProject, toCopyComputed, type ProjectComputed } from './compute'
 import { PROJECT_ID_PATTERN, type IdService } from './ids';
 import { levelNoticeFor, type TeamParamsRead } from './params';
 import { buildPublishedCopy, type PublishedCopyFile } from './published-copy';
+import { syncWithPlant } from './plant-sync';
 import type { Publisher } from './publisher';
-import { draftKey, TransferUnreadableError, type ProjectRepository } from './repository';
+import {
+  draftKey,
+  PlantUnreadableError,
+  TransferUnreadableError,
+  type ProjectRepository,
+} from './repository';
 import { isSection, validateSection, type ValidationIssue } from './validation';
 
 // Servicio de proyectos (T018): las operaciones `projects.*` de plan §3.2. Orden en `update`: validar →
@@ -57,7 +64,8 @@ export interface ProjectSummary {
 }
 
 export interface ProjectService {
-  create(id: string, general: unknown): ServiceResult<ProjectView>;
+  /** `plant: true` = proyecto de Plantas Nuevas (CA-01). */
+  create(id: string, general: unknown, plant?: boolean): ServiceResult<ProjectView>;
   get(id: string): ProjectView | null;
   list(): ProjectSummary[];
   update(id: string, section: Section, rows: unknown): ServiceResult<ProjectView>;
@@ -78,9 +86,12 @@ export interface ProjectServiceDeps {
   author: string;
   /** Hoy en ISO `AAAA-MM-DD` (el dominio no lee el reloj). */
   today(): string;
+  /** El módulo de Plantas Nuevas, inyectado desde `src/main`. */
+  plant?: PlantPort | undefined;
 }
 
 export interface CopyBuilderDeps {
+  plant?: PlantPort | undefined;
   currentParams(): TeamParams;
   author: string;
   appVersion: string;
@@ -112,30 +123,56 @@ function healthCauseOf(computed: ProjectComputed): ProjectSummary['healthCause']
 }
 
 export function createProjectService(deps: ProjectServiceDeps): ProjectService {
-  const { repo, ids, publisher, teamParams, today } = deps;
+  const { repo, ids, publisher, teamParams, today, plant: plantPort } = deps;
+
+  const digestOf = (project: Project): PlantDigest | null =>
+    project.plant === null || plantPort === undefined
+      ? null
+      : plantPort.digest(project.plant, { location: project.general.location });
+
+  /** Deja el proyecto de acuerdo con su Levantamiento; con `plant`, guarda también el documento. */
+  const syncPlant = (project: Project, plant?: Project['plant']): void => {
+    const digest = digestOf(plant === undefined ? project : { ...project, plant });
+    if (digest === null) return;
+    const { general, schedule } = syncWithPlant(project.general, project.schedule, digest);
+    const unchanged =
+      plant === undefined &&
+      JSON.stringify([general, schedule]) === JSON.stringify([project.general, project.schedule]);
+    if (!unchanged) repo.savePlant(project.id, { general, schedule, ...(plant == null ? {} : { plant }) });
+  };
 
   const view = (project: Project): ProjectView => {
     const read = teamParams();
     const notices = [read.notice, levelNoticeFor(project, read.params)].filter(
       (n): n is string => n !== null,
     );
+    const digest = digestOf(project);
+    const unfitted = digest === null ? [] : syncWithPlant(project.general, project.schedule, digest).unfitted;
+    if (unfitted.length > 0)
+      notices.push(
+        `No caben en las Fechas clave del cronograma (máximo 12): ${unfitted.join(', ')}. Quita alguna fecha clave propia.`,
+      );
     return { ...project, computed: computeProject(project, read.params, today()), notices };
   };
 
-  /** El proyecto para la lista: con su transferencia, o sin ella si el documento guardado está dañado. */
+  /** El proyecto para la lista: completo, o sin el documento que esté dañado. */
   const readable = (id: string): Project | null => {
     try {
       return repo.get(id);
     } catch (error) {
-      if (error instanceof TransferUnreadableError) return repo.getIgnoringTransfer(id);
+      if (error instanceof TransferUnreadableError || error instanceof PlantUnreadableError)
+        return repo.getIgnoringTransfer(id);
       throw error;
     }
   };
 
   /** Recalcula con los parámetros actuales, guarda la instantánea y publica. */
   const refresh = (id: string): ServiceResult<ProjectView> => {
-    const project = repo.get(id);
-    if (project === null) return { ok: false, code: 'NotFound' };
+    const stored = repo.get(id);
+    if (stored === null) return { ok: false, code: 'NotFound' };
+    // Una importación o los datos generales no pueden dejar el proyecto en contra de su Levantamiento.
+    syncPlant(stored);
+    const project = repo.get(id) ?? stored;
     const params = teamParams().params;
     repo.saveSnapshot(id, params, levelOf(computeProject(project, params, today())));
     // Pendiente hasta que la copia nueva quede escrita: si algo falla o el proceso cae antes, `retryPending`
@@ -147,21 +184,30 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
   };
 
   return {
-    create(id, general) {
+    create(id, general, plant = false) {
       const validated = validateSection('general', general);
       if (!validated.ok) return { ok: false, code: 'Validation', issues: validated.issues };
       if (!PROJECT_ID_PATTERN.test(id)) return { ok: false, code: 'InvalidId' };
       const available = ids.isAvailable(id);
       if (!available.ok) return { ok: false, code: available.code };
       if (!available.value) return { ok: false, code: 'DuplicateId' };
-      // El % de avance de referencia no se captura: un proyecto nuevo lo tiene vacío.
-      const created = repo.create(id, {
+      if (plant && plantPort === undefined)
+        return {
+          ok: false,
+          code: 'Validation',
+          issues: [{ field: 'plant', message: 'El módulo de Plantas Nuevas no está disponible.' }],
+        };
+      // El % de avance de referencia no se captura: un proyecto nuevo lo tiene vacío. Una planta trabaja con
+      // cronograma (S2).
+      const data: GeneralData = {
         ...(validated.value satisfies GeneralData),
         scheduleProgressPct: null,
-      });
+        ...(plant ? { scheduleMode: 'con' as const } : {}),
+      };
+      const created = repo.create(id, data, plant ? plantPort?.empty() : undefined);
       if (!created.ok) return { ok: false, code: created.code };
       // CA-10: un proyecto nuevo con cronograma nace con las 4 macro (las de Plantas Nuevas no se copian).
-      if (created.value.general.scheduleMode !== 'sin') {
+      if (!plant && created.value.general.scheduleMode !== 'sin') {
         const seeded = repo.updateSection(id, 'schedule', { ...emptySchedule(), tasks: macroTasks() });
         if (!seeded.ok) return { ok: false, code: seeded.code };
       }
@@ -205,14 +251,23 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
           code: 'Validation',
           issues: [{ field: String(section), message: `La sección «${String(section)}» no existe.` }],
         };
-      // Guardar la transferencia sobrescribe un documento dañado; cualquier otra sección no se edita a ciegas.
+      // Guardar un documento sobrescribe el dañado; cualquier otra sección no se edita a ciegas.
       let project: Project | null;
       try {
         project = repo.get(id);
       } catch (error) {
-        if (!(error instanceof TransferUnreadableError) || section !== 'transfer') throw error;
+        const overwrites =
+          (error instanceof TransferUnreadableError && section === 'transfer') ||
+          (error instanceof PlantUnreadableError && section === 'plant');
+        if (!overwrites) throw error;
         project = repo.getIgnoringTransfer(id);
       }
+      if (section === 'plant' && project !== null && !repo.hasPlant(id))
+        return {
+          ok: false,
+          code: 'Validation',
+          issues: [{ field: 'plant', message: 'Este proyecto no es de Plantas Nuevas.' }],
+        };
       const stored = project?.[section as Exclude<Section, 'general'>];
       // D-6: solo un borrador antiguo (de esa sección, con el campo de referencia) deja escribir hitos o %.
       const oldDraft = (): boolean => {
@@ -232,7 +287,7 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
           code: 'Validation',
           issues: [{ field: 'milestones', message: MILESTONES_READ_ONLY }],
         };
-      const validated = validateSection(section, rows, stored);
+      const validated = validateSection(section, rows, stored, plantPort);
       if (!validated.ok) return { ok: false, code: 'Validation', issues: validated.issues };
       let value = validated.value as SectionRows[typeof section];
       if (section === 'general' && project !== null && !oldDraft())
@@ -240,6 +295,24 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
           ...(value as GeneralData),
           scheduleProgressPct: project.general.scheduleProgressPct,
         } as SectionRows[typeof section];
+      if (section === 'plant' && project !== null) {
+        const plant = value as Project['plant'];
+        const cod = digestOf({ ...project, plant })?.cod ?? null;
+        const { startDate } = project.general;
+        if (cod !== null && startDate !== null && cod < startDate)
+          return {
+            ok: false,
+            code: 'Validation',
+            issues: [
+              {
+                field: 'plant.dates.cod.date',
+                message: 'La fecha de COD no puede ser anterior a la fecha de inicio del proyecto.',
+              },
+            ],
+          };
+        syncPlant(project, plant);
+        return refresh(id);
+      }
       const updated = repo.updateSection(id, section, value);
       if (!updated.ok) return { ok: false, code: updated.code };
       return refresh(id);

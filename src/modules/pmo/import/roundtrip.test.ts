@@ -164,6 +164,7 @@ function bigRows(): SectionRows {
     benefits: Array.from({ length: n }, (_, i) => ({ ...benefit, name: `Beneficio ${pad(i)}` })),
     schedule: emptySchedule(),
     transfer: null,
+    plant: null,
   };
 }
 

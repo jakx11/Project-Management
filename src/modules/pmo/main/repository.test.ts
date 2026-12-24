@@ -149,6 +149,7 @@ const sections: Omit<SectionRows, 'general'> = {
   ],
   schedule: emptySchedule(),
   transfer: null,
+  plant: null,
 };
 
 describe('repositorio — guardar y recuperar el proyecto (CA-01)', () => {
