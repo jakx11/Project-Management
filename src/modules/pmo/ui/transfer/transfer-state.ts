@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Client, ProjectView } from '../../../../renderer/api';
 import { summarize } from '../../transfer/summary';
+import { seedTransfer, type TransferSeed } from '../../transfer/seed';
 import { newTransfer } from '../../transfer/template';
 import type { TransferData, TransferSummary } from '../../transfer/types';
 import { transferIssues } from '../../transfer/validate';
@@ -109,10 +110,12 @@ export function useTransfer(
   client: Client,
   view: ProjectView,
   today: string,
-  opts: { readOnly?: boolean; onSaved?: (view: ProjectView) => void } = {},
+  opts: { readOnly?: boolean; onSaved?: (view: ProjectView) => void; seed?: TransferSeed } = {},
 ): UseTransfer {
   const readOnly = opts.readOnly === true;
-  const [template] = useState(() => newTransfer());
+  const [template] = useState(() =>
+    opts.seed === undefined ? newTransfer() : seedTransfer(newTransfer(), opts.seed),
+  );
   const [stored, setStored] = useState<TransferData | null>(view.transfer);
   const base = stored ?? template;
   const draft = useDraft<TransferDraft>(client, view.id, 'transfer', base);

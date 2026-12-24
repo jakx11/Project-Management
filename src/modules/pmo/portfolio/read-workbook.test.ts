@@ -1,4 +1,5 @@
-import type ExcelJS from 'exceljs';
+import ExcelJS from 'exceljs';
+import JSZip from 'jszip';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -1406,5 +1407,36 @@ describe('readWorkbook — libro de transferencia (CT-24, T440; cambios-copia-y-
   it('un libro cualquiera sin «Proyectos» ni «Entrega» sigue siendo ilegible', async () => {
     const bytes = await workbookWithSheets('Otra');
     expect(await readWorkbook(bytes, 'x.xlsx')).toHaveProperty('unreadable');
+  });
+});
+
+describe('readWorkbook — Levantamiento de Plantas Nuevas (CA-19)', () => {
+  const REASON = 'Es un Levantamiento de Plantas Nuevas; el Tablero usa la copia publicada.';
+  const book = async (names: string[]) => {
+    const wb = new ExcelJS.Workbook();
+    for (const name of names) wb.addWorksheet(name).getCell('A1').value = 'x';
+    return new Uint8Array(await wb.xlsx.writeBuffer());
+  };
+  const SHEETS = ['Instrucciones', 'Proyecto', 'Fechas', 'Cuestionario', 'Checklist', 'Listas'];
+
+  it('la plantilla oficial (libro llevado a mano) se reconoce por sus hojas', async () => {
+    const bytes = readFileSync(path.join(__dirname, '../../energy-plants/export/plant-template.xlsx'));
+    expect(await readWorkbook(bytes, 'planta.xlsx')).toEqual({ unreadable: REASON });
+  });
+
+  it('también con partes que un libro PULSE no lleva (ajustes de impresora de Excel)', async () => {
+    const zip = await JSZip.loadAsync(await book(SHEETS));
+    zip.file('xl/printerSettings/printerSettings1.bin', 'x');
+    const bytes = await zip.generateAsync({ type: 'uint8array' });
+    expect(await readWorkbook(bytes, 'planta.xlsx')).toEqual({ unreadable: REASON });
+  });
+
+  it('un libro que solo se parece no se toma por Levantamiento', async () => {
+    const result = await readWorkbook(await book(['Proyecto', 'Checklist']), 'otro.xlsx');
+    expect(result).toEqual({ unreadable: 'No es un libro PULSE: no tiene la hoja «Proyectos».' });
+    const zip = await JSZip.loadAsync(await book(['Hoja1']));
+    zip.file('xl/media/a.png', 'x');
+    const other = await readWorkbook(await zip.generateAsync({ type: 'uint8array' }), 'img.xlsx');
+    expect((other as { unreadable: string }).unreadable).toContain('que un libro PULSE no lleva');
   });
 });

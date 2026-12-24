@@ -4,7 +4,7 @@ import { Pill } from '../../../../renderer/ui/Pill';
 import { taskKey } from '../../schedule/compute';
 import { daysBetween } from '../../schedule/dates';
 import type { KeyDate, ScheduleData } from '../../schedule/types';
-import { MAX_KEY_DATES, scheduleIssues } from '../../schedule/validate';
+import { keyDateKey, MAX_KEY_DATES, scheduleIssues } from '../../schedule/validate';
 import { SelectField, TextField } from '../../../../renderer/ui/fields';
 import { blankKeyDate, formToKeyDate, keyDateToForm, signed, type KeyDateForm } from './key-date-form';
 import { Dash, KeyDatePill } from './parts';
@@ -35,6 +35,19 @@ function keyDateErrors(
   return { keyDate, errors };
 }
 
+/**
+ * Las fechas clave que manda el Levantamiento (CA-20): la primera fila con cada nombre oficial, como las sincroniza
+ * el servicio.
+ */
+function plantRows(schedule: ScheduleData, official: readonly { name: string }[]): ReadonlySet<number> {
+  const pending = new Set(official.map((k) => keyDateKey(k.name)));
+  const rows = new Set<number>();
+  schedule.keyDates.forEach((k, i) => {
+    if (pending.delete(keyDateKey(k.name))) rows.add(i);
+  });
+  return rows;
+}
+
 export function KeyDates({
   schedule,
   computed,
@@ -44,10 +57,13 @@ export function KeyDates({
   setEditing,
   editorOpen,
   setEditorOpen,
+  view,
 }: ViewProps) {
   const [capNotice, setCapNotice] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const count = schedule.keyDates.length;
+  const fromPlant = plantRows(schedule, view.computed.plant?.keyDates ?? []);
+  const locked = editing?.kind === 'keyDate' && editing.at !== 'new' && fromPlant.has(editing.at);
 
   const open = (at: number | 'new') => {
     const base = at === 'new' ? blankKeyDate() : (schedule.keyDates[at] as KeyDate);
@@ -181,6 +197,12 @@ export function KeyDates({
                       <button className="rowlink" type="button" onClick={() => open(i)}>
                         {k.name}
                       </button>
+                      {fromPlant.has(i) ? (
+                        <>
+                          {' '}
+                          <Pill tone="neutral">del Levantamiento</Pill>
+                        </>
+                      ) : null}
                       {c?.phaseName == null ? null : (
                         <small>{`${String(task?.phase ?? '')} · ${c.phaseName}`}</small>
                       )}
@@ -235,7 +257,7 @@ export function KeyDates({
           foot={
             <>
               <span className="left">
-                {current.at === 'new' ? null : (
+                {current.at === 'new' || locked ? null : (
                   <button className="btn danger" type="button" onClick={remove}>
                     Quitar fecha clave
                   </button>
@@ -260,8 +282,27 @@ export function KeyDates({
             </div>
           ) : null}
           <div className="form">
-            <TextField {...field('name', 'k-n')} label="Fecha clave" wide />
-            <TextField {...field('plannedDate', 'k-p')} label="Fecha plan" type="date" />
+            {locked ? (
+              <>
+                <div className="field wide">
+                  <span className="label-l">Fecha clave</span>
+                  <span className="ro">{current.form.name}</span>
+                  <span className="hint">
+                    Viene del Levantamiento: el nombre y la fecha plan se corrigen en el{' '}
+                    <a href={`#/p/${view.id}/levantamiento/fechas`}>Levantamiento</a>.
+                  </span>
+                </div>
+                <div className="field">
+                  <span className="label-l">Fecha plan</span>
+                  <span className="ro">{current.form.plannedDate || 'Sin fecha'}</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <TextField {...field('name', 'k-n')} label="Fecha clave" wide />
+                <TextField {...field('plannedDate', 'k-p')} label="Fecha plan" type="date" />
+              </>
+            )}
             <TextField {...field('actualDate', 'k-r')} label="Fecha real o confirmada" type="date" />
             <SelectField
               {...field('linkedTaskId', 'k-l')}

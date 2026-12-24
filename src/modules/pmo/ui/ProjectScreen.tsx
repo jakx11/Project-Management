@@ -286,7 +286,14 @@ export function ProjectScreen({
       ) : active === 'levantamiento' && isPlant ? (
         plantScreens?.levantamiento({ client, view, sub: sub ?? '', today, onSaved })
       ) : (
-        <SectionView client={client} view={view} tab={active} today={today} onSaved={onSaved} />
+        <SectionView
+          client={client}
+          view={view}
+          tab={active}
+          today={today}
+          onSaved={onSaved}
+          transferSeed={plantScreens?.transferSeed}
+        />
       )}
     </>
   );

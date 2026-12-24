@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Client, ProjectView } from '../../../../renderer/api';
 import { Pill } from '../../../../renderer/ui/Pill';
+import type { TransferSeed } from '../../transfer/seed';
 import { TEXTS } from '../../transfer/texts';
 import { SaveBar } from '../../../../renderer/ui/fields';
 import { ActaFinal } from './ActaFinal';
@@ -27,6 +28,7 @@ export function TransferTab({
   today,
   readOnly = false,
   onSaved,
+  seedOf,
 }: {
   client: Client;
   id: string;
@@ -34,6 +36,8 @@ export function TransferTab({
   /** Copia publicada de otra persona: se ve y no se cambia. */
   readOnly?: boolean;
   onSaved?: (view: ProjectView) => void;
+  /** Lo que prellena una transferencia aún sin guardar (CA-23). */
+  seedOf?: (view: ProjectView) => TransferSeed | undefined;
 }) {
   const load = useTransferView(client, id);
 
@@ -70,6 +74,7 @@ export function TransferTab({
       view={load.view}
       today={today}
       readOnly={readOnly}
+      seed={seedOf?.(load.view)}
       onSaved={(view) => {
         load.setView(view);
         onSaved?.(view);
@@ -87,14 +92,20 @@ function TransferEditor({
   today,
   readOnly,
   onSaved,
+  seed,
 }: {
   client: Client;
   view: ProjectView;
   today: string;
   readOnly: boolean;
   onSaved: (view: ProjectView) => void;
+  seed: TransferSeed | undefined;
 }) {
-  const state = useTransfer(client, view, today, { readOnly, onSaved });
+  const state = useTransfer(client, view, today, {
+    readOnly,
+    onSaved,
+    ...(seed === undefined ? {} : { seed }),
+  });
   const [shown, setShown] = useState<TransferViewKey>('resumen');
   const [published, setPublished] = useState(view.publicationStatus);
   const errorList = Object.values(state.errors);

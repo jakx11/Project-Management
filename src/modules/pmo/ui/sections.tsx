@@ -8,6 +8,7 @@ import { ProjectMilestones } from './ProjectMilestones';
 import { RaidForm } from './RaidForm';
 import { ScheduleTab } from './schedule/ScheduleTab';
 import { TransferTab } from './transfer/TransferTab';
+import type { TransferSeed } from '../transfer/seed';
 import { TestsForm } from './TestsForm';
 
 // Las secciones de captura de la pantalla del proyecto (T024): clasificación, Puntos de Control, hitos, RAID,
@@ -19,9 +20,11 @@ export interface SectionProps {
   tab: string;
   today: string;
   onSaved: (view: ProjectView) => void;
+  /** Semilla de la transferencia sin guardar; la da la composición (CA-23). */
+  transferSeed?: ((view: ProjectView) => TransferSeed | undefined) | undefined;
 }
 
-export function SectionView({ client, view, tab, today, onSaved }: SectionProps) {
+export function SectionView({ client, view, tab, today, onSaved, transferSeed }: SectionProps) {
   switch (tab) {
     case 'clasificacion':
       return <ClassificationForm client={client} view={view} onSaved={onSaved} />;
@@ -43,7 +46,15 @@ export function SectionView({ client, view, tab, today, onSaved }: SectionProps)
     case 'beneficios':
       return <BenefitsForm client={client} view={view} onSaved={onSaved} />;
     case 'transferencia':
-      return <TransferTab client={client} id={view.id} today={today} onSaved={onSaved} />;
+      return (
+        <TransferTab
+          client={client}
+          id={view.id}
+          today={today}
+          onSaved={onSaved}
+          {...(transferSeed === undefined ? {} : { seedOf: transferSeed })}
+        />
+      );
     default:
       return (
         <div className="empty">

@@ -5,6 +5,23 @@ import type { PlantScreens } from '../modules/pmo/ui/plant-slots';
 // Composición (constitución 10): aquí, y solo aquí, se juntan las pantallas de Plantas Nuevas con la ficha del núcleo.
 
 export const plantScreens: PlantScreens = {
+  transferSeed: (view) => {
+    const plant = view.computed.plant;
+    if (plant === null) return undefined;
+    const modality = plant.modality?.startsWith('Parcial')
+      ? 'Parcial'
+      : plant.modality?.startsWith('Definitiva')
+        ? 'Definitiva'
+        : null;
+    return {
+      system: plant.plantName,
+      goLive: plant.cod,
+      techLead: view.general.projectManager,
+      opsTechOwner: plant.opsRep,
+      modality,
+      sections: plant.sections,
+    };
+  },
   summary: (props) => <PlantResumen {...props} />,
   levantamiento: (props) => <Levantamiento {...props} />,
 };

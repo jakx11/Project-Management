@@ -109,6 +109,7 @@ export const REASONS = {
   foreignParts:
     'El libro contiene elementos que un libro PULSE no lleva (imágenes, macros u otros archivos incrustados). Guárdalo sin ellos.',
   noProjectsSheet: 'No es un libro PULSE: no tiene la hoja «Proyectos».',
+  plantBook: 'Es un Levantamiento de Plantas Nuevas; el Tablero usa la copia publicada.',
   noHeader:
     'No es un libro PULSE: en la hoja «Proyectos» falta la fila de encabezados (la primera columna debe llamarse «ID proyecto»).',
   xlsm: 'Este formato (.xlsm, con macros) no se admite. Guarda el libro como .xlsx.',
@@ -839,6 +840,29 @@ export async function scanZip(bytes: Uint8Array): Promise<ZipScan> {
   return { refused: null, bytesRead: total };
 }
 
+/** Hojas que identifican un Levantamiento de Plantas Nuevas, exportado o llevado a mano (CA-19). */
+const PLANT_SHEETS = ['Proyecto', 'Fechas', 'Cuestionario', 'Checklist'];
+
+const isPlantBook = (names: readonly string[]): boolean => {
+  const found = new Set(names.map(tolerantKey));
+  return PLANT_SHEETS.every((name) => found.has(tolerantKey(name))) && !found.has(tolerantKey('Proyectos'));
+};
+
+/**
+ * Excel añade a un libro llevado a mano partes que el examen rechaza (ajustes de impresora). Solo para dar el motivo
+ * correcto se leen los nombres de hoja de `xl/workbook.xml`, con el mismo tope de bytes; el libro no se abre.
+ */
+async function refusedPlantBook(bytes: Uint8Array): Promise<boolean> {
+  try {
+    const entry = (await JSZip.loadAsync(bytes)).file('xl/workbook.xml');
+    if (entry === null || (await measure(entry, LIMITS.otherPartBytes, false)).stop !== null) return false;
+    const xml = await entry.async('string');
+    return isPlantBook([...xml.matchAll(/<(?:\w+:)?sheet\s[^>]*?name="([^"]*)"/g)].map((m) => m[1] ?? ''));
+  } catch {
+    return false;
+  }
+}
+
 /** Comprobaciones antes de abrir el libro con `exceljs`: nombre, tamaño, firma y examen del zip. Devuelve el
  * motivo aprobado del rechazo o `null`. La reutiliza el lector del cronograma (T308). */
 export async function precheck(bytes: Uint8Array, fileName: string): Promise<string | null> {
@@ -856,6 +880,9 @@ export async function precheck(bytes: Uint8Array, fileName: string): Promise<str
 export async function readWorkbook(bytes: Uint8Array, fileName: string): Promise<ReadResult> {
   try {
     const refused = await precheck(bytes, fileName);
+    if (refused === REASONS.foreignParts && (await refusedPlantBook(bytes))) {
+      return { unreadable: REASONS.plantBook };
+    }
     if (refused !== null) return { unreadable: refused };
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength) as never);
@@ -897,6 +924,7 @@ function readLoaded(wb: ExcelJS.Workbook): ReadResult {
         transferBook: { author, generatedAt },
       };
     }
+    if (isPlantBook(wb.worksheets.map((ws) => ws.name))) return { unreadable: REASONS.plantBook };
     return { unreadable: REASONS.noProjectsSheet };
   }
   const warnings: string[] = [];

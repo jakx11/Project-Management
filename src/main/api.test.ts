@@ -3059,6 +3059,19 @@ describe('plantas por window.pulse (CA-01, CA-14, CA-15, CA-22)', () => {
     expect(book.worksheets).toHaveLength(15);
     expect(book.getWorksheet('_meta')?.getCell('B3').text).toBe('plantas-levantamiento');
 
+    // CA-19: en la carpeta del equipo se lista con su motivo y la planta se cuenta una vez, por su copia.
+    mkdirSync(path.join(team, 'ana'), { recursive: true });
+    writeFileSync(path.join(team, 'ana', 'levantamiento.xlsx'), readFileSync(saveTo));
+    const loaded = await ok<LoadResult>('portfolio.load');
+    expect(loaded.problems).toEqual([
+      {
+        file: 'ana/levantamiento.xlsx',
+        reason: 'Es un Levantamiento de Plantas Nuevas; el Tablero usa la copia publicada.',
+      },
+    ]);
+    expect(loaded.projects).toHaveLength(2); // P-001 (planta) y P-002, ninguno por el libro
+    expect(loaded.projects.filter((p) => p.plantDigest)).toHaveLength(1);
+
     saveTo = path.join(dir, 'no-existe', 'x.xlsx');
     expect(await app.handle('plant.exportExcel', ['P-001'])).toMatchObject({
       ok: false,
