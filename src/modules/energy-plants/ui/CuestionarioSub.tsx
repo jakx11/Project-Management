@@ -146,12 +146,17 @@ export function CuestionarioSub({ editor }: SubProps) {
       <p className="sub">
         <b>{answeredCount(doc, editor.general('gLocation') || null)}</b> de 45 preguntas respondidas.
       </p>
-      <div className="notice plant-notice" role="status" aria-label="Requerimientos" hidden={changed === 0}>
-        <Pill tone="neutral">Requerimientos</Pill>
-        <p>
-          {changed} {changed === 1 ? 'requerimiento cambió' : 'requerimientos cambiaron'} según tu respuesta
-          (entre «Por confirmar» y «No»). Lo marcado a mano no se tocó.
-        </p>
+      {/* La región viva existe siempre para que el lector anuncie el cambio; el aviso, solo si hubo. */}
+      <div role="status" aria-label="Requerimientos">
+        {changed === 0 ? null : (
+          <div className="notice plant-notice">
+            <Pill tone="neutral">Requerimientos</Pill>
+            <p>
+              {changed} {changed === 1 ? 'requerimiento cambió' : 'requerimientos cambiaron'} según tu
+              respuesta (entre «Por confirmar» y «No»). Lo marcado a mano no se tocó.
+            </p>
+          </div>
+        )}
       </div>
       {CATALOG.cuest.map((block) => (
         <div key={block.bloque} className="plant-block">

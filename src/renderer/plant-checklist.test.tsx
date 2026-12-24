@@ -71,6 +71,7 @@ describe('T608: «Cuestionario»', () => {
     const { update, user } = open('cuestionario');
     await screen.findByRole('combobox', { name: /^B1 · / });
     expect(screen.queryByText(/No aplica: B1/)).toBeNull();
+    expect(screen.queryByText(/requerimientos? cambi/)).toBeNull();
     await user.selectOptions(select(/^B1 · /), 'No');
     expect(screen.getByRole('group', { name: /^B2 · / }).textContent).toContain('No aplica: B1 es «No»');
     const notice = screen.getByRole('status', { name: 'Requerimientos' });

@@ -71,6 +71,33 @@ table.data.plant-table tbody th small {
   font-weight: 400;
   font-size: var(--fs-small);
 }
+table.data.plant-table tbody tr:nth-child(even) th {
+  background: color-mix(in srgb, var(--wash) 55%, transparent);
+}
+/* La regla de los botones de encabezado (orden) borra los estilos de la ayuda «i»: se reponen. */
+table.data.plant-table th .tip-btn {
+  box-sizing: border-box;
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--control);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  font:
+    italic 700 11px/1 Georgia,
+    serif;
+  text-align: center;
+  text-transform: none;
+  cursor: help;
+}
+table.data.plant-table th .tip-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+table.data.plant-check td:nth-child(3) .input {
+  min-width: 220px;
+}
 table.data.plant-table td .input {
   min-width: 140px;
 }
