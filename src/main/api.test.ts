@@ -1,3 +1,4 @@
+import ExcelJS from 'exceljs';
 import {
   existsSync,
   mkdirSync,
@@ -250,6 +251,7 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
       [{ token: 'x'.repeat(101), confirmed: true }],
     ],
     'schedule.exportExcel': [[], [{}], ['x'], ['P-1'], ['P-001', 'sobra']],
+    'plant.exportExcel': [[], [{}], ['x'], ['P-1'], ['P-001', 'sobra']],
     'schedule.exportPdf': [
       [],
       ['P-001'],
@@ -285,8 +287,8 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     ],
   };
 
-  it('la tabla cubre las 34 operaciones del contrato', () => {
-    expect(OPERATIONS).toHaveLength(34);
+  it('la tabla cubre las 35 operaciones del contrato', () => {
+    expect(OPERATIONS).toHaveLength(35);
     expect(Object.keys(BAD).sort()).toEqual([...OPERATIONS].sort());
   });
 
@@ -3023,5 +3025,45 @@ describe('plantas por window.pulse (CA-01, CA-14, CA-15, CA-22)', () => {
       ok: false,
       code: 'PlantUnreadable',
     });
+  });
+
+  it('plant.exportExcel guarda {ID}-levantamiento.xlsx con las hojas de la plantilla y _meta (CA-18)', async () => {
+    const names: string[] = [];
+    let saveTo: string | null = null;
+    app.close();
+    app = start(undefined, {
+      dialogs: {
+        chooseFolder: () => Promise.resolve(folderChoice),
+        chooseSavePath: (name) => {
+          names.push(name);
+          return Promise.resolve(saveTo);
+        },
+        choosePdfPath: () => Promise.resolve(null),
+        chooseWorkbook: () => Promise.resolve(null),
+      },
+    });
+    await createPlant();
+    await ok('projects.create', 'P-002', COPY.data.general);
+
+    expect(await app.handle('plant.exportExcel', ['P-099'])).toMatchObject({ ok: false, code: 'NotFound' });
+    expect(await app.handle('plant.exportExcel', ['P-002'])).toMatchObject({ ok: false, code: 'NotAPlant' });
+    expect(names).toEqual([]);
+
+    expect(await ok('plant.exportExcel', 'P-001')).toEqual({ saved: false });
+    saveTo = path.join(dir, 'P-001-levantamiento.xlsx');
+    expect(await ok('plant.exportExcel', 'P-001')).toEqual({ saved: true });
+    expect(names).toEqual(['P-001-levantamiento.xlsx', 'P-001-levantamiento.xlsx']);
+
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.readFile(saveTo);
+    expect(book.worksheets).toHaveLength(15);
+    expect(book.getWorksheet('_meta')?.getCell('B3').text).toBe('plantas-levantamiento');
+
+    saveTo = path.join(dir, 'no-existe', 'x.xlsx');
+    expect(await app.handle('plant.exportExcel', ['P-001'])).toMatchObject({
+      ok: false,
+      code: 'CannotWrite',
+    });
+    expect(DATA_CHANGING_OPERATIONS).not.toContain('plant.exportExcel');
   });
 });

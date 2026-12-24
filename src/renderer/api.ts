@@ -176,6 +176,8 @@ export interface Client {
     inspect(args: { projectId: string }): Promise<Result<ScheduleImportPreview | { canceled: true }>>;
     apply(args: { token: string; confirmed: boolean }): Promise<Result<ScheduleImportResult>>;
   };
+  /** Exportar el Levantamiento de una planta (CA-18). Cancelar el cuadro = `{ saved: false }`. */
+  plant: { exportExcel(projectId: string): Promise<Result<{ saved: boolean }>> };
   /** Exportar la transferencia (plan pmo-transferencia-cierre §3.3). Errores: `NotFound`, `NotStarted` (sin transferencia guardada), `CannotWrite`, `PdfFailed`. */
   transfer: {
     exportExcel(projectId: string): Promise<Result<{ saved: boolean }>>;

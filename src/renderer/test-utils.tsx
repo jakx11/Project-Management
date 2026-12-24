@@ -28,6 +28,7 @@ export function fakeClient(overrides: Overrides = {}): Client {
     drafts: group('drafts', ['save', 'get', 'discard']),
     params: group('params', ['get', 'save']),
     export: group('export', ['toExcel']),
+    plant: group('plant', ['exportExcel']),
     recovery: group('recovery', ['scan', 'apply', 'rebuild']),
     teamFolder: group('teamFolder', ['problems']),
     portfolio: group('portfolio', ['load', 'exportPdf']),

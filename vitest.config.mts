@@ -1,7 +1,9 @@
 import { defineConfig } from 'vitest/config';
+import { base64Asset } from './vite.base64';
 
 // Pruebas de unidad e integración. Las e2e (Electron real) van aparte (T027).
 export default defineConfig({
+  plugins: [base64Asset()],
   test: {
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     environment: 'node',

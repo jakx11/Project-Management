@@ -8,15 +8,18 @@ import { Pill } from '../../../renderer/ui/Pill';
 export const EXPORT_OK = 'Proyecto exportado exitosamente';
 export const EXPORT_FAILED = 'No se pudo exportar el proyecto';
 
-export type ExportOutcome = { kind: 'ok'; path: string } | { kind: 'error'; message: string };
+export type ExportOutcome = { kind: 'ok'; path: string | null } | { kind: 'error'; message: string };
 
 export function ExportButton({
   client,
   id,
+  plant = false,
   onOutcome,
 }: {
   client: Client;
   id: string;
+  /** Una planta exporta el libro del Levantamiento (CA-18). */
+  plant?: boolean;
   onOutcome: (outcome: ExportOutcome | null) => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -26,6 +29,12 @@ export function ExportButton({
     setBusy(true);
     onOutcome(null);
     try {
+      if (plant) {
+        const saved = await client.plant.exportExcel(id);
+        if (!saved.ok) onOutcome({ kind: 'error', message: saved.message });
+        else if (saved.value.saved) onOutcome({ kind: 'ok', path: null });
+        return;
+      }
       const result = await client.export.toExcel(id);
       if (result.ok) onOutcome({ kind: 'ok', path: result.value });
       // Cancelar el diálogo de guardar no es un error: no se muestra nada.
@@ -50,7 +59,14 @@ export function ExportNotice({ outcome }: { outcome: ExportOutcome | null }) {
     <div className="notice" style={{ marginTop: 16 }} role="status" aria-label="Resultado de la exportación">
       <Pill tone="good">{EXPORT_OK}</Pill>
       <p>
-        El libro se guardó en <span className="mono">{outcome.path}</span>. Exportar no cambia nada en la app.
+        {outcome.path === null ? (
+          'El libro se guardó.'
+        ) : (
+          <>
+            El libro se guardó en <span className="mono">{outcome.path}</span>.
+          </>
+        )}{' '}
+        Exportar no cambia nada en la app.
       </p>
     </div>
   ) : (

@@ -11,6 +11,7 @@ import { exportProjectToXlsx } from '../modules/pmo/export/xlsx';
 import { createIdService, PROJECT_ID_PATTERN, readPublishedIds } from '../modules/pmo/main/ids';
 import { readTeamParams, saveTeamParams } from '../modules/pmo/main/params';
 import { energyPlantPort } from '../modules/energy-plants/domain/port';
+import { buildPlantWorkbook } from '../modules/energy-plants/export/plant-xlsx';
 import { COPY_MODULE, COPY_SCHEMAS, createCopySchemas } from '../modules/pmo/main/published-copy';
 import { createPublisher, type Publisher } from '../modules/pmo/main/publisher';
 import { createRecovery, findOwnSubfolder } from '../modules/pmo/main/recovery';
@@ -129,6 +130,7 @@ export const MESSAGES: Readonly<Record<string, string>> = {
   Cancelled: 'Cancelado.',
   PdfFailed:
     'No se pudo guardar el PDF. Comprueba que la carpeta existe y que el archivo no está abierto en otro programa, y vuelve a intentarlo.',
+  NotAPlant: 'Este proyecto no es una planta nueva.',
   NotStarted: 'Esta transferencia aún no está guardada. Guárdala para exportarla o imprimirla.',
   DraftTooLarge: 'El borrador es demasiado grande para guardarse (más de 256 KB).',
   // Importar el cronograma (plan pmo-cronograma §3.2; textos de la página G1 `formato-libro-cronograma` §8.1). Los
@@ -267,6 +269,7 @@ const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
     z.strictObject({ token: z.string().min(1).max(100), confirmed: z.boolean() }),
   ]),
   'schedule.exportExcel': z.tuple([projectId]),
+  'plant.exportExcel': z.tuple([projectId]),
   'schedule.exportPdf': z.tuple([z.strictObject({ projectId, view: z.enum(SCHEDULE_VIEWS) })]),
   'transfer.exportExcel': z.tuple([projectId]),
   'transfer.exportPdf': z.tuple([z.strictObject({ projectId, act: z.enum(['transferencia', 'final']) })]),
@@ -699,6 +702,26 @@ export function createApp(options: AppOptions): App {
       );
       // Destino abierto en otro programa o sin permiso: el texto aprobado, sin ruta.
       return exported.ok ? success({ saved: true }) : failure('CannotWrite');
+    },
+    // Excel del Levantamiento (CA-18): la plantilla oficial llena; no cambia la base ni la revisión de datos.
+    'plant.exportExcel': async (r, [id]: [string]) => {
+      const project = r.repo.get(id);
+      if (project === null) return failure('NotFound');
+      if (project.plant === null) return failure('NotAPlant');
+      const destination = await dialogs.chooseSavePath(`${id}-levantamiento.xlsx`, exportStartFolder(r));
+      if (destination === null) return success({ saved: false });
+      try {
+        const book = await buildPlantWorkbook(project.plant, project.general, {
+          projectId: id,
+          author,
+          now: now(),
+        });
+        await writeFile(destination, book);
+      } catch {
+        // Destino abierto en otro programa o sin permiso: el texto aprobado, sin ruta.
+        return failure('CannotWrite');
+      }
+      return success({ saved: true });
     },
     // Transferencia y cierre (plan pmo-transferencia-cierre §3.3). El principal lee el proyecto de la base: el renderer
     // solo manda el ID (y el acta); nunca una ruta ni datos. Ninguna cambia la base ni la revisión de datos.

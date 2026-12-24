@@ -1,5 +1,6 @@
 import ExcelJS from 'exceljs';
 import { INSTRUCTION_LINES } from '../transfer/texts-extra';
+import { addMetaSheet } from '../../../shared/xlsx/meta';
 import type { Project } from '../model';
 import { summarize, DUE_SOON_DAYS } from '../transfer/summary';
 import type { IsoDay, TransferData, TransferSummary } from '../transfer/types';
@@ -625,19 +626,11 @@ function lists(wb: ExcelJS.Workbook, t: TransferData, extent: Extent): void {
 }
 
 function meta(wb: ExcelJS.Workbook, project: Project, ctx: TransferExportContext): void {
-  const ws = wb.addWorksheet('_meta', { state: 'hidden' });
-  const rows: [string, string][] = [
-    ['clave', 'valor'],
-    ['schemaVersion', SCHEMA_VERSION],
-    ['type', META_TYPE],
-    ['projectId', project.id],
-    ['author', ctx.author],
-    ['generatedAt', ctx.now],
-  ];
-  rows.forEach(([k, v], r) => {
-    ws.getCell(r + 1, 1).value = k;
-    ws.getCell(r + 1, 2).value = v;
+  addMetaSheet(wb, {
+    schemaVersion: SCHEMA_VERSION,
+    type: META_TYPE,
+    projectId: project.id,
+    author: ctx.author,
+    generatedAt: ctx.now,
   });
-  ws.getRow(1).font = { bold: true };
-  ws.columns = [{ width: 16 }, { width: 30 }];
 }

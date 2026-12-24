@@ -126,3 +126,15 @@ describe('T606: lista y «Nuevo proyecto»', () => {
     expect(create).toHaveBeenCalledWith('P-007', expect.objectContaining({ scheduleMode: 'con' }), true);
   });
 });
+
+describe('T613: exportar una planta (CA-18)', () => {
+  it('«Exportar a Excel» de la ficha pide el libro del Levantamiento, no el del portafolio', async () => {
+    const exportExcel = vi.fn(() => ok({ saved: true }));
+    const toExcel = vi.fn(() => ok('C:/no'));
+    renderApp(plantClient(plantView(), { plant: { exportExcel }, export: { toExcel } }), '#/p/P-007/resumen');
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Exportar a Excel' }));
+    expect(exportExcel).toHaveBeenCalledWith('P-007');
+    expect(toExcel).not.toHaveBeenCalled();
+    expect(await screen.findByText('Proyecto exportado exitosamente')).toBeTruthy();
+  });
+});

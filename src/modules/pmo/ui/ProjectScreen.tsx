@@ -228,7 +228,7 @@ export function ProjectScreen({
               </>
             )}
           </span>
-          <ExportButton client={client} id={view.id} onOutcome={setExported} />
+          <ExportButton client={client} id={view.id} plant={isPlant} onOutcome={setExported} />
           {/* D2: junto a «Exportar a Excel», también en un proyecto cerrado (completar no lo reabre, EDGE-3).
               Una planta no se importa de Excel (S9). */}
           {isPlant ? null : (

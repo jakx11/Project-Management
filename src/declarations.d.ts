@@ -8,3 +8,7 @@ declare module '*.png' {
   const src: string;
   export default src;
 }
+declare module '*.xlsx?base64' {
+  const base64: string;
+  export default base64;
+}
