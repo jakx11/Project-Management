@@ -22,3 +22,12 @@ prettier, eslint y tsc limpios; vitest 3508 pasan, 7 omitidas; e2e 51 de 51; la 
 - Una fecha clave recuperada que el Levantamiento no tiene se borra escribiéndola allí y vaciándola.
 - Falta la revisión humana de `src/main`, `src/preload` y `src/shared` antes de fusionar.
 - Verificación humana de boceto y pantallas (review-after).
+
+## Panel de cierre (`f2b2829..fee3e9b`)
+
+Tres refutadores nuevos sobre todo lo posterior al primer panel: **0 bloqueantes**.
+Menores que quedan, sin corregir:
+- Con un inicio ya posterior al COD (llegado por importación), no se puede guardar el Levantamiento hasta corregir una de las dos fechas; el borrador se conserva.
+- Sin avance en el Checklist se respeta la fase elegida a mano, aunque CA-21 dice «Inicio» para el paso 1; el primer punto marcado la recalcula.
+- Huecos de prueba: fallo al guardar los datos generales después de guardar el Levantamiento; fin planificado manual sin COD; mezcla del borrador de «Editar datos» con campos sincronizados; el recorrido e2e de teclado del cronograma ignora todo `tabindex="-1"`.
+- Seguridad: la publicación deja el protocolo (plantilla y catálogo) en el repositorio público (S8); requiere la confirmación del responsable.
