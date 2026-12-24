@@ -77,16 +77,21 @@ Los puntos vienen de la hoja «Solicitud» del libro oficial: «Qué debe conten
 | Enlaces y monitoreo | T-16 a T-20 | T-16 a T-19 |
 | Infraestructura compartida | T-21, T-22 | T-21 |
 | Oficinas y equipos temporales | T-23 a T-25 | ninguno |
-| Cierre administrativo y financiero | T-26 a T-33 | T-26 a T-31 |
+| Cierre administrativo y financiero | T-26 a T-33 | T-28 a T-31 |
+
+**Diferencia con la hoja oficial (decisión del responsable, 2026-12-24).** La hoja marca como críticos el Acta de
+Transferencia (T-26) y el Acta de Aceptación Final (T-27); la app no, como los puntos de acta de la lista general:
+si no, el Acta de Transferencia no podría decir «SÍ» sin el acta de Aceptación Final, que se firma después de la
+garantía. Quedan 21 puntos críticos, no 23.
 
 ## Criterios de aceptación
 
-- **LE-01.** Una planta sin transferencia guardada abre con 33 puntos en los 7 grupos de la tabla, 23 críticos,
+- **LE-01.** Una planta sin transferencia guardada abre con 33 puntos en los 7 grupos de la tabla, 21 críticos,
   todos «Pendiente». Un proyecto que no es planta abre con los 44 de siempre.
 - **LE-02.** Cada punto trae el texto, el responsable y la carpeta del libro oficial. Los condicionales (T-07,
   T-19, T-21 a T-25 y T-31) dicen su condición en el texto.
-- **LE-03.** El acta de Aceptación Final es T-27 y el veredicto funciona igual que hoy con T-26 como acta de
-  Transferencia.
+- **LE-03.** El acta de Aceptación Final es T-27 y la de Transferencia T-26; ninguna de las dos es crítica. El
+  Acta de Transferencia puede decir «SÍ» con el Acta de Aceptación Final todavía pendiente.
 - **LE-04.** Planta con transferencia guardada y **ningún punto tocado** (mismos puntos de la lista genérica, todos
   «Pendiente», sin fecha, evidencia, notas ni fase, sin puntos agregados ni quitados): al abrir la pestaña, los
   puntos se cambian por los de plantas, se guarda y se avisa. Lo demás de la transferencia se conserva.

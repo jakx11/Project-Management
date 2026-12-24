@@ -25,6 +25,12 @@ Spec: [specs/plantas-lista-entrega.md](../specs/plantas-lista-entrega.md) · Pla
 Con las cuatro tareas: prettier, eslint y tsc sin avisos; vitest 184 archivos, 3547 pruebas y 7 omitidas. El e2e no
 se ejecutó (es de T705).
 
+## Decisión del responsable (2026-12-24)
+
+T-26 (Acta de Transferencia) y T-27 (Acta de Aceptación Final) no son críticos: quedan 21 críticos, no 23, y el Acta
+de Transferencia puede decir «SÍ» sin el acta de Aceptación Final. La hoja oficial los marca como críticos; es la
+única diferencia en la marca de crítico.
+
 ## Decision queue
 
 - [review-after] S1 — Al confirmar «Cambiar la lista» los puntos quedan como borrador; se guardan con «Guardar transferencia» (solo el cambio de LE-04 se guarda solo), spec LE-05, T703

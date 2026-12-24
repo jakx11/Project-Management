@@ -26,6 +26,11 @@ Spec: [plantas-lista-entrega](../specs/plantas-lista-entrega.md), aprobada el 20
   lista real.
 - **Sin migración ni cambio de esquema.** El Tablero, las actas y el Excel leen lo guardado.
 
+## Decisión posterior a la aprobación (2026-12-24)
+
+T-26 y T-27 dejan de ser críticos (21 críticos, no 23), como los puntos de acta de la lista general. Difiere de la
+hoja oficial solo en esos dos puntos.
+
 ## Riesgos
 
 | Riesgo | Mitigación |
