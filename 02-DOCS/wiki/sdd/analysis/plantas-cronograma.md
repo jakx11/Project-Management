@@ -1,6 +1,6 @@
 ---
 title: Análisis · Cronograma precargado de Plantas Nuevas (2.1, pieza 1)
-status: borrador, pendiente de aprobación
+status: decisiones D1 a D4 aprobadas; diseño pendiente de aprobación
 date: 2026-12-24
 ---
 
@@ -43,6 +43,8 @@ calculadas, las tareas vencidas sin avance marcarán atraso.
 | D2 | Fechas | Calculadas desde la fecha de inicio, solo en campos vacíos; sin fecha de inicio quedan vacías | Cargar sin fechas |
 | D3 | Agrupación | Gantt y tabla de una planta agrupados por los 12 pasos; la fase PULSE se guarda para el Tablero | Agrupar por fase PULSE (menos trabajo) |
 | D4 | Avance en el Tablero | El del Checklist mientras ninguna tarea tenga avance; después, el del cronograma | El del cronograma desde el inicio |
+
+El responsable aprobó las cuatro recomendaciones el 2026-12-24 antes de ver el diseño.
 
 ## Suposiciones
 
