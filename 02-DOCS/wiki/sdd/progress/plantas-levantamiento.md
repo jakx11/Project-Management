@@ -24,6 +24,12 @@ Modo: autopiloto (sí adelantado del responsable, 2026-12-23). Rama `claude/plan
 - [review-after] S16 — La sincronía de requerimientos con el cuestionario la aplica la pantalla (`applyAutoRequirements`), no el servicio, plan, T609/T610
 - [review-after] S17 — Las fechas clave con fecha cuentan como hitos (vencida y sin compuertas listas: «Atención») en ficha, lista y Tablero, spec CA-22, T603
 
+- [review-after] S18 — «Proyecto» guarda primero los datos generales y luego el documento; si lo segundo falla, lo general queda guardado y el resto sigue como borrador, spec CA-05, T607
+- [review-after] S19 — «Exportar a Excel» de una planta sigue sacando el libro PMO hasta que T613 lo cambie por el del Levantamiento, spec CA-18, T606
+- [review-after] S20 — «Editar datos» se muestra como última pestaña de la planta, spec CA-03, T606
+- [review-after] S21 — En el Cuestionario cada pregunta de lista tiene además «Detalle»; E3 son dos fechas (respuesta = PMU, detalle = RTU), spec CA-07, T608
+- [review-after] S22 — Por una planta ilegible la ficha propia sigue la conducta del núcleo al abrir; el Tablero la marca «Planta nueva» con «Levantamiento ilegible», spec CA-16, T609
+
 ## Bloques
 
 ### Bloque A (T601–T604) — terminado
@@ -33,3 +39,14 @@ Modo: autopiloto (sí adelantado del responsable, 2026-12-23). Rama `claude/plan
 - IPC: `projects.create(id, general, plant?)` y `projects.update(id, 'plant', documento)`.
 - Pendiente para otros bloques: pantallas de la planta, siguiente compuerta en el Tablero y exportar a Excel.
 - Antes de fusionar: `REVIEW.md` pide revisión humana de `src/main`, `src/preload` y `src/shared/schema` (análisis M-3).
+
+### Bloque B (T605–T609) — terminado
+
+- Compartido movido a `src/renderer/ui/`: campos, filtros de entrada, filas, borrador (`useDraft`), formato y errores de formulario.
+- Crear planta, lista, ficha (pestañas, botón a la siguiente compuerta, KPIs, Resumen), Levantamiento (Proyecto, Fechas, Cuestionario, Checklist) y Tablero con ficha de solo lectura.
+- Composición en `src/renderer/plant-screens.tsx` por los huecos de `src/modules/pmo/ui/plant-slots.ts`.
+- Una sub-pantalla nueva del Levantamiento es un componente con `SubProps` (`editor`, `arg`, `today`) y una línea en `SUBS` de `src/modules/energy-plants/ui/Levantamiento.tsx`; las filas se editan con `editor.edit` y comparten borrador y «Guardar».
+- Controles: prettier (`src`, `e2e`), eslint sin avisos, tsc y vitest 3430 pasan, 7 omitidas. Vistazo a la app real en tema oscuro y 1280 px. No se ejecutaron: recorridos e2e del proyecto, tema claro, anchos de tableta y teléfono, `npm audit` (sin dependencias nuevas).
+- `prettier --check .` marca 8 JSON de `fixtures/` que este bloque no tocó.
+- Pendiente: cierre (T616) con verificación y revisión del conjunto; fechas «del Levantamiento» en el cronograma y transferencia prellenada (T614).
+
