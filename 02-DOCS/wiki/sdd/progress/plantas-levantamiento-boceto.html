@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Boceto · Plantas Nuevas</title><style>/* Estilos comunes de los bocetos PULSE · PMO. Base copiada del boceto aprobado pmo-proyecto.html (2026-12-02). */
+:root, :root[data-theme="dark"] {
+  /* PULSE oscuro: diseñado aparte, no invertido */
+  --ground: #1b1815; --surface: #221e1a; --raised: #2b2621; --active: #312b25;
+  --border: #3a3327; --rule: #2f2a22; --control: #554b3c;
+  --text: #f2ece1; --muted: #b3a994; --faint: #a39a86;
+  --accent: #ff9a33; --accent-text: #ffb066; --accent-soft: #3a2a14;
+  --primary: #f2ece1; --primary-ink: #1b1815;
+  --good: #5fcf98; --good-bg: #1c2b21;
+  --warn: #eab155; --warn-bg: #33281a;
+  --crit: #f07a70; --crit-bg: #3a221f;
+  --neutral-bg: #2f2a22;
+  --focus: #ffb066;
+}
+:root[data-theme="light"] {
+  /* PULSE claro */
+  --ground: #f6f3ee; --surface: #ffffff; --raised: #faf8f4; --active: #efe9df;
+  --border: #e6e0d6; --rule: #efeae2; --control: #cfc6b6;
+  --text: #211d17; --muted: #5f574a; --faint: #6b6253;
+  --accent: #ff8800; --accent-text: #a84600; --accent-soft: #ffebd1;
+  --primary: #211d17; --primary-ink: #fbf8f3;
+  --good: #1f6b43; --good-bg: #e3f3e8;
+  --warn: #8a5207; --warn-bg: #fbefd9;
+  --crit: #9c2a22; --crit-bg: #fbe3e0;
+  --neutral-bg: #f1ece4;
+  --focus: #a84600;
+}
+:root {
+  --font: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", Consolas, "Cascadia Mono", monospace;
+  /* escala de espacios: 4 · 8 · 12 · 16 · 20 · 24 · 32 */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+  --radius-card: 8px; --radius-control: 6px; --radius-chip: 4px;
+  --control-height: 34px;
+  /* escala de 6 tamaños (anti-slop-design): 12 · 14 (datos densos) · 15 (texto) · 18 · 22 · 26 */
+  --fs-title: 22px; --fs-section: 18px; --fs-lead: 26px; --fs-body: 15px; --fs-data: 14px; --fs-small: 12px;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --t-fast: 120ms; --t-mid: 220ms;
+  color-scheme: dark;
+}
+:root[data-theme="light"] { color-scheme: light; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--ground); color: var(--text);
+  font: 400 var(--fs-body)/22px var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+.num { font-variant-numeric: tabular-nums; }          /* cifras: texto con dígitos tabulares */
+.mono { font-family: var(--mono); }                     /* solo los ID (P-014, PC3) */
+.ico { flex: none; display: block; }
+button, a { font: inherit; color: inherit; }
+a { text-decoration: none; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+::selection { background: var(--accent-soft); color: var(--text); }
+html { scrollbar-color: var(--control) var(--ground); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ── Shell ─────────────────────────────────────────── */
+.app { display: grid; grid-template-columns: 224px 1fr; min-height: 100vh; }
+.side {
+  border-right: 1px solid var(--border); padding: var(--s5) var(--s3);
+  display: flex; flex-direction: column; gap: var(--s6);
+  position: sticky; top: 0; height: 100vh;
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 var(--s2); }
+.brand svg { flex: none; }
+.brand b { font-weight: 600; font-size: var(--fs-body); letter-spacing: 0; }
+.brand small { display: block; color: var(--muted); font-size: var(--fs-small); line-height: 16px; }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav a {
+  display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 var(--s2);
+  border-radius: var(--radius-control); color: var(--muted);
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.nav a:hover { background: var(--raised); color: var(--text); }
+.nav a svg { flex: none; }
+.nav a[aria-current="page"] { color: var(--text); }
+.nav a[aria-current="page"] span { box-shadow: inset 0 -1px 0 var(--accent); padding: 7px 0; } /* la línea de 1px, ancha como la etiqueta */
+.side-foot { margin-top: auto; display: flex; flex-direction: column; gap: var(--s3); }
+.folder { padding: var(--s3); border: 1px solid var(--border); border-radius: var(--radius-card); font-size: var(--fs-small); line-height: 16px; }
+.folder .k { color: var(--muted); }
+.folder .v { display: flex; align-items: center; gap: 6px; margin-top: var(--s1); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  height: var(--control-height); padding: 0 var(--s4); border-radius: var(--radius-control);
+  border: 1px solid var(--control); background: transparent; color: var(--text); cursor: pointer;
+  white-space: nowrap; transition: background var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out);
+  position: relative;
+}
+.btn::after { content: ""; position: absolute; inset: -5px 0; } /* área de clic ≥ 44 px */
+.btn:hover { background: var(--raised); border-color: var(--faint); }
+.btn:active { background: var(--active); transform: scale(.97); }
+.btn[disabled] { color: var(--faint); border-style: dashed; cursor: not-allowed; background: transparent; }
+.btn.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); font-weight: 600; }
+.btn.primary:hover { opacity: .9; }
+.btn.primary[disabled] { background: transparent; color: var(--faint); border: 1px dashed var(--control); font-weight: 400; opacity: 1; }
+.btn.ghost { border-color: transparent; }
+.btn.small { height: 30px; padding: 0 var(--s3); font-size: var(--fs-data); }
+.theme { justify-content: flex-start; width: 100%; }
+.who { display: flex; align-items: center; gap: 10px; padding: 0 var(--s2); }
+.av { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: var(--fs-small); font-weight: 600; background: #3b3a52; color: #e8e6ff; flex: none; }
+:root[data-theme="light"] .av { background: #e4e3f4; color: #2d2b55; }
+.who small { display: block; color: var(--muted); font-size: var(--fs-small); line-height: 16px; }
+.topbar { display: none; }
+
+/* ── Lienzo ───────────────────────────────────────── */
+.canvas { padding: var(--s6) var(--s8) var(--s8); min-width: 0; }
+.crumb { font-size: var(--fs-data); color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.crumb a:hover { color: var(--text); }
+.titlerow { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s6); margin-top: var(--s2); }
+h1 { font-size: var(--fs-title); line-height: 28px; text-wrap: balance; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+h1 .id { color: var(--muted); font-weight: 400; margin-right: var(--s2); font-size: var(--fs-section); }
+.finding { margin: var(--s1) 0 0; color: var(--muted); font-size: var(--fs-body); line-height: 22px; text-wrap: pretty; max-width: 760px; }
+.finding strong { color: var(--text); font-weight: 600; }
+.actions { display: flex; align-items: center; gap: var(--s2); flex: none; }
+.stamp { font-size: var(--fs-small); color: var(--muted); display: flex; align-items: center; gap: 6px; margin-right: var(--s2); white-space: nowrap; }
+
+.tabs { display: flex; gap: var(--s6); border-bottom: 1px solid var(--border); margin: var(--s4) 0 var(--s4); overflow-x: auto; }
+.tabs a { padding: 10px 0; color: var(--muted); white-space: nowrap; border-bottom: 1px solid transparent; margin-bottom: -1px; transition: color var(--t-fast); }
+.tabs a:hover { color: var(--text); }
+.tabs a[aria-current="page"] { color: var(--text); border-bottom-color: var(--accent); }
+
+/* ── Paneles ──────────────────────────────────────── */
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--s5); min-width: 0; }
+.panel-h { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4); margin-bottom: var(--s4); }
+.panel-h h2 { font-size: var(--fs-section); line-height: 24px; text-wrap: balance; font-weight: 600; margin: 0; }
+.panel-h .meta { font-size: var(--fs-small); color: var(--muted); }
+.link { color: var(--accent-text); font-size: var(--fs-data); }
+.link:hover { text-decoration: underline; }
+
+/* Pills: tinte pálido + texto del mismo tono + glifo (nunca solo color) */
+.pill { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: var(--radius-chip); font-size: var(--fs-small); font-weight: 500; white-space: nowrap; flex: none; }
+.pill.good { background: var(--good-bg); color: var(--good); }
+.pill.warn { background: var(--warn-bg); color: var(--warn); }
+.pill.crit { background: var(--crit-bg); color: var(--crit); }
+.pill.neutral { background: var(--neutral-bg); color: var(--muted); }
+.dash { color: var(--faint); }
+/* ── Fila inferior ────────────────────────────────── */
+.row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); margin-top: var(--s4); }
+.row3 .panel { display: flex; flex-direction: column; }
+.row3 .foot { margin-top: auto; padding-top: var(--s3); }
+.lead { font-size: var(--fs-lead); line-height: 32px; font-weight: 600; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; }
+.lead-sub { color: var(--muted); margin-top: var(--s1); }
+.lead-sub strong { color: var(--text); font-weight: 500; }
+.kv { margin: var(--s4) 0 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.kv dt, .kv dd { margin: 0; padding: 6px 0; border-top: 1px solid var(--rule); line-height: 18px; }
+.kv dt { color: var(--muted); }
+.kv dd { text-align: right; }
+.kv dd small { color: var(--muted); font-size: var(--fs-small); }
+.kv .decider dt { color: var(--text); }
+.kv .decider dd { box-shadow: inset 0 -1px 0 var(--accent); }
+.signals { list-style: none; margin: var(--s4) 0 0; padding: 0; }
+.signals li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--s3); padding: 8px 0; border-top: 1px solid var(--rule); align-items: start; }
+.signals .name { color: var(--muted); line-height: 22px; }
+.signals .why { display: block; font-size: var(--fs-small); color: var(--muted); line-height: 16px; margin-top: 4px; }
+.implica-h { margin: var(--s4) 0 var(--s1); font-size: var(--fs-data); font-weight: 600; }
+.implica { margin: 0; padding-left: 18px; color: var(--muted); font-size: var(--fs-data); line-height: 20px; }
+.note { font-size: var(--fs-small); line-height: 16px; color: var(--muted); }
+
+/* ── Tableta ──────────────────────────────────────── */
+@media (max-width: 1100px) {
+  .app { grid-template-columns: 1fr; }
+  .side { display: none; }
+  .side.open { display: flex; position: fixed; inset: 48px 0 0 0; height: auto; z-index: 5; background: var(--ground); }
+  .topbar { display: flex; align-items: center; gap: var(--s3); height: 48px; padding: 0 var(--s4); border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--ground); z-index: 6; }
+  .topbar b { font-weight: 600; }
+  .topbar .btn { margin-left: auto; }
+  .canvas { padding: var(--s5) var(--s5) var(--s8); }
+  .row3 { grid-template-columns: 1fr 1fr; }
+  .row3 .panel:last-child { grid-column: 1 / -1; }
+  .titlerow { flex-direction: column; }
+}
+@media (max-width: 760px) {
+  .canvas { padding: var(--s4) var(--s4) var(--s8); }
+  h1 { font-size: var(--fs-section); line-height: 24px; }
+  h1 .id { font-size: var(--fs-body); }
+  .actions { flex-wrap: wrap; }
+  .stamp { width: 100%; margin: 0; }
+  .row3 { grid-template-columns: 1fr; }
+  .tabs { flex-wrap: wrap; column-gap: var(--s4); row-gap: 0; }
+  .tabs a { padding: 6px 0; }
+}
+
+/* ══ Componentes nuevos del bloque 5 (T020). Mismos tokens; nada fuera de la escala. ══ */
+.h1row { display: flex; align-items: center; justify-content: space-between; gap: var(--s6); }
+.sub { margin: var(--s1) 0 0; color: var(--muted); text-wrap: pretty; max-width: 760px; }
+.sub strong { color: var(--text); font-weight: 600; }
+.section-gap { margin-top: var(--s4); }
+.muted { color: var(--muted); }
+
+/* Tablas: encabezado fijo, reglas finas, sin cebra, números a la derecha */
+.tablewrap { overflow: auto; }
+table.data { width: 100%; border-collapse: collapse; font-size: var(--fs-data); line-height: 20px; }
+table.data th { position: sticky; top: 0; z-index: 1; background: var(--surface); text-align: left; font-weight: 400; color: var(--muted); font-size: var(--fs-small); padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+table.data th.r { text-align: right; }
+table.data th button { all: unset; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+table.data th button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+table.data th[aria-sort] { color: var(--text); }
+table.data td { padding: 9px 10px; border-top: 1px solid var(--rule); vertical-align: top; }
+table.data tbody tr:first-child td { border-top: 0; }
+table.data th:first-child, table.data td:first-child { padding-left: 0; }
+table.data th:last-child, table.data td:last-child { padding-right: 0; }
+table.data tbody tr td { transition: background var(--t-fast); }
+table.data tbody tr:hover td { background: var(--raised); }
+table.data td.r { text-align: right; font-variant-numeric: tabular-nums; }
+table.data .cut { max-width: 0; width: 34%; }
+table.data .cut span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+table.data td small { display: block; color: var(--muted); font-size: var(--fs-small); line-height: 16px; margin-top: 2px; }
+table.data a.rowlink { color: var(--text); font-weight: 500; }
+table.data a.rowlink:hover { color: var(--accent-text); }
+
+/* Formularios: etiqueta arriba, controles de 34 px */
+.form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4) var(--s5); }
+.form .wide { grid-column: 1 / -1; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field > label, .field > .label { font-size: var(--fs-data); font-weight: 500; }
+.field .hint { font-size: var(--fs-small); line-height: 16px; color: var(--muted); }
+.input {
+  height: var(--control-height); padding: 0 10px; border-radius: var(--radius-control);
+  border: 1px solid var(--control); background: var(--ground); color: var(--text); font: inherit; font-size: var(--fs-data);
+  transition: border-color var(--t-fast); min-width: 0; width: 100%;
+}
+textarea.input { height: auto; min-height: 68px; padding: 8px 10px; resize: vertical; line-height: 20px; }
+:root[data-theme="light"] .input { background: var(--surface); }
+.input:hover { border-color: var(--faint); }
+.input:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--focus); }
+.input.r { text-align: right; font-variant-numeric: tabular-nums; }
+.input[aria-invalid="true"] { border-color: var(--crit); }
+.input[readonly] { background: var(--surface); color: var(--muted); }
+.err { display: flex; gap: 6px; align-items: flex-start; font-size: var(--fs-small); line-height: 16px; color: var(--crit); }
+.err svg { margin-top: 2px; }
+.unit { display: flex; align-items: center; gap: var(--s2); }
+.unit > span { color: var(--muted); font-size: var(--fs-small); white-space: nowrap; }
+
+/* Calificación 1-5: cinco botones juntos (radiogroup) */
+.rate { display: inline-flex; border: 1px solid var(--control); border-radius: var(--radius-control); overflow: hidden; flex: none; }
+.rate button { all: unset; box-sizing: border-box; width: 34px; height: 32px; display: grid; place-items: center; cursor: pointer; font-variant-numeric: tabular-nums; color: var(--muted); border-left: 1px solid var(--rule); transition: background var(--t-fast), color var(--t-fast); }
+.rate button:first-child { border-left: 0; }
+.rate button:hover { background: var(--raised); color: var(--text); }
+.rate button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.rate button[aria-checked="true"] { background: var(--active); color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--faint); }
+.rate.empty { border-style: dashed; }
+.field .rate { align-self: flex-start; }
+
+/* Lista de factores: nombre + peso + calificación + resultado */
+.factors { list-style: none; margin: 0; padding: 0; }
+.factors li { display: grid; grid-template-columns: minmax(0, 1fr) 56px 172px 112px; gap: var(--s4); align-items: center; padding: 8px 0; border-top: 1px solid var(--rule); min-height: 49px; }
+.factors li:first-child { border-top: 0; }
+.factors .name small { display: block; color: var(--muted); font-size: var(--fs-small); line-height: 16px; }
+.factors .w, .factors .out { text-align: right; font-variant-numeric: tabular-nums; font-size: var(--fs-data); color: var(--muted); }
+.factors .out strong { color: var(--text); font-weight: 500; }
+.factors .derived { font-size: var(--fs-data); color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.factors li.missing .name small { color: var(--warn); }
+.factors li.decider .out { box-shadow: inset 0 -1px 0 var(--accent); }
+
+/* Dos columnas: captura a la izquierda, resultado a la derecha */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--s4); align-items: start; }
+.stack { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
+.sticky { position: sticky; top: var(--s6); }
+
+/* Avisos en línea: tinte pálido en la píldora, nunca como fondo de pantalla */
+.notice { display: flex; gap: var(--s3); align-items: flex-start; padding: 10px var(--s4); border-radius: var(--radius-card); border: 1px solid var(--border); background: var(--surface); font-size: var(--fs-data); line-height: 20px; }
+.notice .pill { margin-top: -1px; }
+.notice p { margin: 0; text-wrap: pretty; }
+.notice .act { margin-left: auto; display: flex; gap: var(--s2); flex: none; align-self: center; }
+
+/* Vacío: marco punteado con una frase y la acción */
+.empty { border: 1px dashed var(--control); border-radius: var(--radius-card); padding: var(--s4); color: var(--muted); display: flex; align-items: center; gap: var(--s4); justify-content: space-between; flex-wrap: wrap; }
+.empty p { margin: 0; text-wrap: pretty; }
+
+/* Cargando: la forma final con barras grises planas */
+.sk { display: inline-block; height: 12px; border-radius: 3px; background: var(--raised); vertical-align: middle; }
+
+/* Diálogo: lo único que flota y lleva sombra */
+.scrim { position: fixed; inset: 0; background: rgb(10 8 6 / .55); display: none; place-items: center; z-index: 20; padding: var(--s4); }
+:root[data-theme="light"] .scrim { background: rgb(33 29 23 / .32); }
+.scrim.open { display: grid; }
+.dialog { width: min(560px, 100%); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--s5); box-shadow: 0 1px 2px rgb(0 0 0 / .18), 0 12px 32px rgb(0 0 0 / .28); max-height: calc(100vh - 32px); overflow: auto; }
+.dialog h2 { font-size: var(--fs-section); line-height: 24px; margin: 0; font-weight: 600; text-wrap: balance; }
+.dialog .sub { margin-bottom: var(--s4); }
+.dialog-foot { display: flex; justify-content: flex-end; gap: var(--s2); margin-top: var(--s5); flex-wrap: wrap; }
+
+/* Estado de borrador junto a un formulario */
+.draft { font-size: var(--fs-small); color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+
+/* Ajustes: columna de etiqueta + panel */
+.setrow { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: var(--s6); padding: var(--s6) 0; border-top: 1px solid var(--border); }
+.setrow.first { border-top: 0; padding-top: var(--s2); }
+.setrow h2 { font-size: var(--fs-body); line-height: 22px; font-weight: 600; margin: 0; }
+.setrow .desc { margin: var(--s1) 0 0; color: var(--muted); font-size: var(--fs-data); line-height: 20px; text-wrap: pretty; }
+
+/* Barra de guardar al pie de la vista */
+.savebar { display: flex; align-items: center; gap: var(--s3); justify-content: flex-end; padding-top: var(--s4); margin-top: var(--s4); border-top: 1px solid var(--border); flex-wrap: wrap; }
+.savebar.pin { position: sticky; bottom: 0; background: var(--surface); padding-bottom: var(--s4); margin-bottom: calc(-1 * var(--s5)); z-index: 2; }
+.savebar .msg { margin-right: auto; font-size: var(--fs-data); color: var(--muted); }
+
+/* Casillas de selección (solo en Recuperar, donde hay acción en lote) */
+.check { width: 18px; height: 18px; accent-color: var(--primary); margin: 1px 0 0; }
+
+@media (max-width: 1100px) {
+  .split { grid-template-columns: 1fr; }
+  .sticky { position: static; }
+  .setrow { grid-template-columns: 1fr; gap: var(--s3); }
+}
+@media (max-width: 760px) {
+  .form { grid-template-columns: 1fr; }
+  .h1row { flex-direction: column; align-items: flex-start; gap: var(--s3); }
+  .factors li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
+  .factors .w { display: none; }
+  .factors .out { grid-column: 1 / -1; text-align: left; }
+  .notice { flex-wrap: wrap; }
+  .notice .act { margin-left: 0; }
+  /* Tablas → filas de dos líneas */
+  table.data.stackable thead { display: none; }
+  table.data.stackable, table.data.stackable tbody { display: block; width: 100%; }
+  table.data.stackable tr { border-top: 1px solid var(--rule); padding: 10px 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--s3); row-gap: 2px; }
+  table.data.stackable tr:first-child { border-top: 0; }
+  table.data.stackable td { border: 0; padding: 0; display: block; }
+  table.data.stackable td { width: auto !important; }
+  table.data.stackable td.r { text-align: right; }
+  table.data.stackable .cut span { white-space: normal; }
+  table.data.stackable td.l2 { text-align: left; grid-column: 1 / -1; color: var(--muted); font-size: var(--fs-small); line-height: 16px; }
+  table.data.stackable td.l2::before { content: attr(data-label) ": "; }
+  table.data .cut { max-width: none; width: auto; }
+  table.data tbody tr:hover td { background: none; }
+}
+
+body{display:grid;grid-template-columns:200px 1fr;min-height:100vh}
+aside{background:var(--surface);border-right:1px solid var(--border);padding:var(--s4);display:flex;flex-direction:column;gap:var(--s2)}
+main{padding:var(--s6) var(--s8);max-width:1100px}
+button,select,input{font:inherit;color:var(--text);background:var(--raised);border:1px solid var(--control);border-radius:var(--radius-control);min-height:34px;padding:0 var(--s3)}
+button.primary{background:var(--primary);color:var(--primary-ink);border-color:var(--primary);font-weight:600}
+aside button{text-align:left}button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent)}
+h1{font-size:var(--fs-lead);margin:0 0 var(--s2)}h1 b{color:var(--accent-text)}
+.tabs{display:flex;gap:var(--s1);border-bottom:1px solid var(--border);margin:var(--s4) 0;flex-wrap:wrap}
+.tabs span{padding:var(--s2) var(--s3);color:var(--muted)}.tabs span.on{color:var(--text);border-bottom:2px solid var(--accent);font-weight:600}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);padding:var(--s4);margin-bottom:var(--s3)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--s3)}
+.k{font-size:var(--fs-title);font-weight:700}.m{color:var(--muted);font-size:var(--fs-small)}
+table{width:100%;border-collapse:collapse;font-size:var(--fs-data)}th,td{text-align:left;padding:var(--s2);border-bottom:1px solid var(--rule)}th{position:sticky;top:0;background:var(--surface)}
+.pill{display:inline-block;padding:2px var(--s2);border-radius:999px;font-size:var(--fs-small);font-weight:600}
+.ok{background:var(--good-bg);color:var(--good)}.wn{background:var(--warn-bg);color:var(--warn)}.nt{background:var(--neutral-bg);color:var(--muted)}
+.row{display:flex;gap:var(--s3);align-items:center;justify-content:space-between;flex-wrap:wrap}
+label{display:block;font-size:var(--fs-small);color:var(--muted)}label input,label select{display:block;width:100%;margin-top:4px}
+.bar{height:6px;background:var(--neutral-bg);border-radius:3px}.bar i{display:block;height:6px;background:var(--accent);border-radius:3px}
+.save{position:sticky;bottom:0;background:var(--raised);border:1px solid var(--border);border-radius:var(--radius-card);padding:var(--s3)}
+section{display:none}section.on{display:block}
+</style></head>
+<body><aside><strong>PULSE · PMO</strong><div class="m">Boceto — datos inventados</div><button data-s="0" aria-pressed="false">Mis proyectos</button><button data-s="1" aria-pressed="true">Resumen</button><button data-s="2" aria-pressed="false">Proyecto y fechas</button><button data-s="3" aria-pressed="false">Cuestionario</button><button data-s="4" aria-pressed="false">Checklist</button><button data-s="5" aria-pressed="false">Requerimientos y filas</button><button id="theme">Tema claro / oscuro</button><div class="m" style="margin-top:auto">v2.0.0</div></aside><main><section id="s0" class=""><h1>Mis <b>proyectos</b></h1><div class="card"><table><tr><th>ID</th><th>Proyecto</th><th>Nivel</th><th>Salud</th><th>Siguiente</th></tr><tr><td>P-007</td><td>Solar Ejemplo Norte</td><td><span class="pill nt">Planta nueva</span></td><td><span class="pill wn">Atención</span></td><td>Compuerta paso 2</td></tr><tr><td>P-003</td><td>Proyecto de ejemplo</td><td>Estándar</td><td><span class="pill ok">Saludable</span></td><td>PC3</td></tr></table></div><p><button class="primary">Nuevo proyecto</button></p><div class="card"><strong>Nuevo proyecto</strong><p>¿Es proyecto de Plantas Nuevas? <button aria-pressed="true">Sí</button></p><p class="m">Se crea la planta con sus 12 pasos. No usa Clasificación ni Puntos de Control.</p></div></section><section id="s1" class="on"><div class="m">Proyecto · Planta nueva · P-007</div><h1>Solar <b>Ejemplo Norte</b></h1><div class="m">Gerente: Persona Ejemplo · Sponsor: Persona Sponsor · <span class="pill wn">Atención</span></div><div class="row"><p>Próxima compuerta: <strong>Paso 2 · Llenar el cuestionario y planificar</strong>, aprueba Comité Directivo y Finanzas. Faltan 5 puntos.</p><span><span class="pill ok">Publicado</span> <button>Exportar a Excel</button> <button class="primary">Ir a la compuerta del paso 2</button></span></div><nav class="tabs"><span class="on">Resumen</span><span class="">Levantamiento</span><span class="">Cronograma</span><span class="">RAID</span><span class="">Transferencia y cierre</span></nav><div class="grid"><div class="card"><div class="m">Avance del Checklist</div><div class="k">12 %</div></div><div class="card"><div class="m">Compuertas listas</div><div class="k">1 de 12</div></div><div class="card"><div class="m">Cuestionario</div><div class="k">20 de 45</div></div><div class="card"><div class="m">Fechas clave</div><div class="k">6 de 8</div></div><div class="card"><div class="m">Requerimientos Alta por confirmar</div><div class="k">14</div></div><div class="card"><div class="m">Tickets incompletos</div><div class="k">1</div></div></div><div class="card"><table><tr><th>Paso</th><th>Avance</th><th>Compuerta</th></tr><tr><td>1 · Kickoff</td><td><div class="bar"><i style="width:100%"></i></div></td><td><span class="pill ok">✔ Lista</span></td></tr><tr><td>2 · Cuestionario y plan</td><td><div class="bar"><i style="width:30%"></i></div></td><td><span class="pill wn">Pendiente</span></td></tr><tr><td>3 · Cronograma</td><td><div class="bar"><i style="width:0%"></i></div></td><td><span class="pill nt">Pendiente</span></td></tr></table></div></section><section id="s2" class=""><div class="m">Proyecto · Planta nueva · P-007</div><h1>Solar <b>Ejemplo Norte</b></h1><div class="m">Gerente: Persona Ejemplo · Sponsor: Persona Sponsor · <span class="pill wn">Atención</span></div><div class="row"><p>Próxima compuerta: <strong>Paso 2 · Llenar el cuestionario y planificar</strong>, aprueba Comité Directivo y Finanzas. Faltan 5 puntos.</p><span><span class="pill ok">Publicado</span> <button>Exportar a Excel</button> <button class="primary">Ir a la compuerta del paso 2</button></span></div><nav class="tabs"><span class="">Resumen</span><span class="on">Levantamiento</span><span class="">Cronograma</span><span class="">RAID</span><span class="">Transferencia y cierre</span></nav><nav class="tabs"><span class="on">Proyecto</span><span class="">Fechas</span><span class="">Cuestionario</span><span class="">Checklist</span><span class="">Requerimientos</span><span class="">Equipos</span><span class="">Personal y equipos</span><span class="">Tickets técnicos</span><span class="">Supuestos</span><span class="">Aprobaciones</span><span class="">Cambios</span></nav><div class="card grid"><label>Nombre del proyecto <small title="ayuda">ⓘ</small><input value="Solar Ejemplo Norte"></label><label>PID <small title="ayuda">ⓘ</small><input value="PID-0000"></label><label>Planta <small title="ayuda">ⓘ</small><input value="Ejemplo Norte"></label><label>Capacidad (MW) <small title="ayuda">ⓘ</small><input value="25"></label><label>Ubicación <small title="ayuda">ⓘ</small><input value="País, departamento, municipio"></label><label>Gerente de Proyecto de Tecnología <small title="ayuda">ⓘ</small><input value="Persona Ejemplo"></label><label>Sponsor Ejecutivo <small title="ayuda">ⓘ</small><input value="Persona Sponsor"></label><label>Representante de Operaciones <small title="ayuda">ⓘ</small><input value=""></label><label>Representante EPC <small title="ayuda">ⓘ</small><input value=""></label><fieldset><legend>Tipo de proyecto</legend><label><input type="checkbox" style="width:auto;display:inline"> Eólico</label><label><input type="checkbox" style="width:auto;display:inline"> Solar</label><label><input type="checkbox" style="width:auto;display:inline"> Solar DGR</label><label><input type="checkbox" style="width:auto;display:inline"> BESS</label><label><input type="checkbox" style="width:auto;display:inline"> Otros</label></fieldset></div><div class="card"><table><tr><th>Fecha clave</th><th>Fecha</th><th>Paso</th><th>Compromete</th><th>Recibida</th></tr><tr><td>Inicio de construcción</td><td><input type="date"></td><td>6</td><td>Diseño de detalle y compras</td><td>☐</td></tr><tr><td>COD</td><td><input type="date"></td><td>11, 12</td><td>Entrega y cierre</td><td>☐</td></tr></table></div><div class="save row"><span class="m">Cambios sin guardar · borrador automático</span><span><button>Descartar</button> <button class="primary">Guardar</button></span></div></section><section id="s3" class=""><div class="m">Proyecto · Planta nueva · P-007</div><h1>Solar <b>Ejemplo Norte</b></h1><div class="m">Gerente: Persona Ejemplo · Sponsor: Persona Sponsor · <span class="pill wn">Atención</span></div><div class="row"><p>Próxima compuerta: <strong>Paso 2 · Llenar el cuestionario y planificar</strong>, aprueba Comité Directivo y Finanzas. Faltan 5 puntos.</p><span><span class="pill ok">Publicado</span> <button>Exportar a Excel</button> <button class="primary">Ir a la compuerta del paso 2</button></span></div><nav class="tabs"><span class="">Resumen</span><span class="on">Levantamiento</span><span class="">Cronograma</span><span class="">RAID</span><span class="">Transferencia y cierre</span></nav><nav class="tabs"><span class="">Proyecto</span><span class="">Fechas</span><span class="on">Cuestionario</span><span class="">Checklist</span><span class="">Requerimientos</span><span class="">Equipos</span><span class="">Personal y equipos</span><span class="">Tickets técnicos</span><span class="">Supuestos</span><span class="">Aprobaciones</span><span class="">Cambios</span></nav><div class="m">20 de 45 respondidas</div><div class="card"><strong>B · Oficinas temporales</strong><table><tr><th>#</th><th>Pregunta</th><th>Respuesta</th><th>Detalle</th><th>Paso</th></tr><tr><td>B1</td><td>¿Habrá oficinas temporales?</td><td><select><option>No</option></select></td><td><input></td><td>7, 8</td></tr><tr style="opacity:.6"><td>B2</td><td>Si hay: ¿tendrán enlace de internet? <span class="pill nt">no aplica (B1 = No)</span></td><td><select><option></option></select></td><td><input></td><td>7, 8</td></tr></table></div><div class="save row"><span class="m">Cambios sin guardar · borrador automático</span><span><button>Descartar</button> <button class="primary">Guardar</button></span></div></section><section id="s4" class=""><div class="m">Proyecto · Planta nueva · P-007</div><h1>Solar <b>Ejemplo Norte</b></h1><div class="m">Gerente: Persona Ejemplo · Sponsor: Persona Sponsor · <span class="pill wn">Atención</span></div><div class="row"><p>Próxima compuerta: <strong>Paso 2 · Llenar el cuestionario y planificar</strong>, aprueba Comité Directivo y Finanzas. Faltan 5 puntos.</p><span><span class="pill ok">Publicado</span> <button>Exportar a Excel</button> <button class="primary">Ir a la compuerta del paso 2</button></span></div><nav class="tabs"><span class="">Resumen</span><span class="on">Levantamiento</span><span class="">Cronograma</span><span class="">RAID</span><span class="">Transferencia y cierre</span></nav><nav class="tabs"><span class="">Proyecto</span><span class="">Fechas</span><span class="">Cuestionario</span><span class="on">Checklist</span><span class="">Requerimientos</span><span class="">Equipos</span><span class="">Personal y equipos</span><span class="">Tickets técnicos</span><span class="">Supuestos</span><span class="">Aprobaciones</span><span class="">Cambios</span></nav><div class="row"><select><option>Paso 2 · Llenar el cuestionario y planificar</option></select><span class="pill wn">Compuerta pendiente · 5 de 5</span></div><p class="m">Aprueba: Comité Directivo (plan) y Finanzas (presupuesto) · Fechas del paso: —</p><div class="card"><table><tr><th>#</th><th>Qué hacer / verificar</th><th>Tipo</th><th>Rol</th><th>Nombre</th><th>Compromiso</th><th>Real</th><th>Hecho</th><th>Notas</th></tr><tr><td>2.1</td><td>Definir el tipo de proyecto y llenar el cuestionario…</td><td>Acción</td><td><input value="Gerente de Proyecto"></td><td><input></td><td><input type="date"></td><td><input type="date"></td><td><select><option>☑</option></select></td><td><input></td></tr><tr><td>2.7</td><td>Tipo de proyecto definido y cuestionario completo.</td><td><strong>Compuerta</strong></td><td><input></td><td><input></td><td><input type="date"></td><td><input type="date"></td><td><select><option>☐</option></select></td><td><input></td></tr></table></div><div class="save row"><span class="m">Cambios sin guardar · borrador automático</span><span><button>Descartar</button> <button class="primary">Guardar</button></span></div></section><section id="s5" class=""><div class="m">Proyecto · Planta nueva · P-007</div><h1>Solar <b>Ejemplo Norte</b></h1><div class="m">Gerente: Persona Ejemplo · Sponsor: Persona Sponsor · <span class="pill wn">Atención</span></div><div class="row"><p>Próxima compuerta: <strong>Paso 2 · Llenar el cuestionario y planificar</strong>, aprueba Comité Directivo y Finanzas. Faltan 5 puntos.</p><span><span class="pill ok">Publicado</span> <button>Exportar a Excel</button> <button class="primary">Ir a la compuerta del paso 2</button></span></div><nav class="tabs"><span class="">Resumen</span><span class="on">Levantamiento</span><span class="">Cronograma</span><span class="">RAID</span><span class="">Transferencia y cierre</span></nav><nav class="tabs"><span class="">Proyecto</span><span class="">Fechas</span><span class="">Cuestionario</span><span class="">Checklist</span><span class="on">Requerimientos</span><span class="">Equipos</span><span class="">Personal y equipos</span><span class="">Tickets técnicos</span><span class="">Supuestos</span><span class="">Aprobaciones</span><span class="">Cambios</span></nav><div class="row"><span><select><option>Todas las áreas</option></select> <select><option>Todos los estados</option></select></span><button>+ Agregar requerimiento</button></div><div class="card"><table><tr><th>ID</th><th>Área</th><th>Requerimiento</th><th>Prioridad</th><th>¿Lo tendrá?</th><th>Trazabilidad</th><th>Acciones</th></tr><tr><td>OP-01</td><td>Operación y datos</td><td>La planta se monitoreará en tiempo real…</td><td>Alta</td><td><select><option>Por confirmar</option></select></td><td>0 de 5</td><td><button aria-label="Editar OP-01">✎</button> <button aria-label="Eliminar OP-01">🗑</button></td></tr></table></div><p><button>+ Agregar requerimiento</button></p><p class="m">Equipos, personal, tickets, supuestos, aprobaciones y cambios usan el mismo patrón: tabla con encabezado fijo, lápiz y papelera, «Agregar» arriba y abajo.</p><div class="save row"><span class="m">Cambios sin guardar · borrador automático</span><span><button>Descartar</button> <button class="primary">Guardar</button></span></div></section></main>
+<script>document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s'+b.dataset.s))});document.getElementById('theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'}</script></body></html>

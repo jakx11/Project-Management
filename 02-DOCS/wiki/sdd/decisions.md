@@ -750,3 +750,15 @@ Detalle en [el plan](plans/pmo-transferencia-cierre.md) §7 y en el [análisis](
 | La firma del instalador por TI se pide **al terminar la v2.0**, no antes. | Decisión del responsable; mientras tanto se instala con «Ejecutar de todas formas». |
 | Siguiente versión: **1.1.0**, con una lista de elementos que entregará el responsable. | Decisión del responsable. |
 | A los usuarios se entrega la carpeta `entrega/PULSE PMO 1.0.0/` (instalador + guía en HTML) o su `.zip`; también está en la release v1.0.0 de GitHub. | Un solo paquete, sin herramientas extra; `entrega/` queda fuera de git por su tamaño. |
+
+## 2026-12-23 · Plantas Nuevas (2.0.0): alcance y arquitectura
+| Decisión | Elegida | Opciones consideradas | Porqué |
+|---|---|---|---|
+| Alcance | Núcleo (Proyecto, fechas, cuestionario, 12 pasos, resumen) y luego el resto del libro en la misma versión; sin importar | Solo núcleo; importar libros | Decisión del responsable. |
+| Relación con lo existente | Proyecto de tipo «Planta nueva», con la transferencia y el cronograma existentes; sin Clasificación ni PC1–PC7 | App o módulo aparte | Decisión del responsable: el valor es que los datos fluyan. |
+| Dueño | Uno por planta; los demás ven la copia | Edición simultánea | Decisión del responsable; coherente con SQLite local. |
+| Dónde vive el dato | Documento `plant` por proyecto (migración v6, copia v4); el núcleo lo transporta por `PlantPort` | Tablas normalizadas; meterlo en `modules/pmo` | Patrón probado de la transferencia; respeta el principio 10. |
+| Excel | Llenar la plantilla oficial en blanco (extraída del dashboard actual) | Generar el libro desde código | «Mismo formato» con el menor riesgo. |
+| Implementación | Subagentes Sonnet (esfuerzo medio) por bloques, en esta misma rama | Sesiones hijas con ramas propias | Un solo árbol, sin fusiones entre sesiones. |
+| Diseño | Boceto aprobado en autopiloto contra los principios; revisión humana pendiente | Esperar aprobación | Sí adelantado del responsable. |
+
