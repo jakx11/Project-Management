@@ -20,7 +20,7 @@ Spec: [specs/plantas-lista-entrega.md](../specs/plantas-lista-entrega.md) · Pla
 | T702 | Hecha | `pmo/transfer/delivery.test.ts`, `renderer/plant-transfer.test.tsx` |
 | T703 | Hecha | `pmo/transfer/delivery.test.ts`, `renderer/plant-transfer.test.tsx` |
 | T704 | Hecha | `renderer/plant-transfer-outputs.test.ts` |
-| T705 | Hecha | 2.0.1; panel de tres sobre los arreglos registrado en `9b373cc`; e2e 51/51; instalador y guía en `entrega/PULSE PMO 2.0.1/`. Sin publicar |
+| T705 | Hecha | 2.0.1; panel de tres sobre los arreglos registrado en `9b373cc`; e2e 51/51; instalador y guía en `entrega/PULSE PMO 2.0.1/`. Publicada el 2026-12-24 (release v2.0.1) |
 
 Con las cuatro tareas: prettier, eslint y tsc sin avisos; vitest 184 archivos, 3547 pruebas y 7 omitidas. El e2e no
 se ejecutó (es de T705).
