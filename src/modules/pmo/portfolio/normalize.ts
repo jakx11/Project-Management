@@ -1,3 +1,4 @@
+import type { PlantPort } from '../../../shared/plant/types';
 import { WEIGHTED_FACTORS } from '../domain/types';
 import type { PublishedCopy } from '../main/published-copy';
 import type { ClassificationData } from '../model';
@@ -70,7 +71,7 @@ const canonicalClassification = (c: ClassificationData): ClassificationData => (
 });
 
 /** Una copia JSON publicada (ya validada por esquema) → su proyecto con su origen. */
-export function fromPublishedCopy(copy: PublishedCopy, file: string): Normalized {
+export function fromPublishedCopy(copy: PublishedCopy, file: string, plantPort?: PlantPort): Normalized {
   const { meta, paramsUsed, data } = copy;
   const warnings: string[] = [];
 
@@ -121,7 +122,11 @@ export function fromPublishedCopy(copy: PublishedCopy, file: string): Normalized
     scheduleDigest: meta.schemaVersion === 1 ? null : digest(data.schedule),
     transferDigest: copy.transfer === null ? null : transferDigest(copy.transfer),
     transferIssue: copy.transferIssue,
-    warnings,
+    ...(copy.plant === null || plantPort === undefined
+      ? {}
+      : { plantDigest: plantPort.digest(copy.plant, { location: data.general.location }) }),
+    ...(copy.plantIssue === null ? {} : { plantIssue: copy.plantIssue }),
+    warnings: copy.plantIssue === null ? warnings : [...warnings, copy.plantIssue],
   };
   return { projects: [project], info: { ...source, kind: 'proyectos', projectCount: 1, idRange: null } };
 }

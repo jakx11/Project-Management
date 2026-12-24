@@ -261,8 +261,8 @@ function legacyBuild(project: Project, computed: PublishedCopyV2['computed']): P
 }
 
 describe('copia publicada v3 — la tabla única de versiones', () => {
-  it('la app lee la v1, la v2 y la v3, y ninguna posterior', () => {
-    expect(Object.keys(COPY_SCHEMAS).sort()).toEqual(['1', '2', '3']);
+  it('la app lee de la v1 a la v4, y ninguna posterior', () => {
+    expect(Object.keys(COPY_SCHEMAS).sort()).toEqual(['1', '2', '3', '4']);
   });
 
   it('`versionFor`: 3 solo si el proyecto tiene transferencia; si no, la v2 de siempre', () => {

@@ -75,6 +75,7 @@ const ORIGIN_TEXT: Record<VigenteSource, string> = {
   cronograma: 'Del cronograma',
   referencia: 'Referencia (capturado a mano)',
   fechas: 'Estimado por las fechas del proyecto',
+  levantamiento: 'Del Levantamiento',
 };
 
 export function buildSheets(project: Project, context: ExportContext): SheetContent[] {

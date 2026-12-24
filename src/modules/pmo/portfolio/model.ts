@@ -10,6 +10,7 @@ import type {
   RaidRecord,
   TestRecord,
 } from '../model';
+import type { PlantDigest } from '../../../shared/plant/types';
 import type { ScheduleDigest, VigenteSource } from '../schedule/vigentes';
 import type { TransferDigest } from '../transfer/types';
 
@@ -77,6 +78,10 @@ export interface PortfolioProject extends ProjectContent {
   transferDigest: TransferDigest | null;
   /** Motivo en español de una transferencia ilegible en una copia v3; el proyecto se muestra igual. */
   transferIssue: string | null;
+  /** Resumen de la planta; ausente si el proyecto no es planta (libros y copias anteriores a la v4). */
+  plantDigest?: PlantDigest;
+  /** Motivo en español de un Levantamiento ilegible en una copia v4; el proyecto se muestra igual. */
+  plantIssue?: string;
 }
 
 /** Qué trae un archivo de la carpeta: proyectos, o un libro de cronograma o de transferencia (se reconocen y no se muestran). */

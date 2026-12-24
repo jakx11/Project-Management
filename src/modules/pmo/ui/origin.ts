@@ -6,6 +6,7 @@ export const ORIGIN_TEXT: Readonly<Record<VigenteSource, string>> = {
   cronograma: 'Del cronograma',
   referencia: 'Referencia (capturado a mano)',
   fechas: 'Estimado por las fechas del proyecto',
+  levantamiento: 'Del Levantamiento',
 };
 
 export const MILESTONES_FROM_SCHEDULE =

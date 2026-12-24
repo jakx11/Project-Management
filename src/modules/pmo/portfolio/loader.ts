@@ -6,7 +6,8 @@ import {
   readErrorReason,
   type TeamFolderProblem,
 } from '../../../shared/team-folder/read';
-import { COPY_MODULE, COPY_SCHEMAS } from '../main/published-copy';
+import type { PlantPort } from '../../../shared/plant/types';
+import { COPY_MODULE, createCopySchemas } from '../main/published-copy';
 import { mergeProjects } from './merge';
 import type { FileInfo, LoadResult, PortfolioProject } from './model';
 import { fromPublishedCopy, fromWorkbook, type Normalized } from './normalize';
@@ -66,6 +67,8 @@ export interface LoaderDeps {
   io?: LoaderIo;
   /** Por omisión, el estado del proceso; las pruebas pasan uno propio. */
   state?: LoaderState;
+  /** El módulo de Plantas Nuevas: sin él, el Levantamiento de una copia no se lee. */
+  plant?: PlantPort | undefined;
 }
 
 /**
@@ -83,9 +86,11 @@ export function loadPortfolio(root: string, deps: LoaderDeps = {}): Promise<Load
   if (entry.inFlight !== null) return entry.inFlight;
 
   const rootState = entry;
-  const run = doLoad(root, rootState, deps.scan ?? scanTeamFolder, deps.io ?? defaultIo).finally(() => {
-    rootState.inFlight = null;
-  });
+  const run = doLoad(root, rootState, deps.scan ?? scanTeamFolder, deps.io ?? defaultIo, deps.plant).finally(
+    () => {
+      rootState.inFlight = null;
+    },
+  );
   rootState.inFlight = run;
   return run;
 }
@@ -98,6 +103,7 @@ async function doLoad(
   state: RootState,
   scan: (root: string) => Promise<ScanResult>,
   io: LoaderIo,
+  plant: PlantPort | undefined,
 ): Promise<LoadResult> {
   const scanned = await scan(root);
 
@@ -106,7 +112,7 @@ async function doLoad(
   for (const key of state.cache.keys()) if (!present.has(key)) state.cache.delete(key);
 
   const outcomes = await mapLimited(scanned.candidates, READ_CONCURRENCY, (c) =>
-    readCandidate(root, c, state.cache, io),
+    readCandidate(root, c, state.cache, io, plant),
   );
 
   const problems: TeamFolderProblem[] = [...scanned.problems];
@@ -163,11 +169,12 @@ async function readCandidate(
   candidate: ScanCandidate,
   cache: Map<string, CacheEntry>,
   io: LoaderIo,
+  plant: PlantPort | undefined,
 ): Promise<Outcome> {
   const cached = cache.get(candidate.path);
   if (cached?.mtimeMs === candidate.mtimeMs && cached.size === candidate.size) return cached.outcome;
 
-  const { outcome, cacheable } = await readFresh(root, candidate, io);
+  const { outcome, cacheable } = await readFresh(root, candidate, io, plant);
   if (cacheable) cache.set(candidate.path, { mtimeMs: candidate.mtimeMs, size: candidate.size, outcome });
   else cache.delete(candidate.path);
   return outcome;
@@ -177,6 +184,7 @@ async function readFresh(
   root: string,
   candidate: ScanCandidate,
   io: LoaderIo,
+  plant: PlantPort | undefined,
 ): Promise<{ outcome: Outcome; cacheable: boolean }> {
   const file = relativeOf(root, candidate.path);
   const modifiedAt = new Date(candidate.mtimeMs).toISOString();
@@ -201,11 +209,11 @@ async function readFresh(
     if (bytes.length > MAX_COPY_BYTES) return bad(readErrorReason({ code: 'ETOOBIG' }), false);
     const parsed = parseCopyText(new TextDecoder('utf-8').decode(bytes), candidate.path, {
       module: COPY_MODULE,
-      schemas: COPY_SCHEMAS,
+      schemas: createCopySchemas(plant),
     });
     if ('reason' in parsed) return bad(parsed.reason, true);
     return {
-      outcome: { ok: true, normalized: fromPublishedCopy(parsed.copy, file), fileWarnings: [] },
+      outcome: { ok: true, normalized: fromPublishedCopy(parsed.copy, file, plant), fileWarnings: [] },
       cacheable: true,
     };
   } catch (error) {

@@ -704,7 +704,7 @@ describe('T421: la autocomprobación usa el esquema de la versión que se acaba 
         return {
           ...copy,
           data: { ...copy.data, transfer: { ...sampleTransfer(), indicators: undefined } as never },
-        };
+        } as PublishedCopyFile;
       },
       now,
       author: 'ana.perez',

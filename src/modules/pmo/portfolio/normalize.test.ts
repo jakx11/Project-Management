@@ -85,6 +85,8 @@ const copyOf = (p: SyntheticProject, author = 'ana.prueba'): PublishedCopy => ({
   ),
   transfer: null,
   transferIssue: null,
+  plant: null,
+  plantIssue: null,
 });
 
 async function fromBook(layout: 'app' | 'original', p: SyntheticProject): Promise<PortfolioProject> {

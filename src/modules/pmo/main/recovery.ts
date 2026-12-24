@@ -1,8 +1,9 @@
 import path from 'node:path';
+import type { PlantPort } from '../../../shared/plant/types';
 import { subfolderProblem } from '../../../shared/ipc/subfolder';
 import { readTeamFolder, type TeamFolderProblem } from '../../../shared/team-folder/read';
 import { COPY_SECTIONS } from '../model';
-import { COPY_MODULE, COPY_SCHEMAS, type PublishedCopy } from './published-copy';
+import { COPY_MODULE, COPY_SCHEMAS, createCopySchemas, type PublishedCopy } from './published-copy';
 import type { ProjectRepository } from './repository';
 import { validateSection } from './validation';
 
@@ -18,6 +19,8 @@ export interface ProjectRef {
   file: string;
   /** Motivo en español si la copia trae una transferencia que no se puede leer: el proyecto se recupera sin ella. */
   transferIssue: string | null;
+  /** Igual para el Levantamiento de una planta: se recupera sin él. */
+  plantIssue?: string;
 }
 
 export interface ScanResult {
@@ -41,6 +44,8 @@ export interface ApplyResult {
   failed: RecoveryFailure[];
   /** Proyectos recuperados **sin** su transferencia porque la copia la traía ilegible (T421, CT-25). */
   transferIssues: RecoveryFailure[];
+  /** Plantas recuperadas **sin** su Levantamiento porque la copia lo traía ilegible; ausente si no hay ninguna. */
+  plantIssues?: RecoveryFailure[];
 }
 
 export interface Recovery {
@@ -53,6 +58,7 @@ export interface RecoveryDeps {
   /** Usuario de la sesión: solo se recuperan sus copias. */
   author: string;
   teamFolder(): string | null;
+  plant?: PlantPort | undefined;
 }
 
 interface OwnCopy {
@@ -60,7 +66,8 @@ interface OwnCopy {
   copy: PublishedCopy;
 }
 
-export function createRecovery({ repo, author, teamFolder }: RecoveryDeps): Recovery {
+export function createRecovery({ repo, author, teamFolder, plant }: RecoveryDeps): Recovery {
+  const schemas = createCopySchemas(plant);
   /**
    * Copias propias y válidas, una por ID (la más reciente si hay varias). Si la más reciente no cumple las reglas,
    * ese ID no se recupera: tomar una copia más vieja traería datos atrasados sin que la persona lo sepa.
@@ -73,7 +80,7 @@ export function createRecovery({ repo, author, teamFolder }: RecoveryDeps): Reco
   } | null => {
     const folder = teamFolder();
     if (folder === null) return null;
-    const content = readTeamFolder(folder, { module: COPY_MODULE, schemas: COPY_SCHEMAS });
+    const content = readTeamFolder(folder, { module: COPY_MODULE, schemas });
     const own = new Map<string, OwnCopy>();
     for (const found of content.copies) {
       if (found.copy.meta.author !== author) continue;
@@ -106,6 +113,7 @@ export function createRecovery({ repo, author, teamFolder }: RecoveryDeps): Reco
           publishedAt: copy.meta.publishedAt,
           file,
           transferIssue: copy.transferIssue,
+          ...(copy.plantIssue === null ? {} : { plantIssue: copy.plantIssue }),
         }))
         .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
       return {
@@ -126,6 +134,7 @@ export function createRecovery({ repo, author, teamFolder }: RecoveryDeps): Reco
       const restored: string[] = [];
       const failed: RecoveryFailure[] = [];
       const transferIssues: RecoveryFailure[] = [];
+      const plantIssues: RecoveryFailure[] = [];
       for (const id of new Set(ids)) {
         const own = read.own.get(id);
         if (own === undefined) {
@@ -138,7 +147,7 @@ export function createRecovery({ repo, author, teamFolder }: RecoveryDeps): Reco
           // `restore` es una transacción: si falla, ese proyecto queda como estaba y se sigue con los demás.
           saved = repo.restore(
             id,
-            { ...own.copy.data, transfer: own.copy.transfer },
+            { ...own.copy.data, transfer: own.copy.transfer, plant: own.copy.plant },
             own.copy.paramsUsed,
             own.copy.meta.publishedAt,
             own.copy.computed.level,
@@ -150,9 +159,13 @@ export function createRecovery({ repo, author, teamFolder }: RecoveryDeps): Reco
         if (saved) {
           restored.push(id);
           if (own.copy.transferIssue !== null) transferIssues.push({ id, reason: own.copy.transferIssue });
+          if (own.copy.plantIssue !== null) plantIssues.push({ id, reason: own.copy.plantIssue });
         } else failed.push({ id, reason: notSaved(id) });
       }
-      return { ok: true, value: { restored, failed, transferIssues } };
+      return {
+        ok: true,
+        value: { restored, failed, transferIssues, ...(plantIssues.length === 0 ? {} : { plantIssues }) },
+      };
     },
   };
 }

@@ -1,3 +1,4 @@
+import type { PlantDigest, PlantPort } from '../../../shared/plant/types';
 import { classify, type Classification } from '../domain/classify';
 import {
   ALL_APPROVED_MESSAGE,
@@ -9,7 +10,7 @@ import {
 import { health, type Health } from '../domain/health';
 import type { TeamParams } from '../domain/types';
 import type { Project } from '../model';
-import { manualDatesOf, of as vigentesOf, type Vigentes } from '../schedule/vigentes';
+import { manualDatesOf, of as vigentesOf, withPlant, type Vigentes } from '../schedule/vigentes';
 import { summarize } from '../transfer/summary';
 import type { TransferSummary } from '../transfer/types';
 import { toClassificationInput } from './params';
@@ -34,9 +35,16 @@ export interface ProjectComputed {
   transfer: TransferSummary | null;
   /** Aviso (CT-21): el veredicto final es «SÍ» y el proyecto no está «Cerrado». Solo avisa: el cierre es del gerente. */
   finalReadyNotClosed: boolean;
+  /** Resumen del Levantamiento; `null` si el proyecto no es planta (o no se inyectó su módulo). */
+  plant: PlantDigest | null;
 }
 
-export function computeProject(project: Project, params: TeamParams, today: string): ProjectComputed {
+export function computeProject(
+  project: Project,
+  params: TeamParams,
+  today: string,
+  plantPort?: PlantPort,
+): ProjectComputed {
   const classification = classify(toClassificationInput(project), params);
   const points =
     classification.kind === 'classified'
@@ -48,15 +56,22 @@ export function computeProject(project: Project, params: TeamParams, today: stri
       : null;
 
   // Hitos y % vigentes (una sola regla, con el corte como argumento): sin cronograma valen los capturados a mano.
-  const vigentes = vigentesOf(
-    project.schedule,
-    {
-      milestones: project.milestones,
-      progressPct: project.general.scheduleProgressPct,
-      // CA-19: en modo «sin» las fechas manuales alimentan el hito de fin planificado y el % por plazo.
-      manualDates: manualDatesOf(project.general),
-    },
-    today,
+  const plant =
+    project.plant === null || plantPort === undefined
+      ? null
+      : plantPort.digest(project.plant, { location: project.general.location });
+  const vigentes = withPlant(
+    vigentesOf(
+      project.schedule,
+      {
+        milestones: project.milestones,
+        progressPct: project.general.scheduleProgressPct,
+        // CA-19: en modo «sin» las fechas manuales alimentan el hito de fin planificado y el % por plazo.
+        manualDates: manualDatesOf(project.general),
+      },
+      today,
+    ),
+    plant,
   );
 
   // Una fila sin estado o sin resultado cuenta como no terminada: riesgo abierto, hito sin completar, prueba
@@ -89,6 +104,7 @@ export function computeProject(project: Project, params: TeamParams, today: stri
     nextControlPoint: points === null ? null : nextControlPoint(points, project.controlPoints),
     health: projectHealth,
     vigentes,
+    plant,
     transfer,
     finalReadyNotClosed: transfer?.verdictFinal.ok === true && project.general.status !== 'Cerrado',
   };
@@ -107,6 +123,8 @@ export function toCopyComputed(computed: ProjectComputed): CopyComputed {
     scheduleProgressPct: computed.vigentes.progressPct,
     progressSource: computed.vigentes.progressSource,
     milestonesSource: computed.vigentes.milestonesSource,
+    // Solo en una planta: la copia de cualquier otro proyecto no cambia.
+    ...(computed.plant === null ? {} : { plant: { ...computed.plant } }),
     // Sin transferencia no hay clave: la copia v2 de un proyecto así queda byte a byte como antes (T420).
     ...(t === null
       ? {}

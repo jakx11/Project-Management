@@ -1,3 +1,4 @@
+import type { PlantDigest } from '../../../shared/plant/types';
 import type { MilestoneStatus } from '../domain/health';
 import type { MilestoneRecord } from '../model';
 import { addDays, daysBetween } from './dates';
@@ -17,7 +18,7 @@ export const STATUS_TO_MILESTONE: Readonly<Record<TaskStatus, MilestoneStatus>> 
   'No iniciada': 'Saludable',
 };
 
-export type VigenteSource = 'cronograma' | 'referencia' | 'fechas';
+export type VigenteSource = 'cronograma' | 'referencia' | 'fechas' | 'levantamiento';
 
 export interface DigestMilestone {
   id: string;
@@ -109,6 +110,36 @@ export interface Vigentes {
   progressSource: VigenteSource | null;
   milestones: VigenteMilestone[];
   milestonesSource: 'cronograma' | 'referencia';
+}
+
+/**
+ * La regla de una planta (plan plantas-levantamiento §3), la misma en la ficha, la lista y el Tablero: sus fechas
+ * clave se suman a los hitos («Completado» con las compuertas de sus pasos listas) y, sin tareas en el cronograma, el
+ * avance es el del Checklist. Sin `digest` (no es planta) no cambia nada.
+ */
+export function withPlant(base: Vigentes, digest: PlantDigest | null): Vigentes {
+  if (digest === null) return base;
+  const milestones: VigenteMilestone[] = [
+    ...base.milestones,
+    ...digest.keyDates.flatMap((k): VigenteMilestone[] =>
+      k.date === null
+        ? []
+        : [
+            {
+              milestoneId: `LEV-${k.key}`,
+              name: k.name,
+              owner: null,
+              date: k.date,
+              acceptanceCriteria: null,
+              status: k.stepsReady ? 'Completado' : 'Saludable',
+              source: 'levantamiento',
+            },
+          ],
+    ),
+  ];
+  return base.milestonesSource === 'cronograma'
+    ? { ...base, milestones }
+    : { ...base, milestones, progressPct: digest.checklistPct, progressSource: 'levantamiento' };
 }
 
 /** Reduce el cronograma a su digest: % global exacto y las tareas hito con lo que su estado necesita. */

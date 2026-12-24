@@ -7,7 +7,7 @@ import { ALL_APPROVED_MESSAGE, controlPoints, nextControlPoint } from '../domain
 import { health, type HealthInput } from '../domain/health';
 import { riskLevel } from '../domain/risk';
 import { levelRank, PHASES, type HealthStatus, type Level } from '../domain/types';
-import { manualDatesOf, resolve } from '../schedule/vigentes';
+import { manualDatesOf, resolve, withPlant } from '../schedule/vigentes';
 import { resolveTransfer } from '../transfer/digest';
 import {
   NO_MANAGER,
@@ -389,14 +389,17 @@ function buildHeadline(all: ProjectRow[], filters: Filters, cutoff: string): Hea
 export function resolveVigentes(projects: PortfolioProject[], cutoff: string): PortfolioProject[] {
   return projects.map((p) => {
     if (p.vigentesSource?.cutoff === cutoff) return p;
-    const v = resolve(
-      p.scheduleDigest,
-      {
-        milestones: p.milestones,
-        progressPct: p.general.scheduleProgressPct,
-        manualDates: manualDatesOf(p.general),
-      },
-      cutoff,
+    const v = withPlant(
+      resolve(
+        p.scheduleDigest,
+        {
+          milestones: p.milestones,
+          progressPct: p.general.scheduleProgressPct,
+          manualDates: manualDatesOf(p.general),
+        },
+        cutoff,
+      ),
+      p.plantDigest ?? null,
     );
     return {
       ...p,

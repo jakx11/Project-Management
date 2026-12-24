@@ -568,3 +568,26 @@ describe('T421: una copia con la transferencia ilegible se recupera sin ella y s
     await expectNoViolations();
   });
 });
+
+describe('plantas: una copia con el Levantamiento ilegible se recupera sin él y se dice (CA-16)', () => {
+  const REASON = 'El Levantamiento de esta copia no se puede leer. El resto del proyecto sí se lee.';
+
+  it('lo marca al buscar y lo lista después de recuperar', async () => {
+    const scan: ScanResult = {
+      ...SCAN,
+      found: SCAN.found.map((f) => (f.id === 'P-005' ? { ...f, plantIssue: REASON } : f)),
+    };
+    const apply = vi.fn(() =>
+      ok({
+        restored: ['P-005'],
+        failed: [],
+        transferIssues: [],
+        plantIssues: [{ id: 'P-005', reason: REASON }],
+      }),
+    );
+    await open(scanning(scan, apply));
+    expect(screen.getByText('Sin Levantamiento')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Recuperar 2 proyectos' }));
+    expect(await screen.findByRole('heading', { name: 'Recuperados sin su Levantamiento' })).toBeTruthy();
+  });
+});

@@ -265,10 +265,10 @@ describe('copias v2 (C-2, pmo-cronograma)', () => {
     });
   });
 
-  it('una copia de una versión futura (4) sigue sin leerse, pero ocupa su ID por el nombre', () => {
+  it('una copia de una versión futura (5) sigue sin leerse, pero ocupa su ID por el nombre', () => {
     const folder = path.join(team, 'ana', 'pmo-proyecto');
     mkdirSync(folder, { recursive: true });
-    const meta = { module: 'pmo-proyecto', schemaVersion: 4, projectId: 'P-009', author: 'ana' };
+    const meta = { module: 'pmo-proyecto', schemaVersion: 5, projectId: 'P-009', author: 'ana' };
     writeFileSync(path.join(folder, 'P-009.json'), JSON.stringify({ meta }));
 
     expect(readPublishedIds(team).copies).toEqual([]);

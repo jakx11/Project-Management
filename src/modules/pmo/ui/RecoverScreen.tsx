@@ -67,6 +67,7 @@ export function RecoverScreen({
     restored: string[];
     failed: RecoveryFailure[];
     transferIssues: RecoveryFailure[];
+    plantIssues: RecoveryFailure[];
     kept: string[];
   } | null>(null);
   const [archivedAs, setArchivedAs] = useState<string | null>(null);
@@ -267,6 +268,7 @@ export function RecoverScreen({
         restored: result.value.restored,
         failed: result.value.failed,
         transferIssues: result.value.transferIssues,
+        plantIssues: result.value.plantIssues ?? [],
         kept: skipped,
       });
     } catch {
@@ -320,6 +322,30 @@ export function RecoverScreen({
                 <span className="mono">{f.id}</span>
                 <span>
                   <Pill tone="crit">No se recuperó</Pill> {f.reason}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {done === null || done.plantIssues.length === 0 ? null : (
+        <section className="panel section-gap" aria-labelledby="h-sin-levantamiento">
+          <div className="panel-h">
+            <h2 id="h-sin-levantamiento">Recuperados sin su Levantamiento</h2>
+            <span className="meta">
+              {count(
+                done.plantIssues.length,
+                'proyecto sin su Levantamiento',
+                'proyectos sin su Levantamiento',
+              )}
+            </span>
+          </div>
+          <ul className="problems">
+            {done.plantIssues.map((f) => (
+              <li key={f.id}>
+                <span className="mono">{f.id}</span>
+                <span>
+                  <Pill tone="warn">Sin Levantamiento</Pill> {f.reason}
                 </span>
               </li>
             ))}
@@ -465,6 +491,11 @@ export function RecoverScreen({
                         <td className="cut">
                           <span>{f.name}</span>
                           <small title={f.file}>{relative(f.file, state.teamFolder)}</small>
+                          {f.plantIssue === undefined ? null : (
+                            <small>
+                              <Pill tone="warn">Sin Levantamiento</Pill> {f.plantIssue}
+                            </small>
+                          )}
                           {f.transferIssue === null ? null : (
                             <small>
                               <Pill tone="warn">Sin transferencia</Pill> {f.transferIssue}

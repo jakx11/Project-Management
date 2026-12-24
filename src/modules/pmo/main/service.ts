@@ -61,6 +61,10 @@ export interface ProjectSummary {
   status: ProjectStatus | null;
   publicationStatus: PublicationStatus;
   lastPublishedAt: string | null;
+  /** Solo en una planta (CA-02), aunque su documento no se pueda leer. */
+  isPlant?: true;
+  /** Resumen de la planta; `null` si su documento no se puede leer. */
+  plant?: PlantDigest | null;
 }
 
 export interface ProjectService {
@@ -104,7 +108,7 @@ export function makeBuildCopy(deps: CopyBuilderDeps): (project: Project) => Publ
   return (project) => {
     const params = project.paramsSnapshot ?? deps.currentParams();
     return buildPublishedCopy(project, {
-      computed: toCopyComputed(computeProject(project, params, deps.today())),
+      computed: toCopyComputed(computeProject(project, params, deps.today(), deps.plant)),
       paramsUsed: params,
       author: deps.author,
       publishedAt: deps.now(),
@@ -152,7 +156,7 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
       notices.push(
         `No caben en las Fechas clave del cronograma (máximo 12): ${unfitted.join(', ')}. Quita alguna fecha clave propia.`,
       );
-    return { ...project, computed: computeProject(project, read.params, today()), notices };
+    return { ...project, computed: computeProject(project, read.params, today(), plantPort), notices };
   };
 
   /** El proyecto para la lista: completo, o sin el documento que esté dañado. */
@@ -174,7 +178,7 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
     syncPlant(stored);
     const project = repo.get(id) ?? stored;
     const params = teamParams().params;
-    repo.saveSnapshot(id, params, levelOf(computeProject(project, params, today())));
+    repo.saveSnapshot(id, params, levelOf(computeProject(project, params, today(), plantPort)));
     // Pendiente hasta que la copia nueva quede escrita: si algo falla o el proceso cae antes, `retryPending`
     // la vuelve a intentar en lugar de dejar «Publicado» con una copia vieja (CA-17).
     repo.setPublication(id, 'Pendiente de publicar', project.lastPublishedAt);
@@ -229,8 +233,9 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
           return project === null ? [] : [project];
         })
         .map((project) => {
-          const computed = computeProject(project, params, today());
+          const computed = computeProject(project, params, today(), plantPort);
           return {
+            ...(repo.hasPlant(project.id) ? { isPlant: true as const, plant: computed.plant } : {}),
             id: project.id,
             name: project.general.name,
             level: levelOf(computed) ?? 'Sin clasificar',

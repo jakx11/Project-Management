@@ -16,11 +16,12 @@ const copyIdentitySchema = z.object({
 });
 export type CopyIdentity = z.infer<typeof copyIdentitySchema>;
 
-/** La identidad es igual en las copias v1, v2 (cronograma) y v3 (transferencia y cierre): todas ocupan su ID. */
+/** La identidad es igual en las copias v1, v2 (cronograma), v3 (transferencia y cierre) y v4 (planta): todas ocupan su ID. */
 const IDENTITY_SCHEMAS: Readonly<Record<number, typeof copyIdentitySchema>> = {
   1: copyIdentitySchema,
   2: copyIdentitySchema,
   3: copyIdentitySchema,
+  4: copyIdentitySchema,
 };
 
 export function readPublishedIds(teamFolder: string): TeamFolderContent<CopyIdentity> {
