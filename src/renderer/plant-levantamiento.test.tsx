@@ -69,6 +69,9 @@ describe('T607: «Proyecto»', () => {
       'Equipos',
       'Personal y equipos',
       'Tickets técnicos',
+      'Supuestos',
+      'Aprobaciones',
+      'Cambios',
     ]);
     expect(subs.getByRole('link', { name: 'Proyecto' }).getAttribute('aria-current')).toBe('page');
     await expectNoViolations();

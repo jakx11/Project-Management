@@ -142,6 +142,7 @@ export function RowList<K extends ListKey>({
   noun,
   nouns,
   max,
+  empty = `Todavía no hay ${nouns}.`,
   nameOf,
   blank,
   columns,
@@ -156,6 +157,8 @@ export function RowList<K extends ListKey>({
   noun: string;
   nouns: string;
   max: number;
+  /** Texto de la lista vacía, si `Todavía no hay <nouns>` no sirve. */
+  empty?: string;
   nameOf: (row: Row<K>) => string | null;
   blank: (rows: Row<K>[]) => Row<K>;
   columns: Column<K>[];
@@ -218,9 +221,7 @@ export function RowList<K extends ListKey>({
         ) : null}
       </div>
       {shown.length === 0 ? (
-        <p className="muted">
-          {rows.length === 0 ? `Todavía no hay ${nouns}.` : `Ningún ${noun} coincide con el filtro.`}
-        </p>
+        <p className="muted">{rows.length === 0 ? empty : `Ningún ${noun} coincide con el filtro.`}</p>
       ) : (
         <div className="tablewrap">
           <table className="data plant-table" aria-label={label}>

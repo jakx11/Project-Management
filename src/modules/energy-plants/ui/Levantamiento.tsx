@@ -3,6 +3,8 @@ import type { Client, ProjectView } from '../../../renderer/api';
 import { hrefOf } from '../../../renderer/route';
 import { SaveBar } from '../../../renderer/ui/fields';
 import { Pill } from '../../../renderer/ui/Pill';
+import { AprobacionesSub } from './AprobacionesSub';
+import { CambiosSub } from './CambiosSub';
 import { ChecklistSub } from './ChecklistSub';
 import { CuestionarioSub } from './CuestionarioSub';
 import { EquiposSub } from './EquiposSub';
@@ -11,6 +13,7 @@ import { useLevantamiento, type LevEditor } from './plant-state';
 import { PersonalSub } from './PersonalSub';
 import { ProyectoSub } from './ProyectoSub';
 import { RequerimientosSub } from './RequerimientosSub';
+import { SupuestosSub } from './SupuestosSub';
 import { TicketsSub } from './TicketsSub';
 import './plant.css';
 
@@ -33,6 +36,9 @@ const SUBS: { key: string; label: string; Screen: ComponentType<SubProps> }[] = 
   { key: 'equipos', label: 'Equipos', Screen: EquiposSub },
   { key: 'personal', label: 'Personal y equipos', Screen: PersonalSub },
   { key: 'tickets', label: 'Tickets técnicos', Screen: TicketsSub },
+  { key: 'supuestos', label: 'Supuestos', Screen: SupuestosSub },
+  { key: 'aprobaciones', label: 'Aprobaciones', Screen: AprobacionesSub },
+  { key: 'cambios', label: 'Cambios', Screen: CambiosSub },
 ];
 
 export function Levantamiento({
