@@ -54,3 +54,4 @@
 | Análisis de coherencia: `plantas-levantamiento` (PASA; 3 MEDIUM) | `02-DOCS/wiki/sdd/analysis/plantas-levantamiento.md` |
 | Progreso y decision queue: `plantas-levantamiento` | `02-DOCS/wiki/sdd/progress/plantas-levantamiento.md` |
 | Revisión: `plantas-levantamiento` (panel de tres refutadores y pendientes) | `02-DOCS/wiki/sdd/reviews/plantas-levantamiento.md` |
+| Spec — Plantas Nuevas: lista de entrega propia (`plantas-lista-entrega`, 2.0.1) | `02-DOCS/wiki/sdd/specs/plantas-lista-entrega.md` |
