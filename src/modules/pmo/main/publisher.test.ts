@@ -30,6 +30,7 @@ import { createPublisher, type Destination, type Publisher } from './publisher';
 import { createProjectRepository, type ProjectRepository } from './repository';
 import { pmoMigrations } from './schema';
 import { sampleTransfer } from './test-copy-v3';
+import { fakePlant, fakePlantPort } from './test-plant-port';
 
 const FIXTURES = path.resolve(__dirname, '../../../../fixtures');
 
@@ -721,5 +722,25 @@ describe('T421: la autocomprobación usa el esquema de la versión que se acaba 
 
     const stored = JSON.parse(readFileSync(copyPath('P-001'), 'utf8')) as PublishedCopyFile;
     expect(stored.meta.schemaVersion).toBe(2);
+  });
+});
+
+describe('un Levantamiento que no se puede leer', () => {
+  it('deja ese proyecto pendiente y publica los demás', () => {
+    const plants = createProjectRepository(db, now, fakePlantPort);
+    const retrying = createPublisher({
+      repo: plants,
+      destination: () => destination,
+      buildCopy: copyFor,
+      now,
+      author: 'ana.perez',
+    });
+    plants.create('P-001', general, fakePlant());
+    plants.create('P-002', general);
+    db.prepare("UPDATE plant SET document = '{roto' WHERE project_id = 'P-001'").run();
+
+    expect(retrying.retryPending()).toEqual({ published: ['P-002'], pending: ['P-001'] });
+    expect(existsSync(copyPath('P-001'))).toBe(false);
+    expect(existsSync(copyPath('P-002'))).toBe(true);
   });
 });

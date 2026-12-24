@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // En las pruebas, los puntos del documento inicial existen siempre.
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PlantData } from '../modules/energy-plants/domain/types';
@@ -23,6 +23,19 @@ function open(sub: string, view: ProjectView = plantView()) {
   );
   return { update, user: userEvent.setup() };
 }
+
+describe('CA-08: fechas de un punto', () => {
+  it('«Fecha compromiso» y «Fecha real» se guardan cada una en su dato', async () => {
+    const { update, user } = open('checklist/1');
+    fireEvent.change(await screen.findByLabelText('Fecha compromiso de 1.1'), {
+      target: { value: '2027-04-01' },
+    });
+    fireEvent.change(screen.getByLabelText('Fecha real de 1.1'), { target: { value: '2027-05-02' } });
+    await user.click(screen.getByRole('button', { name: 'Guardar Levantamiento' }));
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    expect(saved(update).checklist['1.1']).toMatchObject({ due: '2027-04-01', done: '2027-05-02' });
+  });
+});
 
 const select = (name: RegExp) => screen.getByRole<HTMLSelectElement>('combobox', { name });
 const saved = (update: ReturnType<typeof open>['update']) => update.mock.calls[0]?.[2] as PlantData;

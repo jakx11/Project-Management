@@ -253,3 +253,213 @@ describe('T613: libro del Levantamiento (CA-18)', () => {
     expect(sheet('Proyecto').getCell('A6').protection?.locked).not.toBe(false);
   });
 });
+
+/** Una fila por hoja con un valor distinto en cada columna: ninguna se puede omitir ni cambiar de sitio. */
+function fullRows(): PlantData {
+  const doc = initialDocument();
+  doc.checklist['1.1'] = {
+    role: 'c-rol',
+    name: 'c-nombre',
+    due: '2027-03-01',
+    done: '2027-03-02',
+    mark: 'N/A',
+    notes: 'c-notas',
+  };
+  // Cinco requerimientos, cada uno con una sola marca en una posición distinta: fija el orden de la trazabilidad.
+  doc.requirements = [0, 1, 2, 3, 4].map((at) => ({
+    id: `r-id-${String(at)}`,
+    area: 'r-area',
+    text: 'r-texto',
+    origin: 'r-origen',
+    priority: 'Media',
+    verification: 'r-verificacion',
+    status: 'No',
+    auto: false,
+    owner: 'r-responsable',
+    date: '2027-03-03',
+    trace: [0, 1, 2, 3, 4].map((i) => (i === at ? '☑' : 'N/A')) as PlantData['requirements'][number]['trace'],
+    evidence: 'r-evidencia',
+    notes: 'r-notas',
+  }));
+  doc.equipment = [
+    {
+      id: 'e-id',
+      type: 'e-tipo',
+      location: 'e-ubicacion',
+      quantity: 3,
+      capacity: 'e-capacidad',
+      brand: 'e-marca',
+      copperPorts: 24,
+      fiberPorts: 4,
+      poe: 'e-poe',
+      redundancy: 'e-redundancia',
+      shared: 'e-compartido',
+      provider: 'e-provee',
+      status: 'e-estado',
+      description: 'e-descripcion',
+      notes: 'e-notas',
+    },
+  ];
+  doc.people = [
+    {
+      name: 'p-nombre',
+      role: 'p-rol',
+      origin: 'p-origen',
+      device: 'p-equipo',
+      sap: '☑',
+      prometheus: '☐',
+      autodesk: '☑',
+      office365: '☐',
+      otherAccess: 'p-otro',
+      requiredDate: '2027-03-04',
+      status: 'p-estado',
+    },
+  ];
+  doc.tickets = [
+    {
+      esferaId: 't-id',
+      date: '2027-03-05',
+      requester: 't-solicitante',
+      reason: 't-razon',
+      ipFrom: '10.0.0.1',
+      ipTo: '10.0.0.2',
+      network: 't-red',
+      ports: 't-puertos',
+      info: 't-info',
+      status: 't-estado',
+      attendedOn: '2027-03-06',
+      assignee: 'Externo',
+      vendor: 't-proveedor',
+    },
+  ];
+  doc.assumptions = [{ id: 's-id', text: 's-texto', owner: 's-responsable', reviewDate: '2027-03-07' }];
+  doc.approvals = [{ role: 'a-rol', name: 'a-nombre', date: '2027-03-08', signed: '☑' }];
+  doc.changes = [{ version: 'v-1', date: '2027-03-09', description: 'v-cambio', approvedBy: 'v-aprobo' }];
+  return doc;
+}
+
+describe('cada columna escrita (CA-18)', () => {
+  let book: ExcelJS.Workbook;
+  let template: ExcelJS.Workbook;
+
+  beforeAll(async () => {
+    expect(parsePlant(fullRows()).ok).toBe(true);
+    book = await load(await buildPlantWorkbook(fullRows(), general, context));
+    template = await load(readFileSync(path.join(__dirname, 'plant-template.xlsx')));
+  });
+
+  const cells = (name: string, row: number, from: number, to: number) => {
+    const ws = book.getWorksheet(name)!;
+    return Array.from({ length: to - from + 1 }, (_, i) => {
+      const value = ws.getCell(row, from + i).value;
+      return value instanceof Date ? value.toISOString().slice(0, 10) : value;
+    });
+  };
+
+  it('Checklist', () => {
+    const row = rowOf(book.getWorksheet('Checklist')!, '1.1');
+    expect(cells('Checklist', row, 4, 9)).toEqual([
+      'c-rol',
+      'c-nombre',
+      '2027-03-01',
+      '2027-03-02',
+      'N/A',
+      'c-notas',
+    ]);
+  });
+
+  it('Requerimientos, con la trazabilidad en su orden', () => {
+    [0, 1, 2, 3, 4].forEach((at) => {
+      expect(cells('Requerimientos', 6 + at, 1, 16)).toEqual([
+        `r-id-${String(at)}`,
+        'r-area',
+        'r-texto',
+        'r-origen',
+        'Media',
+        'r-verificacion',
+        'No',
+        'r-responsable',
+        '2027-03-03',
+        ...[0, 1, 2, 3, 4].map((i) => (i === at ? '☑' : 'N/A')),
+        'r-evidencia',
+        'r-notas',
+      ]);
+    });
+  });
+
+  it('Equipos', () => {
+    expect(cells('Equipos', 6, 1, 15)).toEqual([
+      'e-id',
+      'e-tipo',
+      'e-ubicacion',
+      3,
+      'e-capacidad',
+      'e-marca',
+      24,
+      4,
+      'e-poe',
+      'e-redundancia',
+      'e-compartido',
+      'e-provee',
+      'e-estado',
+      'e-descripcion',
+      'e-notas',
+    ]);
+  });
+
+  it('Personal y equipos', () => {
+    expect(cells('Personal y equipos', 6, 2, 12)).toEqual([
+      'p-nombre',
+      'p-rol',
+      'p-origen',
+      'p-equipo',
+      '☑',
+      '☐',
+      '☑',
+      '☐',
+      'p-otro',
+      '2027-03-04',
+      'p-estado',
+    ]);
+  });
+
+  it('Tickets técnicos', () => {
+    expect(cells('Tickets técnicos', 6, 2, 12)).toEqual([
+      't-id',
+      '2027-03-05',
+      't-solicitante',
+      't-razon',
+      '10.0.0.1',
+      '10.0.0.2',
+      't-red',
+      't-puertos',
+      't-info',
+      't-estado',
+      '2027-03-06',
+    ]);
+    expect(cells('Tickets técnicos', 6, 14, 15)).toEqual(['Externo', 't-proveedor']);
+  });
+
+  it('Supuestos, Aprobaciones y Cambios', () => {
+    expect(cells('Supuestos', 6, 1, 4)).toEqual(['s-id', 's-texto', 's-responsable', '2027-03-07']);
+    expect(cells('Aprobaciones', 6, 1, 4)).toEqual(['a-rol', 'a-nombre', '2027-03-08', '☑']);
+    expect(cells('Cambios', 6, 1, 4)).toEqual(['v-1', '2027-03-09', 'v-cambio', 'v-aprobo']);
+  });
+
+  it('todas las celdas amarillas de todas las hojas quedan editables', () => {
+    for (const name of SHEETS.filter((n) => n !== 'Instrucciones')) {
+      const locked: string[] = [];
+      let yellow = 0;
+      template.getWorksheet(name)!.eachRow({ includeEmpty: true }, (row) => {
+        row.eachCell({ includeEmpty: true }, (cell) => {
+          if ((cell.fill as ExcelJS.FillPattern | undefined)?.fgColor?.argb !== 'FFFFF6D9') return;
+          yellow += 1;
+          const written = book.getWorksheet(name)!.getCell(cell.address);
+          if (written.protection?.locked !== false) locked.push(cell.address);
+        });
+      });
+      expect(locked, name).toEqual([]);
+      if (name !== 'Resumen') expect(yellow, name).toBeGreaterThan(0);
+    }
+  });
+});

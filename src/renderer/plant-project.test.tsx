@@ -5,13 +5,15 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectSummary } from './api';
-import { plantClient, plantDoc, plantView } from './plant-test-utils';
+import { gateItemIds } from '../modules/energy-plants/domain/rules';
+import { plantClient, plantDoc, plantView, TODAY } from './plant-test-utils';
 import { expectNoViolations, fakeClient, ok, renderApp, setupState } from './test-utils';
 
 // T606: crear una planta, sus pestañas, botón principal, KPIs, Resumen y la lista (CA-01 a CA-04, CA-09).
 
 afterEach(() => {
   window.location.hash = '';
+  vi.useRealTimers();
 });
 
 const tabs = () =>
@@ -74,6 +76,98 @@ describe('T606: ficha de una planta', () => {
     const gates = screen.getByRole('region', { name: 'Los 12 pasos y sus compuertas' });
     expect(within(gates).getAllByRole('row')).toHaveLength(13);
     expect(screen.queryByRole('heading', { name: 'Puntos de Control' })).toBeNull();
+  });
+
+  it('CA-09: cada cifra del Resumen y las fechas clave vencidas, por su valor', async () => {
+    const doc = plantDoc((d) => {
+      d.info.types = ['Solar'];
+      d.answers.A3 = { answer: 'Fibra', detail: null };
+      d.checklist['1.1']!.mark = '☑';
+      d.checklist['1.2']!.mark = 'N/A';
+      for (const step of [2, 6]) for (const id of gateItemIds(step)) d.checklist[id]!.mark = '☑';
+      // Hoy es 2026-12-02. Vencidas sin compuerta: internet y equipos. No cuentan la del paso 6 (lista),
+      // la de hoy ni la futura.
+      d.dates.construccion.date = '2026-11-01';
+      d.dates.internet.date = '2026-11-02';
+      d.dates.equipos.date = '2026-11-03';
+      d.dates.colaboradores.date = TODAY;
+      d.dates.cod.date = '2027-06-30';
+      const base = d.requirements[0]!;
+      d.requirements = [
+        { ...base, id: 'R-1', status: 'Sí', priority: 'Alta', trace: ['☑', '☑', '☐', 'N/A', 'N/A'] },
+        { ...base, id: 'R-2', status: 'Por confirmar', priority: 'Alta' },
+        { ...base, id: 'R-3', status: 'Por confirmar', priority: 'Media' },
+        { ...base, id: 'R-4', status: 'No', priority: 'Alta', trace: ['☑', '☑', '☑', '☑', '☑'] },
+      ];
+      const equipment = d.equipment[0]!;
+      d.equipment = ['Definido', 'Aprobado', 'Pendiente'].map((status, i) => ({
+        ...equipment,
+        id: `EQ-${String(i)}`,
+        status,
+      }));
+      const person = {
+        role: null,
+        origin: null,
+        device: null,
+        sap: '☐' as const,
+        prometheus: '☐' as const,
+        autodesk: '☐' as const,
+        office365: '☐' as const,
+        otherAccess: null,
+        requiredDate: null,
+        status: null,
+      };
+      d.people = ['Uno', 'Dos', null].map((name) => ({ ...person, name }));
+      const ticket = {
+        esferaId: 'T',
+        date: null,
+        requester: null,
+        reason: 'r',
+        ipFrom: null,
+        ipTo: null,
+        network: null,
+        ports: null,
+        info: null,
+        status: null,
+        attendedOn: null,
+        assignee: null,
+        vendor: null,
+      };
+      const complete = { ...ticket, ipFrom: 'a', ipTo: 'b', network: 'OT', ports: '1' };
+      d.tickets = [
+        { ...complete, status: 'Abierto' },
+        { ...ticket, status: 'En revisión' },
+        { ...ticket, status: 'Cerrado' },
+        ticket,
+      ];
+      d.approvals[0]!.signed = '☑';
+      d.approvals[1]!.signed = '☑';
+    });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(`${TODAY}T12:00:00`));
+    renderApp(plantClient(plantView(doc)), '#/p/P-007/resumen');
+    const panel = await screen.findByRole('region', { name: 'Resumen del Levantamiento' });
+    const figures = Object.fromEntries(
+      [...panel.querySelectorAll('dt')].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]),
+    );
+    expect(figures).toEqual({
+      'Avance del Checklist': '7,9 % (11 hechos, 129 por hacer)',
+      'Compuertas listas': '2 de 12',
+      'Preguntas respondidas': '3 de 45',
+      'Fechas clave recibidas': '5 de 8',
+      'Requerimientos confirmados': '1 de 3 (33,3 %)',
+      'De prioridad Alta por confirmar': '1',
+      Trazabilidad: '15,4 %',
+      'Equipos definidos': '2 de 3',
+      'Personas en el listado': '2',
+      'Tickets abiertos': '2',
+      'Tickets incompletos': '3',
+      'Firmas de aprobación': '2 de 7',
+    });
+    const overdue = within(screen.getByRole('list', { name: 'Indicadores de la planta' }))
+      .getByText('Fechas clave vencidas')
+      .closest('li')!;
+    expect(overdue.textContent).toContain('2Vencidas y sin sus compuertas listas');
   });
 
   it('una pestaña que la planta no tiene muestra el Resumen', async () => {

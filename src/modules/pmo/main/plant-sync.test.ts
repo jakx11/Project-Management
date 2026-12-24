@@ -82,6 +82,16 @@ describe('fechas clave con el cronograma lleno (máximo 12)', () => {
     expect(result.unfitted).toEqual([]);
   });
 
+  it('una fila oficial con fecha no está en blanco: la que no cabe se avisa', () => {
+    const result = syncWithPlant(
+      general(),
+      full([official('Mudanza')]),
+      digest({ dates: { mudanza: { date: '2027-06-01' }, cod: { date: '2027-12-01' } } }),
+    );
+    expect(names(result)).toContain('Mudanza');
+    expect(result.unfitted).toEqual(['Operación comercial']);
+  });
+
   it.each([
     ['con fecha real', { actualDate: '2027-05-01' }],
     ['ligada a una actividad', { linkedTaskId: 'T-1' }],

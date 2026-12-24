@@ -38,6 +38,15 @@ describe('T614: transferencia prellenada (CA-23)', () => {
     expect(screen.getAllByText('Sección 2').length).toBeGreaterThan(0);
   });
 
+  it('una entrega definitiva nace «Definitiva»', async () => {
+    const definitive = doc();
+    definitive.info.modality = 'Definitiva (one-shot)';
+    definitive.info.sections = null;
+    renderApp(plantClient(plantView(definitive)), '#/p/P-007/transferencia');
+    await openDelivery();
+    expect((screen.getByLabelText(/Modalidad de entrega/) as HTMLSelectElement).value).toBe('Definitiva');
+  });
+
   it('una transferencia guardada no se toca', async () => {
     const saved = newTransfer();
     saved.delivery.system = 'Sistema ya guardado';
