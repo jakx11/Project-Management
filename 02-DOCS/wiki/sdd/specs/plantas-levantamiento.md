@@ -6,7 +6,8 @@ tags: [sdd, spec, plantas, v2.0.0]
 timestamp: 2026-12-23T18:00:00Z
 topic: sdd
 slug: plantas-levantamiento
-status: clarified
+status: implemented
+branch: claude/plantas-nuevas-lev-f73a88
 ---
 
 # Spec — Plantas Nuevas · Levantamiento y Seguimiento
@@ -16,30 +17,68 @@ Lista para enero de 2027. Versión objetivo: **2.0.0**.
 **Constitución.** v2.1.1, sin enmienda. El módulo vive en la misma app, separado y con sus propios artefactos
 (principio 10 y descripción del producto).
 
-## Objetivo y valor
+> Reordenada el 2026-12-23, después de implementar, bajo las secciones de la plantilla de spec. El alcance y los
+> criterios de aceptación no cambiaron.
+
+## Problema y por qué
 
 Hoy cada planta se lleva en un Excel con su dashboard HTML, que funciona. **Copiarlo daría paridad, no valor.**
-El valor está en que el ID, las personas y las fechas se escriban una sola vez y aparezcan en el cronograma, en
-la transferencia y en el Tablero del portafolio, con la planta en el mismo «Mis proyectos».
+El ID, las personas y las fechas se vuelven a escribir en el cronograma, en la transferencia y en el portafolio.
+
+## Objetivos
+
+Que esos datos se escriban una sola vez y aparezcan en el cronograma, en la transferencia y en el Tablero del
+portafolio, con la planta en el mismo «Mis proyectos».
 **Criterio de éxito: si el diseño no logra ese flujo, el módulo no cumple** (CA-20 a CA-24 lo prueban).
 
-## Las cuatro preguntas ASDD
+## Usuarios y contexto
 
-1. **¿Qué puede hacer la persona?** Crear una planta nueva como proyecto; llenar sus datos y 8 fechas clave;
-   responder el cuestionario de arranque; marcar los 141 puntos de los 12 pasos y ver sus 12 compuertas; llevar
-   requerimientos, equipos, personal, tickets técnicos, supuestos, aprobaciones y cambios; ver el avance;
-   exportar a Excel con el formato del libro actual; y seguir con el cronograma y la transferencia existentes.
-2. **¿Qué resultado obtiene?** Las pantallas del [boceto](../progress/plantas-levantamiento-boceto.html); un
-   libro `.xlsx` con las mismas hojas y columnas que «Hoja de Datos de Levantamiento y Seguimiento de Plantas
-   Nuevas», que el dashboard HTML actual puede vincular y leer.
-3. **¿Qué debe respetar?** Principios 4a, 4b, 7, 8a, 9, 10, 11, 16, 17, 19, 20 de la constitución; un solo
-   dueño por planta; no usa Clasificación ni PC1–PC7; transferencia y cronograma son los existentes; reglas
-   generales de la app (filtros de tipo, ayudas flotantes, lápiz y papelera, «Agregar» abajo, «Volver arriba»,
-   encabezados fijos, versión abajo a la izquierda); identidad PULSE sin recursos de internet; repositorio
-   público: solo datos inventados.
-4. **¿Cómo se prueba?** Un criterio por comportamiento (abajo) con prueba de dominio, servicio o componente;
-   la exportación se prueba contra la plantilla oficial en blanco; verificación completa (prettier, eslint
-   `--max-warnings 0`, tsc, vitest) y panel de tres refutadores sobre el diff de tier 2.
+El Gerente de Proyecto de Tecnología es el único dueño de cada planta y la llena en su app de escritorio. Los
+demás ven la copia publicada en la carpeta del equipo, en solo lectura. Operaciones y los dashboards actuales
+leen el Excel exportado.
+
+## Qué pasa si no lo construimos
+
+Se sigue con el Excel y el dashboard actuales: el registro funciona, pero las plantas quedan fuera de «Mis
+proyectos» y del Tablero, y los datos se duplican a mano.
+
+## La alternativa más barata
+
+Seguir con el dashboard HTML y el Excel sin cambios. Se descarta porque no logra el flujo de datos de los
+objetivos.
+
+## Qué podrá hacer el usuario
+
+Crear una planta nueva como proyecto; llenar sus datos y 8 fechas clave;
+responder el cuestionario de arranque; marcar los 141 puntos de los 12 pasos y ver sus 12 compuertas; llevar
+requerimientos, equipos, personal, tickets técnicos, supuestos, aprobaciones y cambios; ver el avance;
+exportar a Excel con el formato del libro actual; y seguir con el cronograma y la transferencia existentes.
+
+## Qué resultado obtiene
+
+Las pantallas del [boceto](../progress/plantas-levantamiento-boceto.html); un
+libro `.xlsx` con las mismas hojas y columnas que «Hoja de Datos de Levantamiento y Seguimiento de Plantas
+Nuevas», que el dashboard HTML actual puede vincular y leer.
+
+## Qué debe respetar
+
+Principios 4a, 4b, 7, 8a, 9, 10, 11, 16, 17, 19, 20 de la constitución; un solo
+dueño por planta; no usa Clasificación ni PC1–PC7; transferencia y cronograma son los existentes; reglas
+generales de la app (filtros de tipo, ayudas flotantes, lápiz y papelera, «Agregar» abajo, «Volver arriba»,
+encabezados fijos, versión abajo a la izquierda); identidad PULSE sin recursos de internet; repositorio
+público: solo datos inventados.
+
+## Cómo lo demuestra
+
+Un criterio por comportamiento (abajo) con prueba de dominio, servicio o componente;
+la exportación se prueba contra la plantilla oficial en blanco; verificación completa (prettier, eslint
+`--max-warnings 0`, tsc, vitest) y panel de tres refutadores sobre el diff de tier 2.
+
+## Puntos a clarificar
+
+- **Suposición tomada** Las decisiones sin preguntar a la persona están en «Suposiciones tomadas» y en la cola de
+  decisiones del progreso, como `review-after`.
+- **Decisión diferida** Lo listado en «Diferido» queda para 2.1 o después.
 
 ## Fuera de alcance
 
@@ -48,7 +87,11 @@ plantas, Frente SAP, Transición a Operaciones (carpetas) y precarga del cronogr
 12 pasos (2.1 o después) · convertir un proyecto normal en planta o al revés · editar los textos del protocolo ·
 adjuntar archivos · notificaciones · firma del instalador por TI.
 
-## Comportamiento y criterios de aceptación
+## Comportamiento
+
+Lo que la app hace, agrupado por área, está en los criterios de aceptación que siguen.
+
+## Criterios de aceptación
 
 ### A. Crear y gobernar una planta
 
