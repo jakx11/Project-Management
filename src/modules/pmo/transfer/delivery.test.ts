@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DeliveryList } from '../../../shared/delivery-list';
-import { applyList, createdMessage } from './delivery';
+import type { Point, TransferData } from './types';
+import { applyList, capturedPoints, createdMessage, isGenericList, isUntouchedGeneric } from './delivery';
 import { seedTransfer } from './seed';
 import { newTransfer } from './template';
 import { TEXTS } from './texts';
@@ -85,5 +86,62 @@ describe('T702: createdMessage (LE-07)', () => {
     const phase = t.phases[0];
     if (phase === undefined) throw new Error('sin fase');
     expect(createdMessage({ ...t, phases: [phase, { ...phase, phaseId: 'F-02' }] })).toContain('y 2 fases.');
+  });
+});
+
+/** La plantilla genérica con el punto T-05 cambiado. */
+const touched = (patch: Partial<Point>): TransferData => {
+  const t = newTransfer();
+  return { ...t, points: t.points.map((p) => (p.pointId === 'T-05' ? { ...p, ...patch } : p)) };
+};
+
+describe('T703: lista genérica y puntos tocados (LE-04, LE-05)', () => {
+  it('la plantilla genérica está sin tocar y nada cuenta como capturado', () => {
+    expect(isUntouchedGeneric(newTransfer())).toBe(true);
+    expect(isGenericList(newTransfer(), LIST)).toBe(true);
+    expect(capturedPoints(newTransfer())).toBe(0);
+  });
+
+  it('el orden de las propiedades y lo que no son puntos no cuentan', () => {
+    const t = newTransfer();
+    const points = t.points.map((p) => Object.fromEntries(Object.entries(p).reverse()) as unknown as Point);
+    const other = { ...t, points, delivery: { ...t.delivery, system: 'Planta' } };
+    expect(isUntouchedGeneric(other)).toBe(true);
+  });
+
+  it.each<[string, Partial<Point>]>([
+    ['estado cumplido', { status: 'cumplido' }],
+    ['no aplica', { status: 'na' }],
+    ['fecha', { date: '2027-01-01' }],
+    ['evidencia', { evidence: 'acta.pdf' }],
+    ['notas', { notes: 'pendiente de firma' }],
+    ['fase', { phaseId: 'F-01' }],
+    ['texto', { text: 'Otro texto' }],
+    ['responsable', { owner: 'Otra persona' }],
+    ['carpeta', { suggestedFolder: 'otra' }],
+    ['crítico', { critical: false }],
+    ['grupo', { groupId: 'G-02' }],
+  ])('%s: ya está tocada y ese punto se perdería', (_name, patch) => {
+    const t = touched(patch);
+    expect(isUntouchedGeneric(t)).toBe(false);
+    expect(isGenericList(t, LIST)).toBe(true);
+    expect(capturedPoints(t)).toBe(1);
+  });
+
+  it('un punto agregado, uno quitado o un grupo renombrado también la tocan', () => {
+    const t = newTransfer();
+    const [first] = t.points;
+    if (first === undefined) throw new Error('sin puntos');
+    const added = { ...t, points: [...t.points, { ...first, pointId: 'T-45' }] };
+    const removed = { ...t, points: t.points.slice(1) };
+    const renamed = { ...t, groups: t.groups.map((g, i) => (i === 0 ? { ...g, name: 'Mío' } : g)) };
+    expect([added, removed, renamed].map(isUntouchedGeneric)).toEqual([false, false, false]);
+    expect([added, removed, renamed].map(capturedPoints)).toEqual([1, 0, 0]);
+  });
+
+  it('con la lista propia ya puesta (aun con cambios) no es genérica', () => {
+    const t = applyList(newTransfer(), LIST);
+    expect(isGenericList(t, LIST)).toBe(false);
+    expect(isGenericList({ ...t, points: [] }, LIST)).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Client, ProjectView } from '../../../../renderer/api';
 import { Pill } from '../../../../renderer/ui/Pill';
-import { createdMessage } from '../../transfer/delivery';
+import { applyList, capturedPoints, createdMessage, isGenericList } from '../../transfer/delivery';
 import type { TransferSeed } from '../../transfer/seed';
 import { TEXTS } from '../../transfer/texts';
 import { SaveBar } from '../../../../renderer/ui/fields';
@@ -11,6 +11,7 @@ import { CloseView } from './CloseView';
 import { ContractsView } from './ContractsView';
 import { DeliveryView } from './DeliveryView';
 import { ExportBar, useTransferExport } from './ExportBar';
+import { SwapNotices, SwapOffer, useListSwap } from './list-swap';
 import { PackageView } from './PackageView';
 import { PunchView } from './PunchView';
 import { SummaryView } from './SummaryView';
@@ -42,18 +43,7 @@ export function TransferTab({
 }) {
   const load = useTransferView(client, id);
 
-  if (load.state === 'loading') {
-    return (
-      <div className="transfer-tab" aria-busy="true">
-        <p className="sr" role="status">
-          {TEXTS.t212}
-        </p>
-        <div className="tc-tools">
-          <span className="sk" style={{ width: 420 }} />
-        </div>
-      </div>
-    );
-  }
+  if (load.state === 'loading') return <Opening />;
   if (load.state === 'error') {
     return (
       <div className="transfer-tab">
@@ -70,7 +60,7 @@ export function TransferTab({
     );
   }
   return (
-    <TransferEditor
+    <TransferOpened
       client={client}
       view={load.view}
       today={today}
@@ -84,6 +74,35 @@ export function TransferTab({
   );
 }
 
+function Opening() {
+  return (
+    <div className="transfer-tab" aria-busy="true">
+      <p className="sr" role="status">
+        {TEXTS.t212}
+      </p>
+      <div className="tc-tools">
+        <span className="sk" style={{ width: 420 }} />
+      </div>
+    </div>
+  );
+}
+
+/** Antes de editar, el cambio automático de lista (si toca). */
+function TransferOpened(props: EditorProps) {
+  const swap = useListSwap(props.client, props.view, props.seed?.list, props.readOnly, props.onSaved);
+  if (swap === null) return <Opening />;
+  return <TransferEditor {...props} view={swap.view} swapped={swap.swapped} swapFailure={swap.failure} />;
+}
+
+interface EditorProps {
+  client: Client;
+  view: ProjectView;
+  today: string;
+  readOnly: boolean;
+  onSaved: (view: ProjectView) => void;
+  seed: TransferSeed | undefined;
+}
+
 const recovered = (n: number): string =>
   `La app se cerró antes de guardar. ${n === 1 ? 'Se recuperó 1 cambio' : `Se recuperaron ${String(n)} cambios`}; falta pulsar «Guardar transferencia».`;
 
@@ -94,14 +113,9 @@ function TransferEditor({
   readOnly,
   onSaved,
   seed,
-}: {
-  client: Client;
-  view: ProjectView;
-  today: string;
-  readOnly: boolean;
-  onSaved: (view: ProjectView) => void;
-  seed: TransferSeed | undefined;
-}) {
+  swapped,
+  swapFailure,
+}: EditorProps & { swapped: boolean; swapFailure: string | null }) {
   const state = useTransfer(client, view, today, {
     readOnly,
     onSaved,
@@ -109,6 +123,7 @@ function TransferEditor({
   });
   const [shown, setShown] = useState<TransferViewKey>('resumen');
   const [published, setPublished] = useState(view.publicationStatus);
+  const list = seed?.list;
   const errorList = Object.values(state.errors);
   const exporter = useTransferExport(client, view.id);
   const actaInput = {
@@ -142,6 +157,14 @@ function TransferEditor({
           <Pill tone="neutral">{TEXTS.t210}</Pill>
           <p>{TEXTS.t211}</p>
         </div>
+      ) : null}
+      <SwapNotices swapped={swapped} failure={swapFailure} />
+      {!readOnly && list !== undefined && isGenericList(state.transfer, list) ? (
+        <SwapOffer
+          captured={capturedPoints(state.transfer)}
+          total={list.points.length}
+          onConfirm={() => state.edit((t) => applyList(t, list))}
+        />
       ) : null}
       {!readOnly && !state.started && !state.restored ? (
         <div className="notice" style={{ marginBottom: 16 }} role="status">

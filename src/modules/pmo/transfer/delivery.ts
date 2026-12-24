@@ -1,4 +1,5 @@
 import type { DeliveryList } from '../../../shared/delivery-list';
+import { newTransfer } from './template';
 import type { Point, TransferData } from './types';
 
 // T702 · una lista de entrega propia (la de Plantas Nuevas llega por la semilla): reemplaza grupos y puntos; lo
@@ -38,4 +39,44 @@ export function createdMessage(t: TransferData): string {
       ? `una fase «${first.name}»`
       : `${String(t.phases.length)} fases`;
   return `Se creó con la plantilla PULSE: ${String(t.points.length)} puntos en ${String(t.groups.length)} grupos (${String(critical)} críticos), ${String(t.contracts.length)} contratos, ${String(t.signatures.length)} firmas y ${phases}. Nada se guarda hasta que pulses «Guardar transferencia».`;
+}
+
+// T703 · la lista genérica ya puesta en un proyecto que tiene lista propia.
+
+const sameRecord = (a: object, b: object): boolean => {
+  const x = a as Record<string, unknown>;
+  const y = b as Record<string, unknown>;
+  return [...new Set([...Object.keys(x), ...Object.keys(y)])].every((key) => x[key] === y[key]);
+};
+
+const byPointId = (points: readonly Point[]): Map<string, Point> =>
+  new Map(points.map((p) => [p.pointId, p]));
+
+/** Ningún punto tocado: los mismos puntos y grupos de la plantilla, sin nada capturado encima (LE-04). */
+export function isUntouchedGeneric(t: TransferData): boolean {
+  const generic = newTransfer();
+  return (
+    t.points.length === generic.points.length &&
+    capturedPoints(t) === 0 &&
+    t.groups.length === generic.groups.length &&
+    t.groups.every((g) => generic.groups.some((other) => sameRecord(g, other)))
+  );
+}
+
+/** Puntos que se perderían al reemplazar la lista: los cambiados y los agregados a la plantilla. */
+export function capturedPoints(t: TransferData): number {
+  const generic = byPointId(newTransfer().points);
+  return t.points.filter((p) => {
+    const original = generic.get(p.pointId);
+    return original === undefined || !sameRecord(p, original);
+  }).length;
+}
+
+/** Aunque esté editada, sigue siendo la genérica si sus puntos se reconocen más en ella que en la propia. */
+export function isGenericList(t: TransferData, list: DeliveryList): boolean {
+  const matches = (source: readonly { pointId: string; text: string }[]): number => {
+    const texts = new Map(source.map((p) => [p.pointId, p.text]));
+    return t.points.filter((p) => texts.get(p.pointId) === p.text).length;
+  };
+  return matches(newTransfer().points) > matches(list.points);
 }
