@@ -34,24 +34,31 @@ function plannedEnd(general: GeneralData, cod: string | null, previousCod: strin
   return fits(kept) ? kept : null;
 }
 
+/** Hay avance escrito: sin él, la fase del paso 1 no la puso la persona. */
+const started = (digest: PlantDigest | null): boolean =>
+  digest !== null && (digest.done > 0 || digest.gatesReady > 0);
+
 /**
- * COD → fin planificado, paso → fase, y las fechas clave oficiales en el cronograma por su nombre:
- * las que ya están conservan su fecha real y su actividad ligada; las propias no se tocan; las que faltan entran
+ * COD → fin planificado, paso → fase, y las fechas clave oficiales en el cronograma por su nombre. Lo que el
+ * Levantamiento nunca llenó no borra lo que ya hay; lo que sí tenía (`previous`) y se vació, se borra.
+ * De las fechas clave, las que ya están conservan su fecha real y su actividad ligada; las propias no se tocan; las que faltan entran
  * mientras quepan, primero las que tienen fecha.
  */
 export function syncWithPlant(
   general: GeneralData,
   schedule: ScheduleData,
   digest: PlantDigest,
-  previousCod: string | null = null,
+  previous: PlantDigest | null = null,
 ): PlantSync {
+  const had = new Set(previous?.keyDates.filter((k) => k.date !== null).map((k) => keyDateKey(k.name)));
   const official = new Map(digest.keyDates.map((k) => [keyDateKey(k.name), k]));
   const present = new Set<string>();
   const keyDates: KeyDate[] = schedule.keyDates.map((k) => {
     const key = keyDateKey(k.name);
     const match = present.has(key) ? undefined : official.get(key);
     present.add(key);
-    return match === undefined ? k : { ...k, name: match.name, plannedDate: match.date };
+    if (match === undefined) return k;
+    return { ...k, name: match.name, plannedDate: match.date ?? (had.has(key) ? null : k.plannedDate) };
   });
   const unfitted: string[] = [];
   const missing = digest.keyDates.filter((k) => !present.has(keyDateKey(k.name)));
@@ -76,8 +83,11 @@ export function syncWithPlant(
   return {
     general: {
       ...general,
-      plannedEndDate: plannedEnd(general, digest.cod, previousCod),
-      phase: phaseOfStep(digest.nextStep?.n ?? null),
+      plannedEndDate: plannedEnd(general, digest.cod, previous?.cod ?? null),
+      phase:
+        started(digest) || started(previous)
+          ? phaseOfStep(digest.nextStep?.n ?? null)
+          : (general.phase ?? 'Inicio'),
     },
     schedule: { ...schedule, keyDates },
     unfitted,

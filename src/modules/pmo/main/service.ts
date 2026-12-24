@@ -141,8 +141,8 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
   const syncPlant = (project: Project, plant?: Project['plant']): void => {
     const digest = digestOf(plant === undefined ? project : { ...project, plant });
     if (digest === null) return;
-    const previousCod = plant === undefined ? null : (digestOf(project)?.cod ?? null);
-    const { general, schedule } = syncWithPlant(project.general, project.schedule, digest, previousCod);
+    const previous = plant === undefined ? null : digestOf(project);
+    const { general, schedule } = syncWithPlant(project.general, project.schedule, digest, previous);
     const unchanged =
       plant === undefined &&
       JSON.stringify([general, schedule]) === JSON.stringify([project.general, project.schedule]);
@@ -305,7 +305,8 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
       if (section === 'general' && project !== null) {
         const cod = digestOf(project)?.cod ?? null;
         const start = (rows as Partial<GeneralData> | null)?.startDate;
-        if (cod !== null && typeof start === 'string' && cod < start)
+        // Solo al cambiarlo: un inicio que ya venía posterior (importación) no bloquea el resto del formulario.
+        if (cod !== null && typeof start === 'string' && start !== project.general.startDate && cod < start)
           return {
             ok: false,
             code: 'Validation',

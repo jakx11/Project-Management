@@ -212,6 +212,43 @@ describe('guardar el Levantamiento (CA-14, CA-20, CA-21)', () => {
     expect(view.notices.join(' ')).toContain('Operación comercial');
   });
 
+  it('un Levantamiento sin llenar no borra las fechas ni la fase que no puso', () => {
+    createPlant();
+    // Como queda tras recuperar como nuevo una copia con el Levantamiento ilegible.
+    const current = storedSchedule();
+    repo.writeImport([
+      {
+        kind: 'complete',
+        id: 'P-001',
+        sections: {
+          general: { ...GENERAL, scheduleMode: 'con', phase: 'Ejecución' },
+          schedule: {
+            ...current,
+            keyDates: current.keyDates.map((k) => ({ ...k, plannedDate: '2027-08-08' })),
+          },
+        },
+        before: {},
+      },
+    ]);
+    expect(service.refresh('P-001').ok).toBe(true);
+    expect(storedSchedule().keyDates.map((k) => k.plannedDate)).toEqual(Array(8).fill('2027-08-08'));
+    expect(repo.get('P-001')?.general.phase).toBe('Ejecución');
+    // Llenar una fecha manda sobre la suya y deja las demás.
+    const view = save('plant', fakePlant({ dates: { internet: { date: '2027-05-01' } } }));
+    expect(view.schedule.keyDates.map((k) => k.plannedDate).filter((d) => d === '2027-08-08')).toHaveLength(
+      7,
+    );
+    expect(view.general.phase).toBe('Ejecución');
+  });
+
+  it('borrar una fecha clave en el Levantamiento la borra del cronograma', () => {
+    createPlant();
+    save('plant', fakePlant({ next: 9, dates: { internet: { date: '2027-05-01' } } }));
+    const view = save('plant', fakePlant());
+    expect(view.schedule.keyDates.find((k) => k.name === 'Enlace de internet')?.plannedDate).toBeNull();
+    expect(view.general.phase).toBe('Inicio');
+  });
+
   it('guardar los datos generales mantiene el COD como fin y la fase del paso', () => {
     createPlant();
     save('plant', fakePlant({ cod: '2027-12-15', next: 2 }));
@@ -263,6 +300,19 @@ describe('inicio, COD y fin planificado', () => {
     });
     expect(issuesOf(result)).toEqual([startIssue]);
     expect(repo.get('P-001')?.general).toMatchObject({ startDate: '2027-02-01', plannedEndDate: COD });
+  });
+
+  it('con un inicio ya posterior al COD, «Editar datos» guarda lo demás y solo rechaza cambiar el inicio', () => {
+    createPlant();
+    save('plant', fakePlant({ cod: COD }));
+    const imported = { ...GENERAL, startDate: '2028-01-01' };
+    repo.writeImport([{ kind: 'complete', id: 'P-001', sections: { general: imported }, before: {} }]);
+    expect(save('general', { ...imported, statusComment: 'Sin novedad' }).general.statusComment).toBe(
+      'Sin novedad',
+    );
+    expect(issuesOf(service.update('P-001', 'general', { ...imported, startDate: '2028-02-01' }))).toEqual([
+      startIssue,
+    ]);
   });
 
   it('un inicio igual al COD se acepta, por los dos caminos', () => {

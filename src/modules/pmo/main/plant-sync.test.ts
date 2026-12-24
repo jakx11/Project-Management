@@ -31,7 +31,12 @@ const general = (patch: Partial<GeneralData> = {}): GeneralData => ({
 const digest = (patch: Parameters<typeof fakePlant>[0] = {}) => fakePlantPort.digest(fakePlant(patch));
 
 const endOf = (g: GeneralData, cod: string | null, previous?: string | null) =>
-  syncWithPlant(g, emptySchedule(), digest({ cod }), previous).general.plannedEndDate;
+  syncWithPlant(
+    g,
+    emptySchedule(),
+    digest({ cod }),
+    previous === undefined ? null : digest({ cod: previous }),
+  ).general.plannedEndDate;
 
 describe('fin planificado', () => {
   it('nunca queda antes de la fecha de inicio', () => {
