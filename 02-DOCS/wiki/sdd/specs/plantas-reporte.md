@@ -1,6 +1,6 @@
 ---
 title: Reporte de plantas
-status: borrador, pendiente de aprobación del responsable
+status: aprobada por el responsable el 2026-12-24
 date: 2026-12-24
 branch: claude/cronograma-plantas-76e783
 ---
