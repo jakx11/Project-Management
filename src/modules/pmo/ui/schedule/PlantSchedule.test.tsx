@@ -144,6 +144,13 @@ describe('«Calcular fechas»: el aviso y el inicio (CP-03)', () => {
     expect(within(bodyRow('P1-01')).getByText('2027-01-11')).toBeTruthy();
   });
 
+  it('llena el fin de una tarea que ya tiene su inicio', async () => {
+    const started = task({ id: 'P1-01', durationDays: 3, plannedStart: '2027-01-11' });
+    show(plantView(scheduleOf([started]), { currentStep: 1 }));
+    await calculate();
+    expect(within(bodyRow('P1-01')).getByText('2027-01-13')).toBeTruthy();
+  });
+
   it('el aviso se quita al hacer un cambio', async () => {
     const full = task({ id: 'P1-01', plannedStart: '2027-01-11', plannedEnd: '2027-01-12' });
     show(plantView(scheduleOf([full]), { currentStep: 1 }));
