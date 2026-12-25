@@ -60,5 +60,6 @@
 | Revisión: `plantas-cronograma` (panel de tres refutadores y pendientes) | `02-DOCS/wiki/sdd/reviews/plantas-cronograma.md` |
 | Progreso y cola de supuestos: `plantas-cronograma` | `02-DOCS/wiki/sdd/progress/plantas-cronograma.md` |
 | Spec — cronograma precargado de una planta (`plantas-cronograma`, 2.1) | `02-DOCS/wiki/sdd/specs/plantas-cronograma.md` |
+| Análisis: Reporte de plantas (`plantas-reporte`, 2.1, pieza 2) | `02-DOCS/wiki/sdd/analysis/plantas-reporte.md` |
 | Análisis: `plantas-cronograma` | `02-DOCS/wiki/sdd/analysis/plantas-cronograma.md` |
 | Plan y tareas T801–T808: `plantas-cronograma` | `02-DOCS/wiki/sdd/plans/plantas-cronograma.md` |
