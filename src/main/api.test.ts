@@ -2979,6 +2979,19 @@ describe('plantas por window.pulse (CA-01, CA-14, CA-15, CA-22)', () => {
     expect([other.plant, other.computed.plant]).toEqual([null, null]);
   });
 
+  it('CP-07: el Excel del proyecto dice el mismo avance que la ficha mientras no haya avance', async () => {
+    await createPlant();
+    const origin = async (): Promise<unknown> => {
+      await ok('export.toExcel', 'P-001');
+      const book = new ExcelJS.Workbook();
+      await book.xlsx.readFile(saveChoice as string);
+      const sheet = book.getWorksheet('Proyectos');
+      const headers = sheet?.getRow(4).values as unknown[];
+      return sheet?.getRow(5).getCell(headers.indexOf('Origen del % de avance')).value;
+    };
+    expect(await origin()).toBe('Del Levantamiento');
+  });
+
   it('guardar el Levantamiento publica la v4, se ve en la lista y el Tablero y se recupera', async () => {
     await createPlant();
     const doc = initialDocument();

@@ -1,3 +1,4 @@
+import type { PlantPort } from '../../../shared/plant/types';
 import { benefitProgress } from '../domain/benefits';
 import { classify } from '../domain/classify';
 import { ALL_APPROVED_MESSAGE, MODE_LABELS, controlPoints, nextControlPoint } from '../domain/control-points';
@@ -14,7 +15,7 @@ import {
 import { DEFAULT_SOURCE, sameParams, type ParamsSource } from '../main/params';
 import type { Project } from '../model';
 import { cutoffOf } from '../schedule/compute';
-import { of as vigentesOf, type VigenteSource } from '../schedule/vigentes';
+import { digest, of as vigentesOf, withPlant, type VigenteSource } from '../schedule/vigentes';
 import {
   LISTS_SHEET,
   LISTS_TITLE,
@@ -63,6 +64,8 @@ export interface ExportContext {
   author: string;
   /** Fecha y hora ISO de la exportación. */
   generatedAt: string;
+  /** Módulo de plantas: con él, una planta sin avance en su cronograma sale con el % del Checklist. */
+  plantPort?: PlantPort;
 }
 
 const date = (iso: string | null): Cell => (iso === null ? null : { date: iso });
@@ -85,11 +88,18 @@ export function buildSheets(project: Project, context: ExportContext): SheetCont
 
   // Hitos y % vigentes: los del cronograma si lo hay y, si no, los de referencia (capturados a mano). El estado de
   // un hito es el de su tarea con el corte del cronograma; vacío, la fecha de exportación.
-  const vigentes = vigentesOf(
+  const own = vigentesOf(
     project.schedule,
     { milestones: project.milestones, progressPct: g.scheduleProgressPct },
     cutoffOf(project.schedule, context.generatedAt.slice(0, 10)),
   );
+  // De la regla de una planta aquí solo entra el avance: la hoja de hitos sigue siendo la del cronograma.
+  const plant =
+    project.plant === null || context.plantPort === undefined
+      ? null
+      : context.plantPort.digest(project.plant, { location: g.location });
+  const { progressPct, progressSource } = withPlant(own, plant, digest(project.schedule).started);
+  const vigentes = { ...own, progressPct, progressSource };
   // Con cronograma, por fin plan y, a igual fecha, por ID (los sin fecha al final); la referencia, como se capturó.
   const milestones =
     vigentes.milestonesSource === 'cronograma'

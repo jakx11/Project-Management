@@ -51,6 +51,12 @@ const LOAD = 'Cargar las 3 actividades';
 const stepButton = (n: number) => screen.getByRole('button', { name: new RegExp(`^Paso ${String(n)} ·`) });
 const rowIds = () => [...document.querySelectorAll('table.data tbody tr[id^="fila-"]')].map((r) => r.id);
 const bodyRow = (id: string) => document.getElementById(`fila-${id}`) as HTMLElement;
+const field = (label: string) => screen.getByLabelText(new RegExp(`^${label} de la tarea nueva`));
+const addTop = () =>
+  userEvent.click(screen.getAllByRole('button', { name: 'Agregar tarea' })[0] as HTMLElement);
+// La fila nueva se guarda al pasar el foco a otro control; este no cambia nada.
+const leaveToViews = () => userEvent.click(screen.getByRole('button', { name: 'Tabla' }));
+const newRow = () => within(document.getElementById('fila-nueva') as HTMLElement);
 
 afterEach(cleanup);
 
@@ -128,6 +134,28 @@ describe('«Calcular fechas» (CP-03)', () => {
   });
 });
 
+describe('«Calcular fechas»: el aviso y el inicio (CP-03)', () => {
+  const calculate = () => userEvent.click(screen.getByRole('button', { name: 'Calcular fechas' }));
+
+  it('pone el inicio aunque no pueda calcular el fin', async () => {
+    show(plantView(scheduleOf([task({ id: 'P1-01' })]), { currentStep: 1 }));
+    await calculate();
+    expect(screen.getByText(/cambios? sin guardar/)).toBeTruthy();
+    expect(within(bodyRow('P1-01')).getByText('2027-01-11')).toBeTruthy();
+  });
+
+  it('el aviso se quita al hacer un cambio', async () => {
+    const full = task({ id: 'P1-01', plannedStart: '2027-01-11', plannedEnd: '2027-01-12' });
+    show(plantView(scheduleOf([full]), { currentStep: 1 }));
+    await calculate();
+    const note = 'No hay fechas vacías que se puedan calcular.';
+    expect(screen.getByText(note)).toBeTruthy();
+    await addTop();
+    await userEvent.type(field('Actividad'), 'Extra{Control>}{Enter}{/Control}');
+    expect(screen.queryByText(note)).toBeNull();
+  });
+});
+
 describe('Tabla por pasos (CP-06)', () => {
   const data = () =>
     scheduleOf([
@@ -180,18 +208,71 @@ describe('Tabla por pasos (CP-06)', () => {
     expect(saved[3]).toMatchObject({ activity: 'Extra', phase: 4 });
   });
 
-  it('agregar en un paso plegado y vacío lo despliega', async () => {
+  it('agregar en un paso vacío la deja en él', async () => {
     show(plantView(data()));
     await userEvent.click(stepButton(3));
     await userEvent.click(screen.getByRole('button', { name: 'Agregar tarea al paso 3' }));
-    expect(screen.getByLabelText('Actividad de la tarea nueva')).toBeTruthy();
-    expect(rowIds()).toContain('fila-nueva');
+    expect(newRow().getByText('P3-01')).toBeTruthy();
   });
 
-  it('«Agregar tarea» de arriba agrega en el paso donde se está; sin él, en el actual', async () => {
+  it('plegar un paso con la fila nueva a medias no la esconde', async () => {
     show(plantView(data()));
-    await userEvent.click(screen.getAllByRole('button', { name: 'Agregar tarea' })[0] as HTMLElement);
-    expect(within(document.getElementById('fila-nueva') as HTMLElement).getByText('P8-03')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar tarea al paso 8' }));
+    await userEvent.type(field('Duración'), '3');
+    await userEvent.click(stepButton(8));
+    expect(field('Actividad')).toBeTruthy();
+  });
+
+  it('«Agregar tarea» con el paso actual plegado lo despliega: la tarea guardada queda a la vista', async () => {
+    show(plantView(data()));
+    await userEvent.click(stepButton(8));
+    await addTop();
+    await userEvent.type(field('Actividad'), 'Extra');
+    await leaveToViews(); // Sale de la fila nueva: se guarda sin abrir otra.
+    expect(rowIds()).toContain('fila-P8-03');
+  });
+
+  it('al guardar con Enter, la fila siguiente sigue en el mismo paso', async () => {
+    show(plantView(data()));
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar tarea al paso 8' }));
+    await userEvent.type(field('Actividad'), 'Uno');
+    await userEvent.type(field('% avance'), '{Enter}');
+    expect(newRow().getByText('P8-04')).toBeTruthy();
+    expect(bodyRow('nueva').closest('tbody')).toBe(bodyRow('P8-03').closest('tbody'));
+    expect(rowIds()).toEqual(['fila-P8-01', 'fila-P8-02', 'fila-P8-03', 'fila-nueva', 'fila-7']);
+  });
+
+  it('«Agregar tarea» de arriba agrega en el paso de la fila activa', async () => {
+    show(plantView(data()));
+    await userEvent.click(stepButton(1));
+    within(bodyRow('P1-01')).getByRole('button', { name: 'Actividad P1-01' }).focus();
+    await addTop();
+    expect(newRow().getByText('P1-02')).toBeTruthy();
+  });
+
+  it('sin fila activa, o con una sin paso, agrega en el paso actual', async () => {
+    const api = scheduleClient();
+    show(plantView(data()), api.client);
+    await addTop();
+    expect(newRow().getByText('P8-03')).toBeTruthy();
+    await userEvent.keyboard('{Escape}');
+    within(bodyRow('7')).getByRole('button', { name: 'Tarea propia' }).focus();
+    await addTop();
+    await userEvent.type(field('Actividad'), 'Extra');
+    await leaveToViews();
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar cronograma' }));
+    const saved = (api.update.mock.calls[0]?.[2] as ScheduleData).tasks;
+    // En su paso dentro del cronograma, no pegada a la fila activa.
+    expect(saved.map((t) => t.id)).toEqual(['P1-01', 'P8-01', 'P8-02', 'P8-03', '7']);
+  });
+
+  it('dice que manda el Checklist solo mientras no hay avance', () => {
+    const hint = 'Sin avance registrado: el proyecto muestra el del Checklist.';
+    show(plantView(scheduleOf([task({ id: 'P1-01' })])));
+    expect(screen.getByText(hint)).toBeTruthy();
+    cleanup();
+    show(plantView(scheduleOf([task({ id: 'P1-01', progressPct: 0.5 })])));
+    expect(screen.queryByText(hint)).toBeNull();
   });
 
   it('la impresión va agrupada y completa aunque haya pasos plegados', () => {
@@ -200,6 +281,7 @@ describe('Tabla por pasos (CP-06)', () => {
     const lines = [...printed.querySelectorAll('tbody tr')].map((r) => r.firstElementChild?.textContent);
     expect(lines).toHaveLength(13 + 4);
     expect(lines[0]).toContain('Paso 1 · Nombre 1');
+    expect(lines[0]).toContain('1 actividad · 100 %');
     expect(lines[1]).toBe('P1-01');
   });
 
@@ -223,6 +305,7 @@ describe('Gantt por pasos (CP-06)', () => {
     await openGantt(plantView(data()));
     expect(titles()).toHaveLength(12);
     expect(titles()[7]).toContain('Paso 8 · Nombre 8');
+    expect(titles()[7]).toContain('1 actividad · 0 %');
     expect(list(1).hidden).toBe(true);
     expect(list(8).hidden).toBe(false);
     expect(list(1).textContent).toContain('P1-01');
@@ -241,7 +324,7 @@ describe('Gantt por pasos (CP-06)', () => {
 
   it('desde el Gantt, la tarea de un paso plegado se abre en la Tabla', async () => {
     await openGantt(plantView(data()));
-    await userEvent.click(stepButton(1));
+    // El paso 1 sigue plegado: quien navega a la tarea (Resumen, fechas clave) lo tiene que desplegar.
     await userEvent.click(document.getElementById('g-P1-01') as HTMLElement);
     expect(document.activeElement?.textContent).toBe('Actividad P1-01');
   });

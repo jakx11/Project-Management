@@ -328,8 +328,9 @@ export function TaskTable({
     );
 
   const groupRows = (g: StepGroup) => {
-    const open = plant?.isOpen(g.step) === true;
     const here = entry !== null && entry.step === g.step;
+    // Con la fila nueva abierta el paso no se pliega: oculta, «Insertar» dejaría de responder sin verse por qué.
+    const open = here || plant?.isOpen(g.step) === true;
     return (
       <tbody key={g.title}>
         <tr className="cr-step">

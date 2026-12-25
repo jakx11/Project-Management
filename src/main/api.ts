@@ -622,7 +622,13 @@ export function createApp(options: AppOptions): App {
       return fromService(
         await exportProjectToXlsx(
           project,
-          { currentParams: read.params, paramsSource: read.source, author, generatedAt: now() },
+          {
+            currentParams: read.params,
+            paramsSource: read.source,
+            author,
+            generatedAt: now(),
+            plantPort: energyPlantPort,
+          },
           destination,
         ),
       );
