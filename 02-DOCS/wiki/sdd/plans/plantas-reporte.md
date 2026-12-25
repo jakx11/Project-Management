@@ -1,6 +1,6 @@
 ---
 title: Plan · Reporte de plantas
-status: pendiente de aprobación del responsable
+status: aprobado por el responsable el 2026-12-24; implementación en sesión aparte
 date: 2026-12-24
 spec: ../specs/plantas-reporte.md
 ---
