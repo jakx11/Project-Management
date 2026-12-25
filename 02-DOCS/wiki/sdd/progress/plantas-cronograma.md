@@ -36,6 +36,8 @@ La revisión adversarial no se hizo tarea por tarea: la cubre el panel de tres r
 
 ## Decision queue
 
+**Cerrada el 2026-12-24:** el usuario revisó S1–S8 y las da por buenas tal como están.
+
 - [review-after] S1 — En una planta, «Agregar tarea» de arriba e Insertar agregan en el paso de la fila activa (o el paso actual), no en «Sin paso», spec CP-06, T805
 - [review-after] S2 — «Sin paso» se abre desplegado, además del paso actual, para que esas tareas no pasen inadvertidas, T805
 - [review-after] S3 — «Calcular fechas» pone inicio aunque la tarea no tenga duración (el fin queda vacío); sin fecha de inicio aún calcula lo que depende de un fin ya escrito, spec CP-03, T802
