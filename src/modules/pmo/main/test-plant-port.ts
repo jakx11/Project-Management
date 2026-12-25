@@ -1,5 +1,5 @@
 import type { ScheduleTemplate } from '../../../shared/plant/schedule-template';
-import type { PlantDigest, PlantDocument, PlantPort } from '../../../shared/plant/types';
+import type { PlantDigest, PlantDocument, PlantPort, PlantReport } from '../../../shared/plant/types';
 
 // Apoyo de pruebas: un puerto de planta falso. El núcleo no conoce la forma del documento (constitución 10), así que
 // sus pruebas usan una distinta a la real: si algo del núcleo dependiera de ella, fallaría.
@@ -57,6 +57,26 @@ const fakeDigest = (doc: FakePlant): PlantDigest => ({
   steps: [],
 });
 
+export const fakeReport = (over: Partial<PlantReport> = {}): PlantReport => ({
+  code: null,
+  capacityMw: null,
+  types: [],
+  modality: null,
+  sections: null,
+  opsRep: null,
+  epcRep: null,
+  steps: [],
+  keyDates: [],
+  answered: 0,
+  answerable: 45,
+  requirements: { confirmedPct: 0, areas: [], pendingHigh: [] },
+  tickets: { open: 0, incomplete: 0, list: [] },
+  people: [],
+  equipment: { defined: 0, total: 0, list: [] },
+  approvals: [],
+  ...over,
+});
+
 /** Plantilla corta y distinta de la real: el núcleo solo depende de su forma. */
 export const fakeTemplate: ScheduleTemplate = {
   activities: [
@@ -88,4 +108,5 @@ export const fakePlantPort: PlantPort = {
       : { ok: false, issues: [{ field: 'plant.pct', message: 'El avance no es válido.' }] };
   },
   digest: (doc) => fakeDigest(doc as FakePlant),
+  report: () => fakeReport(),
 };

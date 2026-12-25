@@ -2,6 +2,7 @@ import type { PlantPort } from '../../../shared/plant/types';
 import { plantDigest } from './digest';
 import { initialDocument } from './initial';
 import { PLANT_SCHEDULE_TEMPLATE } from './schedule-template';
+import { plantReport } from './report';
 import { parsePlant } from './schema';
 import type { PlantData } from './types';
 
@@ -12,4 +13,5 @@ export const energyPlantPort: PlantPort = {
   empty: initialDocument,
   parse: parsePlant,
   digest: (doc, context) => plantDigest(doc as PlantData, context),
+  report: (doc, context) => plantReport(doc as PlantData, context),
 };
