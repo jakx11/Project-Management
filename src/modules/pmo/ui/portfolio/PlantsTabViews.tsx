@@ -322,7 +322,6 @@ export function Criteria() {
 export function PlantViews({ view, openProject }: Props) {
   return (
     <>
-      <Jump />
       <StepMap view={view} openProject={openProject} />
       <KeyDates view={view} openProject={openProject} />
       <Milestones view={view} />

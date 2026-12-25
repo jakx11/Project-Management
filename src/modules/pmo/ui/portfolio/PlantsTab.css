@@ -107,6 +107,7 @@
 @page plantas {
   size: A4 landscape;
   margin: 9mm 10mm 13mm;
+  background: #fff;
   @bottom-left {
     content: 'PULSE PMO · Reporte de plantas';
     font:
@@ -163,4 +164,19 @@
   .portfolio .plt-sheet p {
     margin: 0 0 1.5mm;
   }
+}
+
+/* La pantalla de Transferencia fija un ancho mínimo en la primera celda de cualquier tabla del Tablero. */
+.portfolio .plt table.data td:first-child {
+  min-width: 0;
+}
+.portfolio .plt td.plt-name {
+  min-width: 180px;
+}
+/* Los encabezados largos pasan a dos líneas en vez de cortar la última columna. */
+.portfolio .plt table.data th {
+  white-space: normal;
+}
+.portfolio .plt table.data th.r {
+  vertical-align: bottom;
 }

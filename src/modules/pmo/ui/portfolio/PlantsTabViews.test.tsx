@@ -5,7 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { expectNoViolations } from '../../../../renderer/test-utils';
 import { NO_PLANT_FILTERS, plantsView } from '../../portfolio/plants';
 import { CUT, sampleSet, samplePlant } from './plant-fixtures';
-import { PlantViews } from './PlantsTabViews';
+import { Jump, PlantViews } from './PlantsTabViews';
 
 // T905: mapa de pasos, fechas clave, atrasos, alertas y criterios (CR-05, CR-07, CR-08). Corte 2027-03-01.
 
@@ -104,6 +104,7 @@ describe('T905', () => {
   it('los atajos llevan a cada sección sin cambiar la ruta de la app', async () => {
     const scroll = vi.fn();
     Element.prototype.scrollIntoView = scroll;
+    render(<Jump />);
     show();
     const before = window.location.hash;
     await userEvent.click(

@@ -3,7 +3,7 @@ import { longDate } from '../../../../renderer/ui/format';
 import { Tip } from '../../../../renderer/ui/Tip';
 import { plantsView, type PlantRow, type PlantsView, type UnreadablePlant } from '../../portfolio/plants';
 import { PlantSheets, PortfolioReading } from './PlantsTabPrint';
-import { PlantViews } from './PlantsTabViews';
+import { Jump, PlantViews } from './PlantsTabViews';
 import { codText, pctText, PlantLink, StatusPill } from './PlantsTabParts';
 import { dec, plural } from './portfolio-tab-format';
 import type { TabProps } from './tab-types';
@@ -44,6 +44,7 @@ export function PlantsTab({ projects, cutoff, filters, includeClosed, plantFilte
 
   return (
     <div className="plt">
+      {view.rows.length > 0 ? <Jump /> : null}
       {view.unreadable.length > 0 ? <Unreadable plants={view.unreadable} /> : null}
       {view.rows.length === 0 ? (
         <p className="plt-none">Ninguna planta cumple los filtros.</p>
@@ -189,7 +190,7 @@ export function StatusTable({ rows, openProject }: RowsProps) {
                 <td>
                   <StatusPill status={r.status} />
                 </td>
-                <td>
+                <td className="plt-name">
                   <PlantLink id={r.key} name={r.name} openProject={openProject} />
                   <small>{identity(r)}</small>
                 </td>
