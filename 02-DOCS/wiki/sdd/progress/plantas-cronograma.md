@@ -23,7 +23,7 @@ Spec: [specs/plantas-cronograma.md](../specs/plantas-cronograma.md) · Plan y ta
 | T805 | Hecha | `pmo/schedule/groups.test.ts`, `PlantSchedule.test.tsx` |
 | T806 | Hecha | `pmo/schedule/vigentes.test.ts`, `plant-copy.test.ts`, `portfolio/aggregate.test.ts` |
 | T807 | Hecha | `main/plant-schedule.test.ts` (publicar, recuperar, exportar), `e2e/plantas-cronograma.e2e.ts`; capturas en [img/plantas-cronograma](img/plantas-cronograma/) |
-| T808 | Hecha | prettier, eslint, tsc, vitest (190 archivos, 3641 pruebas, 7 omitidas) y e2e (52/52) en verde; [revisión](../reviews/plantas-cronograma.md); instalador 2.1.0 en `entrega\PULSE PMO 2.1.0\` |
+| T808 | Hecha | prettier, eslint, tsc, vitest (190 archivos, 3641 pruebas, 7 omitidas) y e2e (52/52) en verde; [revisión](../reviews/plantas-cronograma.md); instalador 2.1.0 en `entrega\PULSE PMO 2.1.0\`. Publicada (release v2.1.0) |
 
 T806 se hizo antes que T803: con las 73 tareas en 0 % y sin la regla de avance, el Tablero de plantas fallaba.
 

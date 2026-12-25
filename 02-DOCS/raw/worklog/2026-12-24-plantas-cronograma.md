@@ -6,4 +6,4 @@
 - Archivos: `src/modules/energy-plants/domain/schedule-template.ts`, `src/modules/pmo/schedule/`,
   `src/modules/pmo/ui/schedule/`, `src/modules/pmo/export/sheets.ts`, `e2e/plantas-cronograma.e2e.ts`.
 - Resultado: controles y e2e en verde; panel de tres refutadores; instalador y guía en `entrega\PULSE PMO 2.1.0\`.
-- Siguiente: el responsable revisa S1–S8 de la cola de supuestos y decide si se publica.
+- Publicada con el sí del responsable, tras dar por buenos S1–S8: main y release v2.1.0.
