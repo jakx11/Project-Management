@@ -191,7 +191,10 @@ const pdfRequest = z.strictObject({
     health: z.enum(HEALTHS).nullable(),
     includeClosed: z.boolean(),
   }),
-  plants: z.strictObject({ type: filterText, status: z.enum(PLANT_STATUSES).nullable() }).optional(),
+  // El tipo sale de la copia publicada, que admite textos más largos que los demás filtros.
+  plants: z
+    .strictObject({ type: z.string().max(2000).nullable(), status: z.enum(PLANT_STATUSES).nullable() })
+    .optional(),
   cutoff: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)

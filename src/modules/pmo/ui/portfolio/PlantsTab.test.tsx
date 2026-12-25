@@ -67,6 +67,12 @@ describe('T904: cifras, estatus y atención', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 
+  it('si la única planta es ilegible, no culpa a los filtros', () => {
+    show(sampleSet().slice(2, 3));
+    expect(region('Plantas que no se pudieron leer')).toBeTruthy();
+    expect(screen.queryByText('Ninguna planta cumple los filtros.')).toBeNull();
+  });
+
   it('CR-05 y CR-06: las cifras son la suma de las plantas visibles', () => {
     show();
     const items = within(kpis())

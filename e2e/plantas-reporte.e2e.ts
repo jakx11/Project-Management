@@ -175,6 +175,13 @@ describe('e2e: reporte de plantas (T907)', () => {
     await page.getByLabel('Tipo de planta').selectOption('');
     await expect.poll(() => status.locator('tbody tr').count()).toBe(4);
 
+    // Impreso, los signos del mapa y el aviso de las ilegibles se explican; la ayuda de clic sobra.
+    await page.emulateMedia({ media: 'print' });
+    expect(await panel.getByText(/compuerta lista · número = % hecho/).isVisible()).toBe(true);
+    expect(await panel.getByText('No entran en las cifras').isVisible()).toBe(true);
+    expect(await panel.getByText('Un clic en la planta abre su ficha').isVisible()).toBe(false);
+    await page.emulateMedia({ media: 'screen' });
+
     const out = sandbox.make('plantas-pdf');
     const pdf = path.join(out, 'plantas.pdf');
     await savePdf(session, pdf);

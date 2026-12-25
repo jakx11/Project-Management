@@ -47,7 +47,8 @@ export function PlantsTab({ projects, cutoff, filters, includeClosed, plantFilte
       {view.rows.length > 0 ? <Jump /> : null}
       {view.unreadable.length > 0 ? <Unreadable plants={view.unreadable} /> : null}
       {view.rows.length === 0 ? (
-        <p className="plt-none">Ninguna planta cumple los filtros.</p>
+        // Si lo que hay en alcance es ilegible, su aviso ya lo explica.
+        view.unreadable.length === 0 && <p className="plt-none">Ninguna planta cumple los filtros.</p>
       ) : (
         <>
           <Kpis view={view} />
@@ -156,7 +157,7 @@ export function StatusTable({ rows, openProject }: RowsProps) {
           label="Cómo se decide el estatus"
           text="Rojo: 3 o más puntos atrasados, o COD a 30 días o menos con compuertas sin cerrar. Ámbar: 1 o 2 atrasados, o COD a 90 días o menos con avance menor a 70 %. Verde: lo demás."
         />
-        <span className="meta">Un clic en la planta abre su ficha</span>
+        <span className="meta plt-hint">Un clic en la planta abre su ficha</span>
       </div>
       <div className="tablewrap">
         <table className="data" aria-label="Estatus por planta">

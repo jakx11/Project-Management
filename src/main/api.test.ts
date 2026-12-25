@@ -2972,6 +2972,12 @@ describe('PDF del reporte de plantas (plantas-reporte, T906)', () => {
     expect(pdfNames).toEqual(['Tablero-Plantas-2027-03-01.pdf']);
   });
 
+  it('acepta un tipo de planta tan largo como los que admite la copia', async () => {
+    expect(await ok('portfolio.exportPdf', request({ type: 'x'.repeat(2000), status: null }))).toEqual({
+      saved: true,
+    });
+  });
+
   it('rechaza un estatus desconocido o un campo de más, sin abrir el cuadro', async () => {
     for (const bad of [
       { type: null, status: 'Azul' },

@@ -134,7 +134,7 @@
   }
   .portfolio .plt .plt-jump,
   .portfolio .plt .tip,
-  .portfolio .plt .panel-h .meta {
+  .portfolio .plt .plt-hint {
     display: none;
   }
   /* Las tablas largas pasan de hoja (el encabezado se repite); lo que no se parte es la fila. */
