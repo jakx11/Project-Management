@@ -23,7 +23,7 @@ Spec: [specs/plantas-cronograma.md](../specs/plantas-cronograma.md) · Plan y ta
 | T805 | Hecha | `pmo/schedule/groups.test.ts`, `PlantSchedule.test.tsx` |
 | T806 | Hecha | `pmo/schedule/vigentes.test.ts`, `plant-copy.test.ts`, `portfolio/aggregate.test.ts` |
 | T807 | Hecha | `main/plant-schedule.test.ts` (publicar, recuperar, exportar), `e2e/plantas-cronograma.e2e.ts`; capturas en [img/plantas-cronograma](img/plantas-cronograma/) |
-| T808 | En curso | |
+| T808 | Hecha | prettier, eslint, tsc, vitest (190 archivos, 3641 pruebas, 7 omitidas) y e2e (52/52) en verde; [revisión](../reviews/plantas-cronograma.md); instalador 2.1.0 en `entrega\PULSE PMO 2.1.0\` |
 
 T806 se hizo antes que T803: con las 73 tareas en 0 % y sin la regla de avance, el Tablero de plantas fallaba.
 
@@ -42,3 +42,5 @@ La revisión adversarial no se hizo tarea por tarea: la cubre el panel de tres r
 - [review-after] S4 — El origen del avance sigue diciendo «Del Levantamiento» (texto de la 2.0.0) donde CP-07 dice «Checklist», T806
 - [review-after] S5 — Textos nuevos que no estaban en el diseño: los dos avisos de «Calcular fechas», la frase de la planta sin tareas y «Sin avance registrado: el proyecto muestra el del Checklist.», T804
 - [review-after] S6 — Un fin real cuenta como avance aunque el % escrito sea 0, plan *Avance*, T806
+- [review-after] S7 — Una app 2.0 que lea la copia de una planta precargada sin avance la muestra en 0 %; la regla del Checklist solo existe en 2.1. La guía pide actualizar a todo el equipo, spec CP-07, revisión L16
+- [review-after] S8 — El Excel del proyecto toma de la regla de planta solo el %, no las fechas clave como hitos, revisión L2
