@@ -39,7 +39,7 @@ La revisión adversarial no se hizo tarea por tarea: la cubre el panel de tres r
 - [review-after] S1 — En una planta, «Agregar tarea» de arriba e Insertar agregan en el paso de la fila activa (o el paso actual), no en «Sin paso», spec CP-06, T805
 - [review-after] S2 — «Sin paso» se abre desplegado, además del paso actual, para que esas tareas no pasen inadvertidas, T805
 - [review-after] S3 — «Calcular fechas» pone inicio aunque la tarea no tenga duración (el fin queda vacío); sin fecha de inicio aún calcula lo que depende de un fin ya escrito, spec CP-03, T802
-- [review-after] S4 — El origen del avance sigue diciendo «Del Levantamiento» (texto de la 2.0.0) donde CP-07 dice «Checklist», T806
+- [review-after] S4 — El origen del avance sigue diciendo «Del Levantamiento» (texto de la 2.0.0) donde CP-07 dice «Checklist», T806. **Cerrado el 2026-12-24: el usuario decidió dejar el texto como está**
 - [review-after] S5 — Textos nuevos que no estaban en el diseño: los dos avisos de «Calcular fechas», la frase de la planta sin tareas y «Sin avance registrado: el proyecto muestra el del Checklist.», T804
 - [review-after] S6 — Un fin real cuenta como avance aunque el % escrito sea 0, plan *Avance*, T806
 - [review-after] S7 — Una app 2.0 que lea la copia de una planta precargada sin avance la muestra en 0 %; la regla del Checklist solo existe en 2.1. La guía pide actualizar a todo el equipo, spec CP-07, revisión L16

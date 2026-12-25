@@ -20,7 +20,7 @@ Tier 2 (`rsc risk`, clases `migrations`, `default`, `docs`). Panel de correcció
 
 - Ronda 1 (sobre `60fb541`): 18 reportados, 18 únicos.
 - Ronda 2 (solo lo nuevo, sobre `daf89a9`): 5 más. Seguridad, sin hallazgos.
-- Total en el libro de revisión: 22 únicos y 1 repetido. 15 corregidos, 2 intencionales, 2 sin relevancia, 3 aparcados.
+- Total en el libro de revisión: 22 únicos y 1 repetido. 15 corregidos, 4 intencionales, 2 sin relevancia, 1 aparcado.
 
 El commit `f6f948e` (solo pruebas, respuesta a la ronda 2) no volvió a pasar por los refutadores. Se comprobó
 rompiendo el código a propósito: las pruebas fallan en los cuatro casos.
@@ -39,7 +39,7 @@ rompiendo el código a propósito: las pruebas fallan en los cuatro casos.
 | Fechas al borde del año 9999 | Sin relevancia |
 | Pruebas inestables con la máquina cargada | Sin relevancia: la batería completa pasa sin carga |
 | Una app 2.0 ve 0 % en una planta precargada | Aparcado (S7) |
-| CP-07 dice «Checklist» y la pantalla dice «Del Levantamiento» (dos hallazgos) | Aparcado (S4) |
+| CP-07 dice «Checklist» y la pantalla dice «Del Levantamiento» (dos hallazgos) | Intencional: el usuario decidió dejarlo (S4, 2026-12-24) |
 
 Los hallazgos de pruebas no pasaron uno a uno por `finding-verifier`: cada uno se confirmó aplicando su mutante y
 viendo fallar la prueba nueva.
