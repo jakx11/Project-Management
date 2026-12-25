@@ -2950,6 +2950,42 @@ describe('CT-18, CT-25: la copia v3 por window.pulse (publicar, choques y recupe
   });
 });
 
+describe('PDF del reporte de plantas (plantas-reporte, T906)', () => {
+  const request = (plants: unknown) => ({
+    tab: 'plantas',
+    filters: {
+      file: null,
+      manager: null,
+      projectType: null,
+      level: null,
+      health: null,
+      includeClosed: false,
+    },
+    plants,
+    cutoff: '2027-03-01',
+  });
+
+  it('acepta la pestaña con sus filtros y nombra el archivo con el corte', async () => {
+    expect(await ok('portfolio.exportPdf', request({ type: 'Solar', status: 'Rojo' }))).toEqual({
+      saved: true,
+    });
+    expect(pdfNames).toEqual(['Tablero-Plantas-2027-03-01.pdf']);
+  });
+
+  it('rechaza un estatus desconocido o un campo de más, sin abrir el cuadro', async () => {
+    for (const bad of [
+      { type: null, status: 'Azul' },
+      { type: null, status: null, sobra: 1 },
+    ]) {
+      expect(await app.handle('portfolio.exportPdf', [request(bad)])).toMatchObject({
+        ok: false,
+        code: 'InvalidArgs',
+      });
+    }
+    expect(pdfNames).toEqual([]);
+  });
+});
+
 // T604 (plantas-levantamiento): la composición inyecta el módulo de Plantas Nuevas en todo lo que lee o escribe.
 describe('plantas por window.pulse (CA-01, CA-14, CA-15, CA-22)', () => {
   interface View {

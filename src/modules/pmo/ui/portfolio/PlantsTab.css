@@ -98,3 +98,69 @@
 .portfolio table.plt-map td.none {
   color: var(--muted);
 }
+
+/* ── PDF del reporte (A4 horizontal, el del Tablero) ─────────────────────────────────────────────────────────── */
+.plt-print {
+  display: none;
+}
+/* Página con nombre: el número de página solo sale en este reporte, no en las demás impresiones de la app. */
+@page plantas {
+  size: A4 landscape;
+  margin: 9mm 10mm 13mm;
+  @bottom-left {
+    content: 'PULSE PMO · Reporte de plantas';
+    font:
+      8pt 'IBM Plex Sans',
+      'Segoe UI',
+      sans-serif;
+    color: #6b6253;
+  }
+  @bottom-right {
+    content: 'Página ' counter(page) ' de ' counter(pages);
+    font:
+      8pt 'IBM Plex Sans',
+      'Segoe UI',
+      sans-serif;
+    color: #6b6253;
+  }
+}
+@media print {
+  .canvas:has(.plt) {
+    page: plantas;
+  }
+  .portfolio .plt .plt-print {
+    display: block;
+  }
+  .portfolio .plt .plt-jump,
+  .portfolio .plt .tip,
+  .portfolio .plt .panel-h .meta {
+    display: none;
+  }
+  /* Las tablas largas pasan de hoja (el encabezado se repite); lo que no se parte es la fila. */
+  .portfolio .plt .panel {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+  .portfolio .plt h2,
+  .portfolio .plt h3 {
+    break-after: avoid;
+  }
+  .portfolio .kpis.plt-k6 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 3mm;
+  }
+  .portfolio .plt .plt-sheet {
+    break-before: page;
+  }
+  .portfolio .plt-sheet h2 {
+    font-size: 15pt;
+    margin: 0 0 1mm;
+  }
+  .portfolio .plt-sheet h3 {
+    font-size: 10.5pt;
+    margin: 4mm 0 1.5mm;
+  }
+  .portfolio .plt-sheet p {
+    margin: 0 0 1.5mm;
+  }
+}

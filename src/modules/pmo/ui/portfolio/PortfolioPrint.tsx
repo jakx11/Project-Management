@@ -70,28 +70,50 @@ export function PrintNotice({ note }: { note: PrintNote }) {
   );
 }
 
-/** Encabezado de la hoja impresa: logo, pestaña, corte, filtros activos y lectura. En pantalla está oculto. */
+/**
+ * Encabezado de la hoja impresa: logo, pestaña, corte, filtros activos y lectura. En pantalla está oculto. Con
+ * `plants` es la portada del reporte de plantas, sin logotipo corporativo (spec plantas-reporte, CR-11).
+ */
 export function PrintHeader({
   tabLabel,
   cutoffText,
   filtersText,
   readText,
+  plants = null,
 }: {
   tabLabel: string;
   cutoffText: string;
   filtersText: string;
   readText: string | null;
+  /** «3 plantas · 450 MW». */
+  plants?: string | null;
 }) {
   return (
     <header className="print-head" aria-hidden="true">
       <div>
-        <div className="org">PULSE · PMO TI Energía</div>
+        <div className="org">
+          {plants === null ? 'PULSE · PMO TI Energía' : 'PULSE · Integración Tecnológica'}
+        </div>
         <p className="ttl">
-          Tablero del <span className="acc">portafolio</span> · <span>{tabLabel}</span>
+          {plants === null ? (
+            <>
+              Tablero del <span className="acc">portafolio</span> · <span>{tabLabel}</span>
+            </>
+          ) : (
+            <>
+              Reporte de <span className="acc">plantas nuevas</span>
+            </>
+          )}
         </p>
         <dl>
           <dt>Fecha de corte</dt>
           <dd>{cutoffText}</dd>
+          {plants === null ? null : (
+            <>
+              <dt>Plantas</dt>
+              <dd>{plants}</dd>
+            </>
+          )}
           <dt>Filtros</dt>
           <dd>{filtersText}</dd>
           {readText === null ? null : (
@@ -102,7 +124,7 @@ export function PrintHeader({
           )}
         </dl>
       </div>
-      <img src={logo} alt="" />
+      {plants === null ? <img src={logo} alt="" /> : null}
     </header>
   );
 }

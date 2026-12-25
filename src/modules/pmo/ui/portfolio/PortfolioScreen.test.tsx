@@ -669,6 +669,16 @@ describe('T904: pestaña Plantas en la pantalla', () => {
     expect(screen.getAllByRole('button', { name: 'Eólica de Ejemplo' }).length).toBeGreaterThan(0);
   });
 
+  it('CR-11: la portada del PDF es la del reporte y no lleva logotipo', async () => {
+    await open();
+    const cover = document.querySelector('.print-head') as HTMLElement;
+    expect(cover.textContent).toContain('Reporte de plantas nuevas');
+    expect(cover.textContent).toContain('2 plantas · 150 MW');
+    expect(cover.querySelector('img')).toBeNull();
+    await userEvent.click(tab(/^Portafolio/));
+    expect(document.querySelector('.print-head img')).not.toBeNull();
+  });
+
   it('«Guardar en PDF» pide la pestaña plantas con sus filtros', async () => {
     const user = userEvent.setup();
     const exportPdf = await open();

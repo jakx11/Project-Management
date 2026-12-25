@@ -204,6 +204,11 @@ export function PortfolioScreen({
           cutoffText={longDate(cutoff)}
           filtersText={printFiltersText(tab, controls, options, projectKey)}
           readText={readText === null ? null : `${stale ? 'Última lectura buena ' : 'Leído '}${readText}`}
+          plants={
+            tab === 'plantas'
+              ? `${plural(plants.totals.plants, 'planta', 'plantas')} · ${String(plants.totals.mw).replace('.', ',')} MW`
+              : null
+          }
         />
       ) : null}
       {view === 'loading' ? <LoadingState /> : null}
