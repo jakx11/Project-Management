@@ -1,6 +1,6 @@
 ---
 title: Análisis · Reporte de plantas (2.1, pieza 2)
-status: análisis escrito; decisiones D1 a D5 pendientes de aprobación
+status: D1 a D5 aprobadas por el responsable el 2026-12-24; boceto pendiente de aprobación
 date: 2026-12-24
 ---
 
@@ -48,7 +48,7 @@ en cada corte; la app ya tiene las copias de todas en la carpeta del equipo.
 Sin fechas compromiso no hay atrasos, y una planta abandonada saldría en verde. El reporte debe decir cuántos puntos
 pendientes no tienen fecha.
 
-## Decisiones (con recomendación)
+## Decisiones (aprobadas las recomendaciones el 2026-12-24)
 
 | # | Decisión | Recomendación | Alternativa |
 |---|---|---|---|
