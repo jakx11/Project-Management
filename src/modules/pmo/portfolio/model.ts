@@ -10,7 +10,7 @@ import type {
   RaidRecord,
   TestRecord,
 } from '../model';
-import type { PlantDigest } from '../../../shared/plant/types';
+import type { PlantDigest, PlantReport } from '../../../shared/plant/types';
 import type { ScheduleDigest, VigenteSource } from '../schedule/vigentes';
 import type { TransferDigest } from '../transfer/types';
 
@@ -80,6 +80,8 @@ export interface PortfolioProject extends ProjectContent {
   transferIssue: string | null;
   /** Resumen de la planta; ausente si el proyecto no es planta (libros y copias anteriores a la v4). */
   plantDigest?: PlantDigest;
+  /** Datos de la planta para el reporte; ausente si no es planta o su Levantamiento es ilegible. */
+  plantReport?: PlantReport;
   /** Motivo en español de un Levantamiento ilegible en una copia v4; el proyecto se muestra igual. */
   plantIssue?: string;
 }
