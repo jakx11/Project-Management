@@ -14,6 +14,7 @@ import {
 import { NO_FILTERS } from '../../portfolio/aggregate-types';
 import { mergeProjects } from '../../portfolio/merge';
 import type { LoadResult } from '../../portfolio/model';
+import { sampleSet } from './plant-fixtures';
 import { PortfolioScreen } from './PortfolioScreen';
 import { TABS } from './tabs';
 import { highRisk, loadResult, portfolioProject } from './test-fixtures';
@@ -316,15 +317,16 @@ describe('T115: estados', () => {
 });
 
 describe('T115: pestañas, filtros y avisos', () => {
-  it('registra las cinco pestañas con sus rótulos y un componente cada una', () => {
+  it('registra las seis pestañas con sus rótulos y un componente cada una', () => {
     expect(TABS.map((t) => [t.key, t.label])).toEqual([
       ['portafolio', 'Portafolio'],
       ['proyecto', 'Proyecto'],
       ['riesgos', 'Riesgos'],
       ['hitos', 'Hitos y beneficios'],
+      ['plantas', 'Plantas'],
       ['datos', 'Datos'],
     ]);
-    expect(new Set(TABS.map((t) => t.Component)).size).toBe(5);
+    expect(new Set(TABS.map((t) => t.Component)).size).toBe(6);
   });
 
   it('cada pestaña pinta un panel con su título y recibe las propiedades acordadas', async () => {
@@ -348,6 +350,7 @@ describe('T115: pestañas, filtros y avisos', () => {
     expect(selected()?.textContent).toContain('Portafolio');
     expect(screen.getAllByRole('tab').map((t) => t.getAttribute('tabindex'))).toEqual([
       '0',
+      '-1',
       '-1',
       '-1',
       '-1',
@@ -626,5 +629,53 @@ describe('T115: lo que se recuerda al reabrir', () => {
     expect(
       within(nav).getByRole('link', { name: 'Tablero del portafolio' }).getAttribute('aria-current'),
     ).toBe(null);
+  });
+});
+
+describe('T904: pestaña Plantas en la pantalla', () => {
+  const open = async () => {
+    const exportPdf = vi.fn(() => ok({ saved: true }));
+    const client = fakeClient({ portfolio: { load: () => ok(loadResult(sampleSet())), exportPdf } });
+    show(client);
+    await screen.findByRole('tablist');
+    await userEvent.click(tab(/^Plantas/));
+    return exportPdf;
+  };
+  const filterBar = () => screen.getByRole('form', { name: 'Filtros del Tablero' });
+
+  it('tiene sus filtros propios, sin archivo, tipo de proyecto, nivel ni salud; y su cabecera', async () => {
+    await open();
+    const bar = within(filterBar());
+    for (const label of ['Gerente', 'Tipo de planta', 'Estatus', 'Fecha de corte', 'Incluir cerrados']) {
+      expect(bar.getByLabelText(label)).toBeTruthy();
+    }
+    for (const label of ['Archivo', 'Tipo de proyecto', 'Nivel', 'Salud']) {
+      expect(bar.queryByLabelText(label)).toBeNull();
+    }
+    expect(screen.getByRole('banner').textContent).toContain('2 plantas');
+    expect(screen.getByRole('banner').textContent).toContain('150 MW');
+    expect(screen.queryByRole('heading', { level: 2, name: /crítico/ })).toBeNull();
+  });
+
+  it('CR-09: los filtros de la pestaña cambian las cifras; «Quitar filtros» los devuelve', async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.selectOptions(within(filterBar()).getByLabelText('Tipo de planta'), 'BESS');
+    expect(screen.getByRole('banner').textContent).toContain('1 planta');
+    expect(screen.queryByRole('button', { name: 'Eólica de Ejemplo' })).toBeNull();
+    await user.selectOptions(within(filterBar()).getByLabelText('Estatus'), 'Rojo');
+    expect(screen.getByText('Ninguna planta cumple los filtros.')).toBeTruthy();
+    await user.click(within(filterBar()).getByRole('button', { name: 'Quitar filtros' }));
+    expect(screen.getAllByRole('button', { name: 'Eólica de Ejemplo' }).length).toBeGreaterThan(0);
+  });
+
+  it('«Guardar en PDF» pide la pestaña plantas con sus filtros', async () => {
+    const user = userEvent.setup();
+    const exportPdf = await open();
+    await user.selectOptions(within(filterBar()).getByLabelText('Tipo de planta'), 'BESS');
+    await user.click(screen.getByRole('button', { name: 'Guardar en PDF' }));
+    expect(exportPdf).toHaveBeenCalledWith(
+      expect.objectContaining({ tab: 'plantas', plants: { type: 'BESS', status: null } }),
+    );
   });
 });

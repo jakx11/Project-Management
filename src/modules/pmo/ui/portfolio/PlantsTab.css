@@ -1,0 +1,47 @@
+/* Pestaña «Plantas» del Tablero (boceto plantas-reporte). Lo común (paneles, tablas, cifras) viene de pulse.css y
+   portfolio-common.css. */
+.portfolio .kpis.plt-k6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-top: var(--s4);
+}
+.portfolio .plt-link {
+  all: unset;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+}
+.portfolio .plt-link:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+.portfolio .plt-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.portfolio .plt-warn {
+  color: var(--warn);
+  font-weight: 600;
+}
+.portfolio .plt-none {
+  margin: var(--s4) 0 0;
+  color: var(--muted);
+}
+.portfolio .plt-bad {
+  margin-top: var(--s4);
+  border-left: 3px solid var(--warn);
+}
+.portfolio .plt-bad ul {
+  margin: 0;
+  padding-left: var(--s5);
+}
+@media (max-width: 1100px) {
+  .portfolio .kpis.plt-k6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .portfolio .kpis.plt-k6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

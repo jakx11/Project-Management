@@ -91,7 +91,9 @@ export type {
 
 /** Lo que el Tablero pide imprimir (T119): pestaña visible, filtros activos y fecha de corte `AAAA-MM-DD`. */
 export interface PdfRequest {
-  tab: 'portafolio' | 'proyecto' | 'riesgos' | 'hitos' | 'datos';
+  tab: 'portafolio' | 'proyecto' | 'riesgos' | 'hitos' | 'plantas' | 'datos';
+  /** Los filtros propios de la pestaña Plantas. */
+  plants?: { type: string | null; status: 'Rojo' | 'Ámbar' | 'Verde' | null };
   filters: {
     file: string | null;
     manager: string | null;
