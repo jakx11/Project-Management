@@ -121,6 +121,13 @@ describe('fillDates: días calendario desde la fecha de inicio', () => {
     expect(dates(fillDates(tasks, '2027-01-11'))[1]).toEqual(['P1-02', null, '2027-01-05']);
   });
 
+  it('un fin escrito el mismo día del inicio calculado sí lleva ese inicio', () => {
+    const tasks = templateTasks(STEP1).map((t) =>
+      t.id === 'P1-02' ? { ...t, plannedEnd: '2027-01-13' } : t,
+    );
+    expect(dates(fillDates(tasks, '2027-01-11'))[1]).toEqual(['P1-02', '2027-01-13', '2027-01-13']);
+  });
+
   it('sin fecha de inicio, una fecha escrita sigue arrastrando a las que dependen', () => {
     const tasks = templateTasks(STEP1).map((t) =>
       t.id === 'P1-01' ? { ...t, plannedEnd: '2027-05-01' } : t,

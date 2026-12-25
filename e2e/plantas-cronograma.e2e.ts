@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Page } from 'playwright-core';
@@ -7,8 +7,8 @@ import { expectNoContrastViolationsBothThemes } from './contraste';
 import { closeGracefully, go, launch, pulse, Sandbox, waitForFirstScreen } from './harness';
 
 // T807 (spec plantas-cronograma) con la app Electron real: la planta nueva nace con las 73 actividades, se lee por los
-// 12 pasos en Tabla y Gantt, una planta sin tareas las carga con el botón (y descartar la deja vacía), y el PDF y el
-// Excel del cronograma se guardan. Datos inventados.
+// 12 pasos en Tabla y Gantt, al imprimir salen también los pasos plegados, se guarda el PDF, y una planta sin tareas
+// las carga con el botón (y descartar la deja vacía). El Excel se prueba en main/plant-schedule.test.ts. Datos inventados.
 
 const sandbox = new Sandbox();
 afterEach(() => sandbox.cleanup());
@@ -82,6 +82,22 @@ describe('cronograma precargado de una planta', () => {
     await page.locator('.cr-gantt').scrollIntoViewIfNeeded();
     await shot(page, '03-gantt-por-pasos');
     await expectNoContrastViolationsBothThemes(page, 'Gantt por pasos');
+
+    // Al imprimir, un paso plegado (el 2) sale con sus actividades; y el PDF se guarda.
+    const folded = page.locator('#gl-2');
+    expect(await folded.isVisible()).toBe(false);
+    await page.emulateMedia({ media: 'print' });
+    expect(await folded.isVisible()).toBe(true);
+    await page.emulateMedia({ media: null });
+    const pdf = path.join(sandbox.make('plantas-pdf'), 'cronograma.pdf');
+    await session.app.evaluate(({ dialog }, chosen) => {
+      dialog.showSaveDialog = (() =>
+        Promise.resolve({ canceled: false, filePath: chosen })) as typeof dialog.showSaveDialog;
+    }, pdf);
+    await page.getByRole('button', { name: 'Imprimir o guardar como PDF' }).click();
+    await page.getByText('PDF guardado.').waitFor({ state: 'visible', timeout: 30_000 });
+    expect(existsSync(pdf)).toBe(true);
+    expect(readFileSync(pdf).subarray(0, 5).toString('latin1')).toBe('%PDF-');
 
     // Una planta sin tareas (como las creadas con la 2.0): se vacía y se cargan con el botón.
     const stored = (await pulse<Stored>(page, 'projects.get', ID)).value.schedule;
