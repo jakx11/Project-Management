@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { longDate } from '../../../../renderer/ui/format';
 import { Tip } from '../../../../renderer/ui/Tip';
 import { plantsView, type PlantRow, type PlantsView, type UnreadablePlant } from '../../portfolio/plants';
+import { PlantViews } from './PlantsTabViews';
 import { codText, pctText, PlantLink, StatusPill } from './PlantsTabParts';
 import { dec, plural } from './portfolio-tab-format';
 import type { TabProps } from './tab-types';
@@ -50,6 +51,7 @@ export function PlantsTab({ projects, cutoff, filters, includeClosed, plantFilte
           <Kpis view={view} />
           <StatusTable rows={view.rows} openProject={openProject} />
           <Attention rows={view.rows} openProject={openProject} />
+          <PlantViews view={view} openProject={openProject} />
         </>
       )}
     </div>

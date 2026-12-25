@@ -45,3 +45,56 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.portfolio .plt-jump {
+  margin-top: var(--s4);
+}
+.portfolio .plt section[id] {
+  scroll-margin-top: var(--s4);
+}
+.portfolio .plt-muted {
+  color: var(--muted);
+}
+.portfolio table.data th[scope='row'] {
+  position: static;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--fs-data);
+  font-weight: 600;
+  color: var(--text);
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  padding: 10px 14px;
+  vertical-align: top;
+}
+.portfolio table.plt-map th,
+.portfolio table.plt-map td {
+  padding-left: 6px;
+  padding-right: 6px;
+  text-align: center;
+  white-space: nowrap;
+}
+.portfolio table.plt-map th[scope='row'],
+.portfolio table.plt-map thead th:first-child {
+  text-align: left;
+  white-space: normal;
+  min-width: 150px;
+}
+/* El color acompaña al signo (✓, ⚠, –, número): nunca va solo. */
+.portfolio table.plt-map td.ready {
+  background: var(--good-bg);
+  color: var(--good);
+  font-weight: 700;
+}
+.portfolio table.plt-map td.partial {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.portfolio table.plt-map td.late {
+  background: var(--crit-bg);
+  color: var(--crit);
+  font-weight: 700;
+}
+.portfolio table.plt-map td.none {
+  color: var(--muted);
+}
