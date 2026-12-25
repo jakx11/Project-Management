@@ -63,7 +63,7 @@ pendientes no tienen fecha.
 - Entran las plantas publicadas en la carpeta del equipo; las que sigan solo en Excel no salen (no se importan libros).
 - La fecha de corte es hoy.
 - Es de solo lectura y no cambia la base ni la copia publicada; las copias de 2.0 y 2.1.0 sirven tal como están.
-- Identidad PULSE; el logotipo corporativo del reporte actual no se incluye en el repositorio público.
+- Identidad PULSE; el PDF de este reporte no lleva logotipo corporativo.
 
 ## Sigue
 
