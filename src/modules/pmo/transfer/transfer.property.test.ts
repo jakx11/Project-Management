@@ -34,15 +34,15 @@ describe('propiedades del dominio', () => {
     }
   });
 
-  it('un ID quitado nunca se reutiliza', () => {
+  it('tras agregar y quitar, los puntos quedan seguidos y sin repetidos', () => {
     for (const t0 of cases) {
       const g = must(t0.groups[0]).groupId;
-      const first = addPoint(t0, g);
-      const removed = removePoint(first.t, first.pointId);
-      const second = addPoint(removed, g);
-      expect(second.pointId).not.toBe(first.pointId);
-      const used = new Set(second.t.points.map((p) => p.pointId));
-      expect(used.size).toBe(second.t.points.length);
+      const added = addPoint(t0, g);
+      const removed = removePoint(added.t, added.pointId);
+      expect(removed.points.map((p) => Number(p.pointId.slice(2)))).toEqual(
+        removed.points.map((_, i) => i + 1),
+      );
+      expect(removed.counters.point).toBe(removed.points.length + 1);
     }
   });
 

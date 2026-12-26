@@ -1,7 +1,8 @@
 import type { Contract, ContractType, IsoDay, Modality, Monitored, Phase, TransferData } from './types';
 
-// T408 · edición pura: reciben `TransferData` y devuelven uno nuevo (nunca mutan el recibido). Los contadores
-// solo avanzan: un ID quitado no se reutiliza (CT-15). La confirmación de lo destructivo la pide la interfaz.
+// T408 · edición pura: reciben `TransferData` y devuelven uno nuevo (nunca mutan el recibido). La confirmación de lo
+// destructivo la pide la interfaz. Los puntos van siempre seguidos en el orden en que se ven (spec cambios-2-3); los
+// contadores de lo demás solo avanzan: un ID quitado no se reutiliza.
 
 export type IdKind = 'point' | 'punch' | 'contract' | 'phase' | 'group';
 
@@ -16,6 +17,24 @@ export function nextId(t: TransferData, kind: IdKind): { id: string; t: Transfer
     id: `${PREFIX[kind]}-${String(n).padStart(2, '0')}`,
     t: { ...t, counters: { ...t.counters, [kind]: n + 1 } },
   };
+}
+
+/**
+ * Deja los puntos en el orden en que se ven (por grupo) y los numera `T-01`, `T-02`… sin huecos. Nada guarda una
+ * referencia a un punto por su número: la plantilla se reconoce por su texto.
+ */
+export function renumberPoints(t: TransferData): TransferData {
+  const order = new Map(t.groups.map((g, i) => [g.groupId, i]));
+  const rank = (groupId: string) => order.get(groupId) ?? t.groups.length;
+  const points = [...t.points]
+    .sort((a, b) => rank(a.groupId) - rank(b.groupId))
+    .map((p, i) => {
+      const pointId = `${PREFIX.point}-${String(i + 1).padStart(2, '0')}`;
+      return p.pointId === pointId ? p : { ...p, pointId };
+    });
+  const next = points.length + 1;
+  if (t.counters.point === next && points.every((p, i) => p === t.points[i])) return t;
+  return { ...t, points, counters: { ...t.counters, point: next } };
 }
 
 export function addPoint(t: TransferData, groupId: string): { t: TransferData; pointId: string } {
@@ -38,7 +57,7 @@ export function addPoint(t: TransferData, groupId: string): { t: TransferData; p
 }
 
 export function removePoint(t: TransferData, pointId: string): TransferData {
-  return { ...t, points: t.points.filter((p) => p.pointId !== pointId) };
+  return renumberPoints({ ...t, points: t.points.filter((p) => p.pointId !== pointId) });
 }
 
 export function addGroup(t: TransferData, name: string): TransferData {

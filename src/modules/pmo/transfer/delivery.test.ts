@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DeliveryList } from '../../../shared/delivery-list';
 import type { Point, TransferData } from './types';
+import { removePoint } from './edit';
 import { applyList, capturedPoints, createdMessage, isGenericList, isUntouchedGeneric } from './delivery';
 import { addGroup } from './edit';
 import { seedTransfer } from './seed';
@@ -150,5 +151,14 @@ describe('T703: lista genérica y puntos tocados (LE-04, LE-05)', () => {
     const t = applyList(newTransfer(), LIST);
     expect(isGenericList(t, LIST)).toBe(false);
     expect(isGenericList({ ...t, points: [] }, LIST)).toBe(false);
+  });
+});
+
+describe('CR-12 · tras renumerar, la plantilla se sigue reconociendo', () => {
+  it('quitar un punto no convierte los demás en capturados ni deja de ser la genérica', () => {
+    const t = removePoint(newTransfer(), 'T-04');
+    expect(capturedPoints(t)).toBe(0);
+    expect(isGenericList(t, LIST)).toBe(true);
+    expect(capturedPoints(applyList(t, LIST))).toBeGreaterThan(0);
   });
 });

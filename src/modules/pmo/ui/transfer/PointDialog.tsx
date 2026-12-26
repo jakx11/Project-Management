@@ -71,7 +71,7 @@ export function PointDialog({
             Cerrar
           </button>
           <button className="btn primary" type="button" onClick={submit}>
-            {isNew ? `Agregar punto ${point.pointId}` : `Aplicar al punto ${point.pointId}`}
+            {isNew ? TEXTS.t076 : `Aplicar al punto ${point.pointId}`}
           </button>
         </>
       }
@@ -80,8 +80,8 @@ export function PointDialog({
       <div className="form">
         <div className="field">
           <span className="label-l">ID</span>
-          <span className="ro mono">{point.pointId}</span>
-          {isNew ? <span className="hint">{`Siguiente libre. Un ID quitado no se reutiliza.`}</span> : null}
+          <span className="ro mono">{isNew ? 'Se asigna al agregar' : point.pointId}</span>
+          {isNew ? <span className="hint">El número depende de su posición en la lista.</span> : null}
         </div>
         <SelectField
           id="pt-g"

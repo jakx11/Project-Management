@@ -101,21 +101,17 @@ describe('T422: ida y vuelta de la copia publicada (CT-15, CT-18)', () => {
     for (const project of cases) expect(roundTrips(project, copyJsonOf(project)), project.id).toBe(true);
   });
 
-  it('un ID quitado nunca se reutiliza, tampoco tras recuperar desde la copia', () => {
+  it('los puntos renumerados se conservan al recuperar desde la copia, y el siguiente sigue libre', () => {
     for (const project of cases) {
       const t = project.transfer;
       if (t === null) continue;
-      const g = must(t.groups[0]).groupId;
-      const added = addPoint(t, g);
+      const added = addPoint(t, must(t.groups[0]).groupId);
       const removed = removePoint(added.t, added.pointId);
-      const withRemoved: Project = { ...project, transfer: removed };
-
-      const read = readCopy(copyJsonOf(withRemoved));
+      const read = readCopy(copyJsonOf({ ...project, transfer: removed }));
       if (!read.ok || read.copy.transfer === null)
         throw new Error('la copia debe leerse con su transferencia');
+      expect(read.copy.transfer.points).toEqual(removed.points);
       const next = nextId(read.copy.transfer, 'point').id;
-
-      expect(next).not.toBe(added.pointId);
       expect(read.copy.transfer.points.some((p) => p.pointId === next)).toBe(false);
     }
   });

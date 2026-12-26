@@ -49,8 +49,8 @@ const sameRecord = (a: object, b: object): boolean => {
   return [...new Set([...Object.keys(x), ...Object.keys(y)])].every((key) => x[key] === y[key]);
 };
 
-const byPointId = (points: readonly Point[]): Map<string, Point> =>
-  new Map(points.map((p) => [p.pointId, p]));
+// Los números cambian al renumerar: un punto de la plantilla se reconoce por su texto.
+const byText = (points: readonly Point[]): Map<string, Point> => new Map(points.map((p) => [p.text, p]));
 
 /** Grupos renombrados o añadidos a la plantilla: se descartan al reemplazar la lista. */
 export function customGroups(t: TransferData): number {
@@ -71,18 +71,20 @@ export function isUntouchedGeneric(t: TransferData): boolean {
 
 /** Puntos que se perderían al reemplazar la lista: los cambiados y los agregados a la plantilla. */
 export function capturedPoints(t: TransferData): number {
-  const generic = byPointId(newTransfer().points);
+  const generic = byText(newTransfer().points);
   return t.points.filter((p) => {
-    const original = generic.get(p.pointId);
-    return original === undefined || !sameRecord(p, original);
+    const original = generic.get(p.text);
+    // Cada punto de la plantilla se reconoce una sola vez: una copia suya es un punto agregado.
+    generic.delete(p.text);
+    return original === undefined || !sameRecord(p, { ...original, pointId: p.pointId });
   }).length;
 }
 
 /** Aunque esté editada, sigue siendo la genérica si sus puntos se reconocen más en ella que en la propia. */
 export function isGenericList(t: TransferData, list: DeliveryList): boolean {
-  const matches = (source: readonly { pointId: string; text: string }[]): number => {
-    const texts = new Map(source.map((p) => [p.pointId, p.text]));
-    return t.points.filter((p) => texts.get(p.pointId) === p.text).length;
+  const matches = (source: readonly { text: string }[]): number => {
+    const texts = new Set(source.map((p) => p.text));
+    return t.points.filter((p) => texts.has(p.text)).length;
   };
   return matches(newTransfer().points) > matches(list.points);
 }

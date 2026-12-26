@@ -83,7 +83,7 @@ status: approved
 | 40-tablero-ilegible | I · Proyecto y Tablero | Proyecto con la transferencia ilegible | CT-25 (motivo en español; los demás no cambian) |
 | 41-quitar-fase | J · Confirmaciones y exportar | Quitar una fase con pendientes asignados | CT-28 (los pendientes quedan sin fase) · el foco inicial va a Cancelar |
 | 42-quitar-grupo-no | J · Confirmaciones y exportar | No se puede quitar un grupo con puntos | CT-28 (quitar un grupo con puntos no se permite) · D13 |
-| 43-quitar-punto | J · Confirmaciones y exportar | Quitar un punto del paquete | Spec punto 3 · el ID quitado no se reutiliza (CT-15) |
+| 43-quitar-punto | J · Confirmaciones y exportar | Quitar un punto del paquete | Spec cambios-2-3 · los puntos se renumeran (CR-11) |
 | 44-exportado | J · Confirmaciones y exportar | Exportar a Excel (libro 27): hecho | CT-24 (9 hojas del libro 27, hoja _meta, 98 se ve 98 %) |
 | 45-exportar-error | J · Confirmaciones y exportar | No se pudo exportar (archivo abierto en Excel) | Estado de error · mensaje existente |
 | 46-guardado | K · Guardado y estados | Guardado y publicado | CT-18 (la copia publicada incluye la transferencia) |
@@ -254,8 +254,8 @@ status: approved
 - Quitar punto T-08 _(estado 13)_
 - Aplicar al punto T-08 _(estado 13)_
 - 43 de 43 puntos _(estado 14)_
-- Siguiente libre. T-44 se quitó y su número no se reutiliza. _(estado 14)_
-- Agregar punto T-45 _(estado 14)_
+- El número depende de su posición en la lista. _(estado 14)_
+- Agregar punto _(estado 14)_
 - Renombra un grupo o agrega uno nuevo. Un grupo con puntos no se puede quitar. _(estado 15)_
 - Quitar _(estado 15)_
 - Agregar grupo _(estado 15)_
@@ -366,7 +366,7 @@ status: approved
 - «Documentación técnica» tiene 10 puntos. Mueve esos puntos a otro grupo o quítalos, y luego quita el grupo. _(estado 42)_
 - Entendido _(estado 42)_
 - ¿Quitar el punto T-44? _(estado 43)_
-- Seguimiento de beneficios agendado. Su número (T-44) no se vuelve a usar. _(estado 43)_
+- Seguimiento de beneficios agendado. Los puntos siguientes cambian de número: un Excel o un acta anteriores no coincidirán. _(estado 43)_
 - Quitar punto T-44 _(estado 43)_
 - Transferencia exportada exitosamente _(estado 44)_
 - Archivo _(estado 44)_

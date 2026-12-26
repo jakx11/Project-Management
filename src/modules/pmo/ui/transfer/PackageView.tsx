@@ -1,7 +1,15 @@
 import { useMemo, useState } from 'react';
 import { Dialog } from '../../../../renderer/ui/Dialog';
 import { Pill } from '../../../../renderer/ui/Pill';
-import { addGroup, addPoint, nextId, removeGroup, removePoint, renameGroup } from '../../transfer/edit';
+import {
+  addGroup,
+  addPoint,
+  nextId,
+  removeGroup,
+  removePoint,
+  renameGroup,
+  renumberPoints,
+} from '../../transfer/edit';
 import { TEXTS } from '../../transfer/texts';
 import { POINT_STATUSES, type Point, type PointStatus, type TransferData } from '../../transfer/types';
 import { transferIssues } from '../../transfer/validate';
@@ -12,7 +20,7 @@ import './PackageView.css';
 import { AddRowButton, RowActions } from '../../../../renderer/ui/row-kit';
 
 // Paquete de verificación (T430; boceto 10–15, 42, 43; D4, D13): lista con filtros, estado desde la lista, editor de
-// punto, grupos y quitar con confirmación. Toda la edición estructural pasa por `edit.ts`; el ID quitado no vuelve (CT-15).
+// punto, grupos y quitar con confirmación. Toda la edición estructural pasa por `edit.ts`, que renumera los puntos.
 
 interface Filters {
   q: string;
@@ -130,7 +138,10 @@ export function PackageView({ transfer, summary, readOnly, edit }: TransferViewP
       isNew ? nextId(transfer, 'point').id : draft.pointId,
     );
     if (Object.keys(errors).length > 0) return errors;
-    edit((t) => place(t, draft, isNew));
+    // Agregar o cambiar de grupo mueve el punto en la lista: se renumera.
+    const moved =
+      isNew || transfer.points.some((p) => p.pointId === draft.pointId && p.groupId !== draft.groupId);
+    edit((t) => (moved ? renumberPoints(place(t, draft, isNew)) : place(t, draft, isNew)));
     close();
     return {};
   };
@@ -146,7 +157,7 @@ export function PackageView({ transfer, summary, readOnly, edit }: TransferViewP
       errors[isNewRow ? `new:${g.name}` : g.groupId] = issue.message;
     }
     if (Object.keys(errors).length > 0) return errors;
-    edit((t) => applyGroups(t, r));
+    edit((t) => renumberPoints(applyGroups(t, r)));
     close();
     return {};
   };
@@ -408,7 +419,7 @@ export function PackageView({ transfer, summary, readOnly, edit }: TransferViewP
           }
         >
           <p className="sub" id="pt-rm-d">
-            {`${target.text} Su número (${target.pointId}) no se vuelve a usar.`}
+            {`${target.text} Los puntos siguientes cambian de número: un Excel o un acta anteriores no coincidirán.`}
           </p>
         </Dialog>
       ) : null}

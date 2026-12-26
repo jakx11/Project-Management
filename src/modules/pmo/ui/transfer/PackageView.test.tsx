@@ -134,7 +134,7 @@ describe('T430: editor de punto', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
-  it('quitar un punto pide confirmación con foco en «Cancelar» y no reutiliza el ID (CT-15)', async () => {
+  it('quitar un punto pide confirmación con foco en «Cancelar» y el nuevo toma el número de su posición (CR-11)', async () => {
     show();
     await userEvent.click(screen.getByRole('button', { name: 'Editar punto T-44' }));
     await userEvent.click(within(dialog()).getByRole('button', { name: 'Quitar punto T-44' }));
@@ -146,13 +146,16 @@ describe('T430: editor de punto', () => {
 
     await userEvent.click(screen.getAllByRole('button', { name: TEXTS.t076 })[0] as HTMLElement);
     const dlg = within(dialog());
-    expect(dlg.getByText('T-45')).toBeTruthy();
+    expect(dlg.getByText('Se asigna al agregar')).toBeTruthy();
     await userEvent.type(dlg.getByLabelText('Punto de verificación'), 'Punto nuevo de prueba');
     await userEvent.click(dlg.getByRole('button', { name: TEXTS.t087 }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByText(TEXTS.t074)).toBeTruthy();
     const row = must(screen.getByText('Punto nuevo de prueba').closest('tr') ?? undefined);
-    expect(within(row).getByText('T-45')).toBeTruthy();
+    // Queda al final de su grupo, con el número de esa posición; la lista vuelve a ser de 44 seguidos.
+    expect(within(row).getByText(/^T-\d\d$/)).toBeTruthy();
+    expect(screen.getByRole('table').querySelectorAll('tr[id^="pt-"]')).toHaveLength(44);
+    expect(screen.queryByRole('row', { name: /T-45/ })).toBeNull();
     expect(within(row).queryByText('Crítico', { selector: '.pill' })).toBeNull();
   });
 

@@ -9,6 +9,7 @@ import {
   removePhase,
   removePoint,
   renameGroup,
+  renumberPoints,
   setModality,
   setMonitoring,
 } from './edit';
@@ -62,12 +63,36 @@ describe('edición pura', () => {
     expect(setMonitoring(t, 'C-02', 'No').contracts[1]?.monitoringDate).toBeNull();
   });
 
-  it('CT-15: tras quitar T-44 el punto nuevo es T-45; y tras quitar T-45, el siguiente es T-46', () => {
-    let t = removePoint(newTransfer(), 'T-44');
-    const first = addPoint(t, 'G-07');
-    expect(first.pointId).toBe('T-45');
-    t = removePoint(first.t, 'T-45');
-    expect(addPoint(t, 'G-07').pointId).toBe('T-46');
+  it('CR-11: al quitar T-04 el antiguo T-05 pasa a T-04, sin huecos', () => {
+    const before = newTransfer();
+    const after = removePoint(before, 'T-04');
+    expect(after.points.map((p) => p.pointId)).toEqual(
+      Array.from({ length: 43 }, (_, i) => `T-${String(i + 1).padStart(2, '0')}`),
+    );
+    expect(after.points[3]?.text).toBe(before.points[4]?.text);
+    expect(after.counters.point).toBe(44);
+  });
+
+  it('CR-11: un punto nuevo queda con el número de su posición en la lista', () => {
+    const added = addPoint(newTransfer(), 'G-01');
+    const t = renumberPoints({
+      ...added.t,
+      points: added.t.points.map((p) => (p.pointId === added.pointId ? { ...p, text: 'Nuevo' } : p)),
+    });
+    const inFirst = t.points.filter((p) => p.groupId === 'G-01');
+    expect(inFirst.at(-1)).toMatchObject({
+      text: 'Nuevo',
+      pointId: `T-${String(inFirst.length).padStart(2, '0')}`,
+    });
+    expect(t.points.map((p) => Number(p.pointId.slice(2)))).toEqual(t.points.map((_, i) => i + 1));
+  });
+
+  it('CR-11: el orden de los grupos manda, y un documento con huecos se ordena', () => {
+    const base = newTransfer();
+    const [a, b, ...rest] = base.groups;
+    const swapped = renumberPoints({ ...base, groups: [b, a, ...rest] as typeof base.groups });
+    expect(swapped.points[0]).toMatchObject({ pointId: 'T-01', groupId: 'G-02' });
+    expect(renumberPoints(base)).toBe(base);
   });
 
   it('un punto nuevo nace pendiente, no crítico y en su grupo', () => {
