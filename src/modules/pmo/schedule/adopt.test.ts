@@ -72,3 +72,25 @@ describe('primera subtarea', () => {
     expect(byId(opened, 'M-5.2')?.progressPct).toBeNull();
   });
 });
+
+describe('quién hereda', () => {
+  it('con dos subtareas vacías y las filas desordenadas, hereda la primera en todos los niveles', () => {
+    const opened = openSchedule(schedule(task('1.2'), task('1.1'), task('1.1.1'), task('1', DATA)));
+    for (const id of ['1.1', '1.1.1']) expect(byId(opened, id)).toMatchObject(DATA);
+    expect(byId(opened, '1.2')?.progressPct).toBeNull();
+    expect(byId(opened, '1')?.plannedStart).toBe(DATA.plannedStart);
+  });
+
+  it('una subtarea que ya trae un dato hereda el resto al cambiar de código', () => {
+    const before = schedule(task('M-5', DATA), task('M-7', { progressPct: 10 }));
+    const after = replaceTask(before, 1, task('M-5.1', { progressPct: 10 }));
+    expect(byId(after, 'M-5.1')).toMatchObject({ ...DATA, progressPct: 10 });
+  });
+
+  it('cambiar el código de una tarea que ya tenía subtareas no reparte sus datos otra vez', () => {
+    const before = normalizeSchedule(schedule(task('1'), task('1.1'), task('1.2', DATA)));
+    const after = replaceTask(before, 0, { ...(before.tasks[0] as Task), id: '2' });
+    expect(byId(after, '2.1')?.plannedStart).toBeNull();
+    expect(byId(after, '2.1')?.progressPct).toBeNull();
+  });
+});

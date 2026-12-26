@@ -2,6 +2,7 @@
 import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
+import { err } from '../../../../renderer/test-utils';
 import { keyDate, schedule, task } from '../../schedule/test-fixtures';
 import type { ScheduleData, Task } from '../../schedule/types';
 import { scheduleClient, showSchedule, viewWith } from './schedule-test-utils';
@@ -273,5 +274,24 @@ describe('revisión de cierre', () => {
     const names = [...document.querySelectorAll('.cr-grow .nm')] as HTMLElement[];
     expect(left(names.find((n) => n.textContent?.includes('Hija')))).not.toBe('');
     expect(left(names.find((n) => n.textContent?.includes('Madre')))).toBe('');
+  });
+});
+
+describe('revisión de cierre, segunda vuelta', () => {
+  it('al abrir, los datos que solo tenía la tarea madre se ven en su subtarea', () => {
+    open([task({ id: '1', progressPct: 40 }), task({ id: '1.1' })]);
+    expect(document.getElementById('fila-1.1')?.textContent).toContain('40');
+  });
+
+  it('un guardado que falla conserva «Deshacer»', async () => {
+    const api = scheduleClient({ update: () => err('Unexpected', 'No se pudo guardar.') });
+    showSchedule(api.client, viewWith(schedule(macro())));
+    await click('Eliminar tarea M-1');
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Eliminar tarea M-1' }),
+    );
+    await click('Guardar cronograma');
+    await screen.findByText(/No se pudo guardar/);
+    expect(screen.getByRole('button', { name: 'Deshacer' })).toBeTruthy();
   });
 });
