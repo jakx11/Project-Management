@@ -21,3 +21,7 @@ Spec: `../specs/cambios-2-4.md`. Plan: `../plans/cambios-2-4.md`.
 | 3 | El asterisco es contenido generado por estilos y el campo lleva `aria-required`. | El nombre del campo no cambia para el lector de pantalla y se anuncia «obligatorio». | Escribirlo en el texto de la etiqueta. |
 | 4 | Son obligatorios: ID y nombre de proyecto, ID al reasignar, ID y nombre o descripción de hito, RAID y prueba, nombre del beneficio, ID y actividad de tarea, fecha clave, versión de línea base, nombre de fase, texto del punto, descripción del pendiente, nombre de grupo, pesos y cortes de parámetros y nombre de subcarpeta. | Son los que impiden guardar o crear. | Indique cuál quitar o sumar. |
 | 5 | «Grupo nuevo» no lleva asterisco. | Vacío no impide guardar los grupos. | — |
+| 6 | La copia publicada versión 5 solo se escribe cuando alguna prueba tiene fecha; sin fechas sale como antes. | La 2.3 sigue leyendo las copias que no usan lo nuevo. Aun así, las notas de la versión piden actualizar a todos a la vez. | Publicar siempre la 5. |
+| 7 | El libro Excel de proyecto conserva `schemaVersion` 2 en `_meta` aunque «Pruebas» suma dos columnas al final. | El lector de la 2.3 avisa si cambia la versión; con 2 abre sin aviso e ignora las columnas. | Subirla a 3. |
+| 8 | El respaldo previo a migrar ahora se hace para toda base anterior a la 7 (`pulse.antes-v7-…`). | El plan pide «el respaldo previo de siempre». | — |
+| 9 | La vista del Tablero no muestra las fechas de las pruebas. | La spec pide verlas en la lista de Pruebas. | Sumarlas en la pestaña Proyecto. |

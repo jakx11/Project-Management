@@ -83,20 +83,20 @@ Fila 25: «Origen de los parámetros» (B y C combinadas) y su valor en D: «equ
 |---|---|---|
 | 1 | ID proyecto | `id` |
 | 2 | Proyecto | `general.name` |
-| 3 | Dueño del Negocio | `general.businessOwner` |
-| 4 | Socio de Negocio de TI | `general.itBusinessPartner` |
+| 3 | Dueño del negocio | `general.businessOwner` |
+| 4 | Socio de negocio de TI | `general.itBusinessPartner` |
 | 5 | Gerente de proyecto | `general.projectManager` |
 | 6 | Fase actual | `general.phase` |
 | 7 | Estado del proyecto | `general.status` |
-| 8 | Fecha de inicio | `general.startDate` |
-| 9 | Fecha fin planificada | `general.plannedEndDate` |
+| 8 | Inicio planificado del proyecto | `general.startDate` |
+| 9 | Fin planificado del proyecto | `general.plannedEndDate` |
 | 10 | Presupuesto aprobado (USD) | `general.approvedBudgetUsd` |
 | 11 | Presupuesto ejecutado (USD) | `general.executedBudgetUsd` |
 | 12 | % avance del cronograma | `general.scheduleProgressPct` |
 | 13 | Próximo Punto de Control | calculado: `nextControlPoint` → nombre del PC, o «Todos los Puntos de Control aplicables aprobados» |
 | 14 | Fecha del Punto de Control | calculado: `nextControlPoint` → fecha planificada |
 | 15 | Decisión pendiente | `general.pendingDecision` |
-| 16 | Comentario de estatus | `general.statusComment` |
+| 16 | Comentario de estado | `general.statusComment` |
 | 17 | Tipo de proyecto | `general.projectType` |
 | 18 | Nivel de gobierno | calculado: `classify` → nivel, o «Sin clasificar» |
 | 19 | Patrocinador | `general.sponsor` *(nueva)* |
@@ -189,6 +189,8 @@ Fila 25: «Origen de los parámetros» (B y C combinadas) y su valor en D: «equ
 | 5 | Resultado | `tests[].result` |
 | 6 | Severidad si falla | `tests[].severity` |
 | 7 | Comentario | `tests[].comment` |
+| 8 | Fecha programada | `tests[].scheduledDate` *(2.4)* |
+| 9 | Fecha de ejecución | `tests[].executedDate` *(2.4)* |
 
 ### 8. Beneficios
 
@@ -287,13 +289,13 @@ identificación). «Hasta la fila» es la última fila que cubren el formato con
 
 | Hoja | Título | Subtítulo |
 | --- | --- | --- |
-| Proyectos | PULSE — Proyectos del portafolio | Una fila por proyecto. El ID debe ser único (ejemplo: P-001). Las celdas grises se calculan solas. Actualiza avance, presupuesto, decisión y comentario en cada revisión. |
+| Proyectos | PULSE — Proyectos del portafolio | Una fila por proyecto. El ID debe ser único (ejemplo: P-001). Las celdas grises se calculan solas. Actualice avance, presupuesto, decisión y comentario en cada revisión. |
 | Clasificación | PULSE — Clasificación de proyectos | Puntaje 1 (mínimo) a 5 (máximo). Presupuesto y Duración se calculan desde los rangos de la hoja Parámetros. El nivel final es el mayor entre el nivel por puntaje y el nivel por anclas. |
-| Puntos de Control | PULSE — Puntos de Control | Un Punto de Control por fase (siete en total). Registra la fecha planificada, el modo de aprobación, la decisión y, si hay ancla de Ciberseguridad u OT activa, la conformidad de esos equipos en PC2 a PC5. |
-| Hitos | PULSE — Hitos y Puntos de Control | Cronograma estructurado de todos los proyectos. Elige el ID del proyecto de la lista. Una fila por hito. |
+| Puntos de Control | PULSE — Puntos de Control | Un Punto de Control por fase (siete en total). Registre la fecha planificada, el modo de aprobación, la decisión y, si hay ancla de Ciberseguridad u OT activa, la conformidad de esos equipos en PC2 a PC5. |
+| Hitos | PULSE — Hitos y Puntos de Control | Cronograma estructurado de todos los proyectos. Elija el ID del proyecto de la lista. Una fila por hito. |
 | RAID | PULSE — RAID vivo del portafolio | Riesgos, incidencias, dependencias y supuestos de todos los proyectos. Puntaje = probabilidad × impacto. Bajo 1–6, Medio 7–14, Alto 15–25. |
 | Pruebas | PULSE — Verificación de pruebas | Casos de prueba de cada proyecto. Ningún defecto de severidad Crítica o Alta puede quedar abierto al aprobar PC4 (Listo para Desplegar) ni PC5 (Listo para Operar). |
-| Beneficios | PULSE — Registro de beneficios | Beneficios esperados de cada proyecto. Elige el tipo de la lista. Solo se actualiza el valor real medido; el avance hacia la meta se calcula solo. |
+| Beneficios | PULSE — Registro de beneficios | Beneficios esperados de cada proyecto. Elija el tipo de la lista. Solo se actualiza el valor real medido; el avance hacia la meta se calcula solo. |
 
 El subtítulo de Clasificación y el de Beneficios se acortaron respecto al original porque aquel mencionaba las
 hojas «Guía de calificación» y «Tipos de beneficio», que el libro exportado no incluye.
@@ -304,20 +306,20 @@ hojas «Guía de calificación» y «Tipos de beneficio», que el libro exportad
 | --- | --- | --- | --- | --- |
 | Proyectos | ID proyecto | 11 | dato | no |
 | Proyectos | Proyecto | 34 | dato | sí |
-| Proyectos | Dueño del Negocio | 22 | dato | no |
-| Proyectos | Socio de Negocio de TI | 22 | dato | no |
+| Proyectos | Dueño del negocio | 22 | dato | no |
+| Proyectos | Socio de negocio de TI | 22 | dato | no |
 | Proyectos | Gerente de proyecto | 22 | dato | no |
 | Proyectos | Fase actual | 22 | dato | no |
 | Proyectos | Estado del proyecto | 14 | dato | no |
-| Proyectos | Fecha de inicio | 13 | dato | no |
-| Proyectos | Fecha fin planificada | 13 | dato | no |
+| Proyectos | Inicio planificado del proyecto | 13 | dato | no |
+| Proyectos | Fin planificado del proyecto | 13 | dato | no |
 | Proyectos | Presupuesto aprobado (USD) | 15 | dato | no |
 | Proyectos | Presupuesto ejecutado (USD) | 15 | dato | no |
 | Proyectos | % avance del cronograma | 12 | dato | no |
 | Proyectos | Próximo Punto de Control | 24 | dato | no |
 | Proyectos | Fecha del Punto de Control | 13 | dato | no |
 | Proyectos | Decisión pendiente | 44 | dato | sí |
-| Proyectos | Comentario de estatus | 52 | dato | sí |
+| Proyectos | Comentario de estado | 52 | dato | sí |
 | Proyectos | Tipo de proyecto | 24 | dato | no |
 | Proyectos | Nivel de gobierno | 14 | calculada | no |
 | Proyectos | Patrocinador | 22 | dato | no |
@@ -385,6 +387,8 @@ hojas «Guía de calificación» y «Tipos de beneficio», que el libro exportad
 | Pruebas | Resultado | 12 | dato | no |
 | Pruebas | Severidad si falla | 13 | dato | no |
 | Pruebas | Comentario | 50 | dato | sí |
+| Pruebas | Fecha programada | 13 | dato | no |
+| Pruebas | Fecha de ejecución | 13 | dato | no |
 | Beneficios | ID proyecto | 11 | dato | no |
 | Beneficios | Proyecto | 30 | calculada | no |
 | Beneficios | Beneficio | 40 | dato | sí |
@@ -448,44 +452,44 @@ la lista solo ayuda a quien edite el libro, no marca los valores que ya trae.
 
 | Hoja | Columna | Regla | Origen | Mensaje |
 | --- | --- | --- | --- | --- |
-| Proyectos | Fase actual | lista | `Listas!$A$4:$A$10` | Usa un valor de la lista o el rango indicado. |
-| Proyectos | Estado del proyecto | lista | `Listas!$B$4:$B$6` | Usa un valor de la lista o el rango indicado. |
-| Proyectos | Próximo Punto de Control | lista | `Listas!$C$4:$C$10` | Usa un valor de la lista o el rango indicado. |
-| Proyectos | Tipo de proyecto | lista | `Listas!$N$4:$N$15` | Elige un tipo de la lista. Solo ordena el portafolio: no cambia el nivel de gobierno. |
-| Proyectos | % avance del cronograma | decimal 0-1 | — | Escribe un porcentaje entre 0% y 100%. |
-| Clasificación | ID proyecto | lista | `Proyectos!$A$5:$A$44` | Usa un valor de la lista o el rango indicado. |
-| Clasificación | Impacto al negocio | entero 1-5 | — | Escribe un número entero del 1 al 5. |
-| Clasificación | Presupuesto | entero 1-5 | — | Escribe un número entero del 1 al 5. |
-| Clasificación | Complejidad tecnológica | entero 1-5 | — | Escribe un número entero del 1 al 5. |
-| Clasificación | Duración | entero 1-5 | — | Escribe un número entero del 1 al 5. |
-| Clasificación | Complejidad de implementación | entero 1-5 | — | Escribe un número entero del 1 al 5. |
-| Clasificación | Dependencias | entero 1-5 | — | Escribe un número entero del 1 al 5. |
-| Clasificación | Criticidad operacional | entero 1-5 | — | Escribe un número entero del 1 al 5. |
-| Clasificación | Número de áreas involucradas | entero 1-5 | — | Escribe un número entero del 1 al 5. |
-| Clasificación | Número de proveedores | entero 1-5 | — | Escribe un número entero del 1 al 5. |
-| Clasificación | Riesgo residual general | entero 1-5 | — | Escribe un número entero del 1 al 5. |
-| Clasificación | Ciberseguridad | entero 1-5 | — | Escribe un número entero del 1 al 5. |
-| Clasificación | Impacto OT | entero 1-5 | — | Escribe un número entero del 1 al 5. |
-| Clasificación | Impacto regulatorio | entero 1-5 | — | Escribe un número entero del 1 al 5. |
-| Clasificación | Continuidad de negocio | entero 1-5 | — | Escribe un número entero del 1 al 5. |
+| Proyectos | Fase actual | lista | `Listas!$A$4:$A$10` | Use un valor de la lista o el rango indicado. |
+| Proyectos | Estado del proyecto | lista | `Listas!$B$4:$B$6` | Use un valor de la lista o el rango indicado. |
+| Proyectos | Próximo Punto de Control | lista | `Listas!$C$4:$C$10` | Use un valor de la lista o el rango indicado. |
+| Proyectos | Tipo de proyecto | lista | `Listas!$N$4:$N$15` | Elija un tipo de la lista. Solo ordena el portafolio: no cambia el nivel de gobierno. |
+| Proyectos | % avance del cronograma | decimal 0-1 | — | Escriba un porcentaje entre 0% y 100%. |
+| Clasificación | ID proyecto | lista | `Proyectos!$A$5:$A$44` | Use un valor de la lista o el rango indicado. |
+| Clasificación | Impacto al negocio | entero 1-5 | — | Escriba un número entero del 1 al 5. |
+| Clasificación | Presupuesto | entero 1-5 | — | Escriba un número entero del 1 al 5. |
+| Clasificación | Complejidad tecnológica | entero 1-5 | — | Escriba un número entero del 1 al 5. |
+| Clasificación | Duración | entero 1-5 | — | Escriba un número entero del 1 al 5. |
+| Clasificación | Complejidad de implementación | entero 1-5 | — | Escriba un número entero del 1 al 5. |
+| Clasificación | Dependencias | entero 1-5 | — | Escriba un número entero del 1 al 5. |
+| Clasificación | Criticidad operacional | entero 1-5 | — | Escriba un número entero del 1 al 5. |
+| Clasificación | Número de áreas involucradas | entero 1-5 | — | Escriba un número entero del 1 al 5. |
+| Clasificación | Número de proveedores | entero 1-5 | — | Escriba un número entero del 1 al 5. |
+| Clasificación | Riesgo residual general | entero 1-5 | — | Escriba un número entero del 1 al 5. |
+| Clasificación | Ciberseguridad | entero 1-5 | — | Escriba un número entero del 1 al 5. |
+| Clasificación | Impacto OT | entero 1-5 | — | Escriba un número entero del 1 al 5. |
+| Clasificación | Impacto regulatorio | entero 1-5 | — | Escriba un número entero del 1 al 5. |
+| Clasificación | Continuidad de negocio | entero 1-5 | — | Escriba un número entero del 1 al 5. |
 | Puntos de Control | ID proyecto | lista | `Proyectos!$A$5:$A$44` | El ID debe existir en la hoja Proyectos. |
-| Puntos de Control | Punto de Control | lista | `Listas!$C$4:$C$10` | Elige un Punto de Control de la lista. |
-| Puntos de Control | Modo de aprobación | lista | `Listas!$D$4:$D$6` | Elige un modo de la lista. |
-| Puntos de Control | Decisión | lista | `Listas!$E$4:$E$8` | Elige una decisión de la lista. |
-| Puntos de Control | Conformidad Ciber/OT | lista | `Listas!$F$4:$F$8` | Elige un valor de la lista. |
+| Puntos de Control | Punto de Control | lista | `Listas!$C$4:$C$10` | Elija un Punto de Control de la lista. |
+| Puntos de Control | Modo de aprobación | lista | `Listas!$D$4:$D$6` | Elija un modo de la lista. |
+| Puntos de Control | Decisión | lista | `Listas!$E$4:$E$8` | Elija una decisión de la lista. |
+| Puntos de Control | Conformidad Ciber/OT | lista | `Listas!$F$4:$F$8` | Elija un valor de la lista. |
 | Hitos | ID proyecto | lista | `Proyectos!$A$5:$A$44` | El ID debe existir en la hoja Proyectos. |
-| Hitos | Estado | lista | `Listas!$K$4:$K$8` | Usa un valor de la lista o el rango indicado. |
+| Hitos | Estado | lista | `Listas!$K$4:$K$8` | Use un valor de la lista o el rango indicado. |
 | RAID | ID proyecto | lista | `Proyectos!$A$5:$A$44` | El ID debe existir en la hoja Proyectos. |
-| RAID | Tipo | lista | `Listas!$G$4:$G$7` | Usa un valor de la lista o el rango indicado. |
-| RAID | Estado | lista | `Listas!$H$4:$H$7` | Usa un valor de la lista o el rango indicado. |
-| RAID | Probabilidad (1-5) | entero 1-5 | — | Escribe un entero del 1 al 5. |
-| RAID | Impacto (1-5) | entero 1-5 | — | Escribe un entero del 1 al 5. |
+| RAID | Tipo | lista | `Listas!$G$4:$G$7` | Use un valor de la lista o el rango indicado. |
+| RAID | Estado | lista | `Listas!$H$4:$H$7` | Use un valor de la lista o el rango indicado. |
+| RAID | Probabilidad (1-5) | entero 1-5 | — | Escriba un entero del 1 al 5. |
+| RAID | Impacto (1-5) | entero 1-5 | — | Escriba un entero del 1 al 5. |
 | Pruebas | ID proyecto | lista | `Proyectos!$A$5:$A$44` | El ID debe existir en la hoja Proyectos. |
-| Pruebas | Resultado | lista | `Listas!$I$4:$I$6` | Usa un valor de la lista o el rango indicado. |
-| Pruebas | Severidad si falla | lista | `Listas!$J$4:$J$8` | Usa un valor de la lista o el rango indicado. |
+| Pruebas | Resultado | lista | `Listas!$I$4:$I$6` | Use un valor de la lista o el rango indicado. |
+| Pruebas | Severidad si falla | lista | `Listas!$J$4:$J$8` | Use un valor de la lista o el rango indicado. |
 | Beneficios | ID proyecto | lista | `Proyectos!$A$5:$A$44` | El ID debe existir en la hoja Proyectos. |
-| Beneficios | Tipo de beneficio | lista | `Listas!$M$4:$M$10` | Elige un tipo de la lista. |
-| Beneficios | Estado | lista | `Listas!$L$4:$L$7` | Usa un valor de la lista o el rango indicado. |
+| Beneficios | Tipo de beneficio | lista | `Listas!$M$4:$M$10` | Elija un tipo de la lista. |
+| Beneficios | Estado | lista | `Listas!$L$4:$L$7` | Use un valor de la lista o el rango indicado. |
 
 ### Hoja Listas
 
@@ -541,7 +545,7 @@ sigue valiendo para todo lo demás; estas filas la enmiendan. Lo escribe `src/mo
 | *Columnas nuevas* | Patrocinador, Ubicación, Lista de complejidad tecnológica, Ancla afectada | se suman «Origen del % de avance» (Proyectos, columna 21) y «Origen» (Hitos, columna 9), al final de su hoja |
 | *2. Proyectos*, «% avance del cronograma» | captura | **valor vigente**: con cronograma, el avance global calculado (`0 %`); sin cronograma, el de referencia; vacío si no hay ninguno |
 | *2. Proyectos*, «Origen del % de avance» | — | «Del cronograma» · «Referencia (capturado a mano)» · vacío si el % está vacío |
-| *5. Hitos*, filas | una por hito capturado | una por **hito vigente**: con cronograma, tareas con Hito = Sí (ID, actividad, responsable, fin plan, criterio de aceptación, estado calculado con la fecha de corte del cronograma); sin cronograma, los de referencia. Con tareas pero ningún hito, la hoja va sin filas |
+| *5. Hitos*, filas | una por hito capturado | una por **hito vigente**: con cronograma, tareas con Hito = Sí (ID, actividad, responsable, fin planificado, criterio de aceptación, estado calculado con la fecha de corte del cronograma); sin cronograma, los de referencia. Con tareas pero ningún hito, la hoja va sin filas |
 | *5. Hitos*, «Origen» | — | «Del cronograma» o «Referencia (capturado a mano)» |
 | *Hoja oculta `_meta`* | `schemaVersion` 1 | `schemaVersion` 2 (el Tablero y la importación leen 1 y 2 sin aviso) |
 | *Anchos y tipo de columna* | «% avance del cronograma» dato; Hitos (columnas 3 a 8) dato | «% avance» **calculada**; Hitos **calculada** con cronograma, dato sin él; columnas nuevas de ancho 24, calculadas |

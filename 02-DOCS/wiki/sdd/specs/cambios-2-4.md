@@ -7,6 +7,7 @@ timestamp: 2026-12-26T17:00:00Z
 topic: sdd
 slug: cambios-2-4
 status: clarified
+branch: claude/cambios-2-4-8813f1
 ---
 
 # Spec — Reportes, obligatorios y manual (2.4.0)
