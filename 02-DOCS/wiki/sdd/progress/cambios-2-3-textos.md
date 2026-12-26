@@ -305,7 +305,7 @@ Un guion (—) indica que el texto no existía o ya no existe. Las plantillas se
 |---|---|---|
 | ». Revisa la dependencia. | ». Revise la dependencia. | sí |
 | . ¿Importarlo de todos modos? Los datos del proyecto no cambian. | ; los datos del proyecto no cambian. ¿Importarlo de todos modos? |  |
-| Este proyecto tiene hitos o % de avance capturados a mano. Al importar el cronograma, los hitos y el avance pasarán a calcularse del cronograma. Lo capturado se conserva como «Referencia (capturado a mano)» y deja de contar. | Este proyecto tiene hitos o % de avance capturados a mano; al importar, se calcularán del cronograma. Lo capturado queda solo como «Referencia (capturado a mano)». | sí |
+| Este proyecto tiene hitos o % de avance capturados a mano. Al importar el cronograma, los hitos y el avance pasarán a calcularse del cronograma. Lo capturado se conserva como «Referencia (capturado a mano)» y deja de contar. | Al importar, los hitos y el % de avance se calculan del cronograma. Lo capturado a mano queda como «Referencia (capturado a mano)». | sí |
 
 ## modules/pmo/transfer/delivery.ts
 

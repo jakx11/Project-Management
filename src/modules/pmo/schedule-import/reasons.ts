@@ -280,7 +280,7 @@ export const confirmProjectIdMismatch = (bookId: string, appId: string, name: st
 
 /** CR-19: la primera tarea con hitos o % de avance capturados a mano. */
 export const confirmFirstTaskWithReference = (): ConfirmationTexts => ({
-  text: 'Este proyecto tiene hitos o % de avance capturados a mano; al importar, se calcularán del cronograma. Lo capturado queda solo como «Referencia (capturado a mano)».',
+  text: 'Al importar, los hitos y el % de avance se calculan del cronograma. Lo capturado a mano queda como «Referencia (capturado a mano)».',
   confirm: 'Importar el cronograma',
   cancel: CANCEL,
 });

@@ -488,7 +488,7 @@ describe('§8.4 confirmaciones antes de aplicar', () => {
   it('primera tarea con valores de referencia (CR-19)', () => {
     const c = confirmFirstTaskWithReference();
     expect(c.text).toBe(
-      'Este proyecto tiene hitos o % de avance capturados a mano; al importar, se calcularán del cronograma. Lo capturado queda solo como «Referencia (capturado a mano)».',
+      'Al importar, los hitos y el % de avance se calculan del cronograma. Lo capturado a mano queda como «Referencia (capturado a mano)».',
     );
     expectInPage(c.text);
     expect(c.confirm).toBe('Importar el cronograma');

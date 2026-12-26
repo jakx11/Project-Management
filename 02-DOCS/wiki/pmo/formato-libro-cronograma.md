@@ -438,7 +438,7 @@ importación) y «Avisos». Las cuatro etiquetas existentes son las aprobadas (`
 | Cuándo | Texto *(propuesta)* | Botones |
 |---|---|---|
 | ID del libro distinto (CR-40) | «Este libro es del proyecto {id libro} y lo va a importar en {id app} · {nombre}; los datos del proyecto no cambian. ¿Importarlo de todos modos?» | «Importar en {id app}» · «Cancelar» |
-| Primera tarea con valores de referencia (CR-19) | «Este proyecto tiene hitos o % de avance capturados a mano; al importar, se calcularán del cronograma. Lo capturado queda solo como «Referencia (capturado a mano)».» | «Importar el cronograma» · «Cancelar» |
+| Primera tarea con valores de referencia (CR-19) | «Al importar, los hitos y el % de avance se calculan del cronograma. Lo capturado a mano queda como «Referencia (capturado a mano)».» | «Importar el cronograma» · «Cancelar» |
 
 ## 9. Casos de prueba que debe cubrir el lector
 
