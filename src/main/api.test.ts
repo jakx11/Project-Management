@@ -2950,6 +2950,48 @@ describe('CT-18, CT-25: la copia v3 por window.pulse (publicar, choques y recupe
   });
 });
 
+describe('PDF del reporte de plantas (plantas-reporte, T906)', () => {
+  const request = (plants: unknown) => ({
+    tab: 'plantas',
+    filters: {
+      file: null,
+      manager: null,
+      projectType: null,
+      level: null,
+      health: null,
+      includeClosed: false,
+    },
+    plants,
+    cutoff: '2027-03-01',
+  });
+
+  it('acepta la pestaña con sus filtros y nombra el archivo con el corte', async () => {
+    expect(await ok('portfolio.exportPdf', request({ type: 'Solar', status: 'Rojo' }))).toEqual({
+      saved: true,
+    });
+    expect(pdfNames).toEqual(['Tablero-Plantas-2027-03-01.pdf']);
+  });
+
+  it('acepta un tipo de planta tan largo como los que admite la copia', async () => {
+    expect(await ok('portfolio.exportPdf', request({ type: 'x'.repeat(2000), status: null }))).toEqual({
+      saved: true,
+    });
+  });
+
+  it('rechaza un estatus desconocido o un campo de más, sin abrir el cuadro', async () => {
+    for (const bad of [
+      { type: null, status: 'Azul' },
+      { type: null, status: null, sobra: 1 },
+    ]) {
+      expect(await app.handle('portfolio.exportPdf', [request(bad)])).toMatchObject({
+        ok: false,
+        code: 'InvalidArgs',
+      });
+    }
+    expect(pdfNames).toEqual([]);
+  });
+});
+
 // T604 (plantas-levantamiento): la composición inyecta el módulo de Plantas Nuevas en todo lo que lee o escribe.
 describe('plantas por window.pulse (CA-01, CA-14, CA-15, CA-22)', () => {
   interface View {
@@ -2977,6 +3019,19 @@ describe('plantas por window.pulse (CA-01, CA-14, CA-15, CA-22)', () => {
 
     const other = await ok<View>('projects.create', 'P-002', COPY.data.general);
     expect([other.plant, other.computed.plant]).toEqual([null, null]);
+  });
+
+  it('CP-07: el Excel del proyecto dice el mismo avance que la ficha mientras no haya avance', async () => {
+    await createPlant();
+    const origin = async (): Promise<unknown> => {
+      await ok('export.toExcel', 'P-001');
+      const book = new ExcelJS.Workbook();
+      await book.xlsx.readFile(saveChoice as string);
+      const sheet = book.getWorksheet('Proyectos');
+      const headers = sheet?.getRow(4).values as unknown[];
+      return sheet?.getRow(5).getCell(headers.indexOf('Origen del % de avance')).value;
+    };
+    expect(await origin()).toBe('Del Levantamiento');
   });
 
   it('guardar el Levantamiento publica la v4, se ve en la lista y el Tablero y se recupera', async () => {

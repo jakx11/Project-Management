@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type Rea
 import type { Client, PdfRequest } from '../../../../renderer/api';
 import { NO_FILTERS } from '../../portfolio/aggregate-types';
 import { summarize } from '../../portfolio/aggregate';
+import { plantsView } from '../../portfolio/plants';
 import { longDate, todayIso, when } from '../../../../renderer/ui/format';
 import { PortfolioFilters, type ProjectOption } from './PortfolioFilters';
 import { PortfolioHeader, PortfolioTitleRow } from './PortfolioHeader';
@@ -61,6 +62,16 @@ export function PortfolioScreen({
       data === null ? [] : summarize(projects, { cutoff, filters: NO_FILTERS, includeClosed: true }).rows,
     [data, projects, cutoff],
   );
+  // Cifras de la cabecera y tipos del filtro de la pestaña Plantas (los mismos datos que ella calcula).
+  const plants = useMemo(
+    () =>
+      plantsView(projects, {
+        cutoff,
+        includeClosed,
+        filters: { manager: filters.manager, ...controls.plants },
+      }),
+    [projects, cutoff, includeClosed, filters.manager, controls.plants],
+  );
   const options = useMemo(() => (data === null ? null : filterOptions(everything, data)), [data, everything]);
   const projectOptions = useMemo<ProjectOption[]>(
     () =>
@@ -78,7 +89,7 @@ export function PortfolioScreen({
   const selectTab = useCallback((next: TabKey, focus = false) => {
     setTab(next);
     saveLastTab(next);
-    // Las cinco pestañas siempre están en el documento: el foco puede pasar de una vez.
+    // Las seis pestañas siempre están en el documento: el foco puede pasar de una vez.
     if (focus) document.getElementById(`tab-${next}`)?.focus();
   }, []);
 
@@ -130,7 +141,12 @@ export function PortfolioScreen({
   const printRequest = (): PdfRequest => {
     // `readyToSign` no viaja: el contrato de impresión (strict) no lo conoce y la pantalla no lo activa.
     const { file, manager, projectType, level, health } = filters;
-    return { tab, filters: { file, manager, projectType, level, health, includeClosed }, cutoff };
+    return {
+      tab,
+      filters: { file, manager, projectType, level, health, includeClosed },
+      ...(tab === 'plantas' ? { plants: controls.plants } : {}),
+      cutoff,
+    };
   };
   const badge = (n: number, tone: 'crit' | 'warn', one: string, many: string) =>
     n === 0 ? null : (
@@ -162,6 +178,7 @@ export function PortfolioScreen({
           cutoff,
           filters,
           includeClosed,
+          plantFilters: controls.plants,
           projectKey,
           openProject: (key) => {
             setControls((c) => ({ ...c, projectKey: key }));
@@ -179,6 +196,7 @@ export function PortfolioScreen({
         cutoff={cutoff}
         readAt={readAt}
         stale={stale}
+        plants={tab === 'plantas' ? plants.totals : null}
       />
       {view === 'data' && options !== null ? (
         <PrintHeader
@@ -186,6 +204,11 @@ export function PortfolioScreen({
           cutoffText={longDate(cutoff)}
           filtersText={printFiltersText(tab, controls, options, projectKey)}
           readText={readText === null ? null : `${stale ? 'Última lectura buena ' : 'Leído '}${readText}`}
+          plants={
+            tab === 'plantas'
+              ? `${plural(plants.totals.plants, 'planta', 'plantas')} · ${String(plants.totals.mw).replace('.', ',')} MW`
+              : null
+          }
         />
       ) : null}
       {view === 'loading' ? <LoadingState /> : null}
@@ -214,6 +237,7 @@ export function PortfolioScreen({
             refreshing={loading}
             onPrint={() => void printer.print(printRequest())}
             printing={printer.printing}
+            plants={tab === 'plantas'}
           />
           <PrintNotice note={printer.note} />
           <div className="tabs" role="tablist" aria-label="Secciones del Tablero" onKeyDown={onTabKey}>
@@ -240,6 +264,7 @@ export function PortfolioScreen({
               options={options}
               projects={projectOptions}
               projectKey={projectKey}
+              plantTypes={plants.types}
               today={today}
               onChange={setControls}
             />

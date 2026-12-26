@@ -1,5 +1,6 @@
 import { NO_FILTERS, type Filters, type LevelFilter, type ProjectRow } from '../../portfolio/aggregate-types';
 import type { LoadResult, PortfolioProject } from '../../portfolio/model';
+import type { PlantFilters } from '../../portfolio/plants';
 import type { HealthStatus } from '../../domain/types';
 import type { TabKey } from './tab-types';
 import type { PortfolioSnapshot } from './usePortfolio';
@@ -22,6 +23,8 @@ export const plural = (n: number, one: string, many: string): string =>
 /** Lo que el responsable ve y cambia en la barra de filtros; se reinicia al abrir el Tablero (no se guarda). */
 export interface ViewControls {
   filters: Filters;
+  /** Filtros propios de la pestaña Plantas; no entran en los agregados. */
+  plants: Pick<PlantFilters, 'type' | 'status'>;
   includeClosed: boolean;
   /** Fecha de corte `AAAA-MM-DD`; por omisión, hoy. */
   cutoff: string;
@@ -31,6 +34,7 @@ export interface ViewControls {
 
 export const initialControls = (today: string): ViewControls => ({
   filters: NO_FILTERS,
+  plants: { type: null, status: null },
   includeClosed: false,
   cutoff: today,
   projectKey: null,
@@ -128,13 +132,22 @@ export function dataNoticeCount(load: LoadResult): number {
  */
 export function printFiltersText(
   tab: TabKey,
-  controls: Pick<ViewControls, 'filters' | 'includeClosed'>,
+  controls: Pick<ViewControls, 'filters' | 'includeClosed'> & Partial<Pick<ViewControls, 'plants'>>,
   options: Pick<FilterOptions, 'files'>,
   projectKey: string | null,
 ): string {
   if (tab === 'datos') return 'No aplican a esta pestaña';
   if (tab === 'proyecto') return projectKey === null ? 'Sin proyecto' : `Proyecto: ${projectKey}`;
   const { filters } = controls;
+  if (tab === 'plantas') {
+    const own = [
+      filters.manager === null ? null : `Gerente: ${filters.manager}`,
+      controls.plants?.type == null ? null : `Tipo de planta: ${controls.plants.type}`,
+      controls.plants?.status == null ? null : `Estatus: ${controls.plants.status}`,
+    ].filter((p): p is string => p !== null);
+    const shown = controls.includeClosed ? 'con plantas cerradas' : 'sin plantas cerradas';
+    return `${own.length === 0 ? 'Sin filtros' : own.join(' · ')} · ${shown}`;
+  }
   const file = options.files.find((f) => f.value === filters.file)?.label ?? filters.file;
   const parts = [
     file === null ? null : `Archivo: ${file}`,

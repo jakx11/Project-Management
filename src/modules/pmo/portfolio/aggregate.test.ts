@@ -1304,6 +1304,7 @@ describe('resolveVigentes y agregados (CR-14, CR-16)', () => {
   const digestOf = (over: Partial<ScheduleDigest> = {}): ScheduleDigest => ({
     taskCount: 3,
     globalPct: 5,
+    started: true,
     milestones: [
       {
         id: 'H1',
@@ -1372,6 +1373,18 @@ describe('resolveVigentes y agregados (CR-14, CR-16)', () => {
     expect(again).toBe(r);
     const [other] = resolveVigentes(r ? [r] : [], '2027-03-10');
     expect(other?.milestones.map((m) => m.status)).toEqual(['Saludable']);
+  });
+
+  it('CP-07: en una planta el Tablero muestra el Checklist hasta que una tarea tenga avance', () => {
+    const plantDigest = { checklistPct: 40, keyDates: [] } as unknown as NonNullable<
+      PortfolioProject['plantDigest']
+    >;
+    const of = (started: boolean) =>
+      resolveVigentes([proj('P', { plantDigest, scheduleDigest: digestOf({ started }) })], '2027-03-10')[0];
+    expect(of(false)?.general.scheduleProgressPct).toBe(40);
+    expect(of(false)?.vigentesSource?.progress).toBe('levantamiento');
+    expect(of(true)?.general.scheduleProgressPct).toBe(5);
+    expect(of(true)?.vigentesSource?.progress).toBe('cronograma');
   });
 
   it('sin cronograma: origen «referencia» y los valores tal cual', () => {

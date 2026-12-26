@@ -99,14 +99,31 @@ const issuesOf = (result: ReturnType<ProjectService['update']>) =>
 
 describe('crear una planta (CA-01)', () => {
   it('nace con el documento vacío, cronograma activado sin macros, las 8 fechas clave y fase Inicio', () => {
-    const view = createPlant();
+    const view = createPlant('P-001', { ...GENERAL, startDate: null });
     expect(view.plant).toEqual(fakePlant());
     expect(view.general).toMatchObject({ scheduleMode: 'con', phase: 'Inicio', plannedEndDate: null });
-    expect(view.schedule.tasks).toEqual([]);
+    expect(view.schedule.tasks.map((t) => t.id)).toEqual(['P1-01', 'P1-02', 'P8-01']);
     expect(view.schedule.keyDates.map((k) => k.name)).toEqual(FAKE_DATE_NAMES.map(([, name]) => name));
   });
 
-  it('un proyecto normal no es planta y nace con las 4 macro', () => {
+  it('CP-01: las actividades quedan guardadas, con fechas desde el inicio y sus fechas clave ligadas', () => {
+    createPlant('P-001', { ...GENERAL, startDate: '2027-01-11' });
+    const stored = storedSchedule();
+    expect(stored.tasks.map((t) => [t.id, t.plannedStart, t.plannedEnd, t.phase])).toEqual([
+      ['P1-01', '2027-01-11', '2027-01-12', 2],
+      ['P1-02', '2027-01-13', '2027-01-17', 2],
+      ['P8-01', '2027-01-18', '2027-01-18', 4],
+    ]);
+    expect(stored.keyDates.map((k) => k.linkedTaskId).filter((id) => id !== null)).toEqual(['P8-01']);
+    expect(stored.keyDates.find((k) => k.name === 'Enlace de internet')?.linkedTaskId).toBe('P8-01');
+  });
+
+  it('CP-03: sin fecha de inicio, las actividades no tienen fechas', () => {
+    createPlant('P-001', { ...GENERAL, startDate: null });
+    expect(storedSchedule().tasks.every((t) => t.plannedStart === null && t.plannedEnd === null)).toBe(true);
+  });
+
+  it('CP-08: un proyecto normal no es planta y nace con las 4 macro', () => {
     const created = service.create('P-002', GENERAL);
     expect(created.ok && created.value.plant).toBeNull();
     expect(repo.hasPlant('P-002')).toBe(false);

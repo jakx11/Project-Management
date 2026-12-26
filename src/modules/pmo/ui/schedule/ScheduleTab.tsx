@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ScheduleTemplate } from '../../../../shared/plant/schedule-template';
 import type { Client, ProjectView } from '../../../../renderer/api';
 import { Pill } from '../../../../renderer/ui/Pill';
 import { fixBaseline } from '../../schedule/edit';
 import { computeSchedule, cutoffOf, roundPct, type ScheduleComputed } from '../../schedule/compute';
 import type { ScheduleData } from '../../schedule/types';
+import { stepGroups } from '../../schedule/groups';
+import { fillDates, loadTemplate, stepOf } from '../../schedule/template';
+import { digest as scheduleDigest } from '../../schedule/vigentes';
+import { usePlantSteps, type PlantSteps } from './plant-steps';
 import { scheduleIssues } from '../../schedule/validate';
 import { SaveBar } from '../../../../renderer/ui/fields';
 import { SAVE_FAILED } from '../section-kit';
@@ -61,6 +66,10 @@ export interface ViewProps {
   goToTask: (taskId: string) => void;
   /** Cambia de vista (Resumen → Tabla para empezar). */
   showView: (view: ViewKey) => void;
+  /** Los 12 pasos de una planta; `null` en los demás proyectos. */
+  plant: PlantSteps | null;
+  /** Precarga las actividades del protocolo (planta sin tareas). */
+  loadActivities: { count: number; run: () => void } | null;
 }
 
 const pendingLabel = (e: Editing): string =>
@@ -77,11 +86,14 @@ export function ScheduleTab({
   view,
   today,
   onSaved,
+  template,
 }: {
   client: Client;
   view: ProjectView;
   today: string;
   onSaved: (view: ProjectView) => void;
+  /** Cronograma del protocolo; lo da la composición (solo sirve en plantas). */
+  template?: ScheduleTemplate | undefined;
 }) {
   const draft = useDraft<ScheduleDraft>(client, view.id, 'schedule', draftOf(view.schedule));
   const [shown, setShown] = useState<ViewKey>('tabla');
@@ -97,6 +109,9 @@ export function ScheduleTab({
   const [stale, setStale] = useState(false);
   const [baselineOpen, setBaselineOpen] = useState(false);
   const [focusTask, setFocusTask] = useState<{ id: string; tick: number } | null>(null);
+  const digest = view.computed.plant;
+  const plant = usePlantSteps(digest);
+  const [dateNote, setDateNote] = useState<string | null>(null);
 
   const values = draft.values;
   const schedule = useMemo(() => scheduleOf(values), [values]);
@@ -123,6 +138,7 @@ export function ScheduleTab({
   const change = (next: ScheduleData) => {
     setSaved(false);
     setErrors({});
+    setDateNote(null);
     put({ ...next, editing: latest.current.editing });
   };
   const setEditing = (next: Editing | null) => put({ ...latest.current, editing: next });
@@ -203,9 +219,35 @@ export function ScheduleTab({
   });
 
   const goToTask = (taskId: string) => {
+    plant?.reveal(stepOf(taskId));
     setFocusTask((prev) => ({ id: taskId, tick: (prev?.tick ?? 0) + 1 }));
     setShown('tabla');
   };
+
+  // «Calcular fechas» (plantas): solo llena inicio y fin plan vacíos.
+  const calculate = () => {
+    const tasks = fillDates(schedule.tasks, view.general.startDate);
+    const same = tasks.every(
+      (t, i) =>
+        t.plannedStart === schedule.tasks[i]?.plannedStart && t.plannedEnd === schedule.tasks[i]?.plannedEnd,
+    );
+    if (!same) change({ ...schedule, tasks });
+    else
+      setDateNote(
+        view.general.startDate === null
+          ? 'Escribe la fecha de inicio en «Editar datos» para calcular las fechas.'
+          : 'No hay fechas vacías que se puedan calcular.',
+      );
+  };
+  const loadActivities =
+    digest === null || template === undefined || schedule.tasks.length > 0
+      ? null
+      : {
+          count: template.activities.length,
+          run: () => change(loadTemplate(schedule, template, view.general.startDate, digest.keyDates)),
+        };
+  // Sin avance ni fin real, el % del proyecto de una planta sigue siendo el del Checklist.
+  const checklistRules = digest !== null && !scheduleDigest(schedule).started;
 
   const errorList = Object.values(errors);
   const props: ViewProps = {
@@ -224,6 +266,8 @@ export function ScheduleTab({
     focusTask,
     goToTask,
     showView: setShown,
+    plant,
+    loadActivities,
   };
   const pendingRow = values.editing !== null && !editorOpen ? values.editing : null;
 
@@ -297,6 +341,11 @@ export function ScheduleTab({
             ))}
           </div>
           <div className="actions">
+            {plant === null || schedule.tasks.length === 0 ? null : (
+              <button className="btn" type="button" onClick={calculate}>
+                Calcular fechas
+              </button>
+            )}
             <ImportButton
               reading={scheduleImport.reading}
               onStart={() => {
@@ -312,6 +361,12 @@ export function ScheduleTab({
             <PrintButton printing={pdf.printing} onPrint={() => void pdf.print(shown)} />
           </div>
         </div>
+        {dateNote === null ? null : (
+          <div className="notice noprint" style={{ marginBottom: 16 }} role="status">
+            <Pill tone="neutral">Aviso</Pill>
+            <p>{dateNote}</p>
+          </div>
+        )}
         <PrintNotice note={pdf.note} />
         <ExcelNotice note={excel.note} />
         <PrintHeader
@@ -388,12 +443,20 @@ export function ScheduleTab({
             <span className="hint">
               {computed.globalPct === null
                 ? 'Sin tareas.'
-                : 'Es el % de avance del proyecto: cuenta en la salud.'}
+                : checklistRules
+                  ? 'Sin avance registrado: el proyecto muestra el del Checklist.'
+                  : 'Es el % de avance del proyecto: cuenta en la salud.'}
             </span>
           </div>
         </section>
         {shown === 'tabla' ? <TaskTable {...props} /> : null}
-        {shown === 'tabla' ? <PrintTable schedule={schedule} computed={computed} /> : null}
+        {shown === 'tabla' ? (
+          <PrintTable
+            schedule={schedule}
+            computed={computed}
+            groups={plant === null ? null : stepGroups(schedule.tasks, plant.names)}
+          />
+        ) : null}
         {shown === 'resumen' ? <ScheduleSummary {...props} /> : null}
         {shown === 'fechas' ? <KeyDates {...props} /> : null}
         {shown === 'gantt' ? <Gantt {...props} /> : null}

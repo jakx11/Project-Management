@@ -1,3 +1,4 @@
+import { roundPct } from '../../schedule/compute';
 import type { ReactNode } from 'react';
 import { StateIcon, type Glyph } from '../../../../renderer/ui/icons';
 import { Pill, type Tone } from '../../../../renderer/ui/Pill';
@@ -45,3 +46,7 @@ export const MilestoneMark = ({ children = 'Hito' }: { children?: ReactNode }) =
     {children}
   </span>
 );
+
+/** «2 actividades · 40 %»: el resumen de un paso en la Tabla, el Gantt y la hoja. */
+export const stepMeta = (count: number, pct: number | null): string =>
+  `${String(count)} ${count === 1 ? 'actividad' : 'actividades'}${pct === null ? '' : ` · ${String(roundPct(pct))} %`}`;

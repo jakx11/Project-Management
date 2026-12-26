@@ -1,19 +1,13 @@
 import type { PlantDigest } from '../../../shared/plant/types';
-import type { Phase } from '../domain/types';
 import type { GeneralData } from '../model';
+import { phaseOfStep } from '../schedule/steps';
 import type { KeyDate, ScheduleData } from '../schedule/types';
 import { keyDateKey, MAX_KEY_DATES } from '../schedule/validate';
 
 // Lo que el Levantamiento escribe en el proyecto (CA-20, CA-21): una sola dirección, Levantamiento → proyecto. Puro y
 // repetible: aplicarlo dos veces da lo mismo.
 
-/** Fase PULSE del paso actual (S4): 1 → Inicio; 2–7 → Planificación; 8–9 → Ejecución; 10–11 → Despliegue; 12 → Cierre. */
-export function phaseOfStep(step: number | null): Phase {
-  if (step === null || step >= 12) return 'Cierre';
-  if (step >= 10) return 'Despliegue';
-  if (step >= 8) return 'Ejecución';
-  return step >= 2 ? 'Planificación' : 'Inicio';
-}
+export { phaseOfStep };
 
 export interface PlantSync {
   general: GeneralData;

@@ -76,6 +76,13 @@ describe('cálculo de una planta (CA-22)', () => {
     expect(computed.vigentes.milestones.map((m) => m.name)).toContain('Enlace de internet');
   });
 
+  it('CP-07: con tareas sin avance sigue el del Checklist', () => {
+    const project = plantProject();
+    project.schedule = { ...project.schedule, tasks: [task({ id: 'T-1' }), task({ id: 'T-2' })] };
+    const computed = computeProject(project, ANNEX_A_PARAMS, TODAY, fakePlantPort);
+    expect(computed.vigentes).toMatchObject({ progressPct: 25, progressSource: 'levantamiento' });
+  });
+
   it('una fecha clave vencida con la compuerta pendiente pone «Atención»; lista, no', () => {
     expect(computeProject(plantProject(), ANNEX_A_PARAMS, TODAY, fakePlantPort).health).toMatchObject({
       status: 'Atención',

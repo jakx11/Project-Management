@@ -405,6 +405,7 @@ export function resolveVigentes(projects: PortfolioProject[], cutoff: string): P
         cutoff,
       ),
       p.plantDigest ?? null,
+      p.scheduleDigest?.started ?? false,
     );
     return {
       ...p,

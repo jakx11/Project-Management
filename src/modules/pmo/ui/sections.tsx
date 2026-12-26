@@ -1,4 +1,5 @@
 import type { Client, ProjectView } from '../../../renderer/api';
+import type { ScheduleTemplate } from '../../../shared/plant/schedule-template';
 import { BenefitsForm } from './BenefitsForm';
 import { ClassificationForm } from './ClassificationForm';
 import { ControlPointsForm } from './ControlPointsForm';
@@ -22,9 +23,19 @@ export interface SectionProps {
   onSaved: (view: ProjectView) => void;
   /** Semilla de la transferencia sin guardar; la da la composición (CA-23). */
   transferSeed?: ((view: ProjectView) => TransferSeed | undefined) | undefined;
+  /** Cronograma del protocolo para las plantas; lo da la composición. */
+  scheduleTemplate?: ScheduleTemplate | undefined;
 }
 
-export function SectionView({ client, view, tab, today, onSaved, transferSeed }: SectionProps) {
+export function SectionView({
+  client,
+  view,
+  tab,
+  today,
+  onSaved,
+  transferSeed,
+  scheduleTemplate,
+}: SectionProps) {
   switch (tab) {
     case 'clasificacion':
       return <ClassificationForm client={client} view={view} onSaved={onSaved} />;
@@ -33,7 +44,15 @@ export function SectionView({ client, view, tab, today, onSaved, transferSeed }:
     case 'cronograma':
       if (view.general.scheduleMode === 'sin')
         return <NoScheduleNotice client={client} view={view} onSaved={onSaved} />;
-      return <ScheduleTab client={client} view={view} today={today} onSaved={onSaved} />;
+      return (
+        <ScheduleTab
+          client={client}
+          view={view}
+          today={today}
+          onSaved={onSaved}
+          template={scheduleTemplate}
+        />
+      );
     case 'hitos':
       // Sin cronograma los hitos se capturan a mano; con cronograma son los vigentes, solo lectura.
       if (view.general.scheduleMode === 'sin')

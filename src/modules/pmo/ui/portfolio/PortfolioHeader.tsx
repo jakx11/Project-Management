@@ -2,6 +2,8 @@ import { PageHeader } from '../../../../renderer/ui/PageHeader';
 import { StateIcon } from '../../../../renderer/ui/icons';
 import type { Summary } from '../../portfolio/aggregate-types';
 import type { LoadResult } from '../../portfolio/model';
+import type { PlantTotals } from '../../portfolio/plants';
+import { dec } from './portfolio-tab-format';
 import { longDate, when } from '../../../../renderer/ui/format';
 import { plural, type ScreenView } from './portfolio-state';
 
@@ -15,9 +17,11 @@ interface HeaderProps {
   readAt: Date | null;
   /** La última lectura falló: lo que se ve es la última buena. */
   stale: boolean;
+  /** En la pestaña Plantas la cabecera cuenta plantas y MW, no proyectos. */
+  plants: Pick<PlantTotals, 'plants' | 'mw'> | null;
 }
 
-export function PortfolioHeader({ view, load, summary, cutoff, readAt, stale }: HeaderProps) {
+export function PortfolioHeader({ view, load, summary, cutoff, readAt, stale, plants }: HeaderProps) {
   const readText = readAt === null ? null : when(readAt.toISOString());
   return (
     <PageHeader
@@ -40,11 +44,18 @@ export function PortfolioHeader({ view, load, summary, cutoff, readAt, stale }: 
           </>
         ) : view === 'data' && load !== null && summary !== null ? (
           <>
-            <span>
-              <b>{summary.kpis.projects.total}</b>{' '}
-              {summary.kpis.projects.total === 1 ? 'proyecto visible' : 'proyectos visibles'} de{' '}
-              {load.projects.length}
-            </span>
+            {plants === null ? (
+              <span>
+                <b>{summary.kpis.projects.total}</b>{' '}
+                {summary.kpis.projects.total === 1 ? 'proyecto visible' : 'proyectos visibles'} de{' '}
+                {load.projects.length}
+              </span>
+            ) : (
+              <span>
+                <b>{plants.plants}</b> {plants.plants === 1 ? 'planta' : 'plantas'} ·{' '}
+                <b>{dec(plants.mw, plants.mw % 1 === 0 ? 0 : 1)}</b> MW
+              </span>
+            )}
             <span>
               Fecha de corte: <b>{longDate(cutoff)}</b>
             </span>
@@ -71,6 +82,8 @@ interface TitleRowProps {
   /** «Imprimir o guardar como PDF» (T119): pide el PDF; `printing` = trabajando. */
   onPrint: () => void;
   printing: boolean;
+  /** Pestaña Plantas: sin el titular de salud de los proyectos, y el botón dice «Guardar en PDF». */
+  plants: boolean;
 }
 
 /** Titular («3 críticos, 4 en atención y 4 saludables»), lo que hay que atender, y las dos acciones de la pantalla. */
@@ -82,12 +95,13 @@ export function PortfolioTitleRow({
   refreshing,
   onPrint,
   printing,
+  plants,
 }: TitleRowProps) {
   const h = summary.headline;
   return (
     <div className="titlerow">
       <div>
-        {h.active === 0 ? (
+        {plants ? null : h.active === 0 ? (
           <h2 className="hl">{h.text}</h2>
         ) : (
           <>
@@ -171,7 +185,7 @@ export function PortfolioTitleRow({
           >
             <path d="M4.5 6V2.5h7V6M4.5 11.5h-2V6h11v5.5h-2M4.5 9.5h7v4h-7z" />
           </svg>
-          {printing ? 'Preparando…' : 'Imprimir o guardar como PDF'}
+          {printing ? 'Preparando…' : plants ? 'Guardar en PDF' : 'Imprimir o guardar como PDF'}
         </button>
       </div>
     </div>

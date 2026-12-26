@@ -124,7 +124,10 @@ export function fromPublishedCopy(copy: PublishedCopy, file: string, plantPort?:
     transferIssue: copy.transferIssue,
     ...(copy.plant === null || plantPort === undefined
       ? {}
-      : { plantDigest: plantPort.digest(copy.plant, { location: data.general.location }) }),
+      : {
+          plantDigest: plantPort.digest(copy.plant, { location: data.general.location }),
+          plantReport: plantPort.report(copy.plant, { location: data.general.location }),
+        }),
     ...(copy.plantIssue === null ? {} : { plantIssue: copy.plantIssue }),
     warnings: copy.plantIssue === null ? warnings : [...warnings, copy.plantIssue],
   };

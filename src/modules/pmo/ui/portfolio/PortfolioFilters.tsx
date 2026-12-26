@@ -1,4 +1,5 @@
 import type { HealthStatus } from '../../domain/types';
+import { PLANT_STATUSES, type PlantStatus } from '../../portfolio/plants';
 import { NO_MANAGER, NO_TYPE, type Filters, type LevelFilter } from '../../portfolio/aggregate-types';
 import {
   HEALTH_OPTIONS,
@@ -23,6 +24,8 @@ interface Props {
   controls: ViewControls;
   options: FilterOptions;
   projects: ProjectOption[];
+  /** Tipos de planta presentes en la lectura (pestaña Plantas). */
+  plantTypes: string[];
   /** Proyecto efectivamente elegido (el primero si no se eligió ninguno). */
   projectKey: string | null;
   today: string;
@@ -59,14 +62,56 @@ function FilterSelect({ id, label, all, value, values, onPick, className }: Sele
 
 const same = (values: string[]) => values.map((v) => ({ value: v, label: v }));
 
-export function PortfolioFilters({ tab, controls, options, projects, projectKey, today, onChange }: Props) {
+export function PortfolioFilters({
+  tab,
+  controls,
+  options,
+  projects,
+  projectKey,
+  plantTypes,
+  today,
+  onChange,
+}: Props) {
   const setFilter = (patch: Partial<Filters>) =>
     onChange({ ...controls, filters: { ...controls.filters, ...patch } });
   const { filters } = controls;
   const list = tab !== 'proyecto';
+  const plants = tab === 'plantas';
+  const setPlants = (patch: Partial<ViewControls['plants']>) =>
+    onChange({ ...controls, plants: { ...controls.plants, ...patch } });
+  const managerSelect = (
+    <FilterSelect
+      id="f-mgr"
+      label="Gerente"
+      all="Todos"
+      value={filters.manager}
+      values={same([...options.managers, NO_MANAGER])}
+      onPick={(manager) => setFilter({ manager })}
+    />
+  );
   return (
     <form className="fbar" aria-label="Filtros del Tablero" onSubmit={(e) => e.preventDefault()}>
-      {list ? (
+      {plants ? (
+        <>
+          {managerSelect}
+          <FilterSelect
+            id="f-ptype"
+            label="Tipo de planta"
+            all="Todos"
+            value={controls.plants.type}
+            values={same(plantTypes)}
+            onPick={(type) => setPlants({ type })}
+          />
+          <FilterSelect
+            id="f-pstatus"
+            label="Estatus"
+            all="Todos"
+            value={controls.plants.status}
+            values={same([...PLANT_STATUSES])}
+            onPick={(status) => setPlants({ status: status as PlantStatus | null })}
+          />
+        </>
+      ) : list ? (
         <>
           <FilterSelect
             className="fld-file"
@@ -77,14 +122,7 @@ export function PortfolioFilters({ tab, controls, options, projects, projectKey,
             values={options.files}
             onPick={(file) => setFilter({ file })}
           />
-          <FilterSelect
-            id="f-mgr"
-            label="Gerente"
-            all="Todos"
-            value={filters.manager}
-            values={same([...options.managers, NO_MANAGER])}
-            onPick={(manager) => setFilter({ manager })}
-          />
+          {managerSelect}
           <FilterSelect
             id="f-type"
             label="Tipo de proyecto"
@@ -164,7 +202,9 @@ export function PortfolioFilters({ tab, controls, options, projects, projectKey,
         </div>
       ) : null}
       <p className="fnote">
-        La fecha de corte recalcula hitos vencidos y salud. Los filtros se reinician al abrir el Tablero.
+        {plants
+          ? 'La fecha de corte recalcula atrasos, estatus y días para el COD. Los filtros se reinician al abrir el Tablero.'
+          : 'La fecha de corte recalcula hitos vencidos y salud. Los filtros se reinician al abrir el Tablero.'}
       </p>
     </form>
   );

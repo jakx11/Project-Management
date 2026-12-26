@@ -10,6 +10,7 @@ import { buildTransferWorkbook } from '../modules/pmo/export/transfer-xlsx';
 import { exportProjectToXlsx } from '../modules/pmo/export/xlsx';
 import { createIdService, PROJECT_ID_PATTERN, readPublishedIds } from '../modules/pmo/main/ids';
 import { readTeamParams, saveTeamParams } from '../modules/pmo/main/params';
+import { PLANT_STATUSES } from '../modules/pmo/portfolio/plants';
 import { energyPlantPort } from '../modules/energy-plants/domain/port';
 import { buildPlantWorkbook } from '../modules/energy-plants/export/plant-xlsx';
 import { COPY_MODULE, COPY_SCHEMAS, createCopySchemas } from '../modules/pmo/main/published-copy';
@@ -168,6 +169,7 @@ const PDF_TABS = {
   proyecto: 'Proyecto',
   riesgos: 'Riesgos',
   hitos: 'Hitos-y-beneficios',
+  plantas: 'Plantas',
   datos: 'Datos',
 } as const;
 const LEVELS = [
@@ -189,6 +191,10 @@ const pdfRequest = z.strictObject({
     health: z.enum(HEALTHS).nullable(),
     includeClosed: z.boolean(),
   }),
+  // El tipo sale de la copia publicada, que admite textos más largos que los demás filtros.
+  plants: z
+    .strictObject({ type: z.string().max(2000).nullable(), status: z.enum(PLANT_STATUSES).nullable() })
+    .optional(),
   cutoff: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -622,7 +628,13 @@ export function createApp(options: AppOptions): App {
       return fromService(
         await exportProjectToXlsx(
           project,
-          { currentParams: read.params, paramsSource: read.source, author, generatedAt: now() },
+          {
+            currentParams: read.params,
+            paramsSource: read.source,
+            author,
+            generatedAt: now(),
+            plantPort: energyPlantPort,
+          },
           destination,
         ),
       );

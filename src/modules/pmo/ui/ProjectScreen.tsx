@@ -293,6 +293,7 @@ export function ProjectScreen({
           today={today}
           onSaved={onSaved}
           transferSeed={plantScreens?.transferSeed}
+          scheduleTemplate={plantScreens?.scheduleTemplate}
         />
       )}
     </>

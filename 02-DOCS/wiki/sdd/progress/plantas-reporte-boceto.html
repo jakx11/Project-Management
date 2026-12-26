@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boceto · Reporte de plantas</title>
+<style>
+:root{--ground:#1a1714;--surface:#242019;--raised:#2d281f;--border:#3a3327;--control:#554b3c;--text:#f2ece1;--muted:#b5ab97;--accent:#ff9a33;--accent-text:#ffa84d;--on-accent:#1b1815;--good:#5ad1a0;--warn:#eab155;--crit:#f79288;--sb:#211d19;--track:#4a4234;color-scheme:dark}
+:root[data-theme=light]{--ground:#f6f3ee;--surface:#fff;--raised:#faf8f4;--border:#e6e0d6;--control:#cfc6b6;--text:#211d17;--muted:#5f574a;--accent:#ff8800;--accent-text:#a84600;--on-accent:#211d17;--good:#1b6b46;--warn:#8a5207;--crit:#a8281f;--sb:#ece5d8;--track:#d9d1c2;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--text);font:400 15px/22px "IBM Plex Sans","Segoe UI",system-ui,sans-serif}
+h1,h2,h3,.big{font-family:Archivo,"Segoe UI",sans-serif;margin:0}
+h1{font-size:30px;line-height:36px} h1 span{color:var(--accent-text)} h2{font-size:18px} h3{font-size:15px;margin:16px 0 8px}
+.note{background:var(--raised);border-bottom:1px solid var(--border);padding:8px 16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted)}
+.note b{color:var(--text)}
+button,select,input{font:inherit;color:var(--text);background:transparent;border:1px solid var(--control);border-radius:10px;padding:6px 12px}
+select,input{background:var(--surface)}
+button{cursor:pointer}
+button.primary,button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.app{display:grid;grid-template-columns:210px minmax(0,1fr)}
+aside{background:var(--sb);border-right:1px solid var(--border);padding:20px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:8px}
+aside .on{background:var(--raised);border-left:3px solid var(--accent)} aside a{padding:8px 10px;border-radius:12px}
+aside .ver{margin-top:auto;font-size:12px;color:var(--muted)}
+main{padding:24px 32px 80px;display:flex;flex-direction:column;gap:16px;min-width:0}
+header{border-bottom:2px solid var(--accent);padding-bottom:12px}
+.tabs{display:flex;gap:28px;border-bottom:1px solid var(--border);overflow-x:auto}
+.tabs span{padding:8px 0;color:var(--muted);white-space:nowrap}.tabs .on{color:var(--accent-text);border-bottom:2px solid var(--accent)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;min-width:0}
+.row{display:flex;gap:16px;flex-wrap:wrap;align-items:end}.sp{flex:1}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--accent);border-radius:14px;padding:14px}
+.kpi small{display:block;color:var(--muted);font-size:12px;line-height:17px}.big{font-size:32px;line-height:40px}
+.tw{overflow:auto;max-height:420px;border:1px solid var(--border);border-radius:10px;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:19px}
+th{position:sticky;top:0;background:var(--raised);text-align:left;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--accent)}
+th,td{padding:9px 10px;vertical-align:top}td{border-top:1px solid var(--border);font-variant-numeric:tabular-nums}
+td small{display:block;color:var(--muted);font-size:12px}
+.pill{display:inline-block;border:1px solid;border-radius:99px;padding:1px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.r{color:var(--crit)}.a{color:var(--warn)}.g{color:var(--good)}.m{color:var(--muted)}
+.map{display:grid;grid-template-columns:200px repeat(12,minmax(34px,1fr));gap:4px;margin-top:12px;overflow-x:auto;align-items:center;font-size:13px}
+.map i{font-style:normal;text-align:center;border-radius:6px;height:32px;line-height:32px;background:var(--raised);color:var(--muted)}
+.map i.ok{background:color-mix(in srgb,var(--good) 28%,transparent);color:var(--good)}
+.map i.mid{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
+.map i.late{background:color-mix(in srgb,var(--crit) 30%,transparent);color:var(--crit);font-weight:700}
+.map b{text-align:center;color:var(--muted);font-size:12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips a{border:1px solid var(--control);border-radius:99px;padding:4px 12px;font-size:13px;color:inherit;text-decoration:none}
+.up{position:fixed;right:20px;bottom:20px;background:var(--surface)}
+.pages{display:none;padding:24px;flex-direction:column;align-items:center;gap:24px;background:var(--ground)}
+.page{width:794px;max-width:100%;min-height:1000px;background:#fff;color:#2b2b2b;padding:48px;box-shadow:0 4px 24px #0006;font-size:12px;line-height:17px;position:relative}
+.page .r{color:#a8281f}.page .a{color:#8a5207}.page .g{color:#1b6b46}.page .m,.page td small{color:#6b6253}
+.page h1{font-size:28px;color:#211d17}.page h1 span,.page .eyebrow{color:#c4511b}.page h2{font-size:17px;margin:20px 0 6px}
+.page table{font-size:11.5px}.page th{position:static;background:#f26a00;color:#fff;border:0}.page td{border-color:#e6e0d6}
+.page .kpi{background:#f4f2ee;border:0;border-radius:8px}.page .kpi small{color:#6b6253}.page .kpis{grid-template-columns:repeat(3,1fr)}
+.page .foot{position:absolute;left:48px;right:48px;bottom:24px;display:flex;justify-content:space-between;color:#6b6253;border-top:1px solid #e6e0d6;padding-top:6px;font-size:10px}
+body.pdf .app{display:none}body.pdf .pages{display:flex}
+.page .big{font-size:24px;line-height:30px;white-space:nowrap}
+@media(max-width:850px){.pages{padding:8px}.page{padding:20px 20px 56px}.page table{display:block;overflow-x:auto}.page .foot{left:20px;right:20px}}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.app{display:block}aside{display:none}main{padding:16px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.map{grid-template-columns:140px repeat(12,34px)}}
+</style></head><body>
+
+<div class="note"><b>BOCETO · datos inventados</b><span>No es la app. Muestra cómo se vería.</span><span class="sp" style="flex:1"></span>
+<button id="vs" aria-pressed="true">Pantalla</button><button id="vp" aria-pressed="false">PDF</button><button id="th">Cambiar fondo</button></div>
+
+<div class="app">
+<aside><h2>● PULSE</h2><small class="m">PMO · TI Energía</small><a>Mis proyectos</a><a class="on">Tablero del portafolio</a><a>Parámetros del equipo</a><a>Recuperar mis proyectos</a><div class="ver">v2.2.0</div></aside>
+<main id="top">
+<header><h1>Tablero del <span>portafolio</span></h1><div class="m">4 plantas · 450 MW · Fecha de corte: <b>24 dic 2026</b> · Leído hoy 10:05</div></header>
+<nav class="tabs"><span>Portafolio</span><span>Proyecto</span><span>Riesgos</span><span>Hitos y beneficios</span><span class="on">Plantas</span><span>Datos</span></nav>
+
+<div class="row">
+<label>Gerente<select><option>Todos</option></select></label>
+<label>Tipo de planta<select><option>Todos</option></select></label>
+<label>Estatus<select><option>Todos</option></select></label>
+<label>Fecha de corte<input value="24/12/2026" size="10"></label>
+<span class="sp"></span><button class="primary" id="pdfbtn">Guardar en PDF</button></div>
+
+<div class="chips"><a href="#s1">Estatus</a><a href="#s2">Mapa de pasos</a><a href="#s3">Fechas clave</a><a href="#s4">Atrasos y alertas</a><a href="#s5">Cómo se calcula</a></div>
+
+<div class="kpis">
+<div class="kpi"><div class="big">4</div><small>Plantas en integración<br>450 MW</small></div>
+<div class="kpi"><div class="big"><span class="r">2</span> · <span class="a">1</span> · <span class="g">1</span></div><small>Rojo · ámbar · verde</small></div>
+<div class="kpi"><div class="big">37 %</div><small>Avance promedio del Checklist<br>17 de 48 compuertas</small></div>
+<div class="kpi"><div class="big r">5</div><small>Puntos atrasados<br><b class="a">186 pendientes sin fecha</b></small></div>
+<div class="kpi"><div class="big a">127</div><small>Requerimientos de prioridad Alta por confirmar</small></div>
+<div class="kpi"><div class="big a">7</div><small>Tickets abiertos<br>7 incompletos</small></div></div>
+
+<section class="card" id="s1"><h2>Estatus por planta</h2>
+<div class="tw"><table><thead><tr><th>Estatus</th><th>Planta</th><th>Gerente</th><th>Paso actual</th><th>Avance</th><th>Comp.</th><th>Atrasos</th><th>Sin fecha</th><th>Req. Alta</th><th>COD</th></tr></thead><tbody id="t1"></tbody></table></div>
+<p class="m">Un clic en la planta abre su ficha del Tablero.</p>
+<h3>Requieren atención</h3><div class="tw"><table><thead><tr><th>Planta</th><th>Motivo</th><th>Pendiente de cerrar</th><th>Otras alertas</th></tr></thead><tbody>
+<tr><td>Solar Ejemplo Norte<small class="r">En rojo</small></td><td>4 puntos atrasados</td><td>Paso 5 · Diseñar la solución</td><td>38 req. Alta · 6 tickets incompletos</td></tr>
+<tr><td>BESS Ejemplo Costa<small class="r">En rojo</small></td><td>COD en 22 días con compuertas sin cerrar</td><td>Paso 12 · Entregar y cerrar</td><td>3 req. Alta</td></tr>
+<tr><td>Híbrida Ejemplo Valle<small class="a">En ámbar</small></td><td>1 punto atrasado</td><td>Paso 3 · Crear el cronograma</td><td>41 req. Alta · 40 puntos sin fecha</td></tr></tbody></table></div></section>
+
+<section class="card" id="s2"><h2>Mapa de pasos del Checklist</h2><div class="map" id="map"></div>
+<p class="m">✓ compuerta lista · número = % de puntos hechos · rojo = con puntos atrasados · – sin avance</p></section>
+
+<section class="card" id="s3"><h2>Fechas clave de construcción</h2>
+<div class="tw"><table><thead><tr><th>Planta</th><th>Inicio obra</th><th>Internet</th><th>Colabor.</th><th>Equipos</th><th>Mudanza</th><th>Pruebas</th><th>Energiz.</th><th>COD</th></tr></thead><tbody id="t3"></tbody></table></div>
+<h3>Próximos hitos (30 días)</h3><div class="tw"><table><thead><tr><th>Fecha</th><th>En</th><th>Planta</th><th>Hito</th></tr></thead><tbody>
+<tr><td>29 dic 2026</td><td class="a">5 d</td><td>BESS Ejemplo Costa</td><td>Energización</td></tr>
+<tr><td>12 ene 2027</td><td class="a">19 d</td><td>Solar Ejemplo Norte</td><td>Internet</td></tr>
+<tr><td>15 ene 2027</td><td class="a">22 d</td><td>BESS Ejemplo Costa</td><td>COD</td></tr></tbody></table></div></section>
+
+<section class="card" id="s4"><h2>Atrasos y alertas</h2><h3>Puntos atrasados (5)</h3>
+<div class="tw"><table><thead><tr><th>Planta</th><th>#</th><th>Qué hacer</th><th>Responsable</th><th>Compromiso</th><th>Atraso</th></tr></thead><tbody id="t4"></tbody></table></div>
+<h3>Alertas por planta</h3><div class="tw"><table><thead><tr><th>Planta</th><th>Req. Alta</th><th>Tickets abiertos</th><th>Incompletos</th><th>Fechas sin recibir</th><th>Firmas pendientes</th><th>Sin fecha compromiso</th></tr></thead><tbody>
+<tr><td>Solar Ejemplo Norte</td><td>38</td><td>6</td><td>6</td><td>0</td><td>5</td><td>12</td></tr>
+<tr><td>BESS Ejemplo Costa</td><td>3</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>Híbrida Ejemplo Valle</td><td>41</td><td>1</td><td>1</td><td>0</td><td>6</td><td class="a">40</td></tr>
+<tr><td>Eólica Ejemplo Sur</td><td>45</td><td>0</td><td>0</td><td>6</td><td>7</td><td class="a">134</td></tr></tbody></table></div></section>
+
+<section class="card" id="s5"><h2>Cómo se calcula</h2><div class="tw"><table><thead><tr><th>Estatus</th><th>Regla</th></tr></thead><tbody>
+<tr><td><span class="pill r">Rojo</span></td><td>3 o más puntos atrasados, o COD a 30 días o menos (o vencido) con compuertas sin cerrar.</td></tr>
+<tr><td><span class="pill a">Ámbar</span></td><td>1 o 2 puntos atrasados, o COD a 90 días o menos con avance menor a 70 %.</td></tr>
+<tr><td><span class="pill g">Verde</span></td><td>Lo demás. Si hay puntos sin fecha compromiso, se avisa al lado: no pueden contar como atrasados.</td></tr></tbody></table></div></section>
+<button class="up" onclick="scrollTo({top:0,behavior:'smooth'})">↑ Arriba</button>
+</main></div>
+
+<div class="pages">
+<div class="page"><div class="eyebrow"><b>PULSE · INTEGRACIÓN TECNOLÓGICA</b></div><h1>Reporte de <span>plantas nuevas</span></h1>
+<p>Fecha de corte: 24/12/2026 · 4 plantas · 450 MW · datos de ejemplo</p>
+<h2>Resumen ejecutivo</h2><div class="kpis" id="pk"></div>
+<h2>Lectura del portafolio</h2><ul><li>2 plantas en rojo, 1 en ámbar y 1 en verde.</li><li>5 puntos atrasados en 2 plantas; el mayor, de 29 días.</li><li>Próximo COD: BESS Ejemplo Costa, 15/01/2027, con 11 de 12 compuertas listas.</li><li class="a">186 puntos pendientes no tienen fecha compromiso.</li></ul>
+<h2>Estatus por planta</h2><table><thead><tr><th>Estatus</th><th>Planta</th><th>Avance</th><th>Comp.</th><th>Atrasos</th><th>Sin fecha</th><th>COD</th></tr></thead><tbody id="p1"></tbody></table>
+<div class="foot"><span>PULSE PMO · Reporte de plantas</span><span>Página 1</span></div></div>
+
+<div class="page"><h2 style="margin-top:0">Mapa de pasos, fechas clave, atrasos y alertas</h2>
+<p class="m">Páginas 2 a 5: las mismas tablas de la pantalla, en hoja clara.</p><div class="map" id="map2" style="grid-template-columns:130px repeat(12,1fr);gap:3px"></div>
+<h2>Criterios de estatus</h2><p>Se imprimen al final, con la fecha de corte.</p><div class="foot"><span>PULSE PMO · Reporte de plantas</span><span>Página 2</span></div></div>
+
+<div class="page"><div class="eyebrow"><b>DETALLE · una sección por planta</b></div><h1>Solar Ejemplo Norte</h1><p>P-201 · Solar · 120 MW · Gerente A · <b class="r">EN ROJO</b> (4 puntos atrasados)</p>
+<div class="kpis"><div class="kpi"><div class="big">34 %</div><small>48 de 141 puntos</small></div><div class="kpi"><div class="big">4/12</div><small>Compuertas · paso actual 5</small></div><div class="kpi"><div class="big">41/45</div><small>Cuestionario</small></div><div class="kpi"><div class="big">16 %</div><small>Requerimientos confirmados</small></div><div class="kpi"><div class="big r">4</div><small>Puntos atrasados</small></div><div class="kpi"><div class="big">157</div><small>Días para el COD</small></div></div>
+<h2>Pasos, fechas clave y puntos atrasados</h2><table><thead><tr><th>#</th><th>Qué hacer</th><th>Compromiso</th><th>Atraso</th></tr></thead><tbody id="p2"></tbody></table>
+<h2>Siguientes puntos del paso actual</h2><p>Lista de puntos y compuertas pendientes, con su fecha.</p>
+<h2>Requerimientos por área</h2><p>Sí · Por confirmar · No · % confirmado, y la lista de prioridad Alta por confirmar.</p>
+<h2>Tickets, personal, equipos y firmas</h2><p>6 tickets abiertos e incompletos (qué dato les falta) · 8 personas · 3 de 10 equipos definidos · 2 de 7 firmas.</p>
+<div class="foot"><span>PULSE PMO · Reporte de plantas</span><span>Página 6</span></div></div>
+</div>
+
+<script>
+const P=[
+ ['r','Rojo','Solar Ejemplo Norte','P-201 · Solar · 120 MW','Gerente A','5 · Diseñar la solución',34,4,4,12,38,'30 may 2027','en 157 d'],
+ ['r','Rojo','BESS Ejemplo Costa','P-202 · BESS · 50 MW','Gerente B','12 · Entregar y cerrar',92,11,0,0,3,'15 ene 2027','en 22 d'],
+ ['a','Ámbar','Híbrida Ejemplo Valle','P-203 · Solar + BESS · 80 MW','Gerente A','3 · Crear el cronograma',18,2,1,40,41,'9 jul 2027','en 197 d'],
+ ['g','Verde','Eólica Ejemplo Sur','P-204 · Eólico · 200 MW','Gerente C','1 · Kickoff',5,0,0,134,45,'7 sep 2027','en 257 d']];
+const $=i=>document.getElementById(i), pill=p=>`<span class="pill ${p[0]}">${p[1]}</span>`, n=(v,c)=>v?`<b class="${c}">${v}</b>`:'0';
+$('t1').innerHTML=P.map(p=>`<tr><td>${pill(p)}</td><td><b>${p[2]}</b><small>${p[3]}</small></td><td>${p[4]}</td><td>${p[5]}</td><td>${p[6]} %</td><td>${p[7]}/12</td><td>${n(p[8],'r')}</td><td>${n(p[9],'a')}</td><td>${p[10]}</td><td>${p[11]}<small>${p[12]}</small></td></tr>`).join('');
+$('p1').innerHTML=P.map(p=>`<tr><td><b class="${p[0]}">● ${p[1]}</b></td><td>${p[2]}<small>${p[3]}</small></td><td>${p[6]} %</td><td>${p[7]}/12</td><td>${p[8]}</td><td>${p[9]}</td><td>${p[11]}</td></tr>`).join('');
+const M=[[4,27,true],[11,0,false],[2,40,true],[0,70,false]];
+const map=P.map((p,i)=>`<span><b class="${p[0]}">●</b> ${p[2]}</span>`+Array.from({length:12},(_,s)=>{const[g,v,l]=M[i];return s<g?'<i class="ok">✓</i>':s===g&&v?`<i class="${l?'late':'mid'}">${v}</i>`:'<i>–</i>'}).join('')).join('');
+const head='<span></span>'+Array.from({length:12},(_,i)=>`<b>${i+1}</b>`).join('');
+$('map').innerHTML=head+map;$('map2').innerHTML=head+map;
+const F=[['Solar Ejemplo Norte','12 nov 26','!12 ene 27','28 ene','15 mar','14 may','15 abr','25 may','30 may'],
+ ['BESS Ejemplo Costa','15 mar 26','25 jun 26','14 ago 26','12 oct 26','22 nov 26','17 nov 26','!29 dic 26','!15 ene 27'],
+ ['Híbrida Ejemplo Valle','15 feb 27','10 mar 27','20 mar 27','11 may 27','30 jun 27','20 may 27','9 jun 27','9 jul 27'],
+ ['Eólica Ejemplo Sur','10 mar 27','','','','','','','7 sep 27']];
+$('t3').innerHTML=F.map(r=>'<tr>'+r.map((c,i)=>i===0?`<td><b>${c}</b></td>`:c===''?'<td class="r">sin fecha</td>':c[0]==='!'?`<td class="a"><b>${c.slice(1)}</b></td>`:`<td>${c}</td>`).join('')+'</tr>').join('');
+const L=[['Solar Ejemplo Norte','5.4','Levantar los tickets de solicitudes técnicas','Arquitecto de Infraestructura','25 nov 2026',29],
+ ['Solar Ejemplo Norte','5.5','Acordar el cuarto de cableados con Construcción','Arquitecto de Infraestructura','1 dic 2026',23],
+ ['Solar Ejemplo Norte','5.6','Congelar el diseño','Arquitecto de Infraestructura','7 dic 2026',17],
+ ['Solar Ejemplo Norte','5.7','Diseño aprobado por el Comité de Arquitectura','Comité de Arquitectura','13 dic 2026',11],
+ ['Híbrida Ejemplo Valle','3.5','Validar el cronograma con Construcción y Operaciones','Gerente de Proyecto','13 dic 2026',11]];
+$('t4').innerHTML=L.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td class="r"><b>${r[5]} d</b></td></tr>`).join('');
+$('p2').innerHTML=L.slice(0,4).map(r=>`<tr><td>${r[1]}</td><td>${r[2]}</td><td>${r[4]}</td><td class="r">${r[5]} d</td></tr>`).join('');
+$('pk').innerHTML=document.querySelector('main .kpis').innerHTML;
+const view=pdf=>{document.body.classList.toggle('pdf',pdf);$('vp').setAttribute('aria-pressed',pdf);$('vs').setAttribute('aria-pressed',!pdf);scrollTo(0,0)};
+$('vp').onclick=$('pdfbtn').onclick=()=>view(true);$('vs').onclick=()=>view(false);
+$('th').onclick=()=>{const d=document.documentElement;d.dataset.theme=d.dataset.theme==='dark'?'light':'dark'};
+</script></body></html>

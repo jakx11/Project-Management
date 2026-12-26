@@ -1,0 +1,182 @@
+/* Pestaña «Plantas» del Tablero (boceto plantas-reporte). Lo común (paneles, tablas, cifras) viene de pulse.css y
+   portfolio-common.css. */
+.portfolio .kpis.plt-k6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-top: var(--s4);
+}
+.portfolio .plt-link {
+  all: unset;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text);
+}
+.portfolio .plt-link:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+.portfolio .plt-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.portfolio .plt-warn {
+  color: var(--warn);
+  font-weight: 600;
+}
+.portfolio .plt-none {
+  margin: var(--s4) 0 0;
+  color: var(--muted);
+}
+.portfolio .plt-bad {
+  margin-top: var(--s4);
+  border-left: 3px solid var(--warn);
+}
+.portfolio .plt-bad ul {
+  margin: 0;
+  padding-left: var(--s5);
+}
+@media (max-width: 1100px) {
+  .portfolio .kpis.plt-k6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .portfolio .kpis.plt-k6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.portfolio .plt-jump {
+  margin-top: var(--s4);
+}
+.portfolio .plt section[id] {
+  scroll-margin-top: var(--s4);
+}
+.portfolio .plt-muted {
+  color: var(--muted);
+}
+.portfolio table.data th[scope='row'] {
+  position: static;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--fs-data);
+  font-weight: 600;
+  color: var(--text);
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  padding: 10px 14px;
+  vertical-align: top;
+}
+.portfolio table.plt-map th,
+.portfolio table.plt-map td {
+  padding-left: 6px;
+  padding-right: 6px;
+  text-align: center;
+  white-space: nowrap;
+}
+.portfolio table.plt-map th[scope='row'],
+.portfolio table.plt-map thead th:first-child {
+  text-align: left;
+  white-space: normal;
+  min-width: 150px;
+}
+/* El color acompaña al signo (✓, ⚠, –, número): nunca va solo. */
+.portfolio table.plt-map td.ready {
+  background: var(--good-bg);
+  color: var(--good);
+  font-weight: 700;
+}
+.portfolio table.plt-map td.partial {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.portfolio table.plt-map td.late {
+  background: var(--crit-bg);
+  color: var(--crit);
+  font-weight: 700;
+}
+.portfolio table.plt-map td.none {
+  color: var(--muted);
+}
+
+/* ── PDF del reporte (A4 horizontal, el del Tablero) ─────────────────────────────────────────────────────────── */
+.plt-print {
+  display: none;
+}
+/* Página con nombre: el número de página solo sale en este reporte, no en las demás impresiones de la app. */
+@page plantas {
+  size: A4 landscape;
+  margin: 9mm 10mm 13mm;
+  background: #fff;
+  @bottom-left {
+    content: 'PULSE PMO · Reporte de plantas';
+    font:
+      8pt 'IBM Plex Sans',
+      'Segoe UI',
+      sans-serif;
+    color: #6b6253;
+  }
+  @bottom-right {
+    content: 'Página ' counter(page) ' de ' counter(pages);
+    font:
+      8pt 'IBM Plex Sans',
+      'Segoe UI',
+      sans-serif;
+    color: #6b6253;
+  }
+}
+@media print {
+  .canvas:has(.plt) {
+    page: plantas;
+  }
+  .portfolio .plt .plt-print {
+    display: block;
+  }
+  .portfolio .plt .plt-jump,
+  .portfolio .plt .tip,
+  .portfolio .plt .plt-hint {
+    display: none;
+  }
+  /* Las tablas largas pasan de hoja (el encabezado se repite); lo que no se parte es la fila. */
+  .portfolio .plt .panel {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+  .portfolio .plt h2,
+  .portfolio .plt h3 {
+    break-after: avoid;
+  }
+  .portfolio .kpis.plt-k6 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 3mm;
+  }
+  .portfolio .plt .plt-sheet {
+    break-before: page;
+  }
+  .portfolio .plt-sheet h2 {
+    font-size: 15pt;
+    margin: 0 0 1mm;
+  }
+  .portfolio .plt-sheet h3 {
+    font-size: 10.5pt;
+    margin: 4mm 0 1.5mm;
+  }
+  .portfolio .plt-sheet p {
+    margin: 0 0 1.5mm;
+  }
+}
+
+/* La pantalla de Transferencia fija un ancho mínimo en la primera celda de cualquier tabla del Tablero. */
+.portfolio .plt table.data td:first-child {
+  min-width: 0;
+}
+.portfolio .plt td.plt-name {
+  min-width: 180px;
+}
+/* Los encabezados largos pasan a dos líneas en vez de cortar la última columna. */
+.portfolio .plt table.data th {
+  white-space: normal;
+}
+.portfolio .plt table.data th.r {
+  vertical-align: bottom;
+}
