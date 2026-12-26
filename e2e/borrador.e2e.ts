@@ -28,7 +28,7 @@ describe('e2e: borrador tras cierre forzado (CA-16)', () => {
       await again.waitFor();
       await expect.poll(() => again.inputValue()).toBe('SCADA Umaña (borrador e2e)');
       await second.page
-        .getByText('Lo que escribías quedó guardado como borrador y se recuperó.', { exact: false })
+        .getByText('Lo que escribía quedó guardado como borrador y se recuperó.', { exact: false })
         .waitFor();
       // Lo guardado de verdad no cambió: el borrador no es un guardado.
       const saved = await second.page.evaluate(() =>

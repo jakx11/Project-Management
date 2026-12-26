@@ -2,8 +2,8 @@ import { bookText, diffText, formatValue } from '../import/reasons';
 import type { Project } from '../model';
 import { tolerantKey } from '../portfolio/cells';
 import { taskKey } from '../schedule/compute';
-import { inheritFromParent } from '../schedule/edit';
-import { normalizeSchedule, parentIndexes, ROLLUP_FIELDS } from '../schedule/tree';
+import { adoptParentValues, parentKeysOf } from '../schedule/edit';
+import { normalizeSchedule, parentIndexes } from '../schedule/tree';
 import type { IsoDay, KeyDate, ScheduleData, Task } from '../schedule/types';
 import { keyDateKey, scheduleIssues } from '../schedule/validate';
 import type { BookKeyDateRow, BookTaskRow, ScheduleBookRead } from './book-types';
@@ -523,7 +523,7 @@ function merge(
     }
   }
 
-  inheritIntoBare(app.tasks, next.tasks);
+  next.tasks = [...adoptParentValues(next.tasks, parentKeysOf(app.tasks))];
 
   // ---- fechas clave (CR-33) ------------------------------------------------------------------------------------
   for (const { row: k, name, key } of keyDateRows) {
@@ -595,25 +595,6 @@ const withoutRolled = (row: BookTaskRow): BookTaskRow => ({
   baselineEnd: null,
   progressPct: null,
 });
-
-/**
- * Una tarea de la app que recibe sus primeras subtareas y ninguna trae fechas, duración ni avance: la primera los
- * hereda, para que importar no borre lo que la tarea tenía.
- */
-function inheritIntoBare(before: readonly Task[], after: Task[]): void {
-  const parents = parentIndexes(after);
-  const had = new Set(parentIndexes(before).flatMap((p) => (p === -1 ? [] : [taskKey(before[p]?.id ?? '')])));
-  const existing = new Map(before.map((t) => [taskKey(t.id), t]));
-  after.forEach((parent, p) => {
-    const old = existing.get(taskKey(parent.id));
-    if (old === undefined || had.has(taskKey(parent.id))) return;
-    const kids = parents.flatMap((at, i) => (at === p ? [i] : []));
-    const bare = kids.every((i) => ROLLUP_FIELDS.every((f) => after[i]?.[f] === null));
-    const first = kids[0];
-    if (!bare || first === undefined) return;
-    after[first] = inheritFromParent(before, after[first] as Task);
-  });
-}
 
 /** La duración que traía la celda (el lector la deja como texto con punto decimal); si no se lee, la redondeada. */
 function durationOf(raw: string, rounded: number | null): number {

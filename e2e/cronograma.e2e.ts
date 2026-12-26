@@ -289,7 +289,7 @@ describe('e2e: cronograma del proyecto (T360)', () => {
       await openTab(second.page);
       await second.page.getByText('Tarea sin guardar e2e').first().waitFor({ state: 'visible' });
       await second.page
-        .getByText('Lo que escribías quedó guardado como borrador y se recuperó.', { exact: false })
+        .getByText('Lo que escribía quedó guardado como borrador y se recuperó.', { exact: false })
         .waitFor();
       // Lo guardado de verdad no cambió: el borrador no es un guardado.
       const saved = await pulse<Response<{ schedule: { tasks: unknown[] } }>>(

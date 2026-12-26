@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ScheduleTemplate } from '../../../../shared/plant/schedule-template';
 import type { Client, ProjectView } from '../../../../renderer/api';
 import { Pill } from '../../../../renderer/ui/Pill';
-import { fixBaseline } from '../../schedule/edit';
+import { fixBaseline, openSchedule } from '../../schedule/edit';
 import { computeSchedule, cutoffOf, roundPct, type ScheduleComputed } from '../../schedule/compute';
 import type { ScheduleData } from '../../schedule/types';
 import { stepGroups } from '../../schedule/groups';
@@ -101,7 +101,7 @@ export function ScheduleTab({
   template?: ScheduleTemplate | undefined;
 }) {
   // En orden de árbol y con las tareas que tienen subtareas calculadas: así se ve y así se guarda.
-  const saved0 = useMemo(() => normalizeSchedule(view.schedule), [view.schedule]);
+  const saved0 = useMemo(() => openSchedule(view.schedule), [view.schedule]);
   const draft = useDraft<ScheduleDraft>(client, view.id, 'schedule', draftOf(saved0));
   const [shown, setShown] = useState<ViewKey>('tabla');
   const [errors, setErrors] = useState<ScheduleErrors>({});
@@ -177,10 +177,11 @@ export function ScheduleTab({
       return;
     }
     setBusy(true);
-    setRemovedFrom(null);
     try {
       const result = await client.projects.update(view.id, 'schedule', rows);
       if (result.ok) {
+        // «Deshacer» dura hasta que el cronograma queda guardado.
+        setRemovedFrom(null);
         setErrors({});
         const next = normalizeSchedule(result.value.schedule);
         setBase(next);

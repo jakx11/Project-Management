@@ -1,5 +1,13 @@
 import { taskKey } from './compute';
-import { branchRename, descendantIndexes, indexOfId, normalizeSchedule, parentIndexes } from './tree';
+import {
+  ROLLUP_FIELDS,
+  branchRename,
+  descendantIndexes,
+  indexOfId,
+  levelsOf,
+  normalizeSchedule,
+  parentIndexes,
+} from './tree';
 import type { IsoDay, KeyDate, ScheduleData, Task } from './types';
 
 // Operaciones de edición del cronograma (spec pmo-cronograma CR-20, CR-24; plan §3.1, decisión D-3). Puras: devuelven
@@ -44,6 +52,52 @@ export function inheritFromParent(tasks: readonly Task[], child: Task): Task {
 }
 
 /**
+ * Pasa a la primera subtarea los datos de una tarea que si no los perdería al calcularse: porque recién gana
+ * subtareas (`hadChildren` dice cuáles ya las tenían) o porque ninguna de las que tiene trae un solo dato. De arriba
+ * hacia abajo, para que lo heredado siga bajando. Devuelve las mismas tareas si no hay nada que pasar.
+ */
+export function adoptParentValues(
+  tasks: readonly Task[],
+  hadChildren?: ReadonlySet<string>,
+): readonly Task[] {
+  const parents = parentIndexes(tasks);
+  if (parents.every((p) => p === -1)) return tasks;
+  const levels = levelsOf(tasks);
+  const out = [...tasks];
+  let changed = false;
+  const topDown = tasks.map((_, i) => i).sort((a, b) => (levels[a] as number) - (levels[b] as number));
+  for (const p of topDown) {
+    const first = parents.indexOf(p);
+    if (first === -1) continue;
+    const bare = descendantIndexes(out, p).every((i) => ROLLUP_FIELDS.every((f) => out[i]?.[f] === null));
+    const gains = hadChildren !== undefined && !hadChildren.has(taskKey((out[p] as Task).id));
+    if (!bare && !gains) continue;
+    const child = out[first] as Task;
+    // `inheritFromParent` busca la madre entre las demás, y solo actúa sobre su primera subtarea.
+    const next = inheritFromParent(
+      out.filter((t, i) => i !== first && (parents[i] !== p || i === p)),
+      child,
+    );
+    if (ROLLUP_FIELDS.some((f) => next[f] !== child[f])) {
+      out[first] = next;
+      changed = true;
+    }
+  }
+  return changed ? out : tasks;
+}
+
+/** Las claves de las tareas que tienen subtareas. */
+export function parentKeysOf(tasks: readonly Task[]): Set<string> {
+  return new Set(parentIndexes(tasks).flatMap((p) => (p === -1 ? [] : [taskKey((tasks[p] as Task).id)])));
+}
+
+/** El cronograma guardado tal como se abre: sin perder datos de 2.2 o importados que quedaban en la tarea madre. */
+export function openSchedule<T extends ScheduleData>(s: T): T {
+  const tasks = adoptParentValues(s.tasks);
+  return normalizeSchedule(tasks === s.tasks ? s : { ...s, tasks: [...tasks] });
+}
+
+/**
  * Agrega una tarea nueva (principal o subtarea, según su código) en la posición `at` (al final, sin ella): el árbol
  * manda sobre las subtareas; en las principales importa (p. ej. al final de su paso en una planta).
  */
@@ -69,9 +123,11 @@ export function replaceTask(s: ScheduleData, index: number, task: Task): Schedul
     const id = i === index ? task.id : (renames.get(taskKey(t.id)) ?? t.id);
     return { ...row, id, dependsOn: follow(row.dependsOn) };
   });
+  // Con su código nuevo puede haber quedado como la primera subtarea de una tarea que tenía datos.
+  const had = new Set([...parentKeysOf(s.tasks)].map((key) => taskKey(renames.get(key) ?? key)));
   return normalizeSchedule({
     ...s,
-    tasks,
+    tasks: [...adoptParentValues(tasks, had)],
     keyDates: s.keyDates.map((k) => ({ ...k, linkedTaskId: follow(k.linkedTaskId) })),
   });
 }

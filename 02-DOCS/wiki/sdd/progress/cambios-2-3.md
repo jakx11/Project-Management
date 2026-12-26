@@ -29,3 +29,9 @@ Decisiones que la spec no fijaba. Cada una se puede cambiar.
 | 11 | En el Excel, «Fecha real o confirmada» pasa a «Fecha real». El nombre anterior se sigue reconociendo. | Par «Fecha planificada / Fecha real». | Conservar «o confirmada». |
 | 12 | «Inicio de línea base» y «Fin de línea base» reemplazan a «Inicio base» y «Fin base». | Regla de pares de la spec. | — |
 | 13 | Las columnas del libro de transferencia difieren del libro 27 en «Verificación»; el archivo de encabezados de prueba se actualizó. | La spec cambia el término también en Excel. | — |
+| 14 | Al abrir un cronograma guardado cuya tarea madre tenía datos y sus subtareas ninguno, los datos pasan a la primera subtarea (con más hermanas sin avance, el % de la madre baja según la regla). | No perder lo guardado. | Dejar que el cálculo los borre. |
+| 15 | En la primera importación, si solo la fila resumen del libro trae datos y sus subtareas ninguno, se ignoran (spec: «los valores calculados que traiga el libro se ignoran»). | Lo pide la spec; el libro conserva el dato. | Pasarlos a la primera subtarea. |
+| 16 | La importación no hace cumplir el máximo de diez niveles; la app sí al capturar. | Solo afecta a un libro hecho a mano. | Saltar esas filas con un aviso. |
+| 17 | Los roles («Gerente de Proyecto de Tecnología») y los nombres de PC y fases conservan sus mayúsculas; los textos del catálogo de más de 160 caracteres, los «es obligatorio», el aviso de eliminar proyecto, la ayuda de estado y el aviso de cambio de lista no se acortaron. | Son valores guardados, contenido del protocolo o avisos en los que cada dato importa. | Acortarlos. |
+| 18 | «Dueño del negocio», «Socio de negocio de TI» y «Comentario de estado» también como encabezados de Excel (los anteriores se reconocen). Los valores sugeridos de responsable no cambian. | Mayúsculas y vocabulario de la spec. | Dejar los encabezados. |
+

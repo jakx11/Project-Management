@@ -98,7 +98,7 @@ export function compareCodes(a: string, b: string): number {
  * lugares que ya ocupaba su familia: `M-2` queda antes que `M-10` sin mover una tarea `7` de donde la pusieron.
  */
 function sortByFamily(tasks: readonly Coded[], rows: readonly number[]): number[] {
-  const family = (i: number) => taskKey((tasks[i] as Coded).id).replace(/\d+$/, '');
+  const family = (i: number) => taskKey((tasks[i] as Coded).id).replace(/(?<!\d)\d+$/, '');
   const members = new Map<string, number[]>();
   for (const i of rows) members.set(family(i), [...(members.get(family(i)) ?? []), i]);
   for (const list of members.values())
