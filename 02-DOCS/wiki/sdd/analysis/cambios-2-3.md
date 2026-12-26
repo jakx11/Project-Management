@@ -1,5 +1,5 @@
 ---
-status: análisis, pendiente de decisiones y diseño aprobado
+status: decisiones tomadas, diseño pendiente de aprobación
 date: 2026-12-25
 base: refs/heads/claude/plantas-reporte-98965f (2.2.0, sin publicar)
 ---
@@ -80,6 +80,11 @@ Causa probable (lectura de CSS, sin reproducir): el campo «Duración» se pinta
 - En cronograma no se renumera al borrar (rompería la importación); borrar una tarea borra sus subtareas, con confirmación.
 - IDs existentes no cambian.
 
-## Decisiones pendientes
+## Decisiones del usuario (2026-12-25)
 
-D1 tratamiento (tú / usted) · D2 numeración en plantas · D3 avance de una tarea con subtareas · D4 palabra por «paquete».
+- **D1 Tono:** de **usted**, en toda la app.
+- **D2 Plantas:** subtareas como `P8-04.1`, `P8-04.1.1`; los 12 pasos se conservan.
+- **D3 Avance y fechas** de una tarea con subtareas: **se calculan** de las subtareas; el total no cuenta doble.
+- **D4 «Paquete»:** pasa a **«Verificación»** («Lista de verificación», «Avance de la verificación»).
+
+El diseño (boceto) está pendiente de aprobación.
