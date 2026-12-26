@@ -77,3 +77,4 @@
 | Plan y tareas T01–T13: `cambios-2-3` | `02-DOCS/wiki/sdd/plans/cambios-2-3.md` |
 | Análisis: `cambios-2-4` (revisión del usuario, 2.4) | `02-DOCS/wiki/sdd/analysis/cambios-2-4.md` |
 | Spec — reportes, obligatorios y manual (`cambios-2-4`, 2.4) | `02-DOCS/wiki/sdd/specs/cambios-2-4.md` |
+| Plan y tareas T01–T12: `cambios-2-4` | `02-DOCS/wiki/sdd/plans/cambios-2-4.md` |
