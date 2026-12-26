@@ -176,12 +176,13 @@ export function ScheduleTab({
       setErrors(issuesToErrors(issues));
       return;
     }
+    const undoAtSend = removedFrom;
     setBusy(true);
     try {
       const result = await client.projects.update(view.id, 'schedule', rows);
       if (result.ok) {
-        // «Deshacer» dura hasta que el cronograma queda guardado.
-        setRemovedFrom(null);
+        // «Deshacer» dura hasta que el cronograma queda guardado; uno borrado mientras se guardaba lo conserva.
+        setRemovedFrom((now) => (now === undoAtSend ? null : now));
         setErrors({});
         const next = normalizeSchedule(result.value.schedule);
         setBase(next);
@@ -218,7 +219,7 @@ export function ScheduleTab({
       }
       setStale(false);
       setRemovedFrom(null);
-      const next = normalizeSchedule(result.value.schedule);
+      const next = openSchedule(result.value.schedule);
       setBase(next);
       draft.markSaved(draftOf(next));
       setErrors({});

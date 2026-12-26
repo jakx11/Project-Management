@@ -2,6 +2,7 @@ import { taskKey } from './compute';
 import {
   ROLLUP_FIELDS,
   branchRename,
+  compareCodes,
   descendantIndexes,
   indexOfId,
   levelsOf,
@@ -52,13 +53,15 @@ export function inheritFromParent(tasks: readonly Task[], child: Task): Task {
 }
 
 /**
- * Pasa a la primera subtarea los datos de una tarea que si no los perdería al calcularse: porque recién gana
+ * Pasa a la primera subtarea (la de menor código) los datos de una tarea que si no los perdería al calcularse: porque recién gana
  * subtareas (`hadChildren` dice cuáles ya las tenían) o porque ninguna de las que tiene trae un solo dato. De arriba
  * hacia abajo, para que lo heredado siga bajando. Devuelve las mismas tareas si no hay nada que pasar.
+ * Con `whenBare` en falso solo cuenta lo primero: al editar, una subtarea que se vacía se queda vacía.
  */
 export function adoptParentValues(
   tasks: readonly Task[],
   hadChildren?: ReadonlySet<string>,
+  whenBare = true,
 ): readonly Task[] {
   const parents = parentIndexes(tasks);
   if (parents.every((p) => p === -1)) return tasks;
@@ -67,9 +70,13 @@ export function adoptParentValues(
   let changed = false;
   const topDown = tasks.map((_, i) => i).sort((a, b) => (levels[a] as number) - (levels[b] as number));
   for (const p of topDown) {
-    const first = parents.indexOf(p);
-    if (first === -1) continue;
-    const bare = descendantIndexes(out, p).every((i) => ROLLUP_FIELDS.every((f) => out[i]?.[f] === null));
+    const kids = parents.flatMap((at, i) => (at === p ? [i] : []));
+    if (kids.length === 0) continue;
+    const first = kids.reduce((min, i) =>
+      compareCodes((out[i] as Task).id, (out[min] as Task).id) < 0 ? i : min,
+    );
+    const bare =
+      whenBare && descendantIndexes(out, p).every((i) => ROLLUP_FIELDS.every((f) => out[i]?.[f] === null));
     const gains = hadChildren !== undefined && !hadChildren.has(taskKey((out[p] as Task).id));
     if (!bare && !gains) continue;
     const child = out[first] as Task;
@@ -127,7 +134,7 @@ export function replaceTask(s: ScheduleData, index: number, task: Task): Schedul
   const had = new Set([...parentKeysOf(s.tasks)].map((key) => taskKey(renames.get(key) ?? key)));
   return normalizeSchedule({
     ...s,
-    tasks: [...adoptParentValues(tasks, had)],
+    tasks: [...adoptParentValues(tasks, had, false)],
     keyDates: s.keyDates.map((k) => ({ ...k, linkedTaskId: follow(k.linkedTaskId) })),
   });
 }

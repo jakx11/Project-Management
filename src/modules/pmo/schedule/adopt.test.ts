@@ -56,3 +56,19 @@ describe('abrir un cronograma guardado antes de las subtareas', () => {
     expect(openSchedule(flat)).toBe(flat);
   });
 });
+
+describe('vaciar y cambiar el código a la vez', () => {
+  it('lo vaciado no vuelve', () => {
+    const before = schedule(task('M-5', DATA), task('M-5.1', DATA));
+    const after = replaceTask(before, 1, task('M-5.2'));
+    for (const id of ['M-5', 'M-5.2']) expect(byId(after, id)?.progressPct).toBeNull();
+  });
+});
+
+describe('primera subtarea', () => {
+  it('es la de menor código, no la primera de la lista', () => {
+    const opened = openSchedule(schedule(task('M-5', DATA), task('M-5.2'), task('M-5.1')));
+    expect(byId(opened, 'M-5.1')).toMatchObject(DATA);
+    expect(byId(opened, 'M-5.2')?.progressPct).toBeNull();
+  });
+});

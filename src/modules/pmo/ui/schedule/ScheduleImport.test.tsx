@@ -453,6 +453,27 @@ describe('T354: resultado y «Deshacer importación»', () => {
     expect(status.mock.calls.length).toBeGreaterThan(1);
   });
 
+  it('tras deshacer, un cronograma anterior con datos en la tarea madre no se muestra vacío', async () => {
+    let restored = false;
+    const legacy = schedule([task({ id: '1', progressPct: 40 }), task({ id: '1.1' })]);
+    const { client } = applied({
+      undo: () => {
+        restored = true;
+        return ok({ restored: ['P-014'], removed: [], pending: [] });
+      },
+      get: () => ok(viewWith(restored ? legacy : schedule([task({ id: '2' })]))),
+    });
+    await importIt(client);
+    await userEvent.click(await screen.findByRole('button', { name: 'Deshacer importación' }));
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Deshacer importación' }),
+    );
+    await screen.findByRole('heading', { name: 'Importación deshecha' });
+    await userEvent.click(screen.getByRole('button', { name: 'Ir al cronograma' }));
+    const row = screen.getByRole('button', { name: 'Editar tarea 1.1' }).closest('tr') as HTMLElement;
+    expect(row.textContent).toContain('40');
+  });
+
   it('un deshacer que falla con UndoStale lo dice y retira la oferta', async () => {
     const text = 'Ya no se puede deshacer: hubo otro cambio de datos después de importar.';
     const { client } = applied({ undo: () => err('UndoStale', text) });
