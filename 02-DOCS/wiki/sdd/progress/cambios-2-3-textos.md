@@ -10,6 +10,8 @@ slug: cambios-2-3-textos
 
 # Textos: antes (2.2) y después (2.3)
 
+**Aprobada por el usuario el 2026-12-26.**
+
 Generada comparando los textos visibles del código, del catálogo y de la plantilla Excel de plantas.
 329 textos cambiados, 25 nuevos y 18 retirados. 135 marcados como instrucción (columna «I»): se muestran justificados.
 Un guion (—) indica que el texto no existía o ya no existe. Las plantillas se ven partidas donde llevan un dato variable.
