@@ -236,6 +236,12 @@ export function PortfolioScreen({
             onRefresh={refresh}
             refreshing={loading}
             onPrint={() => void printer.print(printRequest())}
+            onHtml={() =>
+              void printer.saveHtml(
+                `Tablero-${tabLabel.replace(/\s+/g, '-')}-${cutoff}`,
+                tab === 'plantas' ? 'Reporte de plantas nuevas' : `Tablero del portafolio · ${tabLabel}`,
+              )
+            }
             printing={printer.printing}
             plants={tab === 'plantas'}
           />

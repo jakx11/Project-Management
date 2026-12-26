@@ -111,6 +111,18 @@ const startApp = (): void => {
             : await dialog.showSaveDialog(mainWindow, options);
         return result.canceled || result.filePath === undefined ? null : result.filePath;
       },
+      chooseHtmlPath: async (defaultName) => {
+        const options = {
+          title: 'Guardar el reporte HTML',
+          defaultPath: path.join(app.getPath('documents'), defaultName),
+          filters: [{ name: 'Página web', extensions: ['html'] }],
+        };
+        const result =
+          mainWindow === null
+            ? await dialog.showSaveDialog(options)
+            : await dialog.showSaveDialog(mainWindow, options);
+        return result.canceled || result.filePath === undefined ? null : result.filePath;
+      },
       // Importar desde Excel (plan pmo-importacion §3.4): un solo archivo .xlsx; la ruta nunca va al renderer.
       chooseWorkbook: async () => {
         const options = {

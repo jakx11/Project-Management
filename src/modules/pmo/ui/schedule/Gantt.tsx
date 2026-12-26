@@ -127,7 +127,7 @@ export function Gantt({ schedule, computed, cutoff, goToTask, plant }: ViewProps
             {GANTT_TEXTS.legendCut}
           </span>
         </div>
-        <div className="cr-gwrap">
+        <div className="cr-gwrap" data-no-html>
           <div className="cr-axis" aria-hidden="true">
             <div className="lab">Tarea</div>
             <div className="tl">

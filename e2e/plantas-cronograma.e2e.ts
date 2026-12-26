@@ -94,7 +94,8 @@ describe('cronograma precargado de una planta', () => {
       dialog.showSaveDialog = (() =>
         Promise.resolve({ canceled: false, filePath: chosen })) as typeof dialog.showSaveDialog;
     }, pdf);
-    await page.getByRole('button', { name: 'Imprimir o guardar como PDF' }).click();
+    await page.getByRole('button', { name: 'Exportar reporte' }).click();
+    await page.getByRole('button', { name: 'PDF', exact: true }).click();
     await savePreview(page);
     await page.getByText('PDF guardado.').waitFor({ state: 'visible', timeout: 30_000 });
     expect(existsSync(pdf)).toBe(true);

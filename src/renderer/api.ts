@@ -1,4 +1,5 @@
 import type { ProjectView, ProjectSummary } from '../modules/pmo/main/service';
+import type { ReportContent } from '../shared/report';
 import type { ApplyResult, RecoveryFailure, ScanResult } from '../modules/pmo/main/recovery';
 import type { TeamParamsRead } from '../modules/pmo/main/params';
 import type { BookSection, Section, SectionRows } from '../modules/pmo/model';
@@ -114,6 +115,10 @@ export interface PdfDocument {
 }
 
 export interface Client {
+  /** Reporte HTML (spec cambios-2-4, CR-12): el principal arma el archivo y pide dónde guardarlo. */
+  report: {
+    saveHtml(args: { name: string; content: ReportContent }): Promise<Result<{ saved: boolean }>>;
+  };
   /** Guardar o descartar el PDF que se está viendo. Cancelar el cuadro = `{ saved: false }` y sigue disponible. */
   pdf: {
     save(args: { id: string }): Promise<Result<{ saved: boolean }>>;

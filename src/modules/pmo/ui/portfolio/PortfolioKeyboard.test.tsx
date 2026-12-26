@@ -129,8 +129,8 @@ describe('T120: orden de foco y recorrido con Tab', () => {
       names.findIndex((n) => (typeof name === 'string' ? n === name : name.test(n)));
     // Cabecera y titular antes que las pestañas; pestañas antes que filtros; filtros antes que avisos y contenido.
     expect(at('Actualizar')).toBeGreaterThanOrEqual(0);
-    expect(at('Actualizar')).toBeLessThan(at('Imprimir o guardar como PDF'));
-    expect(at('Imprimir o guardar como PDF')).toBeLessThan(at(/^Portafolio/));
+    expect(at('Actualizar')).toBeLessThan(at('Exportar reporte'));
+    expect(at('Exportar reporte')).toBeLessThan(at(/^Portafolio/));
     expect(at(/^Portafolio/)).toBeLessThan(at('Archivo'));
     const filters = ['Archivo', 'Gerente', 'Tipo de proyecto', 'Nivel', 'Salud', 'Fecha de corte'].map(at);
     expect(filters).toEqual([...filters].sort((a, b) => a - b));
@@ -295,9 +295,11 @@ describe('T120: acciones con Enter y Espacio', () => {
       </main>,
     );
     await screen.findByRole('tablist');
-    const print = screen.getByRole('button', { name: 'Imprimir o guardar como PDF' });
+    const print = screen.getByRole('button', { name: 'Exportar reporte' });
     print.focus();
     await user.keyboard('{Enter}');
+    // En el diálogo: Cancelar → HTML → PDF.
+    await user.keyboard('{Tab}{Tab}{Enter}');
     expect(exportPdf).toHaveBeenCalledTimes(1);
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /Preparando/ }));
     expect(tabbables()).toContain(screen.getByRole('button', { name: /Preparando/ }));
@@ -429,7 +431,8 @@ describe('T120: axe en cada pestaña y en cada estado', () => {
       </main>,
     );
     await screen.findByRole('tablist');
-    await user.click(screen.getByRole('button', { name: 'Imprimir o guardar como PDF' }));
+    await user.click(screen.getByRole('button', { name: 'Exportar reporte' }));
+    await user.click(screen.getByRole('button', { name: 'PDF' }));
     await screen.findByRole('alert');
     await expectNoViolations();
   });

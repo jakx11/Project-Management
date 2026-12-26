@@ -13,7 +13,7 @@ const view = () =>
     }),
   );
 
-const print = () => screen.getByRole('button', { name: /Imprimir o guardar como PDF|Preparando/ });
+const print = () => screen.getByRole('button', { name: /Exportar reporte|Preparando/ });
 
 describe('T337: impresión del cronograma', () => {
   it('el encabezado impreso lleva el nombre del proyecto, la fecha de corte usada y la versión de la línea base', () => {
@@ -40,15 +40,19 @@ describe('T337: impresión del cronograma', () => {
     const { client, exportPdf } = scheduleClient();
     showSchedule(client, view());
     await userEvent.click(print());
+    await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
     expect(exportPdf).toHaveBeenLastCalledWith({ projectId: 'P-014', view: 'tabla' });
     await userEvent.click(screen.getByRole('button', { name: 'Gantt' }));
     await userEvent.click(print());
+    await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
     expect(exportPdf).toHaveBeenLastCalledWith({ projectId: 'P-014', view: 'gantt' });
     await userEvent.click(screen.getByRole('button', { name: 'Fechas clave' }));
     await userEvent.click(print());
+    await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
     expect(exportPdf).toHaveBeenLastCalledWith({ projectId: 'P-014', view: 'fechas' });
     await userEvent.click(screen.getByRole('button', { name: 'Resumen' }));
     await userEvent.click(print());
+    await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
     expect(exportPdf).toHaveBeenLastCalledWith({ projectId: 'P-014', view: 'resumen' });
   });
 
@@ -56,6 +60,7 @@ describe('T337: impresión del cronograma', () => {
     const saved = scheduleClient();
     showSchedule(saved.client, view());
     await userEvent.click(print());
+    await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
     expect(screen.queryByText('PDF guardado.')).toBeNull();
     await userEvent.click(await screen.findByRole('button', { name: 'Guardar PDF' }));
     expect(await screen.findByText('PDF guardado.')).toBeTruthy();
@@ -66,6 +71,7 @@ describe('T337: impresión del cronograma', () => {
     const { client, exportPdf } = scheduleClient({ savePdf: () => ok({ saved: false }) });
     showSchedule(client, view());
     await userEvent.click(print());
+    await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Guardar PDF' }));
     expect(exportPdf).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('dialog', { name: 'Vista previa del PDF' })).toBeTruthy();
@@ -78,6 +84,7 @@ describe('T337: impresión del cronograma', () => {
     const { client } = scheduleClient({ exportPdf: () => err('CannotWrite', text) });
     showSchedule(client, view());
     await userEvent.click(print());
+    await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain(text);
     expect(screen.getByText('Sin cambios.')).toBeTruthy();
@@ -89,6 +96,7 @@ describe('T337: impresión del cronograma', () => {
     });
     showSchedule(client, view());
     await userEvent.click(print());
+    await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toBe('No se pudo guardar el PDF. Vuelva a intentarlo.');
   });
@@ -103,13 +111,14 @@ describe('T337: impresión del cronograma', () => {
     const { client, exportPdf } = scheduleClient({ exportPdf: () => pending });
     showSchedule(client, view());
     await userEvent.click(print());
+    await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
     const busy = screen.getByRole('button', { name: 'Preparando…' });
     expect(busy.getAttribute('aria-disabled')).toBe('true');
     expect((busy as HTMLButtonElement).disabled).toBe(false);
     await userEvent.click(busy);
     expect(exportPdf).toHaveBeenCalledTimes(1);
     release({ ok: true, value: PDF_DOC });
-    expect(await screen.findByRole('button', { name: 'Imprimir o guardar como PDF' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Exportar reporte' })).toBeTruthy();
   });
 
   it('la tabla impresa trae todas las columnas capturadas, solo en papel', async () => {

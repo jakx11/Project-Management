@@ -684,7 +684,8 @@ describe('T904: pestaña Plantas en la pantalla', () => {
     const user = userEvent.setup();
     const exportPdf = await open();
     await user.selectOptions(within(filterBar()).getByLabelText('Tipo de planta'), 'BESS');
-    await user.click(screen.getByRole('button', { name: 'Guardar en PDF' }));
+    await user.click(screen.getByRole('button', { name: 'Exportar reporte' }));
+    await user.click(screen.getByRole('button', { name: 'PDF' }));
     expect(exportPdf).toHaveBeenCalledWith(
       expect.objectContaining({ tab: 'plantas', plants: { type: 'BESS', status: null } }),
     );

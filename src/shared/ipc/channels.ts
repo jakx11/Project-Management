@@ -40,6 +40,7 @@ export const OPERATIONS = [
   'transfer.exportPdf',
   'pdf.save',
   'pdf.discard',
+  'report.saveHtml',
 ] as const;
 
 export type Operation = (typeof OPERATIONS)[number];

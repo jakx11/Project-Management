@@ -67,6 +67,8 @@ const corruptError = (): Error =>
     errstr: 'database disk image is malformed',
   });
 
+const EMPTY_REPORT = { title: 'Reporte', meta: [], figures: [], blocks: [] };
+
 const start = (migrations?: AppOptions['migrations'], extra: Partial<AppOptions> = {}) =>
   createApp({
     userDataDir: userData,
@@ -77,6 +79,10 @@ const start = (migrations?: AppOptions['migrations'], extra: Partial<AppOptions>
       chooseFolder: () => Promise.resolve(folderChoice),
       chooseSavePath: () => Promise.resolve(saveChoice),
       choosePdfPath: (defaultName) => {
+        pdfNames.push(defaultName);
+        return Promise.resolve(pdfChoice);
+      },
+      chooseHtmlPath: (defaultName) => {
         pdfNames.push(defaultName);
         return Promise.resolve(pdfChoice);
       },
@@ -287,10 +293,18 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     ],
     'pdf.save': [[], ['x'], [{}], [{ id: '' }], [{ id: 'a', path: 'C:\\salida.pdf' }]],
     'pdf.discard': [[], ['x'], [{}], [{ id: '' }]],
+    'report.saveHtml': [
+      [],
+      [{}],
+      [{ name: '../x', content: EMPTY_REPORT }],
+      [{ name: 'C:\\x', content: EMPTY_REPORT }],
+      [{ name: 'x', content: { ...EMPTY_REPORT, extra: 1 } }],
+      [{ name: 'x', content: { ...EMPTY_REPORT, blocks: [{ kind: 'html', text: 'a' }] } }],
+    ],
   };
 
-  it('la tabla cubre las 37 operaciones del contrato', () => {
-    expect(OPERATIONS).toHaveLength(37);
+  it('la tabla cubre las 38 operaciones del contrato', () => {
+    expect(OPERATIONS).toHaveLength(38);
     expect(Object.keys(BAD).sort()).toEqual([...OPERATIONS].sort());
   });
 
@@ -528,6 +542,7 @@ describe('T026: recuperar con la base rota', () => {
         chooseFolder: () => new Promise((resolve) => answers.push(resolve)),
         chooseSavePath: () => Promise.resolve(null),
         choosePdfPath: () => Promise.resolve(null),
+        chooseHtmlPath: () => Promise.resolve(null),
         chooseWorkbook: () => Promise.resolve(null),
       },
     });
@@ -823,6 +838,7 @@ describe('T031: «Recuperar» solo con una base realmente rota', () => {
       },
       chooseSavePath: () => Promise.resolve(null),
       choosePdfPath: () => Promise.resolve(null),
+      chooseHtmlPath: () => Promise.resolve(null),
       chooseWorkbook: () => Promise.resolve(null),
     },
     ...extra,
@@ -967,6 +983,7 @@ describe('recorrido completo por window.pulse', () => {
             return Promise.resolve(saveChoice);
           },
           choosePdfPath: () => Promise.resolve(null),
+          chooseHtmlPath: () => Promise.resolve(null),
           chooseWorkbook: () => Promise.resolve(null),
         },
       });
@@ -1339,6 +1356,27 @@ const exportAndSave = async (operation: Operation, args: unknown) => {
   if (!made.ok) return made;
   return app.handle('pdf.save', [{ id: (made.value as { id: string }).id }]);
 };
+
+describe('CR-12: report.saveHtml', () => {
+  const save = () =>
+    app.handle('report.saveHtml', [{ name: 'Tablero-Portafolio-2027-03-01', content: EMPTY_REPORT }]);
+
+  it('pide dónde guardar, con extensión .html, y escribe el archivo armado', async () => {
+    pdfChoice = path.join(dir, 'reporte.html');
+    expect(await save()).toEqual({ ok: true, value: { saved: true } });
+    expect(pdfNames).toEqual(['Tablero-Portafolio-2027-03-01.html']);
+    expect(readFileSync(pdfChoice, 'utf8')).toMatch(/^<!DOCTYPE html>/);
+  });
+
+  it('cancelar no escribe; un destino imposible responde sin la ruta', async () => {
+    pdfChoice = null;
+    expect(await save()).toEqual({ ok: true, value: { saved: false } });
+    pdfChoice = path.join(dir, 'no-existe', 'r.html');
+    const failed = await save();
+    expect(failed).toMatchObject({ ok: false, code: 'ReportNotSaved' });
+    expect(JSON.stringify(failed)).not.toContain('no-existe');
+  });
+});
 
 describe('portfolio.exportPdf (T119; AC14)', () => {
   const exportPdf = (request: unknown = PDF_REQUEST) => exportAndSave('portfolio.exportPdf', request);
@@ -2554,6 +2592,7 @@ describe('T350: schedule.exportExcel (CR-30)', () => {
           return Promise.resolve(saveChoice);
         },
         choosePdfPath: () => Promise.resolve(null),
+        chooseHtmlPath: () => Promise.resolve(null),
         chooseWorkbook: () => Promise.resolve(null),
       },
     });
@@ -2625,6 +2664,7 @@ describe('T402: transfer.exportExcel y transfer.exportPdf (provisionales, plan p
           dialogCalls.push(name);
           return Promise.resolve(saveChoice);
         },
+        chooseHtmlPath: () => Promise.resolve(null),
         choosePdfPath: (name) => {
           dialogCalls.push(name);
           return Promise.resolve(saveChoice);
@@ -2740,6 +2780,7 @@ describe('CT-24, T437: transfer.exportExcel', () => {
           return Promise.resolve(saveChoice);
         },
         choosePdfPath: () => Promise.resolve(null),
+        chooseHtmlPath: () => Promise.resolve(null),
         chooseWorkbook: () => Promise.resolve(null),
       },
     });
@@ -3124,6 +3165,7 @@ describe('plantas por window.pulse (CA-01, CA-14, CA-15, CA-22)', () => {
           return Promise.resolve(saveTo);
         },
         choosePdfPath: () => Promise.resolve(null),
+        chooseHtmlPath: () => Promise.resolve(null),
         chooseWorkbook: () => Promise.resolve(null),
       },
     });

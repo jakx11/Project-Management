@@ -12,7 +12,7 @@ import { closeGracefully, go, launch, pulse, Sandbox, type Session, savePreview 
 const sandbox = new Sandbox();
 afterAll(() => sandbox.cleanup());
 
-const PRINT = 'Imprimir o guardar como PDF';
+const PRINT = 'Exportar reporte';
 
 /** Carpeta de ejemplo: dos libros de autores distintos, uno con proyecto cerrado, y un archivo que no se puede leer. */
 async function sampleFolder(): Promise<string> {
@@ -98,6 +98,7 @@ describe('e2e: Imprimir o guardar como PDF del Tablero (T119, AC14)', () => {
         if (/Content Security Policy|Refused to/i.test(message.text())) policy.push(message.text());
       });
       await page.getByRole('button', { name: PRINT }).click();
+      await page.getByRole('button', { name: 'PDF', exact: true }).click();
       const preview = page.getByRole('dialog', { name: 'Vista previa del PDF' });
       await preview.locator('canvas').first().waitFor({ state: 'visible', timeout: 60_000 });
       expect(existsSync(target)).toBe(false);
@@ -152,6 +153,7 @@ describe('e2e: Imprimir o guardar como PDF del Tablero (T119, AC14)', () => {
         const target = path.join(out, file);
         await fakeSaveDialog(session, target);
         await page.getByRole('button', { name: PRINT }).click();
+        await page.getByRole('button', { name: 'PDF', exact: true }).click();
         await savePreview(page);
         await expect.poll(() => existsSync(target), { timeout: 30_000 }).toBe(true);
         await page.getByText('PDF guardado.').waitFor({ state: 'visible' });
@@ -191,6 +193,7 @@ describe('e2e: Imprimir o guardar como PDF del Tablero (T119, AC14)', () => {
       });
 
       await page.getByRole('button', { name: PRINT }).click();
+      await page.getByRole('button', { name: 'PDF', exact: true }).click();
       await savePreview(page);
       await expect.poll(async () => (await savedOptions(session))?.length).toBe(2);
       await page.getByRole('button', { name: 'Cerrar' }).click();
@@ -230,6 +233,7 @@ describe('e2e: Imprimir o guardar como PDF del Tablero (T119, AC14)', () => {
       const page = await openBoard(session);
       await fakeSaveDialog(session, path.join(out, 'no-existe', 'tablero.pdf'));
       await page.getByRole('button', { name: PRINT }).click();
+      await page.getByRole('button', { name: 'PDF', exact: true }).click();
       await savePreview(page);
       const alert = page.getByRole('alert');
       await alert.waitFor({ state: 'visible', timeout: 30_000 });

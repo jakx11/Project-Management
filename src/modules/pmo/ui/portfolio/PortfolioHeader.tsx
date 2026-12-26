@@ -1,4 +1,5 @@
 import { PageHeader } from '../../../../renderer/ui/PageHeader';
+import { ReportButton } from '../../../../renderer/ui/ReportButton';
 import { StateIcon } from '../../../../renderer/ui/icons';
 import type { Summary } from '../../portfolio/aggregate-types';
 import type { LoadResult } from '../../portfolio/model';
@@ -79,10 +80,11 @@ interface TitleRowProps {
   stale: boolean;
   onRefresh: () => void;
   refreshing: boolean;
-  /** «Imprimir o guardar como PDF» (T119): pide el PDF; `printing` = trabajando. */
+  /** «Exportar reporte» (spec cambios-2-4, CR-11): PDF o HTML; `printing` = trabajando. */
   onPrint: () => void;
+  onHtml: () => void;
   printing: boolean;
-  /** Pestaña Plantas: sin el titular de salud de los proyectos, y el botón dice «Guardar en PDF». */
+  /** Pestaña Plantas: sin el titular de salud de los proyectos. */
   plants: boolean;
 }
 
@@ -94,6 +96,7 @@ export function PortfolioTitleRow({
   onRefresh,
   refreshing,
   onPrint,
+  onHtml,
   printing,
   plants,
 }: TitleRowProps) {
@@ -163,30 +166,7 @@ export function PortfolioTitleRow({
           </svg>
           Actualizar
         </button>
-        {/* `aria-disabled` y no `disabled`: un botón deshabilitado pierde el foco y el teclado quedaría sin lugar. */}
-        <button
-          className="btn small primary"
-          type="button"
-          aria-disabled={printing ? 'true' : undefined}
-          aria-busy={printing}
-          onClick={() => {
-            if (!printing) onPrint();
-          }}
-        >
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M4.5 6V2.5h7V6M4.5 11.5h-2V6h11v5.5h-2M4.5 9.5h7v4h-7z" />
-          </svg>
-          {printing ? 'Preparando…' : plants ? 'Guardar en PDF' : 'Imprimir o guardar como PDF'}
-        </button>
+        <ReportButton busy={printing} onPdf={onPrint} onHtml={onHtml} className="btn small primary" />
       </div>
     </div>
   );

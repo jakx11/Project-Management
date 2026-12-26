@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import type { Client, PdfRequest } from '../../../../renderer/api';
+import { useHtmlReport } from '../../../../renderer/ui/ReportButton';
 import { usePdfPreview } from '../../../../renderer/ui/PdfPreview';
 import logo from '../../../../renderer/assets/somoscmi.png';
 import { looksTechnical } from './DataTabModel';
@@ -25,6 +26,8 @@ export interface PrintState {
   print: (request: PdfRequest) => Promise<void>;
   /** El diálogo de vista previa, para ponerlo en la pantalla. */
   preview: ReactNode;
+  /** Guarda la pestaña visible como HTML: nombre del archivo y título. */
+  saveHtml: (name: string, title: string) => Promise<void>;
 }
 
 /** Estado del botón: ocupado mientras trabaja (una sola petición a la vez) y el resultado para mostrarlo. */
@@ -33,6 +36,8 @@ export function usePrintPdf(client: Client): PrintState {
   const [note, setNote] = useState<PrintNote>(null);
   const busy = useRef(false);
   const { show, dialog } = usePdfPreview(client, () => setNote({ kind: 'saved', text: 'PDF guardado.' }));
+
+  const saveHtml = useHtmlReport(client, setNote);
 
   const print = useCallback(
     async (request: PdfRequest) => {
@@ -53,7 +58,7 @@ export function usePrintPdf(client: Client): PrintState {
     },
     [client, show],
   );
-  return { printing, note, print, preview: dialog };
+  return { printing, note, print, preview: dialog, saveHtml };
 }
 
 /** Resultado de la última impresión: la confirmación en una región de estado y el fallo como aviso visible. */

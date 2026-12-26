@@ -4,6 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
+import { buildHtmlReport } from './html-report';
 import { WEIGHTED_FACTORS, type TeamParams } from '../modules/pmo/domain/types';
 import { exportScheduleToXlsx } from '../modules/pmo/export/schedule-xlsx';
 import { buildTransferWorkbook } from '../modules/pmo/export/transfer-xlsx';
@@ -66,6 +67,8 @@ export interface Dialogs {
   chooseSavePath(defaultName: string, startFolder?: string | undefined): Promise<string | null>;
   /** Ruta donde guardar el PDF del Tablero (T119), o `null` si la persona canceló. */
   choosePdfPath(defaultName: string): Promise<string | null>;
+  /** Ruta donde guardar el reporte HTML (spec cambios-2-4), o `null` si la persona canceló. */
+  chooseHtmlPath(defaultName: string): Promise<string | null>;
   /**
    * Libro `.xlsx` que importar (plan pmo-importacion §3.1), o `null` si la persona canceló. El cuadro es del
    * principal: el renderer nunca manda una ruta.
@@ -131,6 +134,8 @@ export const MESSAGES: Readonly<Record<string, string>> = {
   PdfFailed: 'No se pudo preparar el PDF. Vuelva a intentarlo.',
   PdfNotSaved:
     'No se pudo guardar el PDF. Compruebe que la carpeta existe y que el archivo no está abierto en otro programa, y vuelva a intentarlo.',
+  ReportNotSaved:
+    'No se pudo guardar el reporte. Compruebe que la carpeta existe y que el archivo no está abierto en otro programa, y vuelva a intentarlo.',
   PdfGone: 'Esta vista previa ya no está disponible. Ciérrela y vuelva a generar el PDF.',
   NotAPlant: 'Este proyecto no es una planta nueva.',
   NotStarted: 'Guarde la transferencia para exportarla o imprimirla.',
@@ -205,6 +210,32 @@ const pdfRequest = z.strictObject({
     }),
 });
 type PdfRequest = z.infer<typeof pdfRequest>;
+
+/** El reporte HTML llega como texto (spec cambios-2-4, D-3), con topes de sobra para 250 filas por tabla. */
+const reportText = z.string().max(20_000);
+const reportRow = z.array(reportText).max(100);
+const reportRequest = z.strictObject({
+  // Solo el nombre del archivo, sin carpetas.
+  name: z.string().regex(/^[\p{L}\p{N}-]{1,120}$/u),
+  content: z.strictObject({
+    title: reportText,
+    meta: z.array(z.tuple([reportText, reportText])).max(50),
+    figures: z.array(z.tuple([reportText, reportText, reportText])).max(200),
+    blocks: z
+      .array(
+        z.discriminatedUnion('kind', [
+          z.strictObject({ kind: z.literal('heading'), text: reportText }),
+          z.strictObject({ kind: z.literal('text'), text: reportText }),
+          z.strictObject({
+            kind: z.literal('table'),
+            headers: reportRow,
+            rows: z.array(reportRow).max(10_000),
+          }),
+        ]),
+      )
+      .max(5_000),
+  }),
+});
 
 const projectId = z.string().regex(PROJECT_ID_PATTERN);
 const section = z.enum(SECTIONS as readonly [string, ...string[]]);
@@ -282,6 +313,7 @@ const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
   'transfer.exportPdf': z.tuple([z.strictObject({ projectId, act: z.enum(['transferencia', 'final']) })]),
   'pdf.save': z.tuple([z.strictObject({ id: z.string().min(1).max(100) })]),
   'pdf.discard': z.tuple([z.strictObject({ id: z.string().min(1).max(100) })]),
+  'report.saveHtml': z.tuple([reportRequest]),
 } as Record<Operation, z.ZodType<unknown[]>>;
 
 /** Tope de un borrador: un formulario de una sección cabe de sobra; evita llenar memoria o disco. */
@@ -685,6 +717,16 @@ export function createApp(options: AppOptions): App {
     'pdf.discard': (_r, [{ id }]: [{ id: string }]) => {
       if (pendingPdf?.id === id) pendingPdf = null;
       return success(null);
+    },
+    'report.saveHtml': async (_r, [request]: [z.infer<typeof reportRequest>]) => {
+      const destination = await dialogs.chooseHtmlPath(`${request.name}.html`);
+      if (destination === null) return success({ saved: false });
+      try {
+        await writeFile(destination, buildHtmlReport(request.content), 'utf8');
+      } catch {
+        return failure('ReportNotSaved');
+      }
+      return success({ saved: true });
     },
     'teamFolder.problems': (r) => {
       const folder = teamFolderOf(r);

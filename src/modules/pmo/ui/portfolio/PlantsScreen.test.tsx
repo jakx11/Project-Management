@@ -65,7 +65,8 @@ describe('pestaña «Plantas» en la pantalla', () => {
   it('la petición del PDF lleva el estatus elegido', async () => {
     const exportPdf = await open();
     await select('Estatus', 'Rojo');
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar en PDF' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Exportar reporte' }));
+    await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
     expect(exportPdf).toHaveBeenCalledWith(
       expect.objectContaining({ plants: { type: null, status: 'Rojo' } }),
     );

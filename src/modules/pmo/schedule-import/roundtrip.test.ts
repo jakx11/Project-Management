@@ -80,6 +80,7 @@ function open(name: string): App {
       chooseFolder: () => Promise.resolve(team),
       chooseSavePath: () => Promise.resolve(choice),
       choosePdfPath: () => Promise.resolve(null),
+      chooseHtmlPath: () => Promise.resolve(null),
       chooseWorkbook: () => Promise.resolve(choice),
     },
     printPdf: () => Promise.resolve(new Uint8Array()),

@@ -36,6 +36,10 @@ export function fakeClient(overrides: Overrides = {}): Client {
     schedule: group('schedule', ['exportExcel', 'exportPdf']),
     scheduleImport: group('scheduleImport', ['inspect', 'apply']),
     transfer: group('transfer', ['exportExcel', 'exportPdf']),
+    report: {
+      saveHtml: () => ok({ saved: true }),
+      ...overrides.report,
+    } as Client['report'],
     pdf: {
       save: () => ok({ saved: true }),
       discard: () => ok(null),

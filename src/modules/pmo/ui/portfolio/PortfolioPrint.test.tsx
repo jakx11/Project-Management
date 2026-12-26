@@ -21,7 +21,7 @@ const projects = [
   portfolioProject('P-002', { general: { projectManager: 'Beto' } }),
 ];
 
-const PRINT = 'Imprimir o guardar como PDF';
+const PRINT = 'Exportar reporte';
 
 type ExportPdf = (r: PdfRequest) => Promise<Result<typeof PDF_DOC>>;
 
@@ -69,6 +69,7 @@ describe('T119: el botón', () => {
     await screen.findByRole('tablist');
     expect((printButton() as HTMLButtonElement).disabled).toBe(false);
     await userEvent.click(printButton());
+    await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
     expect(exportPdf).toHaveBeenCalledTimes(1);
     expect(exportPdf).toHaveBeenCalledWith({
       tab: 'portafolio',
@@ -100,6 +101,7 @@ describe('T119: el botón', () => {
     const cut = screen.getByLabelText('Fecha de corte');
     fireEvent.change(cut, { target: { value: '2027-01-15' } });
     await user.click(printButton());
+    await user.click(screen.getByRole('button', { name: 'PDF' }));
     expect(exportPdf).toHaveBeenCalledWith({
       tab: 'riesgos',
       filters: {
@@ -122,6 +124,8 @@ describe('T119: el botón', () => {
     await screen.findByRole('tablist');
     printButton().focus();
     await user.keyboard('{Enter}');
+    // En el diálogo: Cancelar → HTML → PDF.
+    await user.keyboard('{Tab}{Tab}{Enter}');
     const busy = printButton();
     expect(busy.textContent).toContain('Preparando…');
     expect(busy.getAttribute('aria-disabled')).toBe('true');
@@ -149,10 +153,14 @@ describe('T119: el botón', () => {
     await screen.findByRole('tablist');
     printButton().focus();
     await user.keyboard('{Enter}');
+    // En el diálogo: Cancelar → HTML → PDF.
+    await user.keyboard('{Tab}{Tab}{Enter}');
     await waitFor(() => expect(printButton().getAttribute('aria-disabled')).toBeNull());
     // La vista previa queda abierta: Escape la cierra y el foco vuelve al botón.
     await user.keyboard('{Escape}');
     await user.keyboard(' ');
+    // En el diálogo: Cancelar → HTML → PDF.
+    await user.keyboard('{Tab}{Tab}{Enter}');
     expect(exportPdf).toHaveBeenCalledTimes(2);
   });
 
@@ -163,6 +171,7 @@ describe('T119: el botón', () => {
     );
     await screen.findByRole('tablist');
     await userEvent.click(printButton());
+    await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Guardar PDF' }));
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByText(/PDF guardado/)).toBeNull();
@@ -172,6 +181,7 @@ describe('T119: el botón', () => {
     show(() => ok(PDF_DOC));
     await screen.findByRole('tablist');
     await userEvent.click(printButton());
+    await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
     await expectNoViolations();
     await userEvent.click(await screen.findByRole('button', { name: 'Guardar PDF' }));
     const status = await screen.findByText('PDF guardado.');
@@ -188,10 +198,12 @@ describe('T119: el botón', () => {
     show(exportPdf);
     await screen.findByRole('tablist');
     await user.click(printButton());
+    await user.click(screen.getByRole('button', { name: 'PDF' }));
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain(message);
     await expectNoViolations();
     await user.click(printButton());
+    await user.click(screen.getByRole('button', { name: 'PDF' }));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 
@@ -199,6 +211,7 @@ describe('T119: el botón', () => {
     show(() => err('PdfFailed', 'ENOENT: no such file C:\\Users\\ana\\secreto.pdf'));
     await screen.findByRole('tablist');
     await userEvent.click(printButton());
+    await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toMatch(/No se pudo/);
     expect(alert.textContent).not.toMatch(/ENOENT|secreto|Users/);
@@ -208,6 +221,7 @@ describe('T119: el botón', () => {
     show(() => Promise.reject(new Error('ENOENT C:\\secreto\\x.pdf')));
     await screen.findByRole('tablist');
     await userEvent.click(printButton());
+    await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toMatch(/No se pudo/);
     expect(alert.textContent).not.toMatch(/ENOENT|secreto/);

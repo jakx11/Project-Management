@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import type { Client } from '../../../../renderer/api';
+import { useHtmlReport } from '../../../../renderer/ui/ReportButton';
 import { usePdfPreview } from '../../../../renderer/ui/PdfPreview';
 import logo from '../../../../renderer/assets/somoscmi.png';
 import { PHASE_NAMES, roundPct } from '../../schedule/compute';
@@ -47,22 +48,8 @@ export function useSchedulePdf(client: Client, projectId: string) {
     },
     [client, projectId, show],
   );
-  return { printing, note, print, preview: dialog };
-}
-
-export function PrintButton({ printing, onPrint }: { printing: boolean; onPrint: () => void }) {
-  return (
-    <button
-      className="btn"
-      type="button"
-      aria-disabled={printing ? true : undefined}
-      onClick={() => {
-        if (!printing) onPrint();
-      }}
-    >
-      {printing ? 'Preparando…' : 'Imprimir o guardar como PDF'}
-    </button>
-  );
+  const saveHtml = useHtmlReport(client, setNote);
+  return { printing, note, print, preview: dialog, saveHtml };
 }
 
 export function PrintNotice({ note }: { note: PrintNote }) {

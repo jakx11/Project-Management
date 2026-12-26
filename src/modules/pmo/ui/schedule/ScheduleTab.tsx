@@ -29,7 +29,8 @@ import { ExcelNotice, ExportExcelButton, useScheduleExcel } from './ScheduleExce
 import { ImportButton, useScheduleImport } from './ScheduleImport';
 import { KeyDates } from './KeyDates';
 import { ScheduleSummary } from './ScheduleSummary';
-import { PrintButton, PrintHeader, PrintNotice, PrintTable, useSchedulePdf } from './SchedulePrint';
+import { PrintHeader, PrintNotice, PrintTable, useSchedulePdf } from './SchedulePrint';
+import { ReportButton } from '../../../../renderer/ui/ReportButton';
 import { TaskTable } from './TaskTable';
 import './schedule.css';
 
@@ -382,7 +383,16 @@ export function ScheduleTab({
               empty={schedule.tasks.length === 0}
               onExport={() => void excel.run()}
             />
-            <PrintButton printing={pdf.printing} onPrint={() => void pdf.print(shown)} />
+            <ReportButton
+              busy={pdf.printing}
+              onPdf={() => void pdf.print(shown)}
+              onHtml={() =>
+                void pdf.saveHtml(
+                  `${view.id}-cronograma-${shown}-${cutoff}`,
+                  `Cronograma · ${view.id} ${view.general.name}`,
+                )
+              }
+            />
           </div>
         </div>
         {dateNote === null ? null : (
@@ -475,12 +485,15 @@ export function ScheduleTab({
           </div>
         </section>
         {shown === 'tabla' ? <TaskTable {...props} /> : null}
-        {shown === 'tabla' ? (
-          <PrintTable
-            schedule={schedule}
-            computed={computed}
-            groups={plant === null ? null : stepGroups(schedule.tasks, plant.names)}
-          />
+        {shown === 'tabla' || shown === 'gantt' ? (
+          // En el Gantt solo sirve al reporte HTML: los dibujos no pasan, sus datos sí (spec cambios-2-4, D-3).
+          <div hidden={shown === 'gantt'} data-html-only={shown === 'gantt' || undefined}>
+            <PrintTable
+              schedule={schedule}
+              computed={computed}
+              groups={plant === null ? null : stepGroups(schedule.tasks, plant.names)}
+            />
+          </div>
         ) : null}
         {shown === 'resumen' ? <ScheduleSummary {...props} /> : null}
         {shown === 'fechas' ? <KeyDates {...props} /> : null}

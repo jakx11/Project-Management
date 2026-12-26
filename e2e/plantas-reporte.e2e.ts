@@ -117,7 +117,8 @@ async function savePdf(session: Session, target: string): Promise<void> {
     dialog.showSaveDialog = (() =>
       Promise.resolve({ canceled: false, filePath: chosen })) as typeof dialog.showSaveDialog;
   }, target);
-  await session.page.getByRole('button', { name: 'Guardar en PDF' }).click();
+  await session.page.getByRole('button', { name: 'Exportar reporte' }).click();
+  await session.page.getByRole('button', { name: 'PDF', exact: true }).click();
   await savePreview(session.page);
   await session.page.getByText('PDF guardado.').waitFor({ state: 'visible', timeout: 60_000 });
 }
