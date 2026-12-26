@@ -6,12 +6,13 @@ tags: [sdd, spec]
 timestamp: 2026-12-25T12:00:00Z
 topic: sdd
 slug: cambios-2-3
-status: draft
+status: clarified
 branch: claude/plantas-nuevas-lev-f73a88
 ---
 
 # Spec — Cambios de la revisión (2.3.0)
 
+> Spec aprobada por el usuario el 2026-12-25 («Apruebo la spec»).
 > Análisis: `../analysis/cambios-2-3.md`. Diseño aprobado el 2026-12-25 («Todo lo apruebo»), con el
 > borrado seguro añadido en esa misma respuesta.
 
