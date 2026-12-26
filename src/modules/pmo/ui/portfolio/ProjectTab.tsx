@@ -429,7 +429,7 @@ function RoutePanel({
                   <p className="stx">{label}</p>
                   {isNext && next.plannedDate !== null ? (
                     <p>
-                      {`Prevista ${longDate(next.plannedDate)}`}
+                      {`Fecha planificada: ${longDate(next.plannedDate)}`}
                       {late ? (
                         <span className="late">{` · vencida hace ${String(daysBetween(next.plannedDate, cutoff))} d`}</span>
                       ) : null}

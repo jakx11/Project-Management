@@ -77,7 +77,7 @@ describe('gantt.model', () => {
     });
   });
 
-  it('CR-23 · sin inicio o sin fin plan → sin barra; sin fechas base → sin barra base', () => {
+  it('CR-23 · sin inicio o sin fin planificado → sin barra; sin fechas base → sin barra base', () => {
     const s = schedule([
       task({ id: '1', plannedStart: '2027-03-01', plannedEnd: '2027-03-02' }),
       task({ id: '2' }),

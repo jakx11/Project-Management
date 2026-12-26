@@ -112,14 +112,14 @@ describe('T427: sin transferencia (CT-01)', () => {
     expect(chips.map((b) => b.textContent)).toEqual([
       'Resumen',
       'Entrega',
-      'Paquete',
+      'Verificación',
       'Pendientes',
       'Contratos y servicios',
       'Cierre y firmas',
     ]);
     expect(chips[0]?.getAttribute('aria-pressed')).toBe('true');
-    await userEvent.click(screen.getByRole('button', { name: 'Paquete' }));
-    expect(screen.getByRole('button', { name: 'Paquete' }).getAttribute('aria-pressed')).toBe('true');
+    await userEvent.click(screen.getByRole('button', { name: 'Verificación' }));
+    expect(screen.getByRole('button', { name: 'Verificación' }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('button', { name: 'Resumen' }).getAttribute('aria-pressed')).toBe('false');
   });
 
@@ -191,8 +191,8 @@ describe('T427: solo lectura (copia de otra persona)', () => {
     expect(screen.getByText(TEXTS.t211)).toBeTruthy();
     expect(screen.queryByRole('button', { name: TEXTS.t065 })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Descartar cambios' })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Paquete' }));
-    expect(screen.getByRole('button', { name: 'Paquete' }).getAttribute('aria-pressed')).toBe('true');
+    await userEvent.click(screen.getByRole('button', { name: 'Verificación' }));
+    expect(screen.getByRole('button', { name: 'Verificación' }).getAttribute('aria-pressed')).toBe('true');
     expect(c.update).not.toHaveBeenCalled();
     expect(c.saveDraft).not.toHaveBeenCalled();
   });

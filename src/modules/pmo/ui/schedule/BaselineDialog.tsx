@@ -82,8 +82,8 @@ export function BaselineDialog({
           </>
         ) : (
           <p className="sub">
-            Copia el inicio plan y el fin plan de cada una de las {String(leaves.length)} tareas a su inicio
-            base y fin base. Si hay cambios sin guardar, se guardan con la línea base.
+            Copia el inicio planificado y el fin planificado de cada una de las {String(leaves.length)} tareas
+            a su inicio base y fin base. Si hay cambios sin guardar, se guardan con la línea base.
           </p>
         )}
       </div>

@@ -2739,7 +2739,7 @@ describe('CT-24, T437: transfer.exportExcel', () => {
       'Resumen',
       'Entrega',
       'Fases',
-      'Paquete',
+      'Verificación',
       'Pendientes',
       'Contratos y servicios',
       'Cierre y firmas',
@@ -2749,7 +2749,7 @@ describe('CT-24, T437: transfer.exportExcel', () => {
     expect(wb.getWorksheet('_meta')?.getCell('B3').value).toBe('pmo-transferencia');
     expect(wb.getWorksheet('Resumen')?.getCell('A28').value).toBe('Fecha de corte usada');
     expect(wb.getWorksheet('Resumen')?.getCell('B28').value).toEqual(new Date('2027-03-01T00:00:00.000Z'));
-    expect(wb.getWorksheet('Paquete')?.getCell('A5').value).toBe('ID');
+    expect(wb.getWorksheet('Verificación')?.getCell('A5').value).toBe('ID');
     expect(wb.getWorksheet('Cierre y firmas')?.getCell('A5').value).toBe('Indicador');
   });
 

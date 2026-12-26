@@ -85,7 +85,7 @@ describe('AC4 — fecha fin anterior al inicio al llenar solo una (se descarta e
     expect(dropped).toEqual([
       {
         kind: 'dropped',
-        text: 'No se importó Fecha fin planificada: la fecha fin planificada no puede ser anterior a la fecha de inicio.',
+        text: 'No se importó Fin planificado del proyecto: el fin planificado del proyecto debe ser igual o posterior al inicio planificado.',
       },
     ]);
   });
@@ -98,7 +98,7 @@ describe('AC4 — fecha fin anterior al inicio al llenar solo una (se descarta e
     });
     expect(sections.general?.startDate).toBeNull();
     expect(sections.general?.plannedEndDate).toBe('2027-04-01');
-    expect(dropped[0]?.text).toMatch(/^No se importó Fecha de inicio: /);
+    expect(dropped[0]?.text).toMatch(/^No se importó Inicio planificado del proyecto: /);
   });
 
   it('una calificación fuera de rango se descarta y el resto de la sección se importa', () => {

@@ -201,13 +201,19 @@ function startSheet(
 const withoutApp = (headers: readonly string[]): string[] =>
   headers.filter((h) => h !== 'Patrocinador' && h !== 'Ubicación' && h !== 'Origen del % de avance');
 
+const LEGACY_HEADERS: Record<string, string> = {
+  'Inicio planificado del proyecto': 'Fecha de inicio',
+  'Fin planificado del proyecto': 'Fecha fin planificada',
+};
+
 /** Proyectos del original: «Nivel de gobierno» (17) y «Tipo de proyecto» (18) al revés que en la app. */
 const originalProjectHeaders = (): string[] => {
   const h = withoutApp(SHEET_HEADERS.Proyectos);
   const level = h.indexOf('Nivel de gobierno');
   const type = h.indexOf('Tipo de proyecto');
   [h[level], h[type]] = [h[type] ?? '', h[level] ?? ''];
-  return h;
+  // El libro original conserva los nombres de fecha anteriores a la 2.3 (alias del lector, CR-14).
+  return h.map((name) => LEGACY_HEADERS[name] ?? name);
 };
 
 const ANCHOR_HEADERS = Object.values(ANCHOR_LABELS);

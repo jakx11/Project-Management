@@ -297,7 +297,7 @@ export function buildActaFinal(input: ActaInput): ActaFinalModel {
         value: t.indicators.cyberIncidents === null ? DASH : String(t.indicators.cyberIncidents),
       },
       {
-        label: 'Cumplimiento del cronograma (real contra planeado, %)',
+        label: 'Cumplimiento del cronograma (real contra planificado, %)',
         value: pctText(
           s.scheduleCompliance.source === 'cronograma'
             ? s.scheduleCompliance.pct
@@ -305,7 +305,7 @@ export function buildActaFinal(input: ActaInput): ActaFinalModel {
         ),
       },
       {
-        label: 'Cumplimiento del presupuesto (real contra planeado, %)',
+        label: 'Cumplimiento del presupuesto (real contra planificado, %)',
         value: pctText(t.indicators.budgetCompliancePct),
       },
       { label: 'Presupuesto aprobado', value: money(g.approvedBudgetUsd) },

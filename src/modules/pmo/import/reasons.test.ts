@@ -101,7 +101,7 @@ function allTexts(): string[] {
     noticeRepeatedBenefit('Ahorro de energía'),
     noticeUnnamedBenefits(1),
     noticeUnnamedBenefits(2),
-    noticeDroppedItem('Fecha fin planificada', 'no puede ser anterior a la fecha de inicio'),
+    noticeDroppedItem('Fin planificado del proyecto', 'debe ser igual o posterior al inicio planificado'),
     noticeDroppedSection('milestones', 'hay un ID repetido'),
     noticeDraft('milestones'),
     noticeWeights(),

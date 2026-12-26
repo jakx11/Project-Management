@@ -55,7 +55,7 @@ describe('scheduleCompliance · CT-17', () => {
     expect(scheduleCompliance(s, TODAY).source).toBe('manual');
   });
 
-  it('con línea base pero sin fin planeado la desviación no existe ⇒ manual', () => {
+  it('con línea base pero sin fin planificado la desviación no existe ⇒ manual', () => {
     const s = schedule([task({ id: '1', baselineStart: START, baselineEnd: END })]);
     expect(scheduleCompliance(s, TODAY).source).toBe('manual');
   });

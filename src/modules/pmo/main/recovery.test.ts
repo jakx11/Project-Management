@@ -351,12 +351,12 @@ describe('recovery: la copia recuperada cumple las mismas reglas que un guardado
     [
       'fecha fin antes que la de inicio',
       { ...general, startDate: '2027-05-01', plannedEndDate: '2027-04-01' },
-      'La fecha fin planificada no puede ser anterior a la fecha de inicio.',
+      'El fin planificado del proyecto debe ser igual o posterior al inicio planificado.',
     ],
     [
       'fecha que no existe',
       { ...general, startDate: '2027-02-30' },
-      'Fecha de inicio: no es una fecha válida',
+      'Inicio planificado del proyecto: no es una fecha válida',
     ],
     [
       'presupuesto negativo',

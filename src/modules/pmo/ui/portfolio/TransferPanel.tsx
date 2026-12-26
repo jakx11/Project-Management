@@ -13,14 +13,19 @@ import './TransferPanel.css';
 
 const COLUMNS = [
   'Proyecto',
-  'Avance del paquete',
+  'Avance de la verificación',
   'Críticos pendientes',
   'Altos abiertos',
   'Contratos',
   'Acta de Transferencia',
   'Acta de Aceptación Final',
 ] as const;
-const RIGHT = new Set<string>(['Avance del paquete', 'Críticos pendientes', 'Altos abiertos', 'Contratos']);
+const RIGHT = new Set<string>([
+  'Avance de la verificación',
+  'Críticos pendientes',
+  'Altos abiertos',
+  'Contratos',
+]);
 const NO_READY = 'Ningún proyecto está listo para firmar.';
 
 const hasData = (r: ProjectRow): boolean => r.transfer !== null || r.transferIssue !== null;

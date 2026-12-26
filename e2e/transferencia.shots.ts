@@ -68,7 +68,7 @@ describe('capturas: transferencia y cierre (T447)', () => {
       const views = [
         ['resumen', 'Resumen'],
         ['entrega', 'Entrega'],
-        ['paquete', 'Paquete'],
+        ['paquete', 'Verificación'],
         ['pendientes', 'Pendientes'],
         ['contratos', 'Contratos y servicios'],
         ['cierre', 'Cierre y firmas'],

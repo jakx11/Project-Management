@@ -20,7 +20,7 @@ export const SUMMARY_TEXTS = {
   upcoming: 'Hitos pendientes próximos (14 días)',
   noTasks: 'Sin tareas.',
   noPhaseTasks: 'Sin tareas en esta fase.',
-  noEnd: 'Ninguna tarea tiene fin plan.',
+  noEnd: 'Ninguna tarea tiene fin planificado.',
   noBase: 'Sin línea base.',
   noNextKey: 'Ninguna fecha clave en o después de la fecha de corte.',
 } as const;
@@ -119,7 +119,9 @@ export function ScheduleSummary({ schedule, computed, cutoff, goToTask, showView
           label={SUMMARY_TEXTS.end}
           value={computed.projectEnd === null ? <Dash label="Sin fin" /> : longDate(computed.projectEnd)}
           sub={
-            computed.projectEnd === null ? SUMMARY_TEXTS.noEnd : `${computed.projectEnd} · el mayor fin plan`
+            computed.projectEnd === null
+              ? SUMMARY_TEXTS.noEnd
+              : `${computed.projectEnd} · el mayor fin planificado`
           }
           text
         />
@@ -206,7 +208,7 @@ export function ScheduleSummary({ schedule, computed, cutoff, goToTask, showView
                       <th>ID</th>
                       <th>Hito</th>
                       <th>Responsable</th>
-                      <th className="r">Fin plan</th>
+                      <th className="r">Fin planificado</th>
                       <th>Estado</th>
                     </tr>
                   </thead>
@@ -224,7 +226,7 @@ export function ScheduleSummary({ schedule, computed, cutoff, goToTask, showView
                         <td className="l2" data-label="Responsable">
                           {m.owner ?? <Dash label="Sin responsable" />}
                         </td>
-                        <td className="r l2 nw" data-label="Fin plan">
+                        <td className="r l2 nw" data-label="Fin planificado">
                           {m.plannedEnd}
                         </td>
                         <td>

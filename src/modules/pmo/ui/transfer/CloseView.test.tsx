@@ -89,7 +89,7 @@ function show(props: Parameters<typeof Host>[0]) {
   return render(<Host {...props} />);
 }
 
-const CRON = 'Cumplimiento del cronograma (real contra planeado, %)';
+const CRON = 'Cumplimiento del cronograma (real contra planificado, %)';
 
 describe('T432: cumplimiento del cronograma (CT-17)', () => {
   it('línea base de 200 días y +20 ⇒ 91 %, no editable, con su fórmula', () => {

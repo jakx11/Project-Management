@@ -100,8 +100,8 @@ export const COLUMN_STYLE: Record<DataSheet, Record<string, ColumnStyle>> = {
     'Gerente de proyecto': { width: 22 },
     'Fase actual': { width: 22 },
     'Estado del proyecto': { width: 14 },
-    'Fecha de inicio': { width: 13 },
-    'Fecha fin planificada': { width: 13 },
+    'Inicio planificado del proyecto': { width: 13 },
+    'Fin planificado del proyecto': { width: 13 },
     'Presupuesto aprobado (USD)': { width: 15 },
     'Presupuesto ejecutado (USD)': { width: 15 },
     // Valor vigente (spec pmo-cronograma): con cronograma sale de él, así que ya no es de captura.

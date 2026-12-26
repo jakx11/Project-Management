@@ -31,8 +31,8 @@ export async function addTask(
   await row.waitFor({ state: 'visible' });
   await row.getByLabel('Actividad de la tarea nueva').fill(task.activity);
   await row.getByLabel('Responsable de la tarea nueva').fill('PMO');
-  await row.getByLabel('Inicio plan de la tarea nueva').fill(task.start);
-  await row.getByLabel('Fin plan de la tarea nueva').fill(task.end);
+  await row.getByLabel('Inicio planificado de la tarea nueva').fill(task.start);
+  await row.getByLabel('Fin planificado de la tarea nueva').fill(task.end);
   await row.getByRole('button', { name: /^Agregar/ }).click();
   await row.waitFor({ state: 'detached' });
   if (!task.milestone) return;

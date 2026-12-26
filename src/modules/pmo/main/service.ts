@@ -29,7 +29,7 @@ import { isSection, validateSection, type ValidationIssue } from './validation';
 // conservan los guardados.
 
 const MILESTONES_READ_ONLY =
-  'Los hitos se calculan del cronograma; los capturados a mano se conservan como referencia.';
+  'Los hitos se calculan con base en el cronograma. Los capturados a mano se conservan como referencia.';
 
 export type ServiceErrorCode =
   | 'InvalidId'
@@ -358,7 +358,7 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
             issues: [
               {
                 field: 'plant.dates.cod.date',
-                message: 'La fecha de COD no puede ser anterior a la fecha de inicio del proyecto.',
+                message: 'El COD debe ser igual o posterior al inicio planificado del proyecto.',
               },
             ],
           };

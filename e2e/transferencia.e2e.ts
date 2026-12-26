@@ -60,7 +60,7 @@ describe('e2e: transferencia y cierre (T444)', () => {
       // CT-01: pestaña recién abierta con la plantilla: aviso de creada, 44 puntos, los dos veredictos en «NO todavía».
       await page.getByText('Transferencia creada').waitFor({ state: 'visible' });
       expect((await verdicts(page)).every((v) => v.startsWith('NO todavía'))).toBe(true);
-      await showView(page, 'Paquete');
+      await showView(page, 'Verificación');
       await expect.poll(() => page.getByText('44 de 44 puntos').count()).toBeGreaterThan(0);
 
       // CT-03: marcar todos los puntos como cumplidos desde la lista.
@@ -145,11 +145,11 @@ describe('e2e: transferencia y cierre (T444)', () => {
       const wb = new ExcelJS.Workbook();
       await wb.xlsx.readFile(xlsx);
       expect(wb.worksheets.map((w) => w.name)).toEqual(
-        expect.arrayContaining(['Resumen', 'Entrega', 'Fases', 'Paquete', 'Pendientes', '_meta']),
+        expect.arrayContaining(['Resumen', 'Entrega', 'Fases', 'Verificación', 'Pendientes', '_meta']),
       );
       expect(wb.getWorksheet('_meta')?.getCell('B3').value).toBe('pmo-transferencia');
       expect(wb.getWorksheet('_meta')?.getCell('B4').value).toBe(SCADA_ID);
-      const packageSheet = wb.getWorksheet('Paquete');
+      const packageSheet = wb.getWorksheet('Verificación');
       const filled = Array.from({ length: 60 }, (_, i) => packageSheet?.getCell(6 + i, 1).value).filter(
         (v) => v !== null && v !== undefined && v !== '',
       );
@@ -173,7 +173,7 @@ describe('e2e: transferencia y cierre (T444)', () => {
       for (const view of [
         'Resumen',
         'Entrega',
-        'Paquete',
+        'Verificación',
         'Pendientes',
         'Contratos y servicios',
         'Cierre y firmas',
@@ -219,7 +219,7 @@ describe('e2e: transferencia y cierre (T444)', () => {
       expect(saved.ok, JSON.stringify(saved)).toBe(true);
       await page.reload();
       await openTab(page);
-      await showView(page, 'Paquete');
+      await showView(page, 'Verificación');
       await expect.poll(() => page.getByText('80 de 80 puntos').count()).toBeGreaterThan(0);
       const target = path.join(out, 'transferencia-80.pdf');
       await fakeSaveDialog(session, target);
@@ -241,7 +241,7 @@ describe('e2e: transferencia y cierre (T444)', () => {
     const first = await launch({ userData, teamFolder });
     await seedScada(first.page);
     await openTab(first.page);
-    await showView(first.page, 'Paquete');
+    await showView(first.page, 'Verificación');
     await first.page.locator('select[aria-label^="Estado de "]').first().selectOption('cumplido');
     await first.page.getByText(/Borrador guardado \d{2}:\d{2}/).waitFor();
     await killHard(first);
@@ -250,7 +250,7 @@ describe('e2e: transferencia y cierre (T444)', () => {
     try {
       await openTab(second.page);
       await second.page.getByText('Se recuperó 1 cambio', { exact: false }).waitFor({ state: 'visible' });
-      await showView(second.page, 'Paquete');
+      await showView(second.page, 'Verificación');
       const firstState = second.page.locator('select[aria-label^="Estado de "]').first();
       await expect.poll(() => firstState.inputValue()).toBe('cumplido');
       // Nada se guardó de verdad: el borrador no es un guardado.
@@ -277,7 +277,7 @@ describe('e2e: transferencia y cierre (T444)', () => {
       for (const view of [
         'Resumen',
         'Entrega',
-        'Paquete',
+        'Verificación',
         'Pendientes',
         'Contratos y servicios',
         'Cierre y firmas',

@@ -5,7 +5,7 @@
     { "nombre": "Resumen", "oculta": false },
     { "nombre": "Entrega", "oculta": false },
     { "nombre": "Fases", "oculta": false },
-    { "nombre": "Paquete", "oculta": false },
+    { "nombre": "Verificación", "oculta": false },
     { "nombre": "Pendientes", "oculta": false },
     { "nombre": "Contratos y servicios", "oculta": false },
     { "nombre": "Cierre y firmas", "oculta": false },
@@ -16,9 +16,9 @@
   "resumen": {
     "encabezado": ["Indicador", "Valor", "Detalle"],
     "indicadores": [
-      "Puntos del paquete activos",
+      "Puntos de verificación activos",
       "Puntos cumplidos",
-      "Avance del paquete",
+      "Avance de la verificación",
       "Puntos críticos activos",
       "Puntos críticos cumplidos",
       "Puntos críticos pendientes",
@@ -40,7 +40,7 @@
     ],
     "anadidos": ["¿Se puede firmar el Acta de Aceptación Final?", "Fecha de corte usada"],
     "bloqueGrupos": {
-      "titulo": "Avance del paquete por grupo",
+      "titulo": "Avance de la verificación por grupo",
       "encabezado": ["Grupo", "Cumplidos / activos", "Barra de avance", "% cumplido"]
     },
     "bloqueFases": {
@@ -134,8 +134,8 @@
       "filas": [
         "Disponibilidad del sistema durante el periodo de estabilización (%)",
         "Incidentes de ciberseguridad durante el proyecto (n.º)",
-        "Cumplimiento del cronograma (real contra planeado, %)",
-        "Cumplimiento del presupuesto (real contra planeado, %)",
+        "Cumplimiento del cronograma (real contra planificado, %)",
+        "Cumplimiento del presupuesto (real contra planificado, %)",
         "Presupuesto aprobado",
         "Costo real",
         "Variación del costo (automática)"
@@ -151,7 +151,7 @@
     }
   },
   "listas": {
-    "encabezado": ["Grupos del paquete", "Tipos de proyecto"],
+    "encabezado": ["Grupos de la verificación", "Tipos de proyecto"],
     "tiposDeProyecto": [
       "Analítica",
       "Redes OT",

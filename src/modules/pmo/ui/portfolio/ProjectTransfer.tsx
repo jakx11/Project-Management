@@ -49,7 +49,7 @@ export function ProjectTransfer({ project, row }: { project: PortfolioProject; r
           </div>
           <dl className="prj-tc-figures">
             <div>
-              <dt>Avance del paquete</dt>
+              <dt>Avance de la verificación</dt>
               <dd>{`${String(t.packagePct)} %`}</dd>
             </div>
             <div>

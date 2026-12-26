@@ -162,7 +162,7 @@ describe('classify — nivel de gobierno', () => {
     const c = classify(input([3, null, 3, null, 3, 2, 3, 3, 4, 2], [2, 1, 1, 2]), ANNEX_A_PARAMS);
     expect(c.kind).toBe('unclassified');
     expect(c.kind === 'unclassified' && c.missing).toEqual(['budget', 'plannedEndDate']);
-    expect(c.reason).toBe('Sin clasificar: falta Presupuesto aprobado y Fecha fin planificada');
+    expect(c.reason).toBe('Sin clasificar: falta Presupuesto aprobado y Fin planificado del proyecto');
   });
 
   it('CA-05: pesos que no suman 100 → «Sin clasificar» con aviso y sin nivel', () => {

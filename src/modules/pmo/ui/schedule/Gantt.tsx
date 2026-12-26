@@ -18,7 +18,7 @@ const GANTT_TEXTS = {
   legendMilestone: 'Hito',
   legendCut: 'Fecha de corte',
   hint: 'solo lectura · las fechas se cambian en la Tabla',
-  noBar: 'Sin inicio o fin plan: sin barra.',
+  noBar: 'Sin inicio o fin planificado: sin barra.',
 } as const;
 
 const BAR_TONE: Record<string, string> = {

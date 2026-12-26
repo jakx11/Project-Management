@@ -41,8 +41,8 @@ const FIELD_LABELS: Record<string, string> = {
   location: 'Ubicación',
   phase: 'Fase actual',
   status: 'Estado',
-  startDate: 'Fecha de inicio',
-  plannedEndDate: 'Fecha fin planificada',
+  startDate: 'Inicio planificado del proyecto',
+  plannedEndDate: 'Fin planificado del proyecto',
   approvedBudgetUsd: 'Presupuesto aprobado (USD)',
   executedBudgetUsd: 'Presupuesto ejecutado (USD)',
   scheduleProgressPct: '% avance del cronograma',
@@ -175,7 +175,10 @@ function businessIssues(section: Section, value: unknown, path: PathKey[] = []):
       realDate(plannedEndDate) &&
       plannedEndDate < startDate
     )
-      add(['plannedEndDate'], 'La fecha fin planificada no puede ser anterior a la fecha de inicio.');
+      add(
+        ['plannedEndDate'],
+        'El fin planificado del proyecto debe ser igual o posterior al inicio planificado.',
+      );
     const { actualStartDate, actualEndDate } = record;
     if (
       typeof actualStartDate === 'string' &&

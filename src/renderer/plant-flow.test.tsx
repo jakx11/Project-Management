@@ -89,8 +89,8 @@ describe('T614: fechas «del Levantamiento» en el cronograma (CA-20)', () => {
     await user.click(screen.getByRole('button', { name: OFFICIAL }));
     const dialog = within(screen.getByRole('dialog'));
     expect(dialog.queryByRole('textbox', { name: /^Fecha clave/ })).toBeNull();
-    expect(dialog.queryByLabelText(/^Fecha plan/)).toBeNull();
-    expect(dialog.getByLabelText(/Fecha real o confirmada/)).toBeTruthy();
+    expect(dialog.queryByLabelText(/^Fecha planificada/)).toBeNull();
+    expect(dialog.getByLabelText(/Fecha real/)).toBeTruthy();
     expect(dialog.getByLabelText(/Actividad ligada/)).toBeTruthy();
     expect(dialog.queryByRole('button', { name: 'Quitar fecha clave' })).toBeNull();
     expect(dialog.getByRole('link', { name: 'Levantamiento' }).getAttribute('href')).toBe(
@@ -102,7 +102,7 @@ describe('T614: fechas «del Levantamiento» en el cronograma (CA-20)', () => {
     const user = await open();
     await user.click(screen.getByRole('button', { name: 'Fecha propia' }));
     const dialog = within(screen.getByRole('dialog'));
-    expect(dialog.getByLabelText(/^Fecha plan/)).toBeTruthy();
+    expect(dialog.getByLabelText(/^Fecha planificada/)).toBeTruthy();
     expect(dialog.getByRole('button', { name: 'Quitar fecha clave' })).toBeTruthy();
   });
 });

@@ -197,7 +197,7 @@ describe('T428: cifras', () => {
     expect(panel(TEXTS.t033).getByText('Fase 2 · Subestación')).toBeTruthy();
   });
 
-  it('«Ver en el Paquete» cambia a la vista del paquete', async () => {
+  it('«Ver en la Verificación» cambia a la vista del paquete', async () => {
     const go = vi.fn();
     show(newTransfer(), go);
     await userEvent.click(screen.getByRole('button', { name: TEXTS.t026 }));

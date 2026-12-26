@@ -207,7 +207,7 @@ export function CloseView({
           )}
           <NumInput
             id="c-pres"
-            label="Cumplimiento del presupuesto (real contra planeado, %)"
+            label="Cumplimiento del presupuesto (real contra planificado, %)"
             unit="%"
             hint={TEXTS.t121}
             value={ind.budgetCompliancePct}
@@ -389,4 +389,4 @@ export function CloseView({
   );
 }
 
-const CRON_LABEL = 'Cumplimiento del cronograma (real contra planeado, %)';
+const CRON_LABEL = 'Cumplimiento del cronograma (real contra planificado, %)';

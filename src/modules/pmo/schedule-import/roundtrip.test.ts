@@ -236,7 +236,7 @@ describe('cambios-2-3 · ida y vuelta con tres niveles (CR-07)', () => {
       schedule([task({ id: 'M-1', phase: 2, activity: 'Inicio', progressPct: 10 })]),
     );
     const preview = await ok<ScheduleImportPreview>(target, 'scheduleImport.inspect', { projectId: 'P-001' });
-    expect(preview.differs.join(' ')).not.toMatch(/M-1 ·.*(avance|Inicio plan)/);
+    expect(preview.differs.join(' ')).not.toMatch(/M-1 ·.*(avance|Inicio planificado)/);
     await ok(target, 'scheduleImport.apply', { token: preview.token, confirmed: true });
     expect((await scheduleOf(target)).tasks[0]).toMatchObject({
       plannedStart: '2027-02-10',

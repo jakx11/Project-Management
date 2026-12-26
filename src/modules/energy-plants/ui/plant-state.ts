@@ -134,7 +134,7 @@ export function useLevantamiento(client: Client, view: ProjectView, onSaved: (vi
     const oldCod = plantDocOf(view).dates.cod.date;
     const start = value('gStartDate');
     if (cod !== null && start !== null && cod < start)
-      errors['dates.cod.date'] ??= 'La fecha de COD no puede ser anterior a la fecha de inicio del proyecto.';
+      errors['dates.cod.date'] ??= 'El COD debe ser igual o posterior al inicio planificado del proyecto.';
     if (Object.keys(errors).length > 0) {
       form.fail(errors);
       return;

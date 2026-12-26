@@ -29,7 +29,7 @@
       "t": "text"
     },
     {
-      "k": "Fecha de inicio del proyecto",
+      "k": "Inicio planificado del proyecto",
       "t": "date"
     },
     {
@@ -1399,7 +1399,7 @@
         },
         {
           "id": "12.8",
-          "t": "100% de los puntos críticos del paquete de transferencia cumplidos.",
+          "t": "100% de los puntos críticos de la verificación de transferencia cumplidos.",
           "tipo": "Compuerta",
           "rol": "Gerente de Planta / PMO"
         },

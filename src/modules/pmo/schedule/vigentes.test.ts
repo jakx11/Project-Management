@@ -53,7 +53,7 @@ describe('vigentes', () => {
     });
   });
 
-  it('CR-13 · hitos derivados: exactamente las dos tareas hito, con ID, nombre, responsable, fecha = fin plan y criterio', () => {
+  it('CR-13 · hitos derivados: exactamente las dos tareas hito, con ID, nombre, responsable, fecha = fin planificado y criterio', () => {
     const s = schedule([
       task({ id: '1', activity: 'Análisis', plannedEnd: '2027-02-01', progressPct: 100 }),
       task({

@@ -590,8 +590,8 @@ describe('CA-04, CA-12: «Nuevo proyecto» lleva todos los datos generales y el 
       'Patrocinador',
       'Gerente de proyecto',
       'Socio de negocio de TI',
-      'Fecha de inicio',
-      'Fin planificado',
+      'Inicio planificado del proyecto',
+      'Fin planificado del proyecto',
       'Presupuesto aprobado',
       'Presupuesto ejecutado',
       'Decisión pendiente',
@@ -613,8 +613,8 @@ describe('CA-04, CA-12: «Nuevo proyecto» lleva todos los datos generales y el 
     await type('Patrocinador', 'Luis Mora');
     await type('Gerente de proyecto', 'Rosa Díaz');
     await type('Socio de negocio de TI', 'Kevin Matute');
-    await type('Fecha de inicio', '2027-01-04');
-    await type('Fin planificado', '2027-07-03');
+    await type('Inicio planificado del proyecto', '2027-01-04');
+    await type('Fin planificado del proyecto', '2027-07-03');
     await type('Presupuesto aprobado', '420.000');
     await type('Presupuesto ejecutado', '31,5');
     await type('Decisión pendiente', 'Aprobar FAT');

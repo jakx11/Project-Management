@@ -30,7 +30,7 @@ describe('T334: editor de fechas clave', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Visita' }));
     const dialog = screen.getByRole('dialog', { name: 'Editar fecha clave' });
     expect(within(dialog).getByText(/Margen: 2027-04-10 − 2027-04-12 = −2 días/)).toBeTruthy();
-    fireEvent.change(within(dialog).getByLabelText('Fecha real o confirmada'), {
+    fireEvent.change(within(dialog).getByLabelText('Fecha real'), {
       target: { value: '2027-04-15' },
     });
     expect(within(dialog).getByText(/= \+3 días/)).toBeTruthy();

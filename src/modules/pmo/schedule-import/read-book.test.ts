@@ -477,7 +477,7 @@ describe('readScheduleBook: columnas, valores y entrada no confiable', () => {
       durationMark: 'rounded',
     });
     expect(book.warnings).toEqual([
-      'En la hoja «Cronograma», 1 fila tiene un «Inicio plan» que no se reconoce; se lee como vacía.',
+      'En la hoja «Cronograma», 1 fila tiene un «Inicio planificado» que no se reconoce; se lee como vacía.',
     ]);
   });
 

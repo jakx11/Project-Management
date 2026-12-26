@@ -44,7 +44,7 @@ describe('T607: «Proyecto»', () => {
       'Planta Solar de ejemplo',
     );
     expect(field('Ubicación (país, departamento, municipio)').value).toBe('Pueblo de ejemplo');
-    expect(field('Fecha de inicio del proyecto').value).toBe('2026-07-06');
+    expect(field('Inicio planificado del proyecto').value).toBe('2026-07-06');
     expect(field('Gerente de Proyecto de Tecnología').value).toBe('Ana Prueba');
     expect(field('Sponsor Ejecutivo').value).toBe('Beto Ejemplo');
     for (const label of [
@@ -220,7 +220,7 @@ describe('inicio y COD cambiados en el mismo guardado', () => {
       d.dates.cod.date = '2027-06-30';
     });
     const { update, user } = open('proyecto', plantView(doc));
-    fireEvent.change(await screen.findByLabelText('Fecha de inicio del proyecto'), {
+    fireEvent.change(await screen.findByLabelText('Inicio planificado del proyecto'), {
       target: { value: start },
     });
     await user.click(screen.getByRole('link', { name: 'Fechas' }));
@@ -245,7 +245,7 @@ describe('borrar el COD y mover el inicio', () => {
       ...view,
       general: { ...view.general, plannedEndDate: '2027-06-30' },
     });
-    fireEvent.change(await screen.findByLabelText('Fecha de inicio del proyecto'), {
+    fireEvent.change(await screen.findByLabelText('Inicio planificado del proyecto'), {
       target: { value: '2027-09-01' },
     });
     await user.click(screen.getByRole('link', { name: 'Fechas' }));
@@ -285,7 +285,7 @@ describe('T607: «Fechas»', () => {
     const { update, user } = open('fechas', plantView(doc));
     await user.type(await screen.findByLabelText(/^Quién la entregó: Fecha de COD/), 'X');
     await user.click(saveButton());
-    expect((await screen.findByRole('alert')).textContent).toContain('no puede ser anterior');
+    expect((await screen.findByRole('alert')).textContent).toContain('debe ser igual o posterior');
     expect(update).not.toHaveBeenCalled();
   });
 });

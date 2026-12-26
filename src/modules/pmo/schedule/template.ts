@@ -35,7 +35,7 @@ export function templateTasks(template: ScheduleTemplate): Task[] {
 }
 
 /**
- * Llena solo los campos vacíos de inicio y fin plan: sin dependencia empieza en `startDate`; con dependencia, el día
+ * Llena solo los campos vacíos de inicio y fin planificado: sin dependencia empieza en `startDate`; con dependencia, el día
  * siguiente al fin de la anterior; el fin es inicio + duración − 1. Lo que no se puede calcular (sin fecha de inicio,
  * ciclo, dependencia sin fin, sin duración) queda vacío. Nunca escribe algo que contradiga una fecha ya escrita.
  */

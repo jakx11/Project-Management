@@ -70,7 +70,7 @@ describe('ejemplo versionado del libro de transferencia (T451, v1)', () => {
       if (ws === undefined) throw new Error(name);
       return ws;
     };
-    expect(headerRow(at('Paquete'), HEADERS.paquete.length)).toEqual(HEADERS.paquete);
+    expect(headerRow(at('Verificación'), HEADERS.paquete.length)).toEqual(HEADERS.paquete);
     expect(headerRow(at('Pendientes'), HEADERS.pendientes.length)).toEqual(HEADERS.pendientes);
     expect(headerRow(at('Contratos y servicios'), HEADERS.contratos.length)).toEqual(HEADERS.contratos);
     expect(headerRow(at('Fases'), HEADERS.fases.length)).toEqual(HEADERS.fases);

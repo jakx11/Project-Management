@@ -154,7 +154,7 @@ export const skipReasonNoId = (): string => 'sin ID: no se puede comparar con la
 
 /** Fechas en `AAAA-MM-DD`. */
 export const skipReasonPlanDates = (end: string, start: string): string =>
-  `el fin plan (${bookText(end)}) es anterior al inicio plan (${bookText(start)}).`;
+  `el fin planificado (${bookText(end)}) es anterior al inicio planificado (${bookText(start)}).`;
 
 export const skipReasonActualDates = (end: string, start: string): string =>
   `el fin real (${bookText(end)}) es anterior al inicio real (${bookText(start)}).`;

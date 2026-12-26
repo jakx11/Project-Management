@@ -108,23 +108,23 @@ const TASK_COLUMNS: readonly ColumnDef[] = [
   def('owner', 'Responsable'),
   def('front', 'Frente', ['Frente (opcional)']),
   def('milestone', 'Hito', ['Hito (Sí o No)']),
-  def('dependsOn', 'Depende de', ['Depende de (un solo ID)']),
+  def('dependsOn', 'Dependencia', ['Dependencia', 'Depende de (un solo ID)']),
   def('duration', 'Duración (días)', ['Duración (días)', 'Duración']),
-  def('plannedStart', 'Inicio plan'),
-  def('plannedEnd', 'Fin plan'),
+  def('plannedStart', 'Inicio planificado', ['Inicio planificado', 'Inicio plan']),
+  def('plannedEnd', 'Fin planificado', ['Fin planificado', 'Fin plan']),
   def('actualStart', 'Inicio real'),
   def('actualEnd', 'Fin real'),
   def('progress', '% avance', ['% avance', '% de avance', 'Avance (%)']),
-  def('baselineStart', 'Inicio base'),
-  def('baselineEnd', 'Fin base'),
+  def('baselineStart', 'Inicio de línea base', ['Inicio de línea base', 'Inicio base']),
+  def('baselineEnd', 'Fin de línea base', ['Fin de línea base', 'Fin base']),
   def('notes', 'Notas'),
   def('criteria', 'Criterio de aceptación', ['Criterio de aceptación'], 'silent'),
 ];
 
 const KEY_DATE_COLUMNS: readonly ColumnDef[] = [
   def('name', 'Fecha clave', ['Fecha clave'], 'reject'),
-  def('plannedDate', 'Fecha plan'),
-  def('actualDate', 'Fecha real o confirmada', ['Fecha real o confirmada', 'Fecha real', 'Fecha confirmada']),
+  def('plannedDate', 'Fecha planificada', ['Fecha planificada', 'Fecha plan']),
+  def('actualDate', 'Fecha real', ['Fecha real', 'Fecha real o confirmada', 'Fecha confirmada']),
   def('linkedTaskId', 'Actividad ligada', ['Actividad ligada (ID)']),
 ];
 
@@ -136,7 +136,7 @@ const PROJECT_LABELS: readonly ColumnDef[] = [
   def('projectManager', 'Gerente de proyecto'),
   def('sponsor', 'Patrocinador'),
   def('governanceLevel', 'Nivel de gobierno'),
-  def('startDate', 'Fecha de inicio'),
+  def('startDate', 'Inicio planificado del proyecto', ['Inicio planificado del proyecto', 'Fecha de inicio']),
   def('cutoffDate', 'Fecha de corte', ['Fecha de corte (opcional)']),
   def('baselineVersion', 'Versión de la línea base', ['Versión de la línea base', 'Versión']),
   def('baselineDate', 'Fecha de la línea base', ['Fecha de la línea base', 'Fecha de línea base']),
@@ -527,7 +527,10 @@ function readLoaded(wb: ExcelJS.Workbook): ScheduleBookResult {
   let keyDateRows: BookKeyDateRow[] = [];
   if (keyDatesSheet === undefined) warnings.push(BOOK_NOTICES.noKeyDatesSheet);
   else {
-    const keyHeader = findHeaderRow(keyDatesSheet, ['fechaclave', 'fechaplan']);
+    // «Fecha plan» es el nombre de los libros anteriores a la 2.3 (CR-14).
+    const keyHeader =
+      findHeaderRow(keyDatesSheet, ['fechaclave', 'fechaplanificada']) ??
+      findHeaderRow(keyDatesSheet, ['fechaclave', 'fechaplan']);
     if (keyHeader === null) warnings.push(BOOK_NOTICES.keyDatesNoHeader);
     else {
       const keyMapped = mapColumns(keyDatesSheet, keyHeader, KEY_DATE_COLUMNS, 'Fechas clave');

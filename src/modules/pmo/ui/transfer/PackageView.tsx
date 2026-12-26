@@ -187,7 +187,7 @@ export function PackageView({ transfer, summary, readOnly, edit }: TransferViewP
         </div>
       </div>
 
-      <form className="tc-fbar" aria-label="Filtros del paquete" onSubmit={(e) => e.preventDefault()}>
+      <form className="tc-fbar" aria-label="Filtros de la verificación" onSubmit={(e) => e.preventDefault()}>
         <div className="field grow">
           <label htmlFor="p-q">Buscar</label>
           <input

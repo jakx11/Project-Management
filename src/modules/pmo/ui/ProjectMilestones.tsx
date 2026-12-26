@@ -73,7 +73,7 @@ export function ProjectMilestones({
           <Pill tone="neutral">Aviso</Pill>
           <p>
             {view.milestones.length === 0
-              ? 'Sin hitos todavía. Los hitos se calculan de las tareas hito del cronograma; agrega la primera tarea para empezar.'
+              ? 'Sin hitos todavía. Los hitos se calculan con base en el cronograma. Agregue la primera tarea hito para empezar.'
               : NO_SCHEDULE_YET}
           </p>
           {goToSchedule}

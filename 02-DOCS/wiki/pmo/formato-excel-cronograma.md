@@ -86,7 +86,7 @@ disposiciones.
 | 10 | Gerente de proyecto | `general.projectManager` | dato |
 | 11 | Patrocinador | `general.sponsor` | dato |
 | 12 | Nivel de gobierno | calculado: `classify` → nivel, o «Sin clasificar» | calculada |
-| 13 | Fecha de inicio | `general.startDate` | dato |
+| 13 | Inicio planificado del proyecto | `general.startDate` | dato |
 | 14 | Fecha de corte | `schedule.cutoffDate` (**vacía si está vacía**: así la ida y vuelta conserva «vacía = hoy») | dato |
 | 15 | Versión de la línea base | `schedule.baseline.version` | dato |
 | 16 | Fecha de la línea base | `schedule.baseline.date` | dato |
@@ -107,15 +107,15 @@ Encabezados provisionales **sin** el paréntesis descriptivo, salvo «Duración 
 | 4 | Responsable | `tasks[].owner` | dato |
 | 5 | Frente | `tasks[].front` | dato |
 | 6 | Hito | `tasks[].isMilestone` → «Sí» o «No» | dato |
-| 7 | Depende de | `tasks[].dependsOn` | dato |
+| 7 | Dependencia | `tasks[].dependsOn` | dato |
 | 8 | Duración (días) | `tasks[].durationDays` | dato |
-| 9 | Inicio plan | `tasks[].plannedStart` | dato |
-| 10 | Fin plan | `tasks[].plannedEnd` | dato |
+| 9 | Inicio planificado | `tasks[].plannedStart` | dato |
+| 10 | Fin planificado | `tasks[].plannedEnd` | dato |
 | 11 | Inicio real | `tasks[].actualStart` | dato |
 | 12 | Fin real | `tasks[].actualEnd` | dato |
 | 13 | % avance | `tasks[].progressPct` (`0 %`; vacío si vacío) | dato |
-| 14 | Inicio base | `tasks[].baselineStart` | dato |
-| 15 | Fin base | `tasks[].baselineEnd` | dato |
+| 14 | Inicio de línea base | `tasks[].baselineStart` | dato |
+| 15 | Fin de línea base | `tasks[].baselineEnd` | dato |
 | 16 | Notas | `tasks[].notes` | dato |
 | 17 | Nombre de la fase | calculado (§3) | calculada |
 | 18 | Estado | calculado (§3) | calculada |
@@ -130,11 +130,11 @@ Orden de las filas: por fase (1 a 7) y, dentro de cada fase, en el orden de la t
 | # | Columna | Origen | Tipo |
 |---|---|---|---|
 | 1 | Fecha clave | `keyDates[].name` | dato |
-| 2 | Fecha plan | `keyDates[].plannedDate` | dato |
-| 3 | Fecha real o confirmada | `keyDates[].actualDate` | dato |
+| 2 | Fecha planificada | `keyDates[].plannedDate` | dato |
+| 3 | Fecha real | `keyDates[].actualDate` | dato |
 | 4 | Actividad ligada | `keyDates[].linkedTaskId` | dato |
 | 5 | Fase de la tarea | calculado (§3) | calculada |
-| 6 | Fin plan de la actividad | calculado (§3) | calculada |
+| 6 | Fin planificado de la actividad | calculado (§3) | calculada |
 | 7 | Margen (días) | calculado (§3) | calculada |
 | 8 | Estado | calculado (§3) | calculada |
 
@@ -152,7 +152,7 @@ más «Nota» para el motivo de un vacío.
 | 6 | Fecha de corte usada | la del cronograma; si está vacía, la fecha de la exportación | — (si es la de exportación: «Vacía en el cronograma: se usó la fecha de exportación.») |
 | 7 | Avance global | avance global, `0 %` | «Sin tareas.» |
 | 8 a 14 | Avance · {nombre de la fase 1 a 7} | avance por fase, `0 %` | «Sin tareas en esta fase.» |
-| 15 | Fin del proyecto | fin del proyecto | «Ninguna tarea tiene fin plan.» |
+| 15 | Fin del proyecto | fin del proyecto | «Ninguna tarea tiene fin planificado.» |
 | 16 | Fin de la línea base | mayor fin base | «Sin línea base.» |
 | 17 | Desviación (días) | desviación, entero con signo | «Sin línea base.» o «Sin fin del proyecto.» |
 | 18 | Tareas | número total | — |
@@ -160,7 +160,7 @@ más «Nota» para el motivo de un vacío.
 | 24 | Próxima fecha clave | fecha, y el nombre en «Nota» | «Ninguna fecha clave en o después de la fecha de corte.» |
 | 25 | Hitos pendientes próximos (14 días) | número | — |
 
-Debajo (fila 27 en adelante), tabla «Hitos pendientes próximos» con columnas ID, Hito, Responsable, Fin plan y Estado:
+Debajo (fila 27 en adelante), tabla «Hitos pendientes próximos» con columnas ID, Hito, Responsable, Fin planificado y Estado:
 una fila por hito próximo (spec, *Hitos pendientes próximos*).
 
 ### 2.5 Listas
@@ -189,15 +189,15 @@ ninguna. **Fecha de corte del cálculo** = la del cronograma o, si está vacía,
 | Nombre de la fase | nombre PULSE de la fase n (Listas, columna B) |
 | Peso | duración en días, con mínimo 1 (vacía o 0 pesa 1) |
 | Avance efectivo | 100 % si % avance = 100, o si hay fin real y el % está vacío; si no, el % capturado (vacío = 0) |
-| Estado | en este orden: Completada (avance efectivo 100 %); Atrasada (fin plan < corte); En riesgo (inicio plan < corte sin inicio real y sin avance, o fin plan − corte ≤ 1 con avance efectivo < 90 %); En curso (inicio real o avance > 0); No iniciada. Una regla con fecha vacía no se cumple |
+| Estado | en este orden: Completada (avance efectivo 100 %); Atrasada (fin planificado < corte); En riesgo (inicio planificado < corte sin inicio real y sin avance, o fin planificado − corte ≤ 1 con avance efectivo < 90 %); En curso (inicio real o avance > 0); No iniciada. Una regla con fecha vacía no se cumple |
 | Fase de la tarea | Nombre de la fase de la actividad ligada; vacío si no existe *(provisional: Por confirmar si el libro 25 da el número o el nombre)* |
-| Fin plan de la actividad | fin plan de la actividad ligada; vacío si no existe o no lo tiene |
-| Margen (días) | fecha considerada (real o confirmada si existe; si no, plan) − fin plan de la actividad; vacío si falta una de las dos |
-| Estado (fecha clave) | Sin fecha; Sin actividad ligada (sin ID, ID inexistente o tarea sin fin plan); En fecha (margen ≥ 0); Choque (margen < 0) |
+| Fin planificado de la actividad | fin planificado de la actividad ligada; vacío si no existe o no lo tiene |
+| Margen (días) | fecha considerada (real o confirmada si existe; si no, plan) − fin planificado de la actividad; vacío si falta una de las dos |
+| Estado (fecha clave) | Sin fecha; Sin actividad ligada (sin ID, ID inexistente o tarea sin fin planificado); En fecha (margen ≥ 0); Choque (margen < 0) |
 | Avance global y por fase | Σ (peso × avance efectivo) ÷ Σ pesos, sobre todas las tareas o las de la fase; vacío sin tareas |
-| Fin del proyecto | mayor fin plan; vacío si ninguna lo tiene |
+| Fin del proyecto | mayor fin planificado; vacío si ninguna lo tiene |
 | Desviación (días) | fin del proyecto − mayor fin base; vacía sin línea base o sin fin del proyecto |
-| Hitos pendientes próximos | tareas Hito = Sí, no Completada, con fin plan entre el corte y el corte + 14 días, ambos incluidos |
+| Hitos pendientes próximos | tareas Hito = Sí, no Completada, con fin planificado entre el corte y el corte + 14 días, ambos incluidos |
 | Próxima fecha clave | la menor fecha plan igual o posterior al corte |
 
 ## 4. Hoja oculta `_meta`
@@ -293,9 +293,9 @@ edite el libro; la importación vuelve a validar todo.
 | Cronograma | Responsable | lista, **aviso informativo** (acepta otro texto) | `Listas!$C$4:$C$20` | Elige un responsable de la lista o escribe otro. |
 | Cronograma | Hito | lista | `Listas!$D$4:$D$5` | Elige Sí o No. |
 | Cronograma | Duración (días) | entero ≥ 0 | — | Escribe un número entero de días, 0 o más. |
-| Cronograma | Inicio plan, Fin plan, Inicio real, Fin real, Inicio base, Fin base | fecha | — | Escribe una fecha. |
+| Cronograma | Inicio planificado, Fin planificado, Inicio real, Fin real, Inicio de línea base, Fin de línea base | fecha | — | Escribe una fecha. |
 | Cronograma | % avance | decimal 0-1 | — | Escribe un porcentaje entre 0% y 100%. (aprobado) |
-| Fechas clave | Fecha plan, Fecha real o confirmada | fecha | — | Escribe una fecha. |
+| Fechas clave | Fecha planificada, Fecha real | fecha | — | Escribe una fecha. |
 
 ## 6. Importarlo de vuelta (ida y vuelta, CR-30)
 

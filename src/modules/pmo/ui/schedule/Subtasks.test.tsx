@@ -85,7 +85,14 @@ describe('subtareas', () => {
     await write('Uno');
     await click('Editar tarea M-5');
     const editor = screen.getByRole('dialog', { name: 'Editar tarea M-5' });
-    for (const label of ['Duración', '% avance', 'Inicio plan', 'Fin plan', 'Inicio real', 'Fin real'])
+    for (const label of [
+      'Duración',
+      '% avance',
+      'Inicio planificado',
+      'Fin planificado',
+      'Inicio real',
+      'Fin real',
+    ])
       expect((within(editor).getByLabelText(label) as HTMLInputElement).disabled, label).toBe(true);
     expect((within(editor).getByLabelText('Actividad') as HTMLInputElement).disabled).toBe(false);
     await userEvent.click(within(editor).getByRole('button', { name: 'Cerrar' }));
@@ -94,7 +101,7 @@ describe('subtareas', () => {
       within(screen.getByRole('dialog')).getByRole('button', { name: 'Eliminar tarea M-5.1' }),
     );
     await click('Editar tarea M-5');
-    expect((screen.getByLabelText('Inicio plan') as HTMLInputElement).disabled).toBe(false);
+    expect((screen.getByLabelText('Inicio planificado') as HTMLInputElement).disabled).toBe(false);
     await click('Cerrar');
     const tasks = await saved(api);
     expect(tasks[1]).toMatchObject({ id: 'M-5', plannedStart: '2027-03-01', progressPct: 40 });

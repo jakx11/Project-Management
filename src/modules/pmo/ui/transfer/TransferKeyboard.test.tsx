@@ -40,7 +40,14 @@ function mount() {
   );
 }
 
-const VIEWS = ['Resumen', 'Entrega', 'Paquete', 'Pendientes', 'Contratos y servicios', 'Cierre y firmas'];
+const VIEWS = [
+  'Resumen',
+  'Entrega',
+  'Verificación',
+  'Pendientes',
+  'Contratos y servicios',
+  'Cierre y firmas',
+];
 
 describe('T434: las seis vistas', () => {
   it.each(VIEWS)('«%s»: 0 violaciones de axe y los chips se alcanzan con el teclado', async (name) => {
@@ -63,7 +70,13 @@ describe('T434: las seis vistas', () => {
       await user.tab();
       seen.push(document.activeElement?.textContent ?? '');
     }
-    expect(seen).toEqual(['Entrega', 'Paquete', 'Pendientes', 'Contratos y servicios', 'Cierre y firmas']);
+    expect(seen).toEqual([
+      'Entrega',
+      'Verificación',
+      'Pendientes',
+      'Contratos y servicios',
+      'Cierre y firmas',
+    ]);
     const buttons = screen.getAllByRole('button');
     expect(buttons.at(-1)?.textContent).toBe('Guardar transferencia');
   });
@@ -104,20 +117,20 @@ describe('T434: diálogos (foco atrapado y devuelto, Escape)', () => {
 
   it('punto: «Editar punto T-01»', async () => {
     mount();
-    await goTo('Paquete');
+    await goTo('Verificación');
     await dialogRoundTrip(() => screen.getByRole('button', { name: 'Editar punto T-01' }));
   });
 
   it('punto nuevo: «Agregar punto»', async () => {
     mount();
-    await goTo('Paquete');
+    await goTo('Verificación');
     await dialogRoundTrip(() => screen.getAllByRole('button', { name: 'Agregar punto' })[0] as HTMLElement);
   });
 
-  it('grupos: «Grupos del paquete»', async () => {
+  it('grupos: «Grupos de la verificación»', async () => {
     mount();
-    await goTo('Paquete');
-    await dialogRoundTrip(() => screen.getByRole('button', { name: 'Grupos del paquete' }));
+    await goTo('Verificación');
+    await dialogRoundTrip(() => screen.getByRole('button', { name: 'Grupos de la verificación' }));
   });
 
   it('pendiente: «Agregar pendiente»', async () => {
@@ -139,7 +152,7 @@ describe('T434: diálogos (foco atrapado y devuelto, Escape)', () => {
   it('confirmación de quitar un punto: foco inicial en «Cancelar», Escape devuelve el foco al editor', async () => {
     const user = userEvent.setup();
     mount();
-    await goTo('Paquete');
+    await goTo('Verificación');
     await user.click(screen.getByRole('button', { name: 'Editar punto T-01' }));
     const editor = await screen.findByRole('dialog');
     await user.click(within(editor).getByRole('button', { name: 'Quitar punto T-01' }));
@@ -154,7 +167,7 @@ describe('T434: diálogos (foco atrapado y devuelto, Escape)', () => {
 describe('T434: cada estado lleva texto o glifo', () => {
   it('el Paquete dice cumplido, N/A y crítico con texto (nunca solo color)', async () => {
     mount();
-    await goTo('Paquete');
+    await goTo('Verificación');
     const rows = screen.getAllByRole('row');
     expect(rows.length).toBeGreaterThan(40);
     expect(screen.getAllByText(/★|Crítico/).length).toBeGreaterThan(0);

@@ -79,7 +79,9 @@ describe('readTable', () => {
     expect(row?.['ID proyecto']).toBe('P-001');
     expect(row?.['Proyecto']).toBe(PROJECT.general.name);
     expect(row?.['Presupuesto aprobado (USD)']).toBe(PROJECT.general.approvedBudgetUsd);
-    expect(row?.['Fecha de inicio']).toEqual(new Date(`${PROJECT.general.startDate ?? ''}T00:00:00.000Z`));
+    expect(row?.['Inicio planificado del proyecto']).toEqual(
+      new Date(`${PROJECT.general.startDate ?? ''}T00:00:00.000Z`),
+    );
     expect(row?.['% avance del cronograma']).toBe((PROJECT.general.scheduleProgressPct ?? 0) / 100);
     expect(row?.['Nivel de gobierno']).toBe('Estratégico');
   });
@@ -100,7 +102,7 @@ describe('readTable', () => {
     const w = await exportAndLoad(path.join(dir, 'vacio.xlsx'), empty);
     const row = readTable(sheetOf(w, 'Proyectos'))?.rows[0];
     expect(row?.['Presupuesto aprobado (USD)']).toBeNull();
-    expect(row?.['Fecha de inicio']).toBeNull();
+    expect(row?.['Inicio planificado del proyecto']).toBeNull();
     expect(row?.['Comentario de estatus']).toBeNull();
   });
 

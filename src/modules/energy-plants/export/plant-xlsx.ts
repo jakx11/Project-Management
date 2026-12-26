@@ -82,7 +82,7 @@ function fillProject(ws: ExcelJS.Worksheet, doc: PlantData, general: PlantExport
     'Modalidad de entrega': info.modality,
     'N.º de secciones (si la entrega es parcial)': info.sections,
     'Ubicación (país, departamento, municipio)': general.location,
-    'Fecha de inicio del proyecto': day(general.startDate),
+    'Inicio planificado del proyecto': day(general.startDate),
     'Gerente de Proyecto de Tecnología': general.projectManager,
     'Sponsor Ejecutivo': general.sponsor,
     'Representante de Operaciones': info.opsRep,

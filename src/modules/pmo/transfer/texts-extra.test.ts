@@ -20,6 +20,6 @@ describe('textos aprobados fuera del apéndice', () => {
   it('la hoja Instrucciones no cambia: 8 filas y la misma huella que el texto aprobado (borrar, mover o editar una línea la rompe)', () => {
     expect(INSTRUCTION_LINES).toHaveLength(8);
     const hash = createHash('sha256').update(INSTRUCTION_LINES.join('\n')).digest('hex');
-    expect(hash).toBe('db6716648b37e9a95f25596107e9d8c5322b4790b91a37d8ef8a559a439996cb');
+    expect(hash).toBe('db6b42f06c88698db7923db7fa7a14b97becc8a83f8f5d906ed357c8473b6677');
   });
 });

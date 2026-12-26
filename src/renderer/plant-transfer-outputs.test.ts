@@ -90,7 +90,7 @@ describe('T704: salidas con la lista de plantas', () => {
       });
       return values;
     };
-    expect(column('Paquete').filter((v) => v.startsWith('T-'))).toEqual(ids(1, 33));
+    expect(column('Verificación').filter((v) => v.startsWith('T-'))).toEqual(ids(1, 33));
     expect(column('Listas')).toEqual(t.groups.map((g) => g.name));
   });
 });

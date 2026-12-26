@@ -62,7 +62,7 @@ describe('T335: Gantt de solo lectura', () => {
     showSchedule(scheduleClient().client, base());
     await open();
     const row = rows().find((r) => r.textContent?.includes('Sin fechas')) as HTMLElement;
-    expect(within(row).getByText('Sin inicio o fin plan: sin barra.')).toBeTruthy();
+    expect(within(row).getByText('Sin inicio o fin planificado: sin barra.')).toBeTruthy();
     expect(row.querySelector('.cr-bar')).toBeNull();
   });
 

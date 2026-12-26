@@ -23,7 +23,7 @@ const preview = (over: Partial<ScheduleImportPreview> = {}): ScheduleImportPrevi
   bookProjectId: 'P-014',
   adds: [{ label: 'Tarea 2 · Pruebas de aceptación' }, { label: 'Fecha clave «Visita del regulador»' }],
   fills: [{ label: 'Tarea 1 · Responsable' }],
-  differs: [{ label: 'Tarea 1 · Fin plan', app: '2027-03-05', book: '2027-03-09' }],
+  differs: [{ label: 'Tarea 1 · Fin planificado', app: '2027-03-05', book: '2027-03-09' }],
   skipped: [{ label: 'Fila 9 del Excel · Tarea 7', reason: 'sin actividad.' }],
   notices: ['Tarea 2: depende de 9, que no existe; se importa sin dependencia.'],
   truncated: { adds: 0, fills: 0, differs: 0, skipped: 0, notices: 0 },
@@ -153,7 +153,7 @@ describe('T354: vista previa de la importación', () => {
     const groups = [
       ['Se agregará', 2, 'Tarea 2 · Pruebas de aceptación'],
       ['Se llenará', 1, 'Tarea 1 · Responsable'],
-      ['Distinto en el Excel', 1, 'Tarea 1 · Fin plan'],
+      ['Distinto en el Excel', 1, 'Tarea 1 · Fin planificado'],
       ['No se importa', 1, 'Fila 9 del Excel · Tarea 7'],
       ['Avisos', 1, 'depende de 9, que no existe'],
     ] as const;

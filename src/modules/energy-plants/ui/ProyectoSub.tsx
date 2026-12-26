@@ -121,7 +121,12 @@ export function ProyectoSub({ editor }: SubProps) {
           tip="También responde la pregunta A2 del cuestionario."
           {...general('gLocation')}
         />
-        <TextField id="p-ini" label="Fecha de inicio del proyecto" type="date" {...general('gStartDate')} />
+        <TextField
+          id="p-ini"
+          label="Inicio planificado del proyecto"
+          type="date"
+          {...general('gStartDate')}
+        />
         <TextField
           id="p-ver"
           label="Versión y fecha"

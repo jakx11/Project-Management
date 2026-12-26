@@ -59,15 +59,15 @@ const TASK_COLUMNS: readonly Column[] = [
   col('Responsable', 20),
   col('Frente', 20),
   col('Hito', 8),
-  col('Depende de', 10),
+  col('Dependencia', 13),
   col('Duración (días)', 11),
-  col('Inicio plan', 13),
-  col('Fin plan', 13),
+  col('Inicio planificado', 13),
+  col('Fin planificado', 13),
   col('Inicio real', 13),
   col('Fin real', 13),
   col('% avance', 12),
-  col('Inicio base', 13),
-  col('Fin base', 13),
+  col('Inicio de línea base', 13),
+  col('Fin de línea base', 13),
   col('Notas', 46, { wrap: true }),
   col('Nombre de la fase', 22, { calc: true }),
   col('Estado', 13, { calc: true }),
@@ -77,11 +77,11 @@ const TASK_COLUMNS: readonly Column[] = [
 ];
 const KEY_DATE_COLUMNS: readonly Column[] = [
   col('Fecha clave', 34, { wrap: true }),
-  col('Fecha plan', 13),
-  col('Fecha real o confirmada', 13),
+  col('Fecha planificada', 13),
+  col('Fecha real', 13),
   col('Actividad ligada', 14),
   col('Fase de la tarea', 22, { calc: true }),
-  col('Fin plan de la actividad', 13, { calc: true }),
+  col('Fin planificado de la actividad', 13, { calc: true }),
   col('Margen (días)', 11, { calc: true }),
   col('Estado', 20, { calc: true }),
 ];
@@ -91,7 +91,7 @@ const SUMMARY_COLUMNS: readonly Column[] = [
   col('Valor', 16),
   col('Nota', 52, { wrap: true }),
 ];
-const UPCOMING_COLUMNS = ['ID', 'Hito', 'Responsable', 'Fin plan', 'Estado'] as const;
+const UPCOMING_COLUMNS = ['ID', 'Hito', 'Responsable', 'Fin planificado', 'Estado'] as const;
 
 interface SheetLook {
   tab: string;
@@ -167,7 +167,7 @@ function projectRows(project: Project, context: ScheduleExportContext): Rows {
     ['Gerente de proyecto', g.projectManager],
     ['Patrocinador', g.sponsor],
     ['Nivel de gobierno', result.kind === 'classified' ? result.level : UNCLASSIFIED],
-    ['Fecha de inicio', date(g.startDate)],
+    ['Inicio planificado del proyecto', date(g.startDate)],
     // Vacía si está vacía: así la ida y vuelta conserva «vacía = hoy».
     ['Fecha de corte', date(s.cutoffDate)],
     ['Versión de la línea base', s.baseline?.version ?? null],
@@ -257,8 +257,12 @@ function summaryRows(project: Project, cutoff: IsoDay): Rows {
       const pct = k.phasePct[n];
       return [`Avance · ${PHASE_NAMES[n]}`, fraction(pct), pct === null ? 'Sin tareas en esta fase.' : null];
     }),
-    ['Fin del proyecto', date(k.projectEnd), k.projectEnd === null ? 'Ninguna tarea tiene fin plan.' : null],
-    ['Fin de la línea base', date(k.baselineEnd), k.baselineEnd === null ? 'Sin línea base.' : null],
+    [
+      'Fin del proyecto',
+      date(k.projectEnd),
+      k.projectEnd === null ? 'Ninguna tarea tiene fin planificado.' : null,
+    ],
+    ['Fin de línea base', date(k.baselineEnd), k.baselineEnd === null ? 'Sin línea base.' : null],
     ['Desviación (días)', k.deviationDays, deviationNote],
     ['Tareas', leavesOf(s.tasks).length, null],
     ...TASK_STATUSES.map((st): Cell[] => [`Tareas · ${st}`, k.counts[st], null]),
@@ -380,7 +384,14 @@ function validations(ws: ExcelJS.Worksheet): void {
     formulae: [0],
     error: 'Escribe un número entero de días, 0 o más.',
   });
-  for (const h of ['Inicio plan', 'Fin plan', 'Inicio real', 'Fin real', 'Inicio base', 'Fin base'])
+  for (const h of [
+    'Inicio planificado',
+    'Fin planificado',
+    'Inicio real',
+    'Fin real',
+    'Inicio de línea base',
+    'Fin de línea base',
+  ])
     add(h, { type: 'date', operator: 'greaterThan', formulae: [0], error: 'Escribe una fecha.' });
   add('% avance', {
     type: 'decimal',

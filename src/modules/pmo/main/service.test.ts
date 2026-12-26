@@ -326,7 +326,7 @@ describe('projects.update — rechazos (spec, Casos borde)', () => {
       issues: [
         {
           field: 'general.plannedEndDate',
-          message: 'La fecha fin planificada no puede ser anterior a la fecha de inicio.',
+          message: 'El fin planificado del proyecto debe ser igual o posterior al inicio planificado.',
         },
       ],
     });
@@ -359,7 +359,10 @@ describe('projects.update — rechazos (spec, Casos borde)', () => {
       ok: false,
       code: 'Validation',
       issues: [
-        { field: 'general.startDate', message: 'Fecha de inicio: no es una fecha válida (AAAA-MM-DD).' },
+        {
+          field: 'general.startDate',
+          message: 'Inicio planificado del proyecto: no es una fecha válida (AAAA-MM-DD).',
+        },
       ],
     });
   });
@@ -1042,7 +1045,7 @@ describe('hitos y % de avance vigentes (T323, T324)', () => {
         {
           field: 'milestones',
           message:
-            'Los hitos se calculan del cronograma; los capturados a mano se conservan como referencia.',
+            'Los hitos se calculan con base en el cronograma. Los capturados a mano se conservan como referencia.',
         },
       ],
     });

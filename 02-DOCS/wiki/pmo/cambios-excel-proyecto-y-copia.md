@@ -70,13 +70,13 @@ nombre, no se mueven.
 | 3 | ID hito | `schedule.tasks[].id` (tarea hito) | `milestones[].milestoneId` |
 | 4 | Hito | `schedule.tasks[].activity` | `milestones[].name` |
 | 5 | Responsable | `schedule.tasks[].owner` | `milestones[].owner` |
-| 6 | Fecha | `schedule.tasks[].plannedEnd` (fin plan) | `milestones[].date` |
+| 6 | Fecha | `schedule.tasks[].plannedEnd` (fin planificado) | `milestones[].date` |
 | 7 | Criterio de aceptación | `schedule.tasks[].acceptanceCriteria` (vacío si no se capturó; CR-29) | `milestones[].acceptanceCriteria` |
 | 8 | Estado | calculado: estado de la tarea con la **fecha de corte del cronograma** (vacía = fecha de exportación) y la correspondencia de estados | `milestones[].status` |
 | 9 | Origen *(nueva)* | «Del cronograma» | «Referencia (capturado a mano)» |
 
 Con tareas pero **ninguna hito**, la hoja Hitos va **sin filas** (spec: el proyecto no tiene hitos vigentes); los de
-referencia **no** salen, aunque existan (no cuentan). Orden de las filas con cronograma: por fin plan y, a igual
+referencia **no** salen, aunque existan (no cuentan). Orden de las filas con cronograma: por fin planificado y, a igual
 fecha, por ID *(propuesta)*.
 
 ### 1.3 Efecto en quien lee este Excel

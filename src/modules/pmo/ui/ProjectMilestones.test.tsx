@@ -49,7 +49,7 @@ describe('T338 Hitos: vigentes en solo lectura', () => {
     expect(within(table).queryByRole('button')).toBeNull();
     expect(
       screen.getByText(
-        /Los hitos se calculan del cronograma; los capturados a mano se conservan como referencia\./,
+        /Los hitos se calculan con base en el cronograma. Los capturados a mano se conservan como referencia\./,
       ),
     ).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ir al cronograma' }).getAttribute('href')).toBe(

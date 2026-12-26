@@ -39,7 +39,7 @@ describe('T023: pantalla del proyecto con los datos SCADA del boceto (CA-20)', (
     ).toBeTruthy();
     const finding = document.querySelector('.finding') as HTMLElement;
     expect(finding.textContent).toContain(
-      'Próximo: PC3 Listo para Ejecutar, el 15 dic 2026 (en 13 días), ante Comité Directivo.',
+      'Próximo paso: PC3 Listo para Ejecutar, el 15 dic 2026 (en 13 días), ante Comité Directivo.',
     );
     // Sin pendientes, la frase se ve como siempre.
     expect(finding.classList.contains('pending')).toBe(false);
@@ -356,17 +356,17 @@ describe('T023: datos generales con borrador por campo (CA-16)', () => {
         issues: [
           {
             field: 'general.plannedEndDate',
-            message: 'La fecha fin planificada no puede ser anterior a la fecha de inicio.',
+            message: 'El fin planificado del proyecto debe ser igual o posterior al inicio planificado.',
           },
         ],
       }),
     );
     show(clientFor(scadaView(), { projects: { get: () => ok(scadaView()), update } }), 'datos');
-    const end = await screen.findByLabelText('Fin planificado');
+    const end = await screen.findByLabelText('Fin planificado del proyecto');
     await userEvent.clear(end);
     await userEvent.type(end, '2026-06-30');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar datos generales' }));
-    expect(await screen.findByText(/no puede ser anterior a la fecha de inicio/)).toBeTruthy();
+    expect(await screen.findByText(/debe ser igual o posterior al inicio planificado/)).toBeTruthy();
     expect(end.getAttribute('aria-invalid')).toBe('true');
     expect((end as HTMLInputElement).value).toBe('2026-06-30');
     await expectNoViolations();
@@ -555,7 +555,7 @@ describe('T433: encabezado y aviso de la transferencia (CT-21)', () => {
     expect(notice.textContent).toContain('La app no cambia su estado ni el PC6');
     // el aviso no toca nada: la pantalla sigue mostrando el mismo próximo PC y no se escribe nada
     expect((document.querySelector('.finding') as HTMLElement).textContent).toContain(
-      'Próximo: PC3 Listo para Ejecutar, el 15 dic 2026 (en 13 días), ante Comité Directivo.',
+      'Próximo paso: PC3 Listo para Ejecutar, el 15 dic 2026 (en 13 días), ante Comité Directivo.',
     );
     expect(update).not.toHaveBeenCalled();
   });

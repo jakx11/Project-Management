@@ -4,7 +4,7 @@ import type { KeyDate, ScheduleData, Task } from './types';
 import { MAX_DURATION_DAYS, MAX_KEY_DATES, MAX_TASKS, scheduleIssues, TEXT_LIMITS } from './validate';
 
 // T313: validación del cronograma (spec pmo-cronograma CR-21, CR-22, *Casos borde*; decisión D-5, topes de texto).
-// Cada mensaje en español con la etiqueta del campo («Tarea 7 · Fin plan: …»).
+// Cada mensaje en español con la etiqueta del campo («Tarea 7 · Fin planificado: …»).
 
 const ok = (over: Partial<Task> & { id: string }): Task =>
   task({ plannedStart: '2027-03-01', plannedEnd: '2027-03-10', ...over });
@@ -90,11 +90,11 @@ describe('scheduleIssues', () => {
       { path: 'schedule.tasks[0].activity', message: 'Tarea 1 · Actividad: es obligatoria.' },
     ],
     [
-      'fin plan < inicio plan',
+      'fin planificado < inicio planificado',
       [ok({ id: '7', plannedStart: '2027-03-10', plannedEnd: '2027-03-09' })],
       {
         path: 'schedule.tasks[0].plannedEnd',
-        message: 'Tarea 7 · Fin plan: no puede ser anterior al inicio plan.',
+        message: 'Tarea 7 · Fin planificado: no puede ser anterior al inicio planificado.',
       },
     ],
     [
@@ -150,14 +150,14 @@ describe('scheduleIssues', () => {
     [
       'dependencia inexistente',
       [ok({ id: '1' }), ok({ id: '2', dependsOn: '9' })],
-      { path: 'schedule.tasks[1].dependsOn', message: 'Tarea 2 · Depende de: la tarea 9 no existe.' },
+      { path: 'schedule.tasks[1].dependsOn', message: 'Tarea 2 · Dependencia: la tarea 9 no existe.' },
     ],
     [
       'dependencia a sí misma',
       [ok({ id: '2', dependsOn: '2' })],
       {
         path: 'schedule.tasks[0].dependsOn',
-        message: 'Tarea 2 · Depende de: una tarea no puede depender de sí misma.',
+        message: 'Tarea 2 · Dependencia: una tarea no puede depender de sí misma.',
       },
     ],
     [
@@ -195,8 +195,8 @@ describe('scheduleIssues', () => {
       ok({ id: 'C', dependsOn: 'A' }),
     ]);
     expect(scheduleIssues(s)).toEqual([
-      { path: 'schedule.tasks[0].dependsOn', message: 'Tarea A · Depende de: forma un ciclo (A → B → A).' },
-      { path: 'schedule.tasks[1].dependsOn', message: 'Tarea B · Depende de: forma un ciclo (B → A → B).' },
+      { path: 'schedule.tasks[0].dependsOn', message: 'Tarea A · Dependencia: forma un ciclo (A → B → A).' },
+      { path: 'schedule.tasks[1].dependsOn', message: 'Tarea B · Dependencia: forma un ciclo (B → A → B).' },
     ]);
   });
 
@@ -211,9 +211,9 @@ describe('scheduleIssues', () => {
       ok({ id: '3', dependsOn: '2' }),
     ]);
     expect(messages(three)).toEqual([
-      'Tarea 1 · Depende de: forma un ciclo (1 → 3 → 2 → 1).',
-      'Tarea 2 · Depende de: forma un ciclo (2 → 1 → 3 → 2).',
-      'Tarea 3 · Depende de: forma un ciclo (3 → 2 → 1 → 3).',
+      'Tarea 1 · Dependencia: forma un ciclo (1 → 3 → 2 → 1).',
+      'Tarea 2 · Dependencia: forma un ciclo (2 → 1 → 3 → 2).',
+      'Tarea 3 · Dependencia: forma un ciclo (3 → 2 → 1 → 3).',
     ]);
   });
 
@@ -269,7 +269,7 @@ describe('scheduleIssues', () => {
       },
       {
         path: 'schedule.keyDates[4].actualDate',
-        message: 'Fecha clave «aprobacion» · Fecha real o confirmada: no es una fecha válida (AAAA-MM-DD).',
+        message: 'Fecha clave «aprobacion» · Fecha real: no es una fecha válida (AAAA-MM-DD).',
       },
     ]);
   });
@@ -281,7 +281,7 @@ describe('scheduleIssues', () => {
     expect(scheduleIssues(schedule([], { keyDates }))).toEqual([]);
   });
 
-  it('bordes válidos: fase 7, inicio plan = fin plan y textos justo en su tope', () => {
+  it('bordes válidos: fase 7, inicio planificado = fin planificado y textos justo en su tope', () => {
     const s = schedule([
       ok({ id: '1', phase: 7 }),
       ok({ id: '2', plannedStart: '2027-03-10', plannedEnd: '2027-03-10' }),

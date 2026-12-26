@@ -442,10 +442,10 @@ describe('AC4 — solo se llenan vacíos (tabla de casos fijos)', () => {
     book.general.plannedEndDate = '2027-04-01';
     const p = only(plan([book], view([app])));
     expect(p.complete?.sections.general?.plannedEndDate ?? null).toBeNull();
-    expect(labels(p.preview.fills)).not.toContain('Fecha fin planificada');
+    expect(labels(p.preview.fills)).not.toContain('Fin planificado del proyecto');
     expect(p.preview.notices).toContainEqual({
       kind: 'dropped',
-      text: 'No se importó Fecha fin planificada: la fecha fin planificada no puede ser anterior a la fecha de inicio.',
+      text: 'No se importó Fin planificado del proyecto: el fin planificado del proyecto debe ser igual o posterior al inicio planificado.',
     });
   });
 });

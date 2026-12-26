@@ -52,8 +52,8 @@ export function GeneralFields({
 
       <p className="grp-h mt">Fechas y presupuesto</p>
       <div className="form">
-        <TextField id="d-ini" label="Fecha de inicio" type="date" {...field('startDate')} />
-        <TextField id="d-fin" label="Fin planificado" type="date" {...field('plannedEndDate')} />
+        <TextField id="d-ini" label="Inicio planificado del proyecto" type="date" {...field('startDate')} />
+        <TextField id="d-fin" label="Fin planificado del proyecto" type="date" {...field('plannedEndDate')} />
         {scheduleMode === 'sin' ? (
           <>
             <TextField id="d-ini-real" label="Inicio real" type="date" {...field('actualStartDate')} />

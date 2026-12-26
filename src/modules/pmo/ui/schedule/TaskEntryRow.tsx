@@ -24,8 +24,8 @@ type EntryField = (typeof ENTRY_FIELDS)[number];
 const LABELS: Record<EntryField | 'phase', string> = {
   activity: 'Actividad',
   durationDays: 'Duración',
-  plannedStart: 'Inicio plan',
-  plannedEnd: 'Fin plan',
+  plannedStart: 'Inicio planificado',
+  plannedEnd: 'Fin planificado',
   owner: 'Responsable',
   dependsOn: 'Dependencia',
   progressPct: '% avance',
@@ -131,7 +131,7 @@ export function TaskEntryRow({
             autoComplete="off"
           />
         </td>
-        <td className="r l2 nw" data-label="Inicio plan">
+        <td className="r l2 nw" data-label="Inicio planificado">
           <input
             {...bind('plannedStart')}
             className="input"
@@ -140,7 +140,7 @@ export function TaskEntryRow({
             onChange={(e) => set('plannedStart', e.target.value)}
           />
         </td>
-        <td className="r l2 nw" data-label="Fin plan">
+        <td className="r l2 nw" data-label="Fin planificado">
           <input
             {...bind('plannedEnd')}
             className="input"

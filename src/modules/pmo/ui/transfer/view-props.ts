@@ -8,7 +8,7 @@ import type { TransferErrors } from './transfer-state';
 export const TRANSFER_VIEWS = [
   ['resumen', 'Resumen'],
   ['entrega', 'Entrega'],
-  ['paquete', 'Paquete'],
+  ['paquete', 'Verificación'],
   ['pendientes', 'Pendientes'],
   ['contratos', 'Contratos y servicios'],
   ['cierre', 'Cierre y firmas'],
@@ -29,6 +29,6 @@ export interface TransferViewProps {
   edit: (fn: (t: TransferData) => TransferData) => void;
   /** Guarda ya el borrador pendiente: se llama al salir de un campo. */
   flush: () => Promise<void>;
-  /** Cambia de vista (p. ej. «Ver en el Paquete»). */
+  /** Cambia de vista (p. ej. «Ver en la Verificación»). */
   go: (view: TransferViewKey) => void;
 }

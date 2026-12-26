@@ -175,12 +175,12 @@ const barOf = (value: number): string => {
 function summaryRows(t: TransferData, s: TransferSummary, ctx: TransferExportContext): Row[] {
   const rows: Row[] = [
     [
-      'Puntos del paquete activos',
+      'Puntos de verificación activos',
       s.activePoints,
       `de ${String(t.points.length)} en total · ${String(t.points.length - s.activePoints)} no aplican`,
     ],
     ['Puntos cumplidos', s.donePoints, null],
-    ['Avance del paquete', pct(s.packagePct), null],
+    ['Avance de la verificación', pct(s.packagePct), null],
     ['Puntos críticos activos', s.critical.active, null],
     ['Puntos críticos cumplidos', s.critical.done, null],
     ['Puntos críticos pendientes', s.critical.pending, 'Deben quedar en 0 para firmar'],
@@ -443,10 +443,10 @@ export async function buildTransferWorkbook(
   block(phases, PHASE_COLUMNS, HEADER_ROW, phaseRows(transfer), extent.phases);
   addPhaseRules(phases, extent);
 
-  const pkg = wb.addWorksheet('Paquete');
+  const pkg = wb.addWorksheet('Verificación');
   frame(
     pkg,
-    'PULSE — Paquete de transferencia',
+    'PULSE — Verificación de transferencia',
     'Una fila por punto de verificación.',
     POINT_COLUMNS,
     TAB.orange,
@@ -518,7 +518,7 @@ function summary(
   addSummaryRules(ws);
 
   const groupsTitle = HEADER_ROW + rows.length + 2;
-  sectionTitle(ws, groupsTitle, 'Avance del paquete por grupo');
+  sectionTitle(ws, groupsTitle, 'Avance de la verificación por grupo');
   const groupColumns: Column[] = [
     col('Grupo', 52, 'fixed'),
     col('Cumplidos / activos', 24, 'calc'),
@@ -586,13 +586,13 @@ function closing(
     ['Disponibilidad del sistema durante el periodo de estabilización (%)', pct(i.availabilityPct), null],
     ['Incidentes de ciberseguridad durante el proyecto (n.º)', i.cyberIncidents, null],
     [
-      'Cumplimiento del cronograma (real contra planeado, %)',
+      'Cumplimiento del cronograma (real contra planificado, %)',
       pct(schedulePct),
       computed
         ? 'Calculado con la línea base del cronograma del proyecto.'
         : 'Capturado a mano: el proyecto no tiene línea base en su cronograma.',
     ],
-    ['Cumplimiento del presupuesto (real contra planeado, %)', pct(i.budgetCompliancePct), null],
+    ['Cumplimiento del presupuesto (real contra planificado, %)', pct(i.budgetCompliancePct), null],
     ['Presupuesto aprobado', budget === null ? null : { usd: budget }, 'Sale del proyecto.'],
     ['Costo real', i.actualCost === null ? null : { usd: i.actualCost }, null],
     [
@@ -618,7 +618,10 @@ function closing(
 
 function lists(wb: ExcelJS.Workbook, t: TransferData, extent: Extent): void {
   const ws = wb.addWorksheet('Listas');
-  const columns: Column[] = [col('Grupos del paquete', 36, 'fixed'), col('Tipos de proyecto', 30, 'fixed')];
+  const columns: Column[] = [
+    col('Grupos de la verificación', 36, 'fixed'),
+    col('Tipos de proyecto', 30, 'fixed'),
+  ];
   frame(ws, 'PULSE — Listas', 'Grupos de la transferencia y tipos de proyecto.', columns, TAB.navy);
   const height = Math.max(t.groups.length, TYPES.length);
   const rows: Row[] = Array.from({ length: height }, (_, i) => [t.groups[i]?.name ?? null, TYPES[i] ?? null]);

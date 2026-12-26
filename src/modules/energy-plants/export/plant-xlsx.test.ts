@@ -159,8 +159,8 @@ describe('T613: libro del Levantamiento (CA-18)', () => {
     expect(value('Capacidad (MW)').value).toBe(12.5);
     expect(value('Tipo de proyecto').value).toBe('Solar + BESS');
     expect(value('Ubicación (país, departamento, municipio)').value).toBe(general.location);
-    expect(day(value('Fecha de inicio del proyecto'))).toBe(general.startDate);
-    expect(value('Fecha de inicio del proyecto').numFmt).toMatch(/y/i);
+    expect(day(value('Inicio planificado del proyecto'))).toBe(general.startDate);
+    expect(value('Inicio planificado del proyecto').numFmt).toMatch(/y/i);
     expect(value('Gerente de Proyecto de Tecnología').value).toBe('Ana Prueba');
     expect(value('Sponsor Ejecutivo').value).toBe('Luis Ejemplo');
   });

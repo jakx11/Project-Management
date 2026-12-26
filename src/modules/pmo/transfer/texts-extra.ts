@@ -16,5 +16,5 @@ export const INSTRUCTION_LINES: readonly string[] = [
   '',
   'Colores: amarillo, dato capturado en la app; gris, texto fijo; verde, valor calculado por la app al exportar. Todos los valores se escriben como valores: el libro no lleva fórmulas ni macros.',
   '',
-  'Hojas: Resumen (indicadores y los dos veredictos), Entrega (datos de la entrega), Fases (fases o módulos), Paquete (puntos de verificación), Pendientes (punch list), Contratos y servicios (garantías, soporte y servicios con monitoreo), Cierre y firmas (indicadores, firmas y lecciones aprendidas) y Listas (grupos y tipos de proyecto).',
+  'Hojas: Resumen (indicadores y los dos veredictos), Entrega (datos de la entrega), Fases (fases o módulos), Verificación (puntos de verificación), Pendientes (punch list), Contratos y servicios (garantías, soporte y servicios con monitoreo), Cierre y firmas (indicadores, firmas y lecciones aprendidas) y Listas (grupos y tipos de proyecto).',
 ];

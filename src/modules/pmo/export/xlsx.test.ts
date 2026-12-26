@@ -603,7 +603,7 @@ describe('exportProjectToXlsx — hitos y % vigentes con su origen (CR-29, CR-47
     const ws = sheet(await exportAndRead(scheduled), 'Hitos');
 
     expect(ws.rowCount).toBe(HEADER_ROW + 2);
-    // Por fin plan; el estado es el de la tarea al corte del cronograma (2027-03-01).
+    // Por fin planificado; el estado es el de la tarea al corte del cronograma (2027-03-01).
     expect(rowValues(ws, FIRST_DATA_ROW, 9)).toEqual([
       'P-001',
       project.general.name,
@@ -715,7 +715,10 @@ describe('exportProjectToXlsx — hitos y % vigentes con su origen (CR-29, CR-47
 describe('ejemplo de fixtures (CA-19, CR-47)', () => {
   /** Encabezados que tenía el formato v1: los de hoy sin las columnas que sumó la v2. */
   const v1Headers = (name: string): string[] =>
-    SHEET_HEADERS[name as keyof typeof SHEET_HEADERS].filter((h) => V2_NEW_COLUMNS[name] !== h);
+    SHEET_HEADERS[name as keyof typeof SHEET_HEADERS]
+      .filter((h) => V2_NEW_COLUMNS[name] !== h)
+      .map((h) => (h === 'Inicio planificado del proyecto' ? 'Fecha de inicio' : h))
+      .map((h) => (h === 'Fin planificado del proyecto' ? 'Fecha fin planificada' : h));
 
   it('CA-19: el Excel v1 de fixtures se lee sin errores y tiene el formato v1 de la página', async () => {
     const wb = new ExcelJS.Workbook();

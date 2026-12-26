@@ -70,7 +70,7 @@ describe('computeSchedule', () => {
       task({ id: '2', actualStart: '2027-03-01', plannedEnd: '2027-03-11', progressPct: 90 }),
       task({ id: '3', plannedStart: '2027-03-10', plannedEnd: '2027-03-31' }),
       task({ id: '4' }),
-      // % 100 manda aunque el fin plan ya pasó; fin real con % vacío también es Completada.
+      // % 100 manda aunque el fin planificado ya pasó; fin real con % vacío también es Completada.
       task({ id: '5', plannedEnd: '2027-03-01', actualEnd: '2027-03-01' }),
       // Fin real con % 0: avance efectivo 0, no Completada.
       task({ id: '6', plannedStart: '2027-03-01', actualEnd: '2027-03-02', progressPct: 0 }),
@@ -90,9 +90,9 @@ describe('computeSchedule', () => {
 
   it('CR-05 · bordes de «En riesgo» con corte 2027-03-10 (cada regla con su umbral exacto)', () => {
     const s = schedule([
-      // Fin plan a 2 días del corte: ya no es «a 1 día o menos».
+      // Fin planificado a 2 días del corte: ya no es «a 1 día o menos».
       task({ id: '1', actualStart: '2027-03-01', plannedEnd: '2027-03-12', progressPct: 50 }),
-      // Inicio plan pasado con inicio real: no es «sin iniciar a tiempo» aunque el avance sea 0.
+      // Inicio planificado pasado con inicio real: no es «sin iniciar a tiempo» aunque el avance sea 0.
       task({
         id: '2',
         plannedStart: '2027-03-01',
@@ -100,9 +100,9 @@ describe('computeSchedule', () => {
         progressPct: 0,
         plannedEnd: '2027-04-30',
       }),
-      // Inicio plan pasado sin inicio real, pero con avance: tampoco.
+      // Inicio planificado pasado sin inicio real, pero con avance: tampoco.
       task({ id: '3', plannedStart: '2027-03-01', progressPct: 20, plannedEnd: '2027-04-30' }),
-      // Fin plan a 1 día: 89 % es menor que 90 → En riesgo; 90 % no.
+      // Fin planificado a 1 día: 89 % es menor que 90 → En riesgo; 90 % no.
       task({ id: '4', plannedEnd: '2027-03-11', progressPct: 89 }),
       task({ id: '5', plannedEnd: '2027-03-11', progressPct: 90 }),
     ]);
@@ -154,7 +154,7 @@ describe('computeSchedule', () => {
     expect(noEnd.deviationReason).toBe('sinFin');
   });
 
-  it('CR-08 · hitos próximos en [corte, corte + 14], no completados, por fin plan e ID', () => {
+  it('CR-08 · hitos próximos en [corte, corte + 14], no completados, por fin planificado e ID', () => {
     const s = schedule([
       task({ id: '10', isMilestone: true, plannedEnd: '2027-03-15', owner: 'PMO', activity: 'H2' }),
       task({ id: '2', isMilestone: true, plannedEnd: '2027-03-01', activity: 'H1' }),

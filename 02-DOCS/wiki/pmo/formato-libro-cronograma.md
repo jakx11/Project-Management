@@ -45,7 +45,7 @@ o cambia; no sale de las fuentes.
   corte (opcional)»). Un encabezado coincide si su clave tolerante es igual a la del nombre canónico **con o sin** el
   último paréntesis. «Duración», «Duración (días)» y «DURACION (dias)» son la misma columna.
 - **Lo calculado no se importa.** Las columnas y hojas calculadas del libro (paquete §3.2: Nombre de la fase,
-  Estado, Peso, Avance efectivo; en Fechas clave, Fase de la tarea, Fin plan de la actividad, Margen y Estado; la
+  Estado, Peso, Avance efectivo; en Fechas clave, Fase de la tarea, Fin planificado de la actividad, Margen y Estado; la
   hoja Resumen entera) **se ignoran siempre** y la app las recalcula (CR-41). No se avisa si faltan ni si su valor
   guardado no coincide.
 - **Entrada no confiable** (principios 4c, 11 y 17). Nada se ejecuta: de una celda con fórmula solo se lee el
@@ -158,15 +158,15 @@ libro real**; no hacen falta para leer (§3).
 | Responsable | — | Lista abierta (17 sugeridos, paquete §3.2) | `tasks[].owner` | sí | aviso |
 | Frente | «Frente (opcional)» | Texto | `tasks[].front` | sí | aviso |
 | Hito | «Hito (Sí o No)» | Sí/No; vacío = No con aviso (spec) | `tasks[].isMilestone` | sí | aviso; todas No |
-| Depende de | «Depende de (un solo ID)» | ID de tarea | `tasks[].dependsOn` | sí | aviso |
+| Dependencia | «Depende de (un solo ID)» | ID de tarea | `tasks[].dependsOn` | sí | aviso |
 | Duración (días) | «Duración» | Días | `tasks[].durationDays` | sí | aviso |
-| Inicio plan | — | Fecha | `tasks[].plannedStart` | sí | aviso |
-| Fin plan | — | Fecha | `tasks[].plannedEnd` | sí | aviso |
+| Inicio planificado | — | Fecha | `tasks[].plannedStart` | sí | aviso |
+| Fin planificado | — | Fecha | `tasks[].plannedEnd` | sí | aviso |
 | Inicio real | — | Fecha | `tasks[].actualStart` | sí | aviso |
 | Fin real | — | Fecha | `tasks[].actualEnd` | sí | aviso |
 | % avance | «% de avance», «Avance (%)» *(Por confirmar)* | % avance | `tasks[].progressPct` | sí | aviso |
-| Inicio base | — | Fecha | `tasks[].baselineStart` (regla de línea base, §5.3) | sí | aviso |
-| Fin base | — | Fecha | `tasks[].baselineEnd` (ídem) | sí | aviso |
+| Inicio de línea base | — | Fecha | `tasks[].baselineStart` (regla de línea base, §5.3) | sí | aviso |
+| Fin de línea base | — | Fecha | `tasks[].baselineEnd` (ídem) | sí | aviso |
 | Notas | — | Texto | `tasks[].notes` | sí | aviso |
 | Criterio de aceptación | — | Texto; **solo en tareas hito** | `tasks[].acceptanceCriteria` *(solo exportado por la app)* | sí | silencio |
 | Nombre de la fase | — | calculada | — se recalcula | **no** | silencio |
@@ -190,11 +190,11 @@ libro real**; no hacen falta para leer (§3).
 | Columna (paquete) | Variantes aceptadas | Tipo | Campo del modelo conceptual | Se lee | Si falta la columna |
 |---|---|---|---|---|---|
 | Fecha clave | — | Texto | `keyDates[].name` (identidad, §5.1) | sí | **la hoja se ignora** con aviso |
-| Fecha plan | — | Fecha | `keyDates[].plannedDate` | sí | aviso |
-| Fecha real o confirmada | «Fecha real», «Fecha confirmada» | Fecha | `keyDates[].actualDate` | sí | aviso |
+| Fecha planificada | — | Fecha | `keyDates[].plannedDate` | sí | aviso |
+| Fecha real | «Fecha real», «Fecha confirmada» | Fecha | `keyDates[].actualDate` | sí | aviso |
 | Actividad ligada | «Actividad ligada (ID)» | ID de tarea | `keyDates[].linkedTaskId` | sí | aviso |
 | Fase de la tarea | — | calculada | — | **no** | silencio |
-| Fin plan de la actividad | — | calculada | — | **no** | silencio |
+| Fin planificado de la actividad | — | calculada | — | **no** | silencio |
 | Margen (días) | «Margen» | calculada | — | **no** | silencio |
 | Estado | — | calculada | — | **no** | silencio |
 
@@ -217,7 +217,7 @@ primeras columnas; el valor es la primera celda no vacía **a su derecha** en la
 | Gerente de proyecto | — | Texto | comparar con `general.projectManager` → aviso |
 | Patrocinador | — | Texto | comparar con `general.sponsor` → aviso |
 | Nivel de gobierno | — | Texto (Simple, Estándar, Estratégico o «Sin clasificar») | comparar con el nivel calculado → aviso |
-| Fecha de inicio | — | Fecha | comparar con `general.startDate` → aviso |
+| Inicio planificado del proyecto | — | Fecha | comparar con `general.startDate` → aviso |
 | Fecha de corte | «Fecha de corte (opcional)» | Fecha | **`schedule.cutoffDate`** (se llena si la app la tiene vacía) |
 | Versión de la línea base | «Versión» *(Por confirmar: el paquete dice «Versión y fecha de la línea base»; pueden ser una o dos celdas)* | Texto | **`schedule.baseline.version`** (regla de §5.3) |
 | Fecha de la línea base | «Fecha de línea base» | Fecha | **`schedule.baseline.date`** (regla de §5.3) |
@@ -254,7 +254,7 @@ primeras columnas; el valor es la primera celda no vacía **a su derecha** en la
 | ID repetido dentro del libro | **todas** sus filas: «no se importa» con motivo |
 | Fase vacía o fuera de 1 a 7 | la fila: «no se importa» |
 | Sin Actividad | la fila: «no se importa» |
-| Fin plan anterior al inicio plan | la fila: «no se importa» |
+| Fin planificado anterior al inicio planificado | la fila: «no se importa» |
 | Fin real anterior al inicio real | la fila: «no se importa» |
 | % de avance mayor que 100 | entra con 100 %, aviso |
 | Duración con decimales | entra con el entero más cercano (2,5 → 3), aviso |
@@ -264,8 +264,8 @@ primeras columnas; el valor es la primera celda no vacía **a su derecha** en la
 | Depende de un ID que en el proyecto es otra actividad que en el libro | entra **con** la dependencia, aviso con las dos actividades (CR-38) |
 
 El ciclo se evalúa sobre el cronograma **resultante** (lo del proyecto más lo que se agregará). Las fechas inválidas
-se evalúan con los valores **resultantes** de la fila: si la app ya tiene el inicio plan y el libro solo trae un
-fin plan anterior, el fin plan no se llena y se avisa *(propuesta, igual que el descarte fino de
+se evalúan con los valores **resultantes** de la fila: si la app ya tiene el inicio planificado y el libro solo trae un
+fin planificado anterior, el fin planificado no se llena y se avisa *(propuesta, igual que el descarte fino de
 [importacion-excel](importacion-excel.md) §4)*.
 
 ### 5.3 Línea base
@@ -311,7 +311,7 @@ Son los topes **ya aprobados** del lector del Tablero ([formato-lectura-portafol
 
 **Riesgo conocido** (pregunta P-4): si el libro 25 real trae un logo u otra imagen, hoy se **rechaza** por la regla
 de partes ajenas, igual que en el Tablero. Y si el dashboard 26 escribe fórmulas sin resultado guardado en columnas
-capturadas (por ejemplo, un Inicio plan calculado desde la predecesora), esas celdas se leen vacías (pregunta P-5).
+capturadas (por ejemplo, un Inicio planificado calculado desde la predecesora), esas celdas se leen vacías (pregunta P-5).
 
 ## 7. Correspondencia con el modelo conceptual
 
@@ -322,7 +322,7 @@ Nombres **provisionales**, sin SQL: el plan fija los definitivos. El cronograma 
 | ambos | Proyecto › Fecha de corte | `schedule.cutoffDate` | se llena si vacía |
 | ambos | Proyecto › Versión de la línea base | `schedule.baseline.version` | §5.3 |
 | ambos | Proyecto › Fecha de la línea base | `schedule.baseline.date` | §5.3 |
-| ambos | Proyecto › Proyecto, ID en el portafolio, Dueño, Socio, Gerente, Patrocinador, Nivel, Fecha de inicio | `general.*`, `id`, nivel calculado | **no entran**: solo avisos |
+| ambos | Proyecto › Proyecto, ID en el portafolio, Dueño, Socio, Gerente, Patrocinador, Nivel, Inicio planificado del proyecto | `general.*`, `id`, nivel calculado | **no entran**: solo avisos |
 | ambos | Cronograma › 16 columnas capturadas | `schedule.tasks[]` (ver §4.1) | §5 |
 | exportado | Cronograma › Criterio de aceptación | `schedule.tasks[].acceptanceCriteria` | solo en tareas hito |
 | ambos | Fechas clave › 4 columnas capturadas | `schedule.keyDates[]` (ver §4.2) | §5 |
@@ -332,6 +332,10 @@ Nombres **provisionales**, sin SQL: el plan fija los definitivos. El cronograma 
 Lo que **no** entra por esta importación: los hitos y el % de avance de referencia (`milestones[]`,
 `general.scheduleProgressPct`), que solo llegan por el Excel del proyecto
 ([cambios-excel-proyecto-y-copia](cambios-excel-proyecto-y-copia.md) §5).
+
+> Desde la 2.3 los encabezados de fecha cambiaron de nombre. El lector sigue aceptando los anteriores
+> («Inicio plan», «Fin plan», «Inicio base», «Fin base», «Fecha plan», «Fecha real o confirmada»,
+> «Depende de», «Fecha de inicio») como alias.
 
 ## 8. Textos en español
 
@@ -397,7 +401,7 @@ importación) y «Avisos». Las cuatro etiquetas existentes son las aprobadas (`
 | Fase | «la fase «{valor}» no es un número del 1 al 7.» · vacía: «sin fase.» |
 | Sin actividad | «sin actividad.» |
 | Sin ID | «sin ID: no se puede comparar con las tareas que ya hay.» |
-| Fechas plan | «el fin plan ({fin}) es anterior al inicio plan ({inicio}).» |
+| Fechas plan | «el fin planificado ({fin}) es anterior al inicio planificado ({inicio}).» |
 | Fechas reales | «el fin real ({fin}) es anterior al inicio real ({inicio}).» |
 | Fecha clave sin nombre | «sin nombre.» |
 
@@ -471,7 +475,7 @@ página sin otra indicación.
 | P-2 | R | Texto **exacto** de cada encabezado de Cronograma y Fechas clave, y su **orden** (¿las calculadas van mezcladas con las capturadas?). ¿Lleva «Fase (1 a 7)» o «Fase»? ¿«% avance» o «% de avance»? |
 | P-3 | R | **Disposición de la hoja Proyecto:** ¿formulario «Dato \| Valor» o tabla? ¿«Versión y fecha de la línea base» son una celda o dos? La propuesta de §4.3 lee las dos formas. |
 | P-4 | R | ¿El libro 25 lleva **imágenes** (logo)? Si las lleva, hoy se rechaza (y el Tablero lo lista como ilegible). Es la misma duda abierta de [formato-lectura-portafolio](formato-lectura-portafolio.md) §13. |
-| P-5 | R/I | ¿El dashboard 26 escribe **fórmulas** en columnas capturadas (por ejemplo Inicio plan desde «Depende de»)? ¿Guarda su resultado? Sin resultado guardado, esas celdas se leen vacías. |
+| P-5 | R/I | ¿El dashboard 26 escribe **fórmulas** en columnas capturadas (por ejemplo Inicio planificado desde «Depende de»)? ¿Guarda su resultado? Sin resultado guardado, esas celdas se leen vacías. |
 | P-6 | R | ¿Cómo guarda el libro 25 el **% avance**: fracción con formato `0%` (0,5) o puntos (50)? Decide la regla de §4 y el caso 120 % (C-3). |
 | P-7 | R | ¿La **Fase** se guarda como número (1 a 7) o a veces como nombre («Planificación»)? Propuesta: solo número; si se usa el nombre, se acepta también por clave tolerante. |
 | P-8 | R | ¿El **ID de tarea** es siempre un número (1, 2, 3) o puede ser texto («T-01»)? La propuesta lo trata como texto. |

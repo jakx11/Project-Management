@@ -256,7 +256,7 @@ describe('T117: ruta de Puntos de Control', () => {
     const siguiente = items.filter((li) => within(li).queryByText('Siguiente') !== null);
     expect(siguiente).toHaveLength(1);
     expect(siguiente[0]?.textContent).toContain('PC3');
-    expect(siguiente[0]?.textContent).toContain('Prevista 10 dic 2026');
+    expect(siguiente[0]?.textContent).toContain('Fecha planificada: 10 dic 2026');
   });
 
   it('cada estado de PC lleva glifo o marca además del texto (veto y aprobado)', () => {

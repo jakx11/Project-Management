@@ -4,7 +4,7 @@ import type { KeyDate, ScheduleData, Task } from './types';
 
 // Reglas del cronograma que la forma (`zod`, T322) no ve (spec pmo-cronograma CR-21, CR-22 y *Casos borde*; plan
 // §3.1; decisión D-5). Puras. Cada problema lleva la ruta del campo y un mensaje en español con su etiqueta
-// («Tarea 7 · Fin plan: …»).
+// («Tarea 7 · Fin planificado: …»).
 
 export const MAX_TASKS = 250;
 export const MAX_KEY_DATES = 12;
@@ -32,20 +32,20 @@ const LABELS = {
   activity: 'Actividad',
   owner: 'Responsable',
   front: 'Frente',
-  dependsOn: 'Depende de',
+  dependsOn: 'Dependencia',
   durationDays: 'Duración',
-  plannedStart: 'Inicio plan',
-  plannedEnd: 'Fin plan',
+  plannedStart: 'Inicio planificado',
+  plannedEnd: 'Fin planificado',
   actualStart: 'Inicio real',
   actualEnd: 'Fin real',
-  baselineStart: 'Inicio base',
-  baselineEnd: 'Fin base',
+  baselineStart: 'Inicio de línea base',
+  baselineEnd: 'Fin de línea base',
   progressPct: '% avance',
   notes: 'Notas',
   acceptanceCriteria: 'Criterio de aceptación',
   name: 'Nombre',
-  plannedDate: 'Fecha plan',
-  actualDate: 'Fecha real o confirmada',
+  plannedDate: 'Fecha planificada',
+  actualDate: 'Fecha real',
 } as const;
 
 type TaskDateField =
@@ -204,7 +204,7 @@ function taskIssues(
   valid('baselineStart');
   valid('baselineEnd');
   if (ps && pe && (t.plannedEnd ?? '') < (t.plannedStart ?? ''))
-    add('plannedEnd', 'no puede ser anterior al inicio plan.');
+    add('plannedEnd', 'no puede ser anterior al inicio planificado.');
   if (as && ae && (t.actualEnd ?? '') < (t.actualStart ?? ''))
     add('actualEnd', 'no puede ser anterior al inicio real.');
 

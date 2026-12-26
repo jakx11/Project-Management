@@ -244,7 +244,7 @@ export function ScheduleTab({
     setShown('tabla');
   };
 
-  // «Calcular fechas» (plantas): solo llena inicio y fin plan vacíos.
+  // «Calcular fechas» (plantas): solo llena inicio y fin planificado vacíos.
   const calculate = () => {
     const tasks = fillDates(schedule.tasks, view.general.startDate);
     const same = tasks.every(

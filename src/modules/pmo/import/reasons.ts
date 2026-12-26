@@ -28,8 +28,8 @@ export const FIELD_LABELS: Record<string, string> = {
   location: 'Ubicación',
   phase: 'Fase actual',
   status: 'Estado',
-  startDate: 'Fecha de inicio',
-  plannedEndDate: 'Fecha fin planificada',
+  startDate: 'Inicio planificado del proyecto',
+  plannedEndDate: 'Fin planificado del proyecto',
   approvedBudgetUsd: 'Presupuesto aprobado (USD)',
   executedBudgetUsd: 'Presupuesto ejecutado (USD)',
   scheduleProgressPct: '% avance del cronograma',
@@ -193,7 +193,7 @@ export const noticeRepeatedBenefit = (name: string): string =>
 export const noticeUnnamedBenefits = (n: number): string =>
   n === 1 ? 'Un beneficio sin nombre no se importó.' : `${String(n)} beneficios sin nombre no se importaron.`;
 
-/** `what`: el campo o elemento («Fecha fin planificada», «el hito H-03»); `reason` sin punto final. */
+/** `what`: el campo o elemento («Fin planificado del proyecto», «el hito H-03»); `reason` sin punto final. */
 export const noticeDroppedItem = (what: string, reason: string): string =>
   `No se importó ${what}: ${withoutFinalPeriod(reason)}.`;
 

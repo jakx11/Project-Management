@@ -723,7 +723,7 @@ describe('readWorkbook — avisos de cada proyecto', () => {
     const result = await readWith((wb) => {
       const projects = sheetOf(wb, 'Proyectos');
       projects.getCell(5, 2).value = null; // Proyecto
-      projects.getCell(5, 8).value = null; // Fecha de inicio
+      projects.getCell(5, 8).value = null; // Inicio planificado del proyecto
       projects.getCell(5, 17).value = 'Cosa rara'; // Tipo de proyecto (columna 17 «Nivel» ya no: tipo está en 18)
       projects.getCell(5, 18).value = 'Cosa rara';
       sheetOf(wb, 'Beneficios').getCell(5, 4).value = null; // Tipo de beneficio
@@ -1184,7 +1184,7 @@ describe('readWorkbook — nivel con el dominio, sin confiar en lo guardado (cas
         (wb) => {
           sheetOf(wb, 'Proyectos').getCell(5, 9).value = null;
         },
-        'El proyecto P-001 está sin clasificar (falta Fecha fin planificada); no tiene nivel de gobierno.',
+        'El proyecto P-001 está sin clasificar (falta Fin planificado del proyecto); no tiene nivel de gobierno.',
       ],
       [
         (wb) => {

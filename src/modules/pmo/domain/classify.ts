@@ -58,8 +58,8 @@ export const MISSING_LABELS: Record<MissingField, string> = {
   ...FACTOR_LABELS,
   budget: 'Presupuesto aprobado',
   duration: 'Duración',
-  startDate: 'Fecha de inicio',
-  plannedEndDate: 'Fecha fin planificada',
+  startDate: 'Inicio planificado del proyecto',
+  plannedEndDate: 'Fin planificado del proyecto',
   anchors: 'calificar al menos un ancla',
   weights: 'pesos que sumen 100 %',
 };

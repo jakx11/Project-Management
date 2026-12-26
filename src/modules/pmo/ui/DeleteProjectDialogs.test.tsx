@@ -6,7 +6,7 @@ import { err, expectNoViolations, fakeClient, ok } from '../../../renderer/test-
 import { DeleteProjectDialogs } from './DeleteProjectDialogs';
 
 const WARNING =
-  'Usted está eliminando el proyecto P-003 · Planta Norte, si realiza esta eliminación, no podrá recuperar el proyecto. Si no está seguro de eliminarlo por completo, se recomienda que haga una exportación a Excel para recuperarlo en el futuro. ¿Cómo procedo?';
+  'Usted está eliminando el proyecto P-003 · Planta Norte, si continúa, no podrá recuperar el proyecto. Si no está seguro de eliminarlo por completo, se recomienda que haga una exportación a Excel para recuperarlo en el futuro. ¿Cómo procedo?';
 
 // `render` suelto no trae el <title> ni el idioma del documento que axe exige.
 document.title = 'PULSE PMO';

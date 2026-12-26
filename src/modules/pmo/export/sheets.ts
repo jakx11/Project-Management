@@ -100,7 +100,7 @@ export function buildSheets(project: Project, context: ExportContext): SheetCont
       : context.plantPort.digest(project.plant, { location: g.location });
   const { progressPct, progressSource } = withPlant(own, plant, digest(project.schedule).started);
   const vigentes = { ...own, progressPct, progressSource };
-  // Con cronograma, por fin plan y, a igual fecha, por ID (los sin fecha al final); la referencia, como se capturó.
+  // Con cronograma, por fin planificado y, a igual fecha, por ID (los sin fecha al final); la referencia, como se capturó.
   const milestones =
     vigentes.milestonesSource === 'cronograma'
       ? [...vigentes.milestones].sort(

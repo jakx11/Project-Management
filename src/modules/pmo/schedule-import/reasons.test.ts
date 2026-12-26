@@ -263,8 +263,8 @@ describe('§8.2 grupos de la vista previa', () => {
   });
 
   it('Se llenará (tarea, fecha clave, fecha de corte, línea base)', () => {
-    expect(fillTaskLabel('12', 'Inicio plan')).toBe('Tarea 12 · Inicio plan');
-    expectInPage(fillTaskLabel('12', 'Inicio plan'), { id: '12', campo: 'Inicio plan' });
+    expect(fillTaskLabel('12', 'Inicio planificado')).toBe('Tarea 12 · Inicio planificado');
+    expectInPage(fillTaskLabel('12', 'Inicio planificado'), { id: '12', campo: 'Inicio planificado' });
     expect(fillKeyDateLabel('Go live', 'Fecha')).toBe('Fecha clave «Go live» · Fecha');
     expectInPage(fillKeyDateLabel('Go live', 'Fecha'), { nombre: 'Go live', campo: 'Fecha' });
     expect(FILL_CUTOFF_LABEL).toBe('Fecha de corte');
@@ -310,7 +310,7 @@ describe('§8.2 grupos de la vista previa', () => {
     expect(skipReasonNoId()).toBe('sin ID: no se puede comparar con las tareas que ya hay.');
     expectInPage(skipReasonNoId());
     expect(skipReasonPlanDates('2026-01-05', '2026-02-01')).toBe(
-      'el fin plan (2026-01-05) es anterior al inicio plan (2026-02-01).',
+      'el fin planificado (2026-01-05) es anterior al inicio planificado (2026-02-01).',
     );
     expectInPage(skipReasonPlanDates('2026-01-05', '2026-02-01'), {
       fin: '2026-01-05',
@@ -457,12 +457,12 @@ describe('§8.3 avisos', () => {
   });
 
   it('valor de tipo inesperado y texto recortado', () => {
-    expect(noticeUnexpectedType(3, 'Inicio plan')).toBe(
-      'En la hoja «Cronograma», 3 filas tienen un «Inicio plan» que no se reconoce; se leen como vacías.',
+    expect(noticeUnexpectedType(3, 'Inicio planificado')).toBe(
+      'En la hoja «Cronograma», 3 filas tienen un «Inicio planificado» que no se reconoce; se leen como vacías.',
     );
-    expectInPage(noticeUnexpectedType(3, 'Inicio plan'), { n: '3', Y: 'Inicio plan' });
-    expect(noticeUnexpectedType(1, 'Inicio plan')).toBe(
-      'En la hoja «Cronograma», 1 fila tiene un «Inicio plan» que no se reconoce; se lee como vacía.',
+    expectInPage(noticeUnexpectedType(3, 'Inicio planificado'), { n: '3', Y: 'Inicio planificado' });
+    expect(noticeUnexpectedType(1, 'Inicio planificado')).toBe(
+      'En la hoja «Cronograma», 1 fila tiene un «Inicio planificado» que no se reconoce; se lee como vacía.',
     );
     expect(noticeTextClipped(1)).toBe('En la hoja «Cronograma», 1 texto era demasiado largo y se recortó.');
     expectInPage(noticeTextClipped(1));

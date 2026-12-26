@@ -67,8 +67,8 @@ describe('T333: tabla de tareas y editor de fila', () => {
       'ID',
       'Actividad',
       'Duración',
-      'Inicio plan',
-      'Fin plan',
+      'Inicio planificado',
+      'Fin planificado',
       'Responsable',
       'Dependencia',
       '% avance',
@@ -107,13 +107,13 @@ describe('T333: tabla de tareas y editor de fila', () => {
     ).toBeTruthy();
   });
 
-  it('CR-22: un fin plan anterior al inicio plan se rechaza con el mensaje en español junto al campo', async () => {
+  it('CR-22: un fin planificado anterior al inicio planificado se rechaza con el mensaje en español junto al campo', async () => {
     const { client } = scheduleClient();
     showSchedule(client, base());
     const dialog = await openEditor('6');
-    fireEvent.change(within(dialog).getByLabelText('Fin plan'), { target: { value: '2027-02-01' } });
-    const msg = 'Tarea 6 · Fin plan: no puede ser anterior al inicio plan.';
-    const field = within(dialog).getByLabelText('Fin plan');
+    fireEvent.change(within(dialog).getByLabelText('Fin planificado'), { target: { value: '2027-02-01' } });
+    const msg = 'Tarea 6 · Fin planificado: no puede ser anterior al inicio planificado.';
+    const field = within(dialog).getByLabelText('Fin planificado');
     expect(field.getAttribute('aria-invalid')).toBe('true');
     expect(within(dialog).getByText(msg)).toBeTruthy();
     expect(field.getAttribute('aria-describedby')).toBe(within(dialog).getByText(msg).id);
@@ -207,7 +207,14 @@ describe('T333: tabla de tareas y editor de fila', () => {
     showSchedule(scheduleClient().client, base());
     await userEvent.click(addButton());
     await userEvent.type(field('Actividad'), 'Puesta en marcha{Enter}');
-    const labels = ['Duración', 'Inicio plan', 'Fin plan', 'Responsable', 'Dependencia', '% avance'];
+    const labels = [
+      'Duración',
+      'Inicio planificado',
+      'Fin planificado',
+      'Responsable',
+      'Dependencia',
+      '% avance',
+    ];
     for (const label of labels) {
       expect(document.activeElement, label).toBe(field(label));
       await userEvent.keyboard('{Enter}');
@@ -226,8 +233,8 @@ describe('T333: tabla de tareas y editor de fila', () => {
     await userEvent.tab();
     await userEvent.keyboard('5');
     await userEvent.tab();
-    fireEvent.change(field('Inicio plan'), { target: { value: '2027-05-03' } });
-    fireEvent.change(field('Fin plan'), { target: { value: '2027-05-07' } });
+    fireEvent.change(field('Inicio planificado'), { target: { value: '2027-05-03' } });
+    fireEvent.change(field('Fin planificado'), { target: { value: '2027-05-07' } });
     await userEvent.type(field('Responsable'), 'Compras');
     fireEvent.change(field('Dependencia'), { target: { value: '9' } });
     await userEvent.type(field('% avance'), '20');
@@ -265,15 +272,15 @@ describe('T333: tabla de tareas y editor de fila', () => {
   it('CA-09: sin actividad no se crea: «Actividad: es obligatoria.» y la fila sigue; datos inválidos se dicen junto a la fila', async () => {
     showSchedule(scheduleClient().client, base());
     await userEvent.click(addButton());
-    fireEvent.change(field('Inicio plan'), { target: { value: '2027-05-10' } });
-    fireEvent.change(field('Fin plan'), { target: { value: '2027-05-01' } });
-    fireEvent.keyDown(field('Inicio plan'), { key: 'Enter', ctrlKey: true });
+    fireEvent.change(field('Inicio planificado'), { target: { value: '2027-05-10' } });
+    fireEvent.change(field('Fin planificado'), { target: { value: '2027-05-01' } });
+    fireEvent.keyDown(field('Inicio planificado'), { key: 'Enter', ctrlKey: true });
     const row = entry() as HTMLElement;
     expect(row).not.toBeNull();
     expect(field('Actividad').getAttribute('aria-invalid')).toBe('true');
     expect(screen.getByText(/Actividad: es obligatoria/)).toBeTruthy();
-    expect(screen.getByText(/Fin plan: no puede ser anterior al inicio plan/)).toBeTruthy();
-    expect(field('Fin plan').getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByText(/Fin planificado: no puede ser anterior al inicio planificado/)).toBeTruthy();
+    expect(field('Fin planificado').getAttribute('aria-invalid')).toBe('true');
     expect(tableRows().filter((r) => r.id.startsWith('fila-nueva') === false)).toHaveLength(3);
   });
 

@@ -10,7 +10,7 @@ import { Pill } from '../../../renderer/ui/Pill';
 export const DELETE_ASK = '¿Está seguro que desea eliminar el proyecto?';
 
 export const deleteWarning = (label: string): string =>
-  `Usted está eliminando el proyecto ${label}, si realiza esta eliminación, no podrá recuperar el proyecto. Si no está seguro de eliminarlo por completo, se recomienda que haga una exportación a Excel para recuperarlo en el futuro. ¿Cómo procedo?`;
+  `Usted está eliminando el proyecto ${label}, si continúa, no podrá recuperar el proyecto. Si no está seguro de eliminarlo por completo, se recomienda que haga una exportación a Excel para recuperarlo en el futuro. ¿Cómo procedo?`;
 
 /** Foco en el botón seguro al abrir (corre después del foco inicial del `Dialog`). */
 function useFocusOnMount() {

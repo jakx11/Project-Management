@@ -181,8 +181,8 @@ export function PrintTable({
           <th>Hito</th>
           <th>Dep.</th>
           <th className="r">Días</th>
-          <th className="r">Inicio plan</th>
-          <th className="r">Fin plan</th>
+          <th className="r">Inicio planificado</th>
+          <th className="r">Fin planificado</th>
           <th className="r">Inicio real</th>
           <th className="r">Fin real</th>
           <th className="r">%</th>

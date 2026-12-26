@@ -41,10 +41,10 @@ describe('validateSection — cronograma (T322)', () => {
       ['ID repetido', [good('A'), good(' a ')], 'schedule.tasks[1].id', /ID/],
       ['Actividad vacía', [good('A', { activity: '   ' })], 'schedule.tasks[0].activity', /Actividad/],
       [
-        'fin plan antes del inicio plan',
+        'fin planificado antes del inicio planificado',
         [good('A', { plannedStart: '2027-03-10', plannedEnd: '2027-03-01' })],
         'schedule.tasks[0].plannedEnd',
-        /Fin plan/,
+        /Fin planificado/,
       ],
       [
         'fin real antes del inicio real',
@@ -71,14 +71,14 @@ describe('validateSection — cronograma (T322)', () => {
         'depende de un ID que no existe',
         [good('A', { dependsOn: 'Z' })],
         'schedule.tasks[0].dependsOn',
-        /Depende de/,
+        /Dependencia/,
       ],
-      ['depende de sí misma', [good('A', { dependsOn: 'a' })], 'schedule.tasks[0].dependsOn', /Depende de/],
+      ['depende de sí misma', [good('A', { dependsOn: 'a' })], 'schedule.tasks[0].dependsOn', /Dependencia/],
       [
         'ciclo',
         [good('A', { dependsOn: 'B' }), good('B', { dependsOn: 'A' })],
         'schedule.tasks[0].dependsOn',
-        /Depende de/,
+        /Dependencia/,
       ],
     ];
     for (const [name, tasks, field, label] of cases) {

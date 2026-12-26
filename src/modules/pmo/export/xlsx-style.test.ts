@@ -69,6 +69,9 @@ const ORIGINAL_NAME: Record<string, string> = {
   'Impacto OT': 'Ancla: Impacto OT',
   'Impacto regulatorio': 'Ancla: Impacto regulatorio',
   'Continuidad de negocio': 'Ancla: Continuidad de negocio',
+  // Nombres de fecha de la 2.3: el estilo original se busca por el nombre anterior.
+  'Inicio planificado del proyecto': 'Fecha de inicio',
+  'Fin planificado del proyecto': 'Fecha fin planificada',
 };
 const NEW_COLUMNS = new Set([
   'Patrocinador',

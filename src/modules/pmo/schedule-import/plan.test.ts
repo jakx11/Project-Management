@@ -159,12 +159,12 @@ describe('CR-33 · importar sin pisar: se agrega y se llena, nunca se cambia lo 
     ]);
     expect(plan.preview.adds).toEqual([{ label: addKeyDateLabel('Cierre') }]);
     expect(labels(plan.preview.fills)).toEqual([
-      fillKeyDateLabel('Comité de arranque', 'Fecha real o confirmada'),
+      fillKeyDateLabel('Comité de arranque', 'Fecha real'),
       fillKeyDateLabel('Comité de arranque', 'Actividad ligada'),
     ]);
     expect(plan.preview.differs).toEqual([
       {
-        label: fillKeyDateLabel('Comité de arranque', 'Fecha plan'),
+        label: fillKeyDateLabel('Comité de arranque', 'Fecha planificada'),
         app: '2027-01-11',
         book: '2027-02-01',
       },
@@ -282,7 +282,7 @@ describe('CR-37 · filas inválidas, correcciones con aviso y dependencias', () 
     expect(plan.changed).toBe(false);
   });
 
-  it('CR-37: fin plan anterior al inicio plan, o fin real al inicio real: la fila no se importa', () => {
+  it('CR-37: fin planificado anterior al inicio planificado, o fin real al inicio real: la fila no se importa', () => {
     const plan = run(
       bookOf([
         bookRow({ id: '9', row: 6, plannedStart: '2027-03-10', plannedEnd: '2027-03-01' }),
@@ -296,7 +296,7 @@ describe('CR-37 · filas inválidas, correcciones con aviso y dependencias', () 
     ]);
   });
 
-  it('CR-37: si la app ya tiene el inicio plan y el libro solo trae un fin plan anterior, ese fin no se llena y se avisa', () => {
+  it('CR-37: si la app ya tiene el inicio planificado y el libro solo trae un fin planificado anterior, ese fin no se llena y se avisa', () => {
     const current = schedule([task({ id: '1', plannedStart: '2027-03-10', plannedEnd: null })]);
     const plan = run(bookOf([bookRow({ id: '1', row: 6, plannedEnd: '2027-03-01', front: 'F' })]), current);
     expect(plan.next.tasks[0]?.plannedEnd).toBeNull();
@@ -492,8 +492,8 @@ describe('CR-39 · línea base (§5.3)', () => {
     ]);
     expect(labels(plan.preview.fills)).toEqual([
       baselineFillLabel('v1'),
-      fillTaskLabel('1', 'Inicio base'),
-      fillTaskLabel('1', 'Fin base'),
+      fillTaskLabel('1', 'Inicio de línea base'),
+      fillTaskLabel('1', 'Fin de línea base'),
     ]);
   });
 
@@ -523,7 +523,7 @@ describe('CR-39 · línea base (§5.3)', () => {
       ['2027-01-04', '2027-01-08'],
     ]);
     expect(plan.preview.differs).toEqual([
-      { label: fillTaskLabel('1', 'Inicio base'), app: '2027-01-01', book: '2027-01-04' },
+      { label: fillTaskLabel('1', 'Inicio de línea base'), app: '2027-01-01', book: '2027-01-04' },
     ]);
   });
 

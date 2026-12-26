@@ -112,7 +112,7 @@ describe('T334: vistas Resumen y Fechas clave', () => {
     expect(within(phases).getAllByText('Sin tareas en esta fase.')).toHaveLength(5);
   });
 
-  it('hitos pendientes próximos: lista con ID, hito, responsable, fin plan y estado con texto (CR-08)', async () => {
+  it('hitos pendientes próximos: lista con ID, hito, responsable, fin planificado y estado con texto (CR-08)', async () => {
     const tasks = [
       task({ id: '1', isMilestone: true, activity: 'Entrega A', owner: 'PMO', plannedEnd: '2027-03-10' }),
       task({ id: '2', isMilestone: true, activity: 'Entrega B', plannedEnd: '2027-03-24' }),
@@ -136,7 +136,7 @@ describe('T334: vistas Resumen y Fechas clave', () => {
       keyDate({ name: 'Justa', plannedDate: '2027-04-10', actualDate: '2027-04-12', linkedTaskId: '1' }),
       keyDate({ name: 'Vacía' }),
       keyDate({ name: 'Sin ligar', plannedDate: '2027-04-10' }),
-      keyDate({ name: 'Sin fin plan', plannedDate: '2027-04-10', linkedTaskId: '2' }),
+      keyDate({ name: 'Sin fin planificado', plannedDate: '2027-04-10', linkedTaskId: '2' }),
     ];
     showSchedule(scheduleClient().client, viewWith(schedule(tasks, { keyDates })));
     await pick('Fechas clave');
@@ -145,7 +145,7 @@ describe('T334: vistas Resumen y Fechas clave', () => {
       within(rows[i] as HTMLElement)
         .getAllByRole('cell')
         .map((c) => c.textContent);
-    // columnas: nombre, plan, real, actividad, fin plan de la actividad, margen, estado
+    // columnas: nombre, plan, real, actividad, fin planificado de la actividad, margen, estado
     expect(cells(0)[5]).toBe('−2');
     expect(cells(0)[6]).toBe('Choque');
     expect(cells(1)[5]).toBe('+3');

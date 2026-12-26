@@ -122,7 +122,7 @@ export function SummaryView({ transfer, summary, go }: TransferViewProps) {
 
       <ul className="kpis tc-kpis" aria-label="Indicadores de la transferencia">
         <Kpi
-          label="Avance del paquete"
+          label="Avance de la verificación"
           value={
             <>
               {summary.packagePct} <span className="u">%</span>

@@ -164,7 +164,7 @@ Las tablas dicen en **Si falta** qué ocurre cuando la **columna** no existe: «
 | Gerente de proyecto | — | Texto | `general.projectManager` | aviso |
 | Fase actual | — | Lista cerrada (fases) | `general.phase` (desconocida: `null` + aviso) | aviso |
 | Estado del proyecto | — | Lista cerrada (estado del proyecto) | `general.status` (vacío: `null`, sin aviso; desconocido: `null` + aviso) | aviso |
-| Fecha de inicio | — | Fecha | `general.startDate` | aviso |
+| Inicio planificado del proyecto | — | Fecha | `general.startDate` | aviso |
 | Fecha fin planificada | — | Fecha | `general.plannedEndDate` | aviso |
 | Presupuesto aprobado (USD) | — | Importe USD | `general.approvedBudgetUsd` | aviso |
 | Presupuesto ejecutado (USD) | — | Importe USD | `general.executedBudgetUsd` | aviso |

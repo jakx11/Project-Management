@@ -98,7 +98,7 @@ describe('buildTransferWorkbook · hojas y encabezados (CT-24)', () => {
     expect(row(sheet(wb, 'Resumen'), h, 3)).toEqual(BOOK.resumen.encabezado);
     expect(row(sheet(wb, 'Entrega'), h, 3)).toEqual(BOOK.entrega.encabezado);
     expect(row(sheet(wb, 'Fases'), h, BOOK.fases.length)).toEqual(BOOK.fases);
-    expect(row(sheet(wb, 'Paquete'), h, BOOK.paquete.length)).toEqual(BOOK.paquete);
+    expect(row(sheet(wb, 'Verificación'), h, BOOK.paquete.length)).toEqual(BOOK.paquete);
     expect(row(sheet(wb, 'Pendientes'), h, BOOK.pendientes.length)).toEqual(BOOK.pendientes);
     expect(row(sheet(wb, 'Contratos y servicios'), h, BOOK.contratos.length)).toEqual(BOOK.contratos);
     expect(row(sheet(wb, 'Listas'), h, 2)).toEqual(BOOK.listas.encabezado);
@@ -230,7 +230,7 @@ describe('buildTransferWorkbook · valores y formatos', () => {
         return p;
       }),
     };
-    const ws = sheet(await load(project(), edited), 'Paquete');
+    const ws = sheet(await load(project(), edited), 'Verificación');
     const [id, group, text, critical, , phaseName, status, date] = row(ws, 6, 11);
     expect([id, group, text]).toEqual([
       edited.points[0]?.pointId,
@@ -393,7 +393,7 @@ describe('buildTransferWorkbook · valores y formatos', () => {
 describe('buildTransferWorkbook · reglas, validaciones y estilo', () => {
   it('cubre al menos las filas del libro 27 en validaciones y formato condicional', async () => {
     const wb = await load(project(), newTransfer());
-    const paquete = sheet(wb, 'Paquete');
+    const paquete = sheet(wb, 'Verificación');
     expect(lastRowCovered(validationKeys(paquete), 'G')).toBeGreaterThanOrEqual(
       5 + BOOK.minimoDeFilas.Paquete,
     );
@@ -412,7 +412,7 @@ describe('buildTransferWorkbook · reglas, validaciones y estilo', () => {
 
   it('estilo: título Cambria, encabezado naranja, hojas de captura y congelado', async () => {
     const wb = await load(project(), newTransfer());
-    const ws = sheet(wb, 'Paquete');
+    const ws = sheet(wb, 'Verificación');
     expect(ws.getCell('A1').font).toMatchObject({ name: 'Cambria', size: 16, bold: true });
     expect(ws.getCell('A5').fill).toMatchObject({ fgColor: { argb: 'FFEF6600' } });
     expect(ws.getCell('G6').fill).toMatchObject({ fgColor: { argb: 'FFFFF6D9' } });
@@ -444,7 +444,7 @@ describe('buildTransferWorkbook · 80 puntos', () => {
     const elapsed = performance.now() - started;
     expect(elapsed).toBeLessThanOrEqual(1500);
 
-    const paquete = sheet(wb, 'Paquete');
+    const paquete = sheet(wb, 'Verificación');
     expect(val(paquete.getCell(5 + 80, 1))).toBe('T-' + String(100 + 80 - t.points.length - 1));
     expect(lastRowCovered(validationKeys(paquete), 'G')).toBeGreaterThanOrEqual(5 + 80);
     expect(lastRowCovered(conditionalRefs(paquete), 'A')).toBeGreaterThanOrEqual(5 + 80);

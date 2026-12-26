@@ -55,7 +55,7 @@ status: approved
 | 12-paquete-sin-resultados | C · Paquete | Ningún punto cumple los filtros | Estado vacío del bloque |
 | 13-punto-editor | C · Paquete | Editor de punto: T-08 | Spec punto 3 (responsable, fase, fecha, evidencia, notas, carpeta sugerida) · D4 |
 | 14-punto-agregar | C · Paquete | Agregar punto: ID T-45 tras quitar T-44 | CT-15 · Crítico = No por defecto |
-| 15-grupos | C · Paquete | Grupos del paquete: renombrar, agregar y quitar | Spec punto 3 (agregar o quitar grupos), suposición validada (grupos editables) · D13 |
+| 15-grupos | C · Paquete | Grupos de la verificación: renombrar, agregar y quitar | Spec punto 3 (agregar o quitar grupos), suposición validada (grupos editables) · D13 |
 | 16-pendientes | D · Pendientes | Pendientes (punch list) con severidad y estado | Spec punto 4 · «Severidad Alta = bloquea la firma del acta» |
 | 17-pendiente-editor | D · Pendientes | Editor de pendiente: al cerrar sin fecha se pone la de hoy | CT-13 (cierre sin fecha → 2027-03-01) |
 | 18-pendientes-vacio | D · Pendientes | Sin pendientes todavía | Estado vacío del bloque (cómo empezar) |
@@ -110,7 +110,7 @@ status: approved
 | D10 | Las actas se previsualizan en claro: la de Transferencia en **A4 horizontal** (3 hojas, tablas anchas con 6 columnas) y la Final en **A4 vertical** (2 hojas, más texto que tablas). Casillas de aceptación vacías para marcar a mano y el veredicto de la app impreso | Ambas en vertical | **Mixto**: cada una con la orientación que le sienta |
 | D11 | Exportar e imprimir van en la barra de la pestaña (3 botones), separados de «Exportar a Excel» del proyecto | En la cabecera del proyecto | **En la pestaña**: el Excel del proyecto no cambia (suposición validada) |
 | D12 | Pastillas de contrato con glifo y texto: «Vencido hace N d» (crit), «Vence en N d» (warn), «Entregado sin monitoreo» (crit), «En monitoreo» (good) | Solo color de fila | **Pastillas**: WCAG 2.2 |
-| D13 | «Grupos del paquete» es un diálogo de lista; «Quitar» de un grupo con puntos abre un aviso que explica (no hay forma de quitarlo) | Botón desactivado | **Aviso**: dice qué hacer |
+| D13 | «Grupos de la verificación» es un diálogo de lista; «Quitar» de un grupo con puntos abre un aviso que explica (no hay forma de quitarlo) | Botón desactivado | **Aviso**: dice qué hacer |
 | D14 | Estados de bloque cargando / error con «Reintentar» / vacío con cómo empezar, como el resto de la app | — | Mantener |
 | D15 | Vista de solo lectura: aviso «Solo lectura», controles deshabilitados, sin barra de guardado ni botón primario; imprimir y exportar siguen disponibles | Ocultar la pestaña | **Solo lectura** (spec) |
 
@@ -188,13 +188,13 @@ status: approved
 - 0 de 28 cumplidos _(estado 01)_
 - 0 vencidos · 10 registrados _(estado 01)_
 - ninguno entregado _(estado 01)_
-- Avance del paquete por grupo _(estado 01)_
+- Avance de la verificación por grupo _(estado 01)_
 - cumplidos ÷ activos _(estado 01)_
 - Para completar la transferencia _(estado 01)_
 - Puntos críticos pendientes _(estado 01)_
 - 28 en total _(estado 01)_
 - Y 20 más… _(estado 01)_
-- Ver en el Paquete _(estado 01)_
+- Ver en la Verificación _(estado 01)_
 - puntos críticos sin cumplir: 11 _(estado 02)_
 - pendientes de severidad Alta abiertos: 1 _(estado 02)_
 - actas de transferencia sin firmar: 2 _(estado 02)_
@@ -215,10 +215,10 @@ status: approved
 - 28 de 28 cumplidos _(estado 04)_
 - ninguno _(estado 04)_
 - No quedan puntos críticos pendientes. _(estado 04)_
-- no hay puntos críticos activos en el paquete _(estado 06)_
+- no hay puntos críticos activos en la verificación _(estado 06)_
 - 0 de 12 puntos activos · 32 no aplican _(estado 06)_
 - 0 de 0 cumplidos _(estado 06)_
-- Datos que vienen del proyecto _(estado 07)_
+- Datos del proyecto _(estado 07)_
 - solo lectura _(estado 07)_
 - ID del proyecto _(estado 07)_
 - Se cambian en el proyecto («Datos generales»); aquí se actualizan solos. _(estado 07)_
@@ -241,9 +241,9 @@ status: approved
 - Asignados a esta fase: 0 puntos y 1 pendientes. _(estado 09)_
 - Quitar fase _(estado 09)_
 - Aplicar a la fase _(estado 09)_
-- Paquete de verificación _(estado 10)_
+- Lista de verificación _(estado 10)_
 - 44 de 44 puntos _(estado 10)_
-- Grupos del paquete _(estado 10)_
+- Grupos de la verificación _(estado 10)_
 - Agregar punto _(estado 10)_
 - 11 de 44 puntos _(estado 11)_
 - 0 de 44 puntos _(estado 12)_
@@ -313,7 +313,7 @@ status: approved
 - 1. Datos de la entrega _(estado 30)_
 - 2. Fases o módulos de entrega _(estado 30)_
 - 3. Pendientes (punch list) _(estado 30)_
-- 4. Paquete de verificación _(estado 30)_
+- 4. Lista de verificación _(estado 30)_
 - (crítico) _(estado 30)_
 - 5. Declaración de aceptación _(estado 30)_
 - Operaciones declara que recibe lo entregado y asume, desde la fecha de este documento, la responsabilidad operativa, de mantenimiento y de ciberseguridad de los sistemas y servicios descritos, con los pendientes registrados en esta acta. _(estado 30)_
@@ -359,9 +359,9 @@ status: approved
 - La copia publicada de P-030 trae una transferencia que no se pudo leer. El proyecto se muestra sin sus datos de cierre; los demás no cambian. _(estado 40)_
 - Ver en Datos _(estado 40)_
 - 5 de 5 proyectos _(estado 40)_
-- Transferencia ilegible: el campo «paquete» de la copia publicada no tiene un formato que la app reconozca. El resto del proyecto se muestra con normalidad. _(estado 40)_
+- Transferencia ilegible: la verificación de la copia publicada no tiene un formato que la app reconozca. El resto del proyecto se muestra con normalidad. _(estado 40)_
 - ¿Quitar la fase «Fase 2 · Subestación»? _(estado 41)_
-- Tiene 1 pendiente asignado (P-01). Si la quitas, ese pendiente queda sin fase. Los puntos del paquete no cambian. _(estado 41)_
+- Tiene 1 pendiente asignado (P-01). Si la quitas, ese pendiente queda sin fase. Los puntos de la verificación no cambian. _(estado 41)_
 - No se puede quitar el grupo _(estado 42)_
 - «Documentación técnica» tiene 10 puntos. Mueve esos puntos a otro grupo o quítalos, y luego quita el grupo. _(estado 42)_
 - Entendido _(estado 42)_
@@ -371,7 +371,7 @@ status: approved
 - Transferencia exportada exitosamente _(estado 44)_
 - Archivo _(estado 44)_
 - Hojas _(estado 44)_
-- Instrucciones, Resumen, Entrega, Fases, Paquete, Pendientes, Contratos y servicios, Cierre y firmas, Listas (y _meta) _(estado 44)_
+- Instrucciones, Resumen, Entrega, Fases, Verificación, Pendientes, Contratos y servicios, Cierre y firmas, Listas (y _meta) _(estado 44)_
 - Porcentajes _(estado 44)_
 - Disponibilidad 98 se guarda como 98 % (porcentaje real en Excel). _(estado 44)_
 - Destino _(estado 44)_

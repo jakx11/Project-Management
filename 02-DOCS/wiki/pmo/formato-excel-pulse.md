@@ -88,8 +88,8 @@ Fila 25: «Origen de los parámetros» (B y C combinadas) y su valor en D: «equ
 | 5 | Gerente de proyecto | `general.projectManager` |
 | 6 | Fase actual | `general.phase` |
 | 7 | Estado del proyecto | `general.status` |
-| 8 | Fecha de inicio | `general.startDate` |
-| 9 | Fecha fin planificada | `general.plannedEndDate` |
+| 8 | Inicio planificado del proyecto | `general.startDate` |
+| 9 | Fin planificado del proyecto | `general.plannedEndDate` |
 | 10 | Presupuesto aprobado (USD) | `general.approvedBudgetUsd` |
 | 11 | Presupuesto ejecutado (USD) | `general.executedBudgetUsd` |
 | 12 | % avance del cronograma | `general.scheduleProgressPct` |
@@ -309,8 +309,8 @@ hojas «Guía de calificación» y «Tipos de beneficio», que el libro exportad
 | Proyectos | Gerente de proyecto | 22 | dato | no |
 | Proyectos | Fase actual | 22 | dato | no |
 | Proyectos | Estado del proyecto | 14 | dato | no |
-| Proyectos | Fecha de inicio | 13 | dato | no |
-| Proyectos | Fecha fin planificada | 13 | dato | no |
+| Proyectos | Inicio planificado del proyecto | 13 | dato | no |
+| Proyectos | Fin planificado del proyecto | 13 | dato | no |
 | Proyectos | Presupuesto aprobado (USD) | 15 | dato | no |
 | Proyectos | Presupuesto ejecutado (USD) | 15 | dato | no |
 | Proyectos | % avance del cronograma | 12 | dato | no |
@@ -541,7 +541,7 @@ sigue valiendo para todo lo demás; estas filas la enmiendan. Lo escribe `src/mo
 | *Columnas nuevas* | Patrocinador, Ubicación, Lista de complejidad tecnológica, Ancla afectada | se suman «Origen del % de avance» (Proyectos, columna 21) y «Origen» (Hitos, columna 9), al final de su hoja |
 | *2. Proyectos*, «% avance del cronograma» | captura | **valor vigente**: con cronograma, el avance global calculado (`0 %`); sin cronograma, el de referencia; vacío si no hay ninguno |
 | *2. Proyectos*, «Origen del % de avance» | — | «Del cronograma» · «Referencia (capturado a mano)» · vacío si el % está vacío |
-| *5. Hitos*, filas | una por hito capturado | una por **hito vigente**: con cronograma, tareas con Hito = Sí (ID, actividad, responsable, fin plan, criterio de aceptación, estado calculado con la fecha de corte del cronograma); sin cronograma, los de referencia. Con tareas pero ningún hito, la hoja va sin filas |
+| *5. Hitos*, filas | una por hito capturado | una por **hito vigente**: con cronograma, tareas con Hito = Sí (ID, actividad, responsable, fin planificado, criterio de aceptación, estado calculado con la fecha de corte del cronograma); sin cronograma, los de referencia. Con tareas pero ningún hito, la hoja va sin filas |
 | *5. Hitos*, «Origen» | — | «Del cronograma» o «Referencia (capturado a mano)» |
 | *Hoja oculta `_meta`* | `schemaVersion` 1 | `schemaVersion` 2 (el Tablero y la importación leen 1 y 2 sin aviso) |
 | *Anchos y tipo de columna* | «% avance del cronograma» dato; Hitos (columnas 3 a 8) dato | «% avance» **calculada**; Hitos **calculada** con cronograma, dato sin él; columnas nuevas de ancho 24, calculadas |

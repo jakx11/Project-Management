@@ -47,7 +47,7 @@ export const OWNERS: readonly string[] = [
   'Soporte y mesa de ayuda',
 ];
 
-/** Umbral de «En riesgo» por cercanía del fin plan: avance efectivo menor que esto (90 % exacto no lo es). */
+/** Umbral de «En riesgo» por cercanía del fin planificado: avance efectivo menor que esto (90 % exacto no lo es). */
 const AT_RISK_PCT = 90;
 /** Días que abarcan los hitos próximos después del corte, ambos extremos incluidos. */
 const UPCOMING_DAYS = 14;
@@ -87,7 +87,7 @@ export interface ScheduleComputed {
   baselineEnd: IsoDay | null;
   deviationDays: number | null;
   deviationReason: 'sinLineaBase' | 'sinFin' | null;
-  /** Por fin plan y luego por ID (CR-08). */
+  /** Por fin planificado y luego por ID (CR-08). */
   upcomingMilestones: UpcomingMilestone[];
   keyDates: ComputedKeyDate[];
   nextKeyDate: { name: string; plannedDate: IsoDay } | null;

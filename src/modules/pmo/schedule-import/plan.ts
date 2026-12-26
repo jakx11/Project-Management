@@ -435,13 +435,13 @@ function merge(
         changedHere = true;
       }
     };
-    datePair('plannedStart', 'plannedEnd', 'Inicio plan', 'Fin plan', skipReasonPlanDates);
+    datePair('plannedStart', 'plannedEnd', 'Inicio planificado', 'Fin planificado', skipReasonPlanDates);
     datePair('actualStart', 'actualEnd', 'Inicio real', 'Fin real', skipReasonActualDates);
 
     if (importBase) {
       for (const [key, field] of [
-        ['baselineStart', 'Inicio base'],
-        ['baselineEnd', 'Fin base'],
+        ['baselineStart', 'Inicio de línea base'],
+        ['baselineEnd', 'Fin de línea base'],
       ] as const) {
         const value = r[key];
         if (value === null) continue;
@@ -472,7 +472,7 @@ function merge(
     if (dep !== null) {
       if (isEmpty(t.dependsOn)) candidates.push({ task: t, dep, added: false });
       else if (taskKey(t.dependsOn ?? '') !== taskKey(dep))
-        differ(label('Depende de'), show(t.dependsOn), show(dep));
+        differ(label('Dependencia'), show(t.dependsOn), show(dep));
     }
     if (changedHere) touched.add(taskItem(id));
   }
@@ -518,7 +518,7 @@ function merge(
     if (inApp !== undefined && inBook !== undefined && inApp.trim() !== inBook)
       dependencyNotices.push(noticeDependencyOtherActivity(c.task.id, c.dep, inApp, inBook));
     if (!c.added) {
-      fill({ label: fillTaskLabel(c.task.id.trim(), 'Depende de') });
+      fill({ label: fillTaskLabel(c.task.id.trim(), 'Dependencia') });
       touched.add(taskItem(c.task.id));
     }
   }
@@ -549,8 +549,8 @@ function merge(
       continue;
     }
     for (const [prop, field, value] of [
-      ['plannedDate', 'Fecha plan', k.plannedDate],
-      ['actualDate', 'Fecha real o confirmada', k.actualDate],
+      ['plannedDate', 'Fecha planificada', k.plannedDate],
+      ['actualDate', 'Fecha real', k.actualDate],
       ['linkedTaskId', 'Actividad ligada', linked],
     ] as const) {
       if (value === null) continue;
@@ -638,7 +638,7 @@ function projectDatumNotices(book: ScheduleBookRead, project: Project): string[]
     ['Socio de Negocio de TI', g.itBusinessPartner, p.itBusinessPartner],
     ['Gerente de proyecto', g.projectManager, p.projectManager],
     ['Patrocinador', g.sponsor, p.sponsor],
-    ['Fecha de inicio', g.startDate, p.startDate],
+    ['Inicio planificado del proyecto', g.startDate, p.startDate],
   ];
   return data.flatMap(([label, appValue, bookValue]) => {
     const wanted = trimmed(bookValue);

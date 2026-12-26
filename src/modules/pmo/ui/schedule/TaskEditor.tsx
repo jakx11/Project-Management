@@ -20,7 +20,7 @@ const FIELD_LABELS: Record<string, string> = {
   progressPct: '% avance',
 };
 
-/** Errores de la fila por campo, con la misma redacción que el servicio (`Tarea 7 · Fin plan: …`). */
+/** Errores de la fila por campo, con la misma redacción que el servicio (`Tarea 7 · Fin planificado: …`). */
 export function taskErrors(
   form: TaskForm,
   at: number | 'new',
@@ -243,8 +243,8 @@ export function TaskEditor({
         <p className="grp">Fechas y avance</p>
         <NumberField {...text('durationDays', 'e-dur')} {...rolled} label="Duración" unit="días" />
         <NumberField {...text('progressPct', 'e-pct')} {...rolled} label="% avance" unit="%" />
-        <TextField {...text('plannedStart', 'e-ip')} {...rolled} label="Inicio plan" type="date" />
-        <TextField {...text('plannedEnd', 'e-fp')} {...rolled} label="Fin plan" type="date" />
+        <TextField {...text('plannedStart', 'e-ip')} {...rolled} label="Inicio planificado" type="date" />
+        <TextField {...text('plannedEnd', 'e-fp')} {...rolled} label="Fin planificado" type="date" />
         <TextField {...text('actualStart', 'e-ir')} {...rolled} label="Inicio real" type="date" />
         <TextField {...text('actualEnd', 'e-fr')} {...rolled} label="Fin real" type="date" />
         <div className="field wide">

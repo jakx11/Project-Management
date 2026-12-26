@@ -20,7 +20,9 @@ describe('T336: línea base (CR-20, D-3)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Fijar línea base' }));
     const dialog = screen.getByRole('dialog', { name: 'Fijar línea base' });
     expect(
-      within(dialog).getByText(/Copia el inicio plan y el fin plan de cada una de las 3 tareas/),
+      within(dialog).getByText(
+        /Copia el inicio planificado y el fin planificado de cada una de las 3 tareas/,
+      ),
     ).toBeTruthy();
     expect(within(dialog).getByText('2027-03-10 (hoy)')).toBeTruthy();
     expect((within(dialog).getByLabelText('Versión') as HTMLInputElement).value).toBe('v1');

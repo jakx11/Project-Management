@@ -11,7 +11,7 @@ import { Dash, KeyDatePill } from './parts';
 import type { ViewProps } from './ScheduleTab';
 import { AddRowButton, RowActions } from '../../../../renderer/ui/row-kit';
 
-// Fechas clave (boceto 18–20): fase de la tarea ligada, fin plan de la actividad, margen y estado. Cada fecha clave
+// Fechas clave (boceto 18–20): fase de la tarea ligada, fin planificado de la actividad, margen y estado. Cada fecha clave
 // se edita en su diálogo y pasa al borrador al aplicarla (CR-09, CR-21).
 
 /** Errores de la fecha clave por campo, con la redacción del servicio (`Fecha clave «X» · Nombre: …`). */
@@ -172,10 +172,10 @@ export function KeyDates({
             <thead>
               <tr>
                 <th>Fecha clave</th>
-                <th className="r">Fecha plan</th>
-                <th className="r">Real o confirmada</th>
+                <th className="r">Fecha planificada</th>
+                <th className="r">Fecha real</th>
                 <th>Actividad ligada</th>
-                <th className="r">Fin plan de la actividad</th>
+                <th className="r">Fin planificado de la actividad</th>
                 <th className="r">Margen (días)</th>
                 <th>Estado</th>
                 <th scope="col">
@@ -202,10 +202,10 @@ export function KeyDates({
                         <small>{`${String(task?.phase ?? '')} · ${c.phaseName}`}</small>
                       )}
                     </td>
-                    <td className="r l2 nw" data-label="Fecha plan">
+                    <td className="r l2 nw" data-label="Fecha planificada">
                       {k.plannedDate ?? <Dash label="Sin fecha" />}
                     </td>
-                    <td className="r l2 nw" data-label="Real o confirmada">
+                    <td className="r l2 nw" data-label="Fecha real">
                       {k.actualDate ?? <Dash label="Sin fecha" />}
                     </td>
                     <td className="l2" data-label="Actividad ligada">
@@ -217,7 +217,7 @@ export function KeyDates({
                         </>
                       )}
                     </td>
-                    <td className="r l2" data-label="Fin plan de la actividad">
+                    <td className="r l2" data-label="Fin planificado de la actividad">
                       {c?.activityEnd ?? <Dash label="Sin fecha" />}
                     </td>
                     <td className="r l2" data-label="Margen (días)">
@@ -288,17 +288,17 @@ export function KeyDates({
                   </span>
                 </div>
                 <div className="field">
-                  <span className="label-l">Fecha plan</span>
+                  <span className="label-l">Fecha planificada</span>
                   <span className="ro">{current.form.plannedDate || 'Sin fecha'}</span>
                 </div>
               </>
             ) : (
               <>
                 <TextField {...field('name', 'k-n')} label="Fecha clave" wide />
-                <TextField {...field('plannedDate', 'k-p')} label="Fecha plan" type="date" />
+                <TextField {...field('plannedDate', 'k-p')} label="Fecha planificada" type="date" />
               </>
             )}
-            <TextField {...field('actualDate', 'k-r')} label="Fecha real o confirmada" type="date" />
+            <TextField {...field('actualDate', 'k-r')} label="Fecha real" type="date" />
             <SelectField
               {...field('linkedTaskId', 'k-l')}
               label="Actividad ligada"
@@ -306,7 +306,7 @@ export function KeyDates({
               options={schedule.tasks.map((t) => ({ value: t.id, label: `${t.id} · ${t.activity}` }))}
             />
             <div className="field">
-              <span className="label-l">Fin plan de la actividad</span>
+              <span className="label-l">Fin planificado de la actividad</span>
               <span className="ro">{linked?.plannedEnd ?? 'Sin fecha'}</span>
             </div>
             {live === null ? null : (

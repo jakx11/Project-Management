@@ -76,7 +76,7 @@ function finding(view: ProjectView, today: string): ReactNode {
   const date = nextControlPoint.plannedDate;
   return (
     <>
-      Próximo: <strong>{nextControlPoint.name}</strong>
+      Próximo paso: <strong>{nextControlPoint.name}</strong>
       {date === null ? ', sin fecha planificada' : `, el ${longDate(date)}`}
       {date === null ? null : <> ({dueIn(daysBetween(today, date))})</>}
       {point === undefined ? '' : `, ante ${point.approvers}`}.{' '}

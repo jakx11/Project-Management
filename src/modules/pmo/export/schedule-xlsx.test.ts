@@ -145,7 +145,7 @@ describe('exportScheduleToXlsx (CR-30, formato-excel-cronograma v1)', () => {
       ['Gerente de proyecto', g.projectManager],
       ['Patrocinador', g.sponsor],
       ['Nivel de gobierno', expect.stringMatching(/^(Simple|Estándar|Estratégico|Sin clasificar)$/) as never],
-      ['Fecha de inicio', g.startDate],
+      ['Inicio planificado del proyecto', g.startDate],
       ['Fecha de corte', '2027-03-01'],
       ['Versión de la línea base', 'v1'],
       ['Fecha de la línea base', '2027-02-01'],
@@ -161,15 +161,15 @@ describe('exportScheduleToXlsx (CR-30, formato-excel-cronograma v1)', () => {
       'Responsable',
       'Frente',
       'Hito',
-      'Depende de',
+      'Dependencia',
       'Duración (días)',
-      'Inicio plan',
-      'Fin plan',
+      'Inicio planificado',
+      'Fin planificado',
       'Inicio real',
       'Fin real',
       '% avance',
-      'Inicio base',
-      'Fin base',
+      'Inicio de línea base',
+      'Fin de línea base',
       'Notas',
       'Nombre de la fase',
       'Estado',
@@ -257,11 +257,11 @@ describe('exportScheduleToXlsx (CR-30, formato-excel-cronograma v1)', () => {
     const ws = sheet(await exportAndLoad(sample()), 'Fechas clave');
     expect(row(ws, 5, 8)).toEqual([
       'Fecha clave',
-      'Fecha plan',
-      'Fecha real o confirmada',
+      'Fecha planificada',
+      'Fecha real',
       'Actividad ligada',
       'Fase de la tarea',
-      'Fin plan de la actividad',
+      'Fin planificado de la actividad',
       'Margen (días)',
       'Estado',
     ]);
@@ -298,7 +298,7 @@ describe('exportScheduleToXlsx (CR-30, formato-excel-cronograma v1)', () => {
     expect(ws.getCell('B8').value as number).toBeCloseTo(5 / 6, 10);
     expect(row(ws, 14, 3)).toEqual(['Avance · Realización de Beneficios', null, 'Sin tareas en esta fase.']);
     expect(row(ws, 15, 3)).toEqual(['Fin del proyecto', '2027-03-10', null]);
-    expect(row(ws, 16, 3)).toEqual(['Fin de la línea base', '2027-03-05', null]);
+    expect(row(ws, 16, 3)).toEqual(['Fin de línea base', '2027-03-05', null]);
     expect(row(ws, 17, 3)).toEqual(['Desviación (días)', 5, null]);
     expect(row(ws, 18, 3)).toEqual(['Tareas', 3, null]);
     expect([19, 20, 21, 22, 23].map((r) => row(ws, r, 2))).toEqual([
@@ -310,7 +310,7 @@ describe('exportScheduleToXlsx (CR-30, formato-excel-cronograma v1)', () => {
     ]);
     expect(row(ws, 24, 3)).toEqual(['Próxima fecha clave', '2027-03-12', 'Arranque']);
     expect(row(ws, 25, 3)).toEqual(['Hitos pendientes próximos (14 días)', 1, null]);
-    expect(row(ws, 27, 5)).toEqual(['ID', 'Hito', 'Responsable', 'Fin plan', 'Estado']);
+    expect(row(ws, 27, 5)).toEqual(['ID', 'Hito', 'Responsable', 'Fin planificado', 'Estado']);
     expect(row(ws, 28, 5)).toEqual(['H-1', 'Firma del contrato', 'Legal', '2027-03-10', 'En curso']);
   });
 
@@ -400,7 +400,7 @@ describe('exportScheduleToXlsx (CR-30, formato-excel-cronograma v1)', () => {
     expect(crono.getCell('A6').value).toBeNull();
     const resumen = sheet(wb, 'Resumen');
     expect(row(resumen, 7, 3)).toEqual(['Avance global', null, 'Sin tareas.']);
-    expect(row(resumen, 16, 3)).toEqual(['Fin de la línea base', null, 'Sin línea base.']);
+    expect(row(resumen, 16, 3)).toEqual(['Fin de línea base', null, 'Sin línea base.']);
     expect(row(resumen, 17, 3)).toEqual(['Desviación (días)', null, 'Sin línea base.']);
   });
 

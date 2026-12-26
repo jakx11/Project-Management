@@ -318,10 +318,10 @@ export function TaskTable({
         <td className="r l2 nw" data-label="Duración">
           {t.durationDays === null ? <Dash label="Sin duración" /> : String(t.durationDays)}
         </td>
-        <td className="r l2 nw" data-label="Inicio plan">
+        <td className="r l2 nw" data-label="Inicio planificado">
           {t.plannedStart ?? <Dash label="Sin fecha" />}
         </td>
-        <td className="r l2 nw" data-label="Fin plan">
+        <td className="r l2 nw" data-label="Fin planificado">
           {t.plannedEnd ?? <Dash label="Sin fecha" />}
         </td>
         <td className="l2" data-label="Responsable">
@@ -470,8 +470,8 @@ export function TaskTable({
                   <th>ID</th>
                   <th>Actividad</th>
                   <th className="r">Duración</th>
-                  <th className="r">Inicio plan</th>
-                  <th className="r">Fin plan</th>
+                  <th className="r">Inicio planificado</th>
+                  <th className="r">Fin planificado</th>
                   <th>Responsable</th>
                   <th className="r">Dependencia</th>
                   <th className="r">% avance</th>

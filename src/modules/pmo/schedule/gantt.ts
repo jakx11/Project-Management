@@ -19,7 +19,7 @@ export interface GanttRow {
   level: number;
   status: TaskStatus;
   isMilestone: boolean;
-  /** `null` si falta el inicio o el fin plan (CR-23). */
+  /** `null` si falta el inicio o el fin planificado (CR-23). */
   bar: Span | null;
   /** `null` si falta el inicio o el fin base. */
   baseline: Span | null;

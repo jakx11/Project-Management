@@ -288,7 +288,7 @@ describe('guardar el Levantamiento (CA-14, CA-20, CA-21)', () => {
     expect(issuesOf(service.update('P-001', 'plant', fakePlant({ cod: '2027-01-01' })))).toEqual([
       {
         field: 'plant.dates.cod.date',
-        message: 'La fecha de COD no puede ser anterior a la fecha de inicio del proyecto.',
+        message: 'El COD debe ser igual o posterior al inicio planificado del proyecto.',
       },
     ]);
     expect(repo.get('P-001')?.plant).toEqual(fakePlant());
