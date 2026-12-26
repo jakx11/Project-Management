@@ -91,10 +91,18 @@ cambiados**, que el usuario revisa.
   diez niveles contando la tarea principal. En el décimo, la app explica que es el último nivel.
 - Las subtareas aparecen bajo su padre, sangradas, y en orden numérico (`M-2` antes que `M-10`), en
   pantalla, impresión, PDF, Gantt y Excel.
-- Una tarea con subtareas **calcula** su inicio (el más temprano), su fin (el más tardío) y su avance
-  (con la misma regla que hoy usa el total). No se editan a mano. Su fin real aparece solo cuando
-  todas sus subtareas lo tienen.
-- La primera subtarea hereda las fechas y el avance que tenía la tarea, para no perder datos.
+- El número siguiente es **el mayor entre las hermanas, más uno** (no se rellenan huecos).
+- Editar el código de una tarea renombra toda su rama. Una tarea cuyo padre no existe se muestra como
+  principal.
+- En una tarea con subtareas se **calculan** y no se editan: inicio planificado, inicio real e inicio de
+  línea base (el más temprano); fin planificado y fin de línea base (el más tardío); fin real (el más
+  tardío, solo cuando todas lo tienen); y avance (con la misma regla que hoy usa el total).
+- Esa tarea conserva como propios su nombre, responsable, comentarios, marca de hito, «Dependencia» y
+  fechas clave ligadas; las fechas calculadas tienen prioridad sobre las que llenaría la dependencia.
+- La primera subtarea hereda las fechas (planificadas, reales y de línea base) y el avance que tenía la
+  tarea. Al borrar la última subtarea, la tarea conserva los últimos valores calculados y vuelve a ser
+  editable.
+- Al importar Excel, los valores calculados que traiga el libro se ignoran y se vuelven a calcular.
 - Avance total, fases, pasos, conteos y salud cuentan **solo tareas sin subtareas**.
 - El campo del nombre se ve completo mientras se escribe, en cualquier ancho de ventana.
 
@@ -107,8 +115,8 @@ cambiados**, que el usuario revisa.
 - Borrar una tarea borra toda su rama.
 - Después aparece junto a la tabla «Tarea eliminada» con el botón **Deshacer**. Restaura la tarea, sus
   subtareas, su posición, las dependencias y las fechas clave ligadas, tal como estaban.
-- «Deshacer» está disponible hasta el siguiente cambio en el cronograma, hasta guardarlo o hasta salir
-  del proyecto.
+- El cronograma se guarda a mano, como hoy. «Deshacer» está disponible hasta el siguiente cambio de
+  cualquier dato del cronograma, hasta guardarlo o hasta salir del proyecto.
 
 ### Transferencia
 
@@ -158,19 +166,23 @@ cambiados**, que el usuario revisa.
 - **CR-08** Al borrar `M-5` con 3 subtareas, la ventana dice que se borrarán 3 subtareas y nada se
   borra si cancelo.
 - **CR-09** Tras confirmar, «Deshacer» deja el cronograma idéntico al anterior.
+- **CR-09b** Al borrar la última subtarea de `M-5`, `M-5` conserva sus valores y se puede editar.
 - **CR-10** Borrar `M-5.1` conserva `M-5` y `M-5.2`.
 - **CR-11** Con los puntos `T-01` a `T-05`, al borrar `T-04` el antiguo `T-05` pasa a `T-04`; uno nuevo
   queda con el número que corresponde a su posición.
 - **CR-12** Tras renumerar, la app sigue reconociendo como de plantilla los puntos sin editar.
-- **CR-13** Ninguna pantalla, Excel ni impresión muestra «Paquete», «Depende de», «Datos que vienen»,
-  «si realiza esta eliminación» ni «Fin planificado» junto a «Fecha de inicio».
+- **CR-13** Ninguna pantalla, Excel ni impresión muestra estas etiquetas retiradas: «Paquete», «Depende
+  de», «Datos que vienen del proyecto», «si realiza esta eliminación», «Fecha fin planificada», «Inicio
+  plan», «Fin plan», «Prevista».
 - **CR-14** Un libro exportado con la 2.2 se importa en la 2.3 sin perder columnas.
 - **CR-15** Al escribir 60 caracteres en una tarea nueva con la ventana en su ancho mínimo, nada tapa
   el texto.
-- **CR-16** Los párrafos de instrucción se ven justificados en pantalla y en PDF.
+- **CR-16** Cada párrafo marcado como instrucción en la tabla antes/después se ve justificado en
+  pantalla y en PDF.
 - **CR-17** Con la clasificación incompleta, el aviso aparece en la franja rojo suave.
 - **CR-18** La lista de complejidad se pliega y se despliega con la flecha.
-- **CR-19** La tabla antes/después lista cada texto cambiado, y ningún texto nuevo tutea.
+- **CR-19** La tabla antes/después es el inventario de textos: lista cada texto cambiado y marca las
+  instrucciones; una prueba recorre los textos visibles de la app y no encuentra formas de tú.
 - **CR-20** La versión mostrada es 2.3.0.
 
 ## Points to clarify

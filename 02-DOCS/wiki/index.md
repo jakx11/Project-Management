@@ -61,3 +61,4 @@
 | Análisis: `plantas-cronograma` | `02-DOCS/wiki/sdd/analysis/plantas-cronograma.md` |
 | Plan y tareas T801–T808: `plantas-cronograma` | `02-DOCS/wiki/sdd/plans/plantas-cronograma.md` |
 | Análisis: `cambios-2-3` (revisión del usuario, 2.3) | `02-DOCS/wiki/sdd/analysis/cambios-2-3.md` |
+| Spec — cambios de la revisión (`cambios-2-3`, 2.3) | `02-DOCS/wiki/sdd/specs/cambios-2-3.md` |
