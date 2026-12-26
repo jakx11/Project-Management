@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -101,6 +101,26 @@ const figure = (image: Buffer, caption: string) => {
     `<figure><img src="data:image/jpeg;base64,${image.toString('base64')}" alt="${caption}"><figcaption>Figura ${String(shots)}. ${caption}</figcaption></figure>`,
   );
 };
+
+/**
+ * La copia que publicaría un colega: parte de la publicada por la app, con autor y nombre inventados, en su propia
+ * subcarpeta de la carpeta del equipo. Devuelve el archivo, para poder quitarlo después.
+ */
+function colleagueCopy(team: string, folder: string, id: string, name: string): string {
+  const copy = JSON.parse(readFileSync(path.join(team, 'pmo-proyecto', `${ID}.json`), 'utf8')) as {
+    meta: { author: string; projectId: string };
+    data: { general: { name: string; projectManager: string } };
+  };
+  copy.meta.author = 'colega.ejemplo';
+  copy.meta.projectId = id;
+  copy.data.general.name = name;
+  copy.data.general.projectManager = 'Colega de Ejemplo';
+  const dir = path.join(team, folder, 'pmo-proyecto');
+  mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, `${id}.json`);
+  writeFileSync(file, JSON.stringify(copy), 'utf8');
+  return file;
+}
 
 /** El reporte HTML tal como lo ve quien lo recibe: abierto en el navegador. */
 async function browserShot(file: string, caption: string): Promise<void> {
@@ -348,7 +368,72 @@ it('arma el manual de usuario', async () => {
       await shot(page, caption);
     }
 
+    chapter('Trabajo en equipo: varias personas');
+    text(
+      'PULSE PMO no necesita un servidor. Cada persona trabaja en su propia app, con sus datos en su computadora, y el equipo se ve a través de la <b>carpeta del equipo</b> que OneDrive sincroniza.',
+    );
+    add(
+      '<ul><li><b>Cada proyecto tiene un dueño:</b> quien lo creó en su app. Solo esa persona lo edita.</li>' +
+        '<li><b>Al guardar, la app publica</b> una copia de solo lectura en la carpeta del equipo. Usted no tiene que enviar nada.</li>' +
+        '<li><b>Los demás lo ven en el Tablero</b>: el portafolio, los riesgos, los hitos, las plantas y la ficha, sin poder cambiarlo.</li>' +
+        '<li>Dos personas nunca escriben en el mismo proyecto, así que un guardado no pisa el de otra persona.</li></ul>',
+    );
+    await visit(page, '#/');
+    await shot(page, 'En «Mis proyectos» se ve cuándo se publicó cada uno');
+    text(
+      'Si la carpeta no está disponible (sin OneDrive, por ejemplo), puede seguir trabajando: el proyecto queda <b>Pendiente de publicar</b> y la app reintenta cada minuto y al volver a la ventana.',
+    );
+
+    colleagueCopy(team, 'colega', 'P-020', 'Red de planta (ejemplo de un colega)');
+    await visit(page, '#/portafolio');
+    await page.getByRole('button', { name: 'Actualizar' }).click();
+    await page.getByRole('tab', { name: /^Portafolio/ }).click();
+    await page.getByText('Red de planta (ejemplo de un colega)').first().waitFor({ state: 'visible' });
+    steps(
+      'Abra el <b>Tablero</b>: reúne sus proyectos y los publicados por los demás.',
+      'El Tablero relee la carpeta cada 3 minutos; pulse <b>Actualizar</b> para hacerlo al momento. Lo que otra persona guardó aparece cuando OneDrive termina de sincronizar.',
+      'En la pestaña <b>Proyecto</b> vea la ficha de cualquier proyecto, en solo lectura.',
+    );
+    await at(page, 'main [role="tablist"]');
+    await shot(page, 'El Tablero reúne lo suyo y lo de un colega');
+    await page.getByRole('tab', { name: /^Proyecto/ }).click();
+    const picker = page.getByRole('combobox', { name: /Proyecto/ }).last();
+    const theirs = await picker.locator('option', { hasText: 'P-020' }).getAttribute('value');
+    await picker.selectOption(theirs ?? '');
+    await at(page, 'main [role="tablist"]');
+    await shot(page, 'Ficha de solo lectura de un proyecto del equipo');
+
+    const clash = colleagueCopy(team, 'colega', ID, 'Otro proyecto con el mismo ID (ejemplo)');
+    await page.getByRole('button', { name: 'Actualizar' }).click();
+    await page.getByRole('tab', { name: /^Datos/ }).click();
+    await page.getByText('ID repetido').first().waitFor({ state: 'visible' });
+    text(
+      'La app propone IDs que nadie usa en la carpeta. Si aun así dos personas publican el mismo, el Tablero conserva ambos y avisa en la pestaña <b>Datos</b>, y «Mis proyectos» le ofrece darle al suyo un ID nuevo.',
+    );
+    await page
+      .getByText('ID repetido')
+      .first()
+      .evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await shot(page, 'Aviso de ID repetido entre dos personas');
+    rmSync(clash);
+
+    text(
+      '<b>Parámetros del equipo:</b> los pesos y rangos de la clasificación viven en la carpeta y son los mismos para todos. Al cambiarlos, cambian para el equipo.',
+    );
+    await visit(page, '#/parametros');
+    await shot(page, 'Parámetros compartidos por el equipo');
+    text(
+      '<b>Computadora nueva:</b> elija la misma carpeta del equipo y use <b>Recuperar mis proyectos</b> para traer las copias que usted publicó.',
+    );
+    text(
+      '<b>Pasar un proyecto a otra persona:</b> expórtelo a Excel, pídale que lo importe y luego elimínelo en su app; así queda publicada una sola copia.',
+    );
+    text(
+      '<b>Versiones:</b> conviene que todo el equipo actualice a la vez; una versión anterior no lee lo que publica una nueva con datos nuevos.',
+    );
+
     chapter('Reportes en PDF y HTML');
+    await visit(page, '#/portafolio');
     await page.getByRole('tab', { name: /^Portafolio/ }).click();
     await top(page);
     steps(
@@ -446,7 +531,7 @@ ${body}
 </body>
 </html>
 `;
-  expect(shots).toBeGreaterThanOrEqual(29);
+  expect(shots).toBeGreaterThanOrEqual(34);
   expect(html.toLowerCase()).not.toContain(userInfo().username.toLowerCase());
   writeFileSync(path.join(OUT, 'Manual de usuario.html'), html, 'utf8');
 }, 600_000);
