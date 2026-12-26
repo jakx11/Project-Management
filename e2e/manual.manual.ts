@@ -426,7 +426,7 @@ it('arma el manual de usuario', async () => {
       '<b>Computadora nueva:</b> elija la misma carpeta del equipo y use <b>Recuperar mis proyectos</b> para traer las copias que usted publicó.',
     );
     text(
-      '<b>Pasar un proyecto a otra persona:</b> expórtelo a Excel, pídale que lo importe y luego elimínelo en su app; así queda publicada una sola copia.',
+      '<b>Cambiar de responsable:</b> la app no traspasa un proyecto completo de una persona a otra. El libro de Excel del proyecto no lleva el cronograma, la transferencia y cierre ni el Levantamiento; no elimine un proyecto pensando que ya viajó completo.',
     );
     text(
       '<b>Versiones:</b> conviene que todo el equipo actualice a la vez; una versión anterior no lee lo que publica una nueva con datos nuevos.',
