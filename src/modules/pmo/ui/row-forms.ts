@@ -214,15 +214,27 @@ export interface TestForm {
   result: string;
   severity: string;
   comment: string;
+  scheduledDate: string;
+  executedDate: string;
   [key: string]: string;
 }
-export const EMPTY_TEST: TestForm = { testId: '', name: '', result: '', severity: '', comment: '' };
+export const EMPTY_TEST: TestForm = {
+  testId: '',
+  name: '',
+  result: '',
+  severity: '',
+  comment: '',
+  scheduledDate: '',
+  executedDate: '',
+};
 export const TEST_LABELS: Record<keyof TestForm, string> = {
   testId: 'ID',
   name: 'Prueba',
   result: 'Resultado',
   severity: 'Severidad si falla',
   comment: 'Comentario',
+  scheduledDate: 'Fecha programada',
+  executedDate: 'Fecha de ejecución',
 };
 export const testToForm = (r: TestRecord): TestForm => ({
   testId: r.testId ?? '',
@@ -230,6 +242,8 @@ export const testToForm = (r: TestRecord): TestForm => ({
   result: r.result ?? '',
   severity: r.severity ?? '',
   comment: r.comment ?? '',
+  scheduledDate: r.scheduledDate ?? '',
+  executedDate: r.executedDate ?? '',
 });
 export const blankTest = (rows: readonly TestRecord[]): TestForm => ({
   ...EMPTY_TEST,
@@ -247,6 +261,8 @@ export function formToTest(f: TestForm): RowResult<TestRecord> {
     result: oneOf(TEST_RESULTS, f.result),
     severity: oneOf(SEVERITIES, f.severity),
     comment: text(f.comment),
+    scheduledDate: text(f.scheduledDate),
+    executedDate: text(f.executedDate),
   });
 }
 

@@ -189,6 +189,8 @@ Fila 25: «Origen de los parámetros» (B y C combinadas) y su valor en D: «equ
 | 5 | Resultado | `tests[].result` |
 | 6 | Severidad si falla | `tests[].severity` |
 | 7 | Comentario | `tests[].comment` |
+| 8 | Fecha programada | `tests[].scheduledDate` *(2.4)* |
+| 9 | Fecha de ejecución | `tests[].executedDate` *(2.4)* |
 
 ### 8. Beneficios
 
@@ -385,6 +387,8 @@ hojas «Guía de calificación» y «Tipos de beneficio», que el libro exportad
 | Pruebas | Resultado | 12 | dato | no |
 | Pruebas | Severidad si falla | 13 | dato | no |
 | Pruebas | Comentario | 50 | dato | sí |
+| Pruebas | Fecha programada | 13 | dato | no |
+| Pruebas | Fecha de ejecución | 13 | dato | no |
 | Beneficios | ID proyecto | 11 | dato | no |
 | Beneficios | Proyecto | 30 | calculada | no |
 | Beneficios | Beneficio | 40 | dato | sí |

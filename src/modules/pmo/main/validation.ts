@@ -77,6 +77,8 @@ const FIELD_LABELS: Record<string, string> = {
   result: 'Resultado',
   severity: 'Severidad si falla',
   comment: 'Comentario',
+  scheduledDate: 'Fecha programada',
+  executedDate: 'Fecha de ejecución',
   kpi: 'KPI',
   baseline: 'Línea base',
   target: 'Meta',
@@ -103,6 +105,8 @@ const DATE_FIELDS = new Set([
   'actualDate',
   'date',
   'reviewDate',
+  'scheduledDate',
+  'executedDate',
   'measurementDate',
 ]);
 

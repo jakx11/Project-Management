@@ -110,6 +110,9 @@ const NEW_COLUMNS = new Set([
   // v2 (spec pmo-cronograma): el origen de los valores vigentes, calculado, al final de su hoja.
   'Origen del % de avance',
   'Origen',
+  // 2.4 (spec cambios-2-4): las fechas de las pruebas.
+  'Fecha programada',
+  'Fecha de ejecución',
 ]);
 /** Columnas nuevas de la v2: calculadas (relleno y texto grises), no de dato. */
 const V2_CALCULATED = new Set(['Origen del % de avance', 'Origen']);

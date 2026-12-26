@@ -97,6 +97,10 @@ export interface TestRecord {
   result: TestResult | null;
   severity: Severity | null;
   comment: string | null;
+  /** Fecha programada de la prueba (2.4). */
+  scheduledDate: string | null;
+  /** Fecha en que se ejecutó (2.4). */
+  executedDate: string | null;
 }
 
 export interface BenefitRecord {

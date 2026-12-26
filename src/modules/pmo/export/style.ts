@@ -189,6 +189,8 @@ export const COLUMN_STYLE: Record<DataSheet, Record<string, ColumnStyle>> = {
     Resultado: { width: 12 },
     'Severidad si falla': { width: 13 },
     Comentario: { width: 50, wrap: true },
+    'Fecha programada': { width: 13 },
+    'Fecha de ejecución': { width: 13 },
   },
   Beneficios: {
     'ID proyecto': { width: 11 },

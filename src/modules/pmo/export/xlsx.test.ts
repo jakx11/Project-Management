@@ -19,6 +19,7 @@ import {
   SHEET_HEADERS,
   SHEET_ORDER,
   V2_NEW_COLUMNS,
+  V24_NEW_COLUMNS,
 } from './format';
 import { readWorkbook } from '../portfolio/read-workbook';
 import { COPY_V2, EXCEL_FIXTURE_V2, PROJECT_V2 } from './test-fixtures';
@@ -716,7 +717,7 @@ describe('ejemplo de fixtures (CA-19, CR-47)', () => {
   /** Encabezados que tenía el formato v1: los de hoy sin las columnas que sumó la v2. */
   const v1Headers = (name: string): string[] =>
     SHEET_HEADERS[name as keyof typeof SHEET_HEADERS]
-      .filter((h) => V2_NEW_COLUMNS[name] !== h)
+      .filter((h) => V2_NEW_COLUMNS[name] !== h && !V24_NEW_COLUMNS.includes(h))
       .map((h) => (h === 'Inicio planificado del proyecto' ? 'Fecha de inicio' : h))
       .map((h) => (h === 'Fin planificado del proyecto' ? 'Fecha fin planificada' : h))
       .map((h) => (h === 'Dueño del negocio' ? 'Dueño del Negocio' : h))

@@ -40,7 +40,7 @@ describe('ejemplo fixtures/base-v5/pulse.db (8a)', () => {
     copyFileSync(file, FIXTURE);
   });
 
-  it('abre en la versión 5 y migra a la 6 sin perder ni cambiar nada; ningún proyecto es planta', () => {
+  it('abre en la versión 5 y migra a la 7 sin perder ni cambiar nada; ningún proyecto es planta', () => {
     const file = path.join(dir, 'pulse.db');
     copyFileSync(FIXTURE, file);
     const db = openDatabase(file);
@@ -54,12 +54,18 @@ describe('ejemplo fixtures/base-v5/pulse.db (8a)', () => {
     seedBaseV5(fresh);
     expect(before).toEqual(dumpAll(fresh));
 
-    expect(migrate(db, pmoMigrations)).toEqual({ ok: true, from: 5, to: 6 });
+    expect(migrate(db, pmoMigrations)).toEqual({ ok: true, from: 5, to: 7 });
 
     const after = dumpAll(db);
     expect(after.tables.plant).toEqual([]);
     const rest = Object.fromEntries(Object.entries(after.tables).filter(([table]) => table !== 'plant'));
-    expect({ ...rest, schema_version: [] }).toEqual({ ...before.tables, schema_version: [] });
+    // La v7 suma dos columnas vacías a las pruebas.
+    const test_case = before.tables.test_case?.map((row) => ({
+      ...(row as object),
+      scheduled_date: null,
+      executed_date: null,
+    }));
+    expect({ ...rest, schema_version: [] }).toEqual({ ...before.tables, test_case, schema_version: [] });
 
     const repo = createProjectRepository(db, () => '2027-03-01T10:00:00Z', fakePlantPort);
     expect(repo.list().map((p) => p.plant)).toEqual([null, null]);

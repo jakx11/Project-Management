@@ -60,6 +60,9 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+/** Las pruebas de una copia sin fechas vuelven con las dos vacías (CR-08). */
+const undated = (t: object) => ({ ...t, scheduledDate: null, executedDate: null });
+
 describe('recovery.scan (CA-18)', () => {
   it('CA-18: encuentra solo las copias de la persona, y lista lo ilegible', () => {
     publishAs('ana', 'P-001', 'ana.perez', 'Uno');
@@ -189,7 +192,7 @@ describe('recovery.apply (CA-18)', () => {
       expect(project?.controlPoints).toEqual(copy.data.controlPoints);
       expect(project?.milestones).toEqual(copy.data.milestones);
       expect(project?.raid).toEqual(copy.data.raid);
-      expect(project?.tests).toEqual(copy.data.tests);
+      expect(project?.tests).toEqual(copy.data.tests.map(undated));
       expect(project?.benefits).toEqual(copy.data.benefits);
       expect(project?.publicationStatus).toBe('Publicado');
       expect(project?.lastPublishedAt).toBe(copy.meta.publishedAt);
@@ -222,7 +225,7 @@ describe('recovery.apply (CA-18)', () => {
       value: { restored: ['P-001'], failed: [], transferIssues: [] },
     });
     expect(repo.get('P-001')?.general.name).toBe('Copia');
-    expect(repo.get('P-001')?.tests).toEqual(base.data.tests);
+    expect(repo.get('P-001')?.tests).toEqual(base.data.tests.map(undated));
     expect(repo.getDraft(draftKey('P-001', 'general'))).toBeNull();
   });
 

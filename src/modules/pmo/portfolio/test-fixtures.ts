@@ -152,8 +152,24 @@ export function sampleProject(id = 'P-001', overrides: Partial<SyntheticProject>
       },
     ],
     tests: [
-      { testId: 'T-01', name: 'Prueba de humo', result: 'Pasa', severity: 'Media', comment: null },
-      { testId: 'T-02', name: 'Prueba de carga', result: 'No pasa', severity: 'Alta', comment: 'Revisar' },
+      {
+        testId: 'T-01',
+        name: 'Prueba de humo',
+        result: 'Pasa',
+        severity: 'Media',
+        comment: null,
+        scheduledDate: null,
+        executedDate: null,
+      },
+      {
+        testId: 'T-02',
+        name: 'Prueba de carga',
+        result: 'No pasa',
+        severity: 'Alta',
+        comment: 'Revisar',
+        scheduledDate: null,
+        executedDate: null,
+      },
     ],
     benefits: [
       {

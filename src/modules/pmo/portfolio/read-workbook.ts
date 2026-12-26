@@ -293,6 +293,9 @@ const TEST_COLUMNS: readonly ColumnDef[] = [
   col('result', 'Resultado'),
   col('severity', 'Severidad si falla', { aliases: ['Severidad'] }),
   col('comment', 'Comentario', { silent: true }),
+  // Los libros de antes de la 2.4 no las traen: sin aviso.
+  col('scheduledDate', 'Fecha programada', { silent: true }),
+  col('executedDate', 'Fecha de ejecución', { silent: true }),
 ];
 
 const BENEFIT_COLUMNS: readonly ColumnDef[] = [
@@ -1253,6 +1256,8 @@ function testOf(t: Table, r: number): TestRecord {
     result: t.list(r, 'result', TEST_RESULTS),
     severity: t.list(r, 'severity', SEVERITIES),
     comment: t.text(r, 'comment'),
+    scheduledDate: t.date(r, 'scheduledDate'),
+    executedDate: t.date(r, 'executedDate'),
   };
 }
 

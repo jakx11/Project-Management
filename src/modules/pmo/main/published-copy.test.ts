@@ -253,7 +253,12 @@ function legacyBuild(project: Project, computed: PublishedCopyV2['computed']): P
       controlPoints: project.controlPoints,
       milestones: project.milestones,
       raid: project.raid,
-      tests: project.tests,
+      // Las fechas vacías no viajan (2.4): la copia sin ellas queda como antes.
+      tests: project.tests.map((t) => {
+        const { scheduledDate, executedDate, ...rest } = t;
+        expect([scheduledDate, executedDate]).toEqual([null, null]);
+        return rest;
+      }) as PublishedCopyV2['data']['tests'],
       benefits: project.benefits,
       schedule: project.schedule,
     },
@@ -261,8 +266,8 @@ function legacyBuild(project: Project, computed: PublishedCopyV2['computed']): P
 }
 
 describe('copia publicada v3 — la tabla única de versiones', () => {
-  it('la app lee de la v1 a la v4, y ninguna posterior', () => {
-    expect(Object.keys(COPY_SCHEMAS).sort()).toEqual(['1', '2', '3', '4']);
+  it('la app lee de la v1 a la v5, y ninguna posterior', () => {
+    expect(Object.keys(COPY_SCHEMAS).sort()).toEqual(['1', '2', '3', '4', '5']);
   });
 
   it('`versionFor`: 3 solo si el proyecto tiene transferencia; si no, la v2 de siempre', () => {
@@ -470,5 +475,29 @@ describe('copia publicada — modo de cronograma y fechas reales (S7 de la 1.2)'
     if (!bad.ok) expect(bad.issues.map((i) => i.field)).toEqual(['general.actualEndDate']);
     const badMode = validateSection('general', { ...project.general, scheduleMode: 'otro' });
     expect(badMode.ok).toBe(false);
+  });
+});
+
+describe('CR-07 y CR-08: fechas de las pruebas en la copia publicada (v5)', () => {
+  it('con una prueba fechada publica la v5 y al leerla las fechas vuelven', () => {
+    const { project } = baseProject();
+    const tests = project.tests.map((t, i) =>
+      i === 0 ? { ...t, scheduledDate: '2027-04-01', executedDate: '2027-04-03' } : t,
+    );
+    const built = copyJsonOf({ ...project, tests }, '2027-03-01');
+    expect((built.meta as { schemaVersion: number }).schemaVersion).toBe(5);
+    const read = readCopy(built);
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.copy.data.tests).toEqual(tests);
+    expect(read.copy.plant).toBeNull();
+  });
+
+  it('las copias 1 a 4 se leen con las fechas vacías', () => {
+    const stored: unknown = JSON.parse(readFileSync(V2_FIXTURE, 'utf8'));
+    const read = readCopy(stored);
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.copy.data.tests.length).toBeGreaterThan(0);
+    for (const test of read.copy.data.tests)
+      expect([test.scheduledDate, test.executedDate]).toEqual([null, null]);
   });
 });

@@ -210,6 +210,8 @@ const TESTS: ListTable<TestRecord> = {
     ['result', 'result'],
     ['severity', 'severity'],
     ['comment', 'comment'],
+    ['scheduledDate', 'scheduled_date'],
+    ['executedDate', 'executed_date'],
   ],
 };
 const BENEFITS: ListTable<BenefitRecord> = {

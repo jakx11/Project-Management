@@ -30,3 +30,14 @@ describe('cambios-2-3 · libros de la 2.2 (CR-14)', () => {
     expect(result.projects[0]?.general.plannedEndDate).toMatch(/^20\d\d-/);
   });
 });
+
+describe('cambios-2-4 · fechas de las pruebas en el libro (CR-07, CR-08)', () => {
+  it('un libro de la 2.3, sin las columnas, se importa sin avisos y con las fechas vacías', async () => {
+    const result = await readWorkbook(file('excel-exportado-2.3/P-001.xlsx'), 'P-001.xlsx');
+    if ('unreadable' in result) throw new Error(result.unreadable);
+    expect(result.warnings).toEqual([]);
+    const tests = result.projects[0]?.tests ?? [];
+    expect(tests.length).toBeGreaterThan(0);
+    for (const test of tests) expect([test.scheduledDate, test.executedDate]).toEqual([null, null]);
+  });
+});

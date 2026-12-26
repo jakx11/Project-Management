@@ -134,7 +134,17 @@ const sections: Omit<SectionRows, 'general'> = {
       status: 'Abierto',
     },
   ],
-  tests: [{ testId: 'P1', name: 'FAT', result: 'No pasa', severity: 'Alta', comment: 'Reintentar' }],
+  tests: [
+    {
+      testId: 'P1',
+      name: 'FAT',
+      result: 'No pasa',
+      severity: 'Alta',
+      comment: 'Reintentar',
+      scheduledDate: null,
+      executedDate: null,
+    },
+  ],
   benefits: [
     {
       name: 'Menos paradas',

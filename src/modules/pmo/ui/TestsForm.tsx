@@ -111,6 +111,8 @@ export function TestsForm({
                     <th>Prueba</th>
                     <th>Resultado</th>
                     <th>Severidad</th>
+                    <th className="r">Fecha programada</th>
+                    <th className="r">Fecha de ejecución</th>
                     <th>Comentario</th>
                     <th>
                       <span className="vh">Acciones</span>
@@ -131,6 +133,12 @@ export function TestsForm({
                       </td>
                       <td className="l2" data-label="Severidad">
                         {t.severity ?? <Dash />}
+                      </td>
+                      <td className="r l2 nw" data-label="Fecha programada">
+                        {t.scheduledDate ?? <Dash />}
+                      </td>
+                      <td className="r l2 nw" data-label="Fecha de ejecución">
+                        {t.executedDate ?? <Dash />}
                       </td>
                       <td className="cut l2" data-label="Comentario">
                         {t.comment}
@@ -175,6 +183,8 @@ export function TestsForm({
               empty="Sin severidad"
               {...set('severity')}
             />
+            <TextField id="t-prog" label="Fecha programada" type="date" {...set('scheduledDate')} />
+            <TextField id="t-ejec" label="Fecha de ejecución" type="date" {...set('executedDate')} />
             <TextAreaField id="t-com" label="Comentario" wide {...set('comment')} />
             {liveSignal !== undefined && liveSignal.computed ? (
               <Live>

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { ProjectView } from '../../../renderer/api';
@@ -184,10 +184,21 @@ describe('T024 pruebas (CA-13)', () => {
         result: 'No pasa',
         severity: 'Alta',
         comment: 'Falla en RTU 2',
+        scheduledDate: null,
+        executedDate: null,
       },
     ];
     showSection(sectionClient().client, 'pruebas', scadaView({ tests }));
-    expect(headers()).toEqual(['ID', 'Prueba', 'Resultado', 'Severidad', 'Comentario', 'Acciones']);
+    expect(headers()).toEqual([
+      'ID',
+      'Prueba',
+      'Resultado',
+      'Severidad',
+      'Fecha programada',
+      'Fecha de ejecución',
+      'Comentario',
+      'Acciones',
+    ]);
     expect(bodyRows()[0]?.textContent).toContain('No pasa');
     expect(bodyRows()[0]?.textContent).toContain('Alta');
     expect(screen.getByText('1 prueba · señal de calidad Crítico')).toBeTruthy();
@@ -205,7 +216,15 @@ describe('T024 pruebas (CA-13)', () => {
     expect(within(dialog()).getByRole('status').textContent).toContain('Crítico');
     await user.click(within(dialog()).getByRole('button', { name: 'Guardar PR-01' }));
     expect(update).toHaveBeenCalledWith('P-014', 'tests', [
-      { testId: 'PR-01', name: 'Lazo de señales', result: 'No pasa', severity: 'Alta', comment: null },
+      {
+        testId: 'PR-01',
+        name: 'Lazo de señales',
+        result: 'No pasa',
+        severity: 'Alta',
+        comment: null,
+        scheduledDate: null,
+        executedDate: null,
+      },
     ]);
   });
 
@@ -418,7 +437,15 @@ describe('T034 ID de fila: obligatorio y único dentro de la sección', () => {
   it('pruebas: ID vacío y repetido se avisan junto al campo', async () => {
     const user = userEvent.setup();
     const tests: TestRecord[] = [
-      { testId: 'PR-01', name: 'Lazo', result: 'Pasa', severity: null, comment: null },
+      {
+        testId: 'PR-01',
+        name: 'Lazo',
+        result: 'Pasa',
+        severity: null,
+        comment: null,
+        scheduledDate: null,
+        executedDate: null,
+      },
     ];
     const { client, update } = sectionClient();
     showSection(client, 'pruebas', scadaView({ tests }));
@@ -479,5 +506,32 @@ describe('CR-02 y CR-03: los editores de fila marcan lo obligatorio y nada más'
     await userEvent.click(screen.getAllByRole('button', { name: button })[0] as HTMLElement);
     expect(requiredFields(dialog())).toEqual(expected);
     expect(within(dialog()).getByText('Campo obligatorio')).toBeTruthy();
+  });
+});
+
+describe('CR-06: fechas de una prueba', () => {
+  it('se agregan y se vacían desde el editor, y se ven en la lista', async () => {
+    const user = userEvent.setup();
+    const { client, update } = sectionClient();
+    const first: TestRecord = {
+      testId: 'PR-01',
+      name: 'Lazo de señales',
+      result: 'Pasa',
+      severity: null,
+      comment: null,
+      scheduledDate: null,
+      executedDate: null,
+    };
+    const dated = { ...first, scheduledDate: '2027-04-01', executedDate: '2027-04-03' };
+    showSection(client, 'pruebas', scadaView({ tests: [dated] }));
+    expect(bodyRows()[0]?.textContent).toContain('2027-04-01');
+    expect(bodyRows()[0]?.textContent).toContain('2027-04-03');
+    await user.click(screen.getByRole('button', { name: first.name }));
+    fireEvent.change(field('Fecha programada'), { target: { value: '2027-05-02' } });
+    fireEvent.change(field('Fecha de ejecución'), { target: { value: '' } });
+    await user.click(within(dialog()).getByRole('button', { name: `Guardar ${String(first.testId)}` }));
+    expect(update.mock.calls[0]?.[2]).toEqual([
+      { ...first, scheduledDate: '2027-05-02', executedDate: null },
+    ]);
   });
 });

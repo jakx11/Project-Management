@@ -236,7 +236,16 @@ export function buildSheets(project: Project, context: ExportContext): SheetCont
       ];
     }),
 
-    Pruebas: project.tests.map((t) => [...ident, t.testId, t.name, t.result, t.severity, t.comment]),
+    Pruebas: project.tests.map((t) => [
+      ...ident,
+      t.testId,
+      t.name,
+      t.result,
+      t.severity,
+      t.comment,
+      date(t.scheduledDate),
+      date(t.executedDate),
+    ]),
 
     Beneficios: project.benefits.map((b) => [
       ...ident,

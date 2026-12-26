@@ -103,6 +103,8 @@ export const SHEET_HEADERS = {
     'Resultado',
     'Severidad si falla',
     'Comentario',
+    'Fecha programada',
+    'Fecha de ejecución',
   ],
   Beneficios: [
     'ID proyecto',
@@ -296,3 +298,6 @@ export const V2_NEW_COLUMNS: Readonly<Record<string, string>> = {
   Proyectos: 'Origen del % de avance',
   Hitos: 'Origen',
 };
+
+/** Columnas que sumó la 2.4 (spec cambios-2-4): las fechas de las pruebas, al final de su hoja. */
+export const V24_NEW_COLUMNS: readonly string[] = ['Fecha programada', 'Fecha de ejecución'];

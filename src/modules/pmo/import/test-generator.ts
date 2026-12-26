@@ -177,6 +177,8 @@ function tests(rng: Rng, appIds: readonly (string | null)[], book: boolean): Tes
     result: maybe(rng, pick(rng, ['Pasa', 'No pasa', 'Pendiente'] as const)),
     severity: maybe(rng, pick(rng, ['Crítica', 'Alta', 'Media', 'Baja', 'N-A'] as const)),
     comment: maybe(rng, text(rng)),
+    scheduledDate: maybe(rng, date(rng)),
+    executedDate: maybe(rng, date(rng)),
   }));
 }
 

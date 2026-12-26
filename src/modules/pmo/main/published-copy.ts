@@ -113,6 +113,9 @@ const BOOK_SECTION_SCHEMAS = {
       result: z.enum(['Pasa', 'No pasa', 'Pendiente']).nullable(),
       severity: z.enum(['Crítica', 'Alta', 'Media', 'Baja', 'N-A']).nullable(),
       comment: text,
+      // Agregadas en la 2.4: con defecto, así se siguen leyendo las copias 1 a 4.
+      scheduledDate: isoDate.default(null),
+      executedDate: isoDate.default(null),
     }),
   ),
   benefits: z.array(
@@ -299,7 +302,7 @@ const dataV4Schema = z
   })
   .superRefine((data, ctx) => copyScheduleLimits(data.schedule as CopyData['schedule'], ctx));
 
-const metaOf = <V extends 1 | 2 | 3 | 4>(version: V) =>
+const metaOf = <V extends 1 | 2 | 3 | 4 | 5>(version: V) =>
   z.strictObject({
     module: z.literal(COPY_MODULE),
     schemaVersion: z.literal(version),
@@ -339,6 +342,30 @@ export const publishedCopyV4Schema = z.strictObject({
   data: dataV4Schema,
 });
 
+/** La v5 (fechas de pruebas): la forma de la v4 con `transfer` y `plant` opcionales. */
+const dataV5Schema = z
+  .strictObject({
+    ...SECTION_SCHEMAS,
+    transfer: z.union([z.null(), z.record(z.string(), z.unknown())]).optional(),
+    plant: z.record(z.string(), z.unknown()).optional(),
+  })
+  .superRefine((data, ctx) => copyScheduleLimits(data.schedule as CopyData['schedule'], ctx));
+
+export const publishedCopyV5Schema = z.strictObject({
+  meta: metaOf(5),
+  paramsUsed: paramsUsedSchema,
+  computed: computedV4Schema,
+  data: dataV5Schema,
+});
+
+/** La copia v5 tal como la escribe la app: un proyecto, o una planta, con alguna prueba fechada. */
+export interface PublishedCopyV5 {
+  meta: Omit<PublishedCopyV2['meta'], 'schemaVersion'> & { schemaVersion: 5 };
+  paramsUsed: PublishedCopyV2['paramsUsed'];
+  computed: CopyComputed;
+  data: CopyData & { transfer: TransferData | null; plant?: PlantDocument };
+}
+
 /** La copia v4 tal como la escribe la app: una planta, con o sin transferencia. */
 export interface PublishedCopyV4 {
   meta: Omit<PublishedCopyV2['meta'], 'schemaVersion'> & { schemaVersion: 4 };
@@ -355,10 +382,15 @@ export interface PublishedCopyV3 {
   data: CopyData & { transfer: TransferData | null };
 }
 /** Lo que la app escribe: la v2 (proyecto sin transferencia), la v3 (con ella) o la v4 (una planta). */
-export type PublishedCopyFile = PublishedCopyV2 | PublishedCopyV3 | PublishedCopyV4;
+export type PublishedCopyFile = PublishedCopyV2 | PublishedCopyV3 | PublishedCopyV4 | PublishedCopyV5;
 
-/** La versión que se publica: la 4 para una planta; la 3 con transferencia; si no, la v2 de siempre. */
-export const versionFor = (project: Project): 2 | 3 | 4 => {
+const hasTestDates = (project: Project): boolean =>
+  project.tests.some((t) => t.scheduledDate !== null || t.executedDate !== null);
+
+/** La versión que se publica: la 5 con alguna prueba fechada; si no, la 4 para una planta, la 3 con transferencia y
+ * la v2 de siempre. */
+export const versionFor = (project: Project): 2 | 3 | 4 | 5 => {
+  if (hasTestDates(project)) return 5;
   if (project.plant !== null) return 4;
   return project.transfer === null ? 2 : 3;
 };
@@ -370,7 +402,7 @@ export const versionFor = (project: Project): 2 | 3 | 4 => {
  * motivo en español y el proyecto se lee igual.
  */
 export type PublishedCopy = Omit<PublishedCopyV2, 'meta' | 'computed'> & {
-  meta: Omit<PublishedCopyV2['meta'], 'schemaVersion'> & { schemaVersion: 1 | 2 | 3 | 4 };
+  meta: Omit<PublishedCopyV2['meta'], 'schemaVersion'> & { schemaVersion: 1 | 2 | 3 | 4 | 5 };
   computed: CopyComputed;
   transfer: TransferData | null;
   transferIssue: string | null;
@@ -462,6 +494,22 @@ export function createCopySchemas(
   /** Sin puerto, el Levantamiento de una v4 no se lee (sirve para quien solo necesita identificar la copia). */
   plantPort?: PlantPort,
 ): Readonly<Record<number, ZodType<PublishedCopy>>> {
+  /** Las v4 y v5 se leen igual: transferencia y Levantamiento en un segundo paso. */
+  const withPlant = (copy: z.infer<typeof publishedCopyV5Schema>): PublishedCopy => {
+    const { transfer: rawTransfer, plant: rawPlant, ...data } = copy.data;
+    const { transfer, issue } = resolveCopyTransfer(rawTransfer);
+    const resolved =
+      rawPlant === undefined ? { plant: null, issue: null } : resolveCopyPlant(rawPlant, plantPort);
+    return {
+      ...copy,
+      data: data as unknown as CopyData,
+      computed: copy.computed as CopyComputed,
+      transfer,
+      transferIssue: issue,
+      plant: resolved.plant,
+      plantIssue: resolved.issue,
+    };
+  };
   return {
     1: publishedCopyV1Schema.transform(upgradeV1) as unknown as ZodType<PublishedCopy>,
     2: publishedCopyV2Schema.transform(readyV2) as unknown as ZodType<PublishedCopy>,
@@ -478,20 +526,10 @@ export function createCopySchemas(
         plantIssue: null,
       };
     }) as unknown as ZodType<PublishedCopy>,
-    4: publishedCopyV4Schema.transform((copy): PublishedCopy => {
-      const { transfer: rawTransfer, plant: rawPlant, ...data } = copy.data;
-      const { transfer, issue } = resolveCopyTransfer(rawTransfer);
-      const resolved = resolveCopyPlant(rawPlant, plantPort);
-      return {
-        ...copy,
-        data: data as unknown as CopyData,
-        computed: copy.computed as CopyComputed,
-        transfer,
-        transferIssue: issue,
-        plant: resolved.plant,
-        plantIssue: resolved.issue,
-      };
-    }) as unknown as ZodType<PublishedCopy>,
+    4: publishedCopyV4Schema.transform((copy) =>
+      withPlant(copy as unknown as z.infer<typeof publishedCopyV5Schema>),
+    ) as unknown as ZodType<PublishedCopy>,
+    5: publishedCopyV5Schema.transform(withPlant) as unknown as ZodType<PublishedCopy>,
   };
 }
 
@@ -562,10 +600,19 @@ function copyGeneral(general: GeneralData): CopyData['general'] {
   } as CopyData['general'];
 }
 
+/** Las fechas solo viajan cuando dicen algo: sin ellas la copia queda como antes y la leen las versiones 2.3. */
+function copyTests(tests: Project['tests']): CopyData['tests'] {
+  return tests.map(({ scheduledDate, executedDate, ...rest }) => ({
+    ...rest,
+    ...(scheduledDate === null ? {} : { scheduledDate }),
+    ...(executedDate === null ? {} : { executedDate }),
+  })) as CopyData['tests'];
+}
+
 /** Arma la copia de un proyecto, en la versión de `versionFor`. Solo lo capturado va en `data`. */
 export function buildPublishedCopy(project: Project, context: CopyContext): PublishedCopyFile {
   // El orden de las claves es el de siempre: la copia v2 de un proyecto sin transferencia queda byte a byte igual.
-  const meta = (schemaVersion: 2 | 3 | 4) => ({
+  const meta = (schemaVersion: 2 | 3 | 4 | 5) => ({
     module: COPY_MODULE as typeof COPY_MODULE,
     schemaVersion,
     projectId: project.id,
@@ -584,10 +631,21 @@ export function buildPublishedCopy(project: Project, context: CopyContext): Publ
     controlPoints: project.controlPoints,
     milestones: project.milestones,
     raid: project.raid,
-    tests: project.tests,
+    tests: copyTests(project.tests),
     benefits: project.benefits,
     schedule: project.schedule,
   };
+  if (versionFor(project) === 5)
+    return {
+      meta: { ...meta(5), schemaVersion: 5 as const },
+      paramsUsed,
+      computed: context.computed,
+      data: {
+        ...data,
+        transfer: project.transfer,
+        ...(project.plant === null ? {} : { plant: project.plant }),
+      },
+    };
   if (project.plant !== null)
     return {
       meta: { ...meta(4), schemaVersion: 4 as const },

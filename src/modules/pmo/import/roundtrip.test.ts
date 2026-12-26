@@ -11,7 +11,7 @@ import { CONTEXT, EXCEL_FIXTURE, PROJECT } from '../export/test-fixtures';
 import { exportProjectToXlsx } from '../export/xlsx';
 import { createIdService, readPublishedIds } from '../main/ids';
 import { readTeamParams, saveTeamParams } from '../main/params';
-import { publishedCopyV2Schema } from '../main/published-copy';
+import { publishedCopyV5Schema } from '../main/published-copy';
 import { createPublisher } from '../main/publisher';
 import { createProjectRepository, type ProjectRepository } from '../main/repository';
 import { pmoMigrations } from '../main/schema';
@@ -160,6 +160,9 @@ function bigRows(): SectionRows {
       ...test,
       testId: `PR-${pad(i)}`,
       name: `Prueba ${pad(i)}`,
+      // CR-07: las dos fechas van y vuelven por el libro, llenas y vacías.
+      scheduledDate: i % 2 === 0 ? '2027-04-01' : null,
+      executedDate: i % 3 === 0 ? '2027-04-03' : null,
     })),
     benefits: Array.from({ length: n }, (_, i) => ({ ...benefit, name: `Beneficio ${pad(i)}` })),
     schedule: emptySchedule(),
@@ -294,13 +297,17 @@ describe('AC13 — copia publicada y mismas cifras que el Tablero', () => {
     const copy: unknown = JSON.parse(
       readFileSync(path.join(team, 'ana', 'pmo-proyecto', `${imported.id}.json`), 'utf8'),
     );
-    expect(publishedCopyV2Schema.safeParse(copy).success).toBe(true);
+    expect(publishedCopyV5Schema.safeParse(copy).success).toBe(true);
     for (const section of COPY_SECTIONS) {
       const written = (copy as { data: SectionRows }).data[section];
       // Con los valores de siempre (modo «con», sin fechas reales) la copia no escribe esas claves: valen el defecto.
-      expect(section === 'general' ? { ...DEFAULT_SCHEDULE_FIELDS, ...written } : written).toEqual(
-        imported[section],
-      );
+      const filled =
+        section === 'general'
+          ? { ...DEFAULT_SCHEDULE_FIELDS, ...written }
+          : section === 'tests'
+            ? (written as object[]).map((t) => ({ scheduledDate: null, executedDate: null, ...t }))
+            : written;
+      expect(filled).toEqual(imported[section]);
     }
   });
 
