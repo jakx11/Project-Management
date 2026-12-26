@@ -4,6 +4,8 @@ import { StateIcon } from '../../../../renderer/ui/icons';
 import { PHASE_NAMES, effectivePctOf, OWNERS, statusAt, taskKey, weightOf } from '../../schedule/compute';
 import { PHASE_NUMBERS, type ScheduleData, type Task } from '../../schedule/types';
 import { scheduleIssues } from '../../schedule/validate';
+import { replaceTask } from '../../schedule/edit';
+import { descendantIndexes, indexOfId, leafFlags, levelsOf, MAX_LEVEL } from '../../schedule/tree';
 import { filterName } from '../../../../renderer/ui/input-filters';
 import { NumberField, SelectField, TextAreaField, TextField } from '../../../../renderer/ui/fields';
 import { Pill } from '../../../../renderer/ui/Pill';
@@ -40,6 +42,24 @@ export function taskErrors(
   const taken =
     task.id !== '' && schedule.tasks.some((t, i) => i !== index && taskKey(t.id) === taskKey(task.id));
   if (taken && errors.id === undefined) errors.id = `${id} · ID: el ID ${task.id} ya está en otra tarea.`;
+  // Cambiar el código mueve toda la rama: no puede chocar con otra tarea ni pasar del último nivel.
+  if (
+    base !== undefined &&
+    task.id !== '' &&
+    errors.id === undefined &&
+    taskKey(base.id) !== taskKey(task.id)
+  ) {
+    const next = replaceTask(schedule, index, task);
+    const at = indexOfId(next.tasks, task.id);
+    const branch = [at, ...descendantIndexes(next.tasks, at)];
+    const levels = levelsOf(next.tasks);
+    const repeated = branch
+      .map((i) => next.tasks[i] as Task)
+      .find((t) => next.tasks.filter((o) => taskKey(o.id) === taskKey(t.id)).length > 1);
+    if (repeated !== undefined) errors.id = `${id} · ID: el ID ${repeated.id} ya está en otra tarea.`;
+    else if (branch.some((i) => (levels[i] as number) > MAX_LEVEL))
+      errors.id = `${id} · ID: la tarea o sus subtareas pasarían del décimo nivel.`;
+  }
   for (const [field, text] of Object.entries(parseErrors)) {
     errors[field] = `${id} · ${FIELD_LABELS[field] ?? field}: ${text}`;
   }
@@ -104,6 +124,8 @@ export function TaskEditor({
     [form, at, schedule, stored],
   );
   const errorCount = Object.keys(errors).length;
+  const isParent = !isNew && leafFlags(schedule.tasks)[at] === false;
+  const rolled = isParent ? { disabled: true, hint: 'Se calcula de las subtareas.' } : {};
   const shown = (field: keyof TaskForm & string): string | undefined =>
     attempted || form[field] !== initial[field] ? errors[field] : undefined;
   const set =
@@ -151,7 +173,7 @@ export function TaskEditor({
           <span className="left">
             {isNew ? null : (
               <button className="btn danger" type="button" onClick={() => onRemove(original?.id ?? id)}>
-                Quitar tarea {original?.id ?? id}
+                Eliminar tarea {original?.id ?? id}
               </button>
             )}
           </span>
@@ -214,17 +236,17 @@ export function TaskEditor({
         </fieldset>
         <SelectField
           {...text('dependsOn', 'e-dep')}
-          label="Depende de"
+          label="Dependencia"
           options={depOptions}
           empty="Ninguna"
         />
         <p className="grp">Fechas y avance</p>
-        <NumberField {...text('durationDays', 'e-dur')} label="Duración" unit="días" />
-        <NumberField {...text('progressPct', 'e-pct')} label="% avance" unit="%" />
-        <TextField {...text('plannedStart', 'e-ip')} label="Inicio plan" type="date" />
-        <TextField {...text('plannedEnd', 'e-fp')} label="Fin plan" type="date" />
-        <TextField {...text('actualStart', 'e-ir')} label="Inicio real" type="date" />
-        <TextField {...text('actualEnd', 'e-fr')} label="Fin real" type="date" />
+        <NumberField {...text('durationDays', 'e-dur')} {...rolled} label="Duración" unit="días" />
+        <NumberField {...text('progressPct', 'e-pct')} {...rolled} label="% avance" unit="%" />
+        <TextField {...text('plannedStart', 'e-ip')} {...rolled} label="Inicio plan" type="date" />
+        <TextField {...text('plannedEnd', 'e-fp')} {...rolled} label="Fin plan" type="date" />
+        <TextField {...text('actualStart', 'e-ir')} {...rolled} label="Inicio real" type="date" />
+        <TextField {...text('actualEnd', 'e-fr')} {...rolled} label="Fin real" type="date" />
         <div className="field wide">
           <span className="label-l">Línea base (solo lectura)</span>
           <span className="ro">{baseText}</span>

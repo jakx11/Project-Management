@@ -195,7 +195,10 @@ export function Gantt({ schedule, computed, cutoff, goToTask, plant }: ViewProps
                       >
                         <span className="lab">
                           <span className="mono">{row.taskId}</span>
-                          <span className="nm">
+                          <span
+                            className="nm"
+                            style={row.level === 1 ? undefined : { paddingLeft: (row.level - 1) * 12 }}
+                          >
                             {row.isMilestone ? (
                               <span
                                 aria-hidden="true"

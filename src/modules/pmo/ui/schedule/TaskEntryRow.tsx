@@ -27,7 +27,7 @@ const LABELS: Record<EntryField | 'phase', string> = {
   plannedStart: 'Inicio plan',
   plannedEnd: 'Fin plan',
   owner: 'Responsable',
-  dependsOn: 'Depende de',
+  dependsOn: 'Dependencia',
   progressPct: '% avance',
   phase: 'Fase',
 };
@@ -38,6 +38,7 @@ export function TaskEntryRow({
   form,
   errors,
   tasks,
+  level,
   focusTick,
   onChange,
   onCommit,
@@ -48,6 +49,8 @@ export function TaskEntryRow({
   /** Mensajes por campo que ya se pueden mostrar. */
   errors: Record<string, string>;
   tasks: readonly Task[];
+  /** Nivel que tendrá en el árbol: 1 principal. */
+  level: number;
   /** Cambia cada vez que se abre una fila nueva: el foco va a «Actividad». */
   focusTick: number;
   onChange: (form: TaskForm) => void;
@@ -103,7 +106,10 @@ export function TaskEntryRow({
         <td style={{ width: 52 }} data-label="ID">
           <span className="mono">{form.id}</span>
         </td>
-        <td className="cut">
+        <td
+          className="cut"
+          style={level === 1 ? undefined : { paddingLeft: `${String(14 + (level - 1) * 18)}px` }}
+        >
           {/* Crece en varias líneas: el nombre se ve completo mientras se escribe (CR-15). */}
           <textarea
             {...bind('activity')}
@@ -112,7 +118,7 @@ export function TaskEntryRow({
             value={form.activity}
             onChange={(e) => set('activity', e.target.value.replace(/[\r\n]+/g, ' '))}
             autoComplete="off"
-            placeholder="Escribe la actividad"
+            placeholder="Escriba la actividad"
           />
         </td>
         <td className="r l2" data-label="Duración">
@@ -158,7 +164,7 @@ export function TaskEntryRow({
             ))}
           </datalist>
         </td>
-        <td className="r l2" data-label="Depende de">
+        <td className="r l2" data-label="Dependencia">
           <select
             {...bind('dependsOn')}
             className="input"

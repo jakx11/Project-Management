@@ -54,6 +54,7 @@ describe('gantt.model', () => {
       {
         taskId: '1',
         label: 'Arranque',
+        level: 1,
         status: 'Completada',
         isMilestone: false,
         bar: { from: 0, to: 4 },
@@ -62,6 +63,7 @@ describe('gantt.model', () => {
       {
         taskId: '2',
         label: 'Kickoff',
+        level: 1,
         status: 'Atrasada',
         isMilestone: true,
         bar: { from: 7, to: 8 },
@@ -130,6 +132,7 @@ describe('gantt.model', () => {
           {
             taskId: '1',
             label: 'Actividad 1',
+            level: 1,
             status: 'No iniciada',
             isMilestone: false,
             bar: null,

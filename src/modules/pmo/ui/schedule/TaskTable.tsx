@@ -1,7 +1,15 @@
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Dialog } from '../../../../renderer/ui/Dialog';
 import { Pill } from '../../../../renderer/ui/Pill';
-import { removeEffects, nextTaskId, removeTask } from '../../schedule/edit';
+import { insertTask, removeEffects, removeTask, replaceTask } from '../../schedule/edit';
+import {
+  descendantIndexes,
+  indexOfId,
+  levelsOf,
+  MAX_LEVEL,
+  nextChildId,
+  nextMacroId,
+} from '../../schedule/tree';
 import { MAX_TASKS } from '../../schedule/validate';
 import { insertIndexFor, nextStepTaskId, stepGroups, type StepGroup } from '../../schedule/groups';
 import { phaseNumberOfStep, stepOf } from '../../schedule/steps';
@@ -15,8 +23,8 @@ import type { ViewProps } from './ScheduleTab';
 import { AddRowButton, RowActions } from '../../../../renderer/ui/row-kit';
 
 // Tabla de tareas (boceto 01–08). Las tareas ya creadas se editan con el lápiz, en su diálogo (D-4). Agregar (CA-09,
-// T519) abre una fila nueva en blanco en la propia tabla, debajo de la fila activa, con el ID siguiente y la fase de la
-// fila de arriba; solo la actividad es obligatoria. Avisa del tope (CR-21), pide confirmar la primera tarea cuando hay
+// T519) abre una fila nueva en blanco en la propia tabla, donde va a quedar: una tarea principal al final (en una
+// planta, al final del paso activo) o una subtarea bajo la tarea activa (spec cambios-2-3); solo la actividad es obligatoria. Avisa del tope (CR-21), pide confirmar la primera tarea cuando hay
 // valores de referencia (CR-19) y Quitar nombra lo afectado antes de confirmar (CR-24).
 
 /** «3 hitos (H-01 a H-03) y 40 % de avance»: lo que se conserva como referencia, o `null` si no hay nada. */
@@ -35,13 +43,15 @@ export function referenceText(view: ViewProps['view']): string | null {
   return parts.length === 0 ? null : parts.join(' y ');
 }
 
-type Ask = { kind: 'first' } | { kind: 'remove'; taskId: string } | null;
+type Ask = { kind: 'first' } | { kind: 'parent' } | { kind: 'remove'; taskId: string } | null;
 
 /** La fila nueva en blanco: dónde se inserta (posición en la lista) y lo escrito. */
 interface Entry {
   at: number;
   /** En una planta, el paso donde entra. */
   step: number | null;
+  /** La tarea de la que es subtarea; `null` en una principal. */
+  parentId: string | null;
   form: TaskForm;
   /** Ya se intentó guardar: se muestran todos los errores. */
   attempted: boolean;
@@ -71,69 +81,117 @@ export function TaskTable({
   focusTask,
   plant,
   loadActivities,
+  onRemove,
+  undo,
 }: ViewProps) {
   const [ask, setAsk] = useState<Ask>(null);
-  const [capNotice, setCapNotice] = useState(false);
+  const [notice, setNotice] = useState<{ tag: string; text: string } | null>(null);
+  const [chosen, setChosen] = useState('');
   const [attempted, setAttempted] = useState(false);
   const rowButtons = useRef(new Map<string, HTMLButtonElement>());
   const [entry, setEntry] = useState<Entry | null>(null);
   const [focusTick, setFocusTick] = useState(0);
   const [announcement, setAnnouncement] = useState('');
-  // La fila donde se está (la última en la que estuvo el foco): la tarea nueva se inserta debajo de ella.
-  const activeId = useRef<string | null>(null);
+  // La tarea activa (la última en la que estuvo el foco o que se pulsó): «Agregar subtarea» la usa como padre.
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const undoButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (focusTask !== null) rowButtons.current.get(focusTask.id)?.focus();
   }, [focusTask]);
+  // La fila eliminada se lleva el foco: pasa a «Deshacer».
+  const canUndo = undo !== null;
+  useEffect(() => {
+    if (canUndo) undoButton.current?.focus();
+  }, [canUndo]);
 
   const count = schedule.tasks.length;
+  const levels = levelsOf(schedule.tasks);
   const reference = referenceText(view);
 
   const open = (at: number | 'new') => {
     const form = taskToForm(
-      at === 'new' ? blankTask(nextTaskId(schedule.tasks)) : (schedule.tasks[at] as Task),
+      at === 'new' ? blankTask(nextMacroId(schedule.tasks)) : (schedule.tasks[at] as Task),
     );
     setAttempted(false);
     setEditing({ kind: 'task', at, form });
     setEditorOpen(true);
   };
+  /** Dónde va a quedar la próxima tarea de ese padre o paso, y su código. */
+  const slotFor = (tasks: readonly Task[], parentId: string | null, step: number | null) => {
+    if (parentId !== null) {
+      const at = indexOfId(tasks, parentId);
+      return { at: at + descendantIndexes(tasks, at).length + 1, id: nextChildId(tasks, parentId) };
+    }
+    return step === null
+      ? { at: tasks.length, id: nextMacroId(tasks) }
+      : { at: insertIndexFor(tasks, step), id: nextStepTaskId(tasks, step) };
+  };
   /**
-   * Abre la fila nueva en blanco debajo de `afterId` (por omisión, la fila activa; sin ella, al final). En una planta
-   * entra en un paso: el pedido, el de esa fila o el actual.
+   * Abre la fila nueva en blanco donde va a quedar. En una planta entra en un paso: el pedido, el de la tarea activa
+   * o el actual; una subtarea, en el de su tarea.
    */
-  const startEntry = (afterId: string | null = activeId.current, wanted?: number) => {
-    const found = afterId === null ? -1 : schedule.tasks.findIndex((t) => t.id === afterId);
-    const step =
-      plant === null ? null : (wanted ?? (found === -1 ? null : stepOf(afterId ?? '')) ?? plant.current);
-    const inPlace = found !== -1 && (step === null || stepOf(afterId ?? '') === step);
-    const at = inPlace
-      ? found + 1
-      : step === null
-        ? schedule.tasks.length
-        : insertIndexFor(schedule.tasks, step);
+  const startEntry = (parentId: string | null, wanted?: number) => {
+    const from = parentId ?? activeId;
+    const step = plant === null ? null : (wanted ?? (from === null ? null : stepOf(from)) ?? plant.current);
+    const { at, id } = slotFor(schedule.tasks, parentId, step);
     const above = at === 0 ? undefined : schedule.tasks[at - 1];
-    const id = step === null ? nextTaskId(schedule.tasks) : nextStepTaskId(schedule.tasks, step);
-    const phase = step === null ? (above?.phase ?? 2) : phaseNumberOfStep(step);
+    const parent = parentId === null ? undefined : schedule.tasks[indexOfId(schedule.tasks, parentId)];
+    const phase = parent?.phase ?? (step === null ? (above?.phase ?? 2) : phaseNumberOfStep(step));
     plant?.reveal(step);
-    setEntry({ at, step, form: { ...taskToForm(blankTask(id)), phase: String(phase) }, attempted: false });
+    setEntry({
+      at,
+      step,
+      parentId,
+      form: { ...taskToForm(blankTask(id)), phase: String(phase) },
+      attempted: false,
+    });
     setFocusTick((n) => n + 1);
     const where =
-      step !== null
-        ? `, en el paso ${String(step)}`
-        : above === undefined
-          ? ''
-          : `, debajo de la tarea ${above.id}`;
-    setAnnouncement(`Fila nueva en blanco: tarea ${id}${where}. Escribe la actividad.`);
+      parentId !== null
+        ? `, subtarea de ${parentId}`
+        : step !== null
+          ? `, en el paso ${String(step)}`
+          : ', al final';
+    setAnnouncement(`Fila nueva en blanco: tarea ${id}${where}. Escriba la actividad.`);
+  };
+  const full = (): boolean => {
+    const reached = count >= MAX_TASKS;
+    setNotice(
+      reached
+        ? {
+            tag: 'Tope',
+            text: `El cronograma tiene ${String(MAX_TASKS)} tareas, el tope. Elimine una para agregar otra.`,
+          }
+        : null,
+    );
+    return reached;
   };
   const add = (step?: number) => {
-    if (count >= MAX_TASKS) {
-      setCapNotice(true);
+    if (full()) return;
+    if (count === 0 && reference !== null) setAsk({ kind: 'first' });
+    else startEntry(null, step);
+  };
+  const addChild = (parentId: string) => {
+    const at = indexOfId(schedule.tasks, parentId);
+    const parent = schedule.tasks[at] as Task;
+    if ((levels[at] as number) >= MAX_LEVEL) {
+      setNotice({
+        tag: 'Último nivel',
+        text: `La tarea ${parent.id} está en el décimo nivel, el último que admite la app. Agregue la subtarea en un nivel superior.`,
+      });
       return;
     }
-    setCapNotice(false);
-    if (count === 0 && reference !== null) setAsk({ kind: 'first' });
-    else if (step === undefined) startEntry();
-    else startEntry(null, step);
+    setActiveId(parent.id);
+    startEntry(parent.id);
+  };
+  const addSubtask = () => {
+    if (full()) return;
+    if (activeId !== null && indexOfId(schedule.tasks, activeId) !== -1) addChild(activeId);
+    else {
+      setChosen('');
+      setAsk({ kind: 'parent' });
+    }
   };
   const entryResult = entry === null ? null : taskErrors(entry.form, 'new', schedule, stored);
   // La actividad vacía solo se marca al intentar guardar; lo demás (fechas, números, ciclos) se dice al escribirlo.
@@ -150,22 +208,21 @@ export function TaskTable({
       return;
     }
     const task = entryResult.task;
-    const tasks = [...schedule.tasks.slice(0, entry.at), task, ...schedule.tasks.slice(entry.at)];
-    onChange({ ...schedule, tasks });
-    activeId.current = task.id;
+    const after = insertTask(schedule, task, entry.at);
+    onChange(after);
+    // Una principal nueva queda activa; al agregar una subtarea la activa sigue siendo su tarea.
+    if (entry.parentId === null) setActiveId(task.id);
     setEntry(null);
-    if (next && tasks.length < MAX_TASKS) {
-      const id = entry.step === null ? nextTaskId(tasks) : nextStepTaskId(tasks, entry.step);
+    if (next && after.tasks.length < MAX_TASKS) {
+      const { at, id } = slotFor(after.tasks, entry.parentId, entry.step);
       setEntry({
-        at: entry.at + 1,
-        step: entry.step,
+        ...entry,
+        at,
         form: { ...taskToForm(blankTask(id)), phase: String(task.phase) },
         attempted: false,
       });
       setFocusTick((n) => n + 1);
-      setAnnouncement(
-        `Tarea ${task.id} agregada. Fila nueva en blanco: tarea ${id}, debajo de la tarea ${task.id}.`,
-      );
+      setAnnouncement(`Tarea ${task.id} agregada. Fila nueva en blanco: tarea ${id}.`);
     } else {
       setAnnouncement(`Tarea ${task.id} agregada.`);
     }
@@ -201,22 +258,7 @@ export function TaskTable({
       setAttempted(true);
       return;
     }
-    const tasks =
-      editing.at === 'new'
-        ? [...schedule.tasks, task]
-        : schedule.tasks.map((t, i) => (i === editing.at ? task : t));
-    // Cambiar el ID de una tarea no deja colgada ninguna dependencia ni fecha clave: se actualizan con él.
-    const before = editing.at === 'new' ? undefined : schedule.tasks[editing.at];
-    const renamed = before !== undefined && taskKey(before.id) !== taskKey(task.id);
-    const follow = (ref: string | null): string | null =>
-      renamed && ref !== null && before !== undefined && taskKey(ref) === taskKey(before.id) ? task.id : ref;
-    onChange({
-      ...schedule,
-      tasks: renamed ? tasks.map((t) => ({ ...t, dependsOn: follow(t.dependsOn) })) : tasks,
-      keyDates: renamed
-        ? schedule.keyDates.map((k) => ({ ...k, linkedTaskId: follow(k.linkedTaskId) }))
-        : schedule.keyDates,
-    });
+    onChange(editing.at === 'new' ? insertTask(schedule, task) : replaceTask(schedule, editing.at, task));
     close();
   };
 
@@ -230,26 +272,32 @@ export function TaskTable({
       ? null
       : taskToForm(
           editingTask.at === 'new'
-            ? blankTask(nextTaskId(schedule.tasks))
+            ? blankTask(nextMacroId(schedule.tasks))
             : (schedule.tasks[editingTask.at] as Task),
         );
 
   const taskRow = (t: Task, i: number) => {
     const c = computed.tasks[i];
+    const level = levels[i] as number;
+    const active = activeId !== null && taskKey(activeId) === taskKey(t.id);
+    const classes = [focusTask?.id === t.id ? 'cr-hl' : '', active ? 'cr-active' : ''].join(' ').trim();
     const small = [t.front].filter((x): x is string => x !== null && x !== '');
     return (
       <tr
         key={`${t.id}-${String(i)}`}
-        className={focusTask?.id === t.id ? 'cr-hl' : undefined}
+        className={classes === '' ? undefined : classes}
         id={`fila-${t.id}`}
-        onFocus={() => {
-          activeId.current = t.id;
-        }}
+        aria-current={active ? 'true' : undefined}
+        onFocus={() => setActiveId(t.id)}
+        onClick={() => setActiveId(t.id)}
       >
         <td style={{ width: 52 }}>
           <span className="mono">{t.id}</span>
         </td>
-        <td className="cut">
+        <td
+          className="cut"
+          style={level === 1 ? undefined : { paddingLeft: `${String(14 + (level - 1) * 18)}px` }}
+        >
           <button
             className="rowlink"
             type="button"
@@ -279,7 +327,7 @@ export function TaskTable({
         <td className="l2" data-label="Responsable">
           {t.owner === null || t.owner === '' ? <Dash label="Sin responsable" /> : t.owner}
         </td>
-        <td className="r l2" data-label="Depende de">
+        <td className="r l2" data-label="Dependencia">
           {t.dependsOn === null ? (
             <Dash label="Sin dependencia" />
           ) : (
@@ -319,6 +367,7 @@ export function TaskTable({
         form={entry.form}
         errors={entryErrors}
         tasks={schedule.tasks}
+        level={entry.parentId === null ? 1 : (levels[indexOfId(schedule.tasks, entry.parentId)] ?? 0) + 1}
         focusTick={focusTick}
         onChange={(form) => setEntry({ ...entry, form })}
         onCommit={commitEntry}
@@ -373,15 +422,25 @@ export function TaskTable({
         <h2 id="h-tareas">Tareas</h2>
         <div className="cr-right">
           <span className="meta">{`${String(count)} tareas · tope ${String(MAX_TASKS)}`}</span>
-          <AddRowButton label="Agregar tarea" onClick={() => add()} />
         </div>
       </div>
-      {capNotice ? (
+      {notice === null ? null : (
         <div className="notice" style={{ marginBottom: 16 }} role="status">
-          <Pill tone="warn">Tope</Pill>
-          <p>El cronograma tiene {String(MAX_TASKS)} tareas, el tope. Para agregar otra, quita una.</p>
+          <Pill tone="warn">{notice.tag}</Pill>
+          <p>{notice.text}</p>
         </div>
-      ) : null}
+      )}
+      {undo === null ? null : (
+        <div className="notice noprint" style={{ marginBottom: 16 }} role="status">
+          <Pill tone="neutral">Aviso</Pill>
+          <p>Tarea eliminada</p>
+          <div className="act">
+            <button className="btn" type="button" ref={undoButton} onClick={undo}>
+              Deshacer
+            </button>
+          </div>
+        </div>
+      )}
       <div className="vh" role="status" data-testid="cr-announce">
         {announcement}
       </div>
@@ -401,9 +460,8 @@ export function TaskTable({
       ) : (
         <>
           <p className="hint cr-entry-hint">
-            Para agregar una tarea escribe en la fila nueva: Enter o Tab pasan a la celda siguiente, Enter en
-            «% avance» la guarda y abre otra, Insertar agrega una fila debajo de la activa y Esc la descarta.
-            Solo la actividad es obligatoria.
+            En la fila nueva, Enter o Tab pasan a la celda siguiente, Enter en «% avance» la guarda y abre
+            otra, Insertar agrega una tarea y Esc descarta. Solo la actividad es obligatoria.
           </p>
           <div className="tablewrap">
             <table className={plant === null ? 'data stackable' : 'data stackable cr-plant'}>
@@ -415,7 +473,7 @@ export function TaskTable({
                   <th className="r">Inicio plan</th>
                   <th className="r">Fin plan</th>
                   <th>Responsable</th>
-                  <th className="r">Depende de</th>
+                  <th className="r">Dependencia</th>
                   <th className="r">% avance</th>
                   <th>Fase</th>
                   <th>Estado</th>
@@ -441,11 +499,10 @@ export function TaskTable({
           </div>
         </>
       )}
-      {count === 0 ? null : (
-        <div className="add-row-foot">
-          <AddRowButton label="Agregar tarea" onClick={() => add()} />
-        </div>
-      )}
+      <div className="add-row-foot cr-add">
+        <AddRowButton label="Agregar tarea" onClick={() => add()} />
+        {count === 0 ? null : <AddRowButton label="Agregar subtarea" onClick={addSubtask} />}
+      </div>
 
       {ask?.kind === 'first' && reference !== null ? (
         <Dialog
@@ -462,7 +519,7 @@ export function TaskTable({
                 type="button"
                 onClick={() => {
                   setAsk(null);
-                  startEntry();
+                  startEntry(null);
                 }}
               >
                 Agregar la primera tarea
@@ -502,9 +559,49 @@ export function TaskTable({
         />
       ) : null}
 
+      {ask?.kind === 'parent' ? (
+        <Dialog
+          title="¿A qué tarea desea agregar la subtarea?"
+          onClose={() => setAsk(null)}
+          foot={
+            <>
+              <button className="btn" type="button" onClick={() => setAsk(null)}>
+                Cancelar
+              </button>
+              <button
+                className="btn primary"
+                type="button"
+                disabled={chosen === ''}
+                onClick={() => {
+                  setAsk(null);
+                  addChild(chosen);
+                }}
+              >
+                Agregar subtarea
+              </button>
+            </>
+          }
+        >
+          <div className="field">
+            <label htmlFor="cr-parent">Tarea</label>
+            <select
+              className="input"
+              id="cr-parent"
+              value={chosen}
+              onChange={(e) => setChosen(e.target.value)}
+            >
+              <option value="">Elija una tarea</option>
+              {schedule.tasks.map((t) => (
+                <option key={t.id} value={t.id}>{`${t.id} · ${t.activity}`}</option>
+              ))}
+            </select>
+          </div>
+        </Dialog>
+      ) : null}
+
       {effects !== null && removed !== null && removing !== null ? (
         <Dialog
-          title={`¿Quitar la tarea ${removing}?`}
+          title="¿Está seguro de que desea eliminar la tarea?"
           describedBy="dlg-q-d"
           onClose={() => setAsk(null)}
           foot={
@@ -516,35 +613,43 @@ export function TaskTable({
                 className="btn danger"
                 type="button"
                 onClick={() => {
-                  onChange(removeTask(schedule, removing));
+                  onRemove(removeTask(schedule, removing));
                   setAsk(null);
                   close();
                 }}
               >
-                Quitar tarea {removing}
+                Eliminar tarea {removing}
               </button>
             </>
           }
         >
           <div id="dlg-q-d">
             <p className="sub" style={{ marginTop: 8 }}>
-              {removed.activity} · El cambio queda en el borrador hasta que guardes el cronograma.
+              <span className="mono">{removed.id}</span> · {removed.activity}. El cambio queda en el borrador
+              hasta que guarde el cronograma.
             </p>
+            {effects.subtasks.length === 0 ? null : (
+              <p>
+                {effects.subtasks.length === 1
+                  ? 'También se eliminará su subtarea.'
+                  : `También se eliminarán sus ${String(effects.subtasks.length)} subtareas.`}
+              </p>
+            )}
             {effects.isMilestone || effects.dependents.length > 0 || effects.keyDates.length > 0 ? (
               <dl className="res-list cr-effects">
                 {effects.isMilestone ? (
                   <>
-                    <dt>Es hito</dt>
+                    <dt>Hito</dt>
                     <dd>Deja de ser hito del proyecto.</dd>
                   </>
                 ) : null}
                 {effects.dependents.length > 0 ? (
                   <>
-                    <dt>Depende de ella</dt>
+                    <dt>Dependencia</dt>
                     <dd>
                       {effects.dependents.map((d) => (
                         <span key={d.id} style={{ display: 'block' }}>
-                          <span className="mono">{d.id}</span> · {d.activity}: su «Depende de» queda vacío.
+                          <span className="mono">{d.id}</span> · {d.activity}: su «Dependencia» queda vacía.
                         </span>
                       ))}
                     </dd>

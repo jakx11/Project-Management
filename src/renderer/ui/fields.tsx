@@ -16,6 +16,8 @@ interface Common {
   wide?: boolean;
   /** Ayuda flotante junto a la etiqueta: qué va en el campo. */
   tip?: string;
+  /** Solo lectura en los campos de texto, fecha y número (p. ej. un valor calculado). */
+  disabled?: boolean;
 }
 
 const describedBy = (id: string, c: Common) => (c.error ? `e-${id}` : c.hint ? `h-${id}` : undefined);
@@ -65,6 +67,7 @@ export function TextField(
         type={c.type ?? 'text'}
         value={c.value}
         placeholder={c.placeholder}
+        disabled={c.disabled}
         onChange={(e) => c.onChange(c.kind === 'name' ? filterName(e.target.value) : e.target.value)}
         onBlur={c.onBlur}
         aria-invalid={c.error ? true : undefined}
@@ -92,6 +95,7 @@ export function NumberField(
           className="input r"
           id={c.id}
           inputMode="decimal"
+          disabled={c.disabled}
           value={c.value}
           onChange={(e) => c.onChange(filterNumber(e.target.value, { negative: c.negative === true }))}
           onBlur={c.onBlur}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeSchedule } from './compute';
+import { model } from './gantt';
 import { nextStepTaskId, stepGroups } from './groups';
 import { schedule, task } from './test-fixtures';
 import {
@@ -25,6 +26,12 @@ describe('árbol de tareas', () => {
   it('ordena M-2 antes que M-10 y cada subtarea bajo su padre', () => {
     const s = schedule(coded('M-10', 'M-2.10', 'M-2', 'M-2.2', 'M-2.2.1', 'M-1'));
     expect(ids(normalizeSchedule(s).tasks)).toEqual(['M-1', 'M-2', 'M-2.2', 'M-2.2.1', 'M-2.10', 'M-10']);
+  });
+
+  it('no mueve de sitio los códigos de otra familia', () => {
+    const s = schedule(coded('M-1', 'M-2', '7', 'P1-01'));
+    expect(normalizeSchedule(s)).toBe(s);
+    expect(ids(normalizeSchedule(schedule(coded('M-10', '7', 'M-2'))).tasks)).toEqual(['M-2', '7', 'M-10']);
   });
 
   it('ordena los pasos de planta por número', () => {
@@ -152,5 +159,26 @@ describe('solo las tareas sin subtareas cuentan', () => {
 
   it('el siguiente ID de paso ignora las subtareas', () => {
     expect(nextStepTaskId(tasks.tasks, 8)).toBe('P8-05');
+  });
+});
+
+describe('agrupación por fase', () => {
+  it('una subtarea va en el grupo de su tarea principal, con su nivel', () => {
+    const s = schedule([
+      task({ id: '1', phase: 2 }),
+      task({ id: '1.1', phase: 5 }),
+      task({ id: '2', phase: 3 }),
+    ]);
+    const gantt = model(s, computeSchedule(s, '2027-01-01'), '2027-01-01');
+    expect(gantt.groups.map((g) => [g.phase, g.rows.map((r) => [r.taskId, r.level])])).toEqual([
+      [
+        2,
+        [
+          ['1', 1],
+          ['1.1', 2],
+        ],
+      ],
+      [3, [['2', 1]]],
+    ]);
   });
 });

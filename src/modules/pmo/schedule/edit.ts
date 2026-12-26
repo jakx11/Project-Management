@@ -43,9 +43,13 @@ export function inheritFromParent(tasks: readonly Task[], child: Task): Task {
   };
 }
 
-/** Agrega una tarea nueva (principal o subtarea, según su código) en su lugar del árbol. */
-export function insertTask(s: ScheduleData, task: Task): ScheduleData {
-  return normalizeSchedule({ ...s, tasks: [...s.tasks, inheritFromParent(s.tasks, task)] });
+/**
+ * Agrega una tarea nueva (principal o subtarea, según su código) en la posición `at` (al final, sin ella): el árbol
+ * manda sobre las subtareas; en las principales importa (p. ej. al final de su paso en una planta).
+ */
+export function insertTask(s: ScheduleData, task: Task, at: number = s.tasks.length): ScheduleData {
+  const tasks = [...s.tasks.slice(0, at), inheritFromParent(s.tasks, task), ...s.tasks.slice(at)];
+  return normalizeSchedule({ ...s, tasks });
 }
 
 /**

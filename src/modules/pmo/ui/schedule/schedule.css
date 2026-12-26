@@ -1064,3 +1064,15 @@ table.data td.nw {
 .schedule-tab .cr-entry-hint {
   margin: 0 0 8px;
 }
+
+/* La tarea activa («Agregar subtarea» la usa como padre) y los dos botones bajo la tabla (spec cambios-2-3). */
+.schedule-tab table.data tbody tr.cr-active td {
+  background: var(--accent-soft);
+}
+.schedule-tab table.data tbody tr.cr-active td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.schedule-tab .cr-add {
+  flex-wrap: wrap;
+  gap: var(--s2);
+}

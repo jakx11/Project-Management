@@ -35,6 +35,16 @@ export function levelsOf(tasks: readonly Coded[]): number[] {
   });
 }
 
+/** La fase de la tarea principal de cada una: con ella se agrupa, para que una subtarea no se separe de su tarea. */
+export function rootPhases(tasks: readonly Pick<Task, 'id' | 'phase'>[]): Task['phase'][] {
+  const parents = parentIndexes(tasks);
+  return tasks.map((_, i) => {
+    let at = i;
+    while (parents[at] !== -1) at = parents[at] as number;
+    return (tasks[at] as Task).phase;
+  });
+}
+
 /** `true` en las tareas sin subtareas: las únicas que cuentan en avance, fases, pasos, conteos y salud. */
 export function leafFlags(tasks: readonly Coded[]): boolean[] {
   const flags = tasks.map(() => true);
@@ -83,16 +93,27 @@ export function compareCodes(a: string, b: string): number {
   return x.length - y.length;
 }
 
-/** Las posiciones en el orden en que se ven: cada tarea seguida de sus subtareas, y las hermanas en orden natural. */
+/**
+ * Ordena por código solo entre los de la misma familia (`M-`, `P8-`, números sueltos, hermanas), cada uno en los
+ * lugares que ya ocupaba su familia: `M-2` queda antes que `M-10` sin mover una tarea `7` de donde la pusieron.
+ */
+function sortByFamily(tasks: readonly Coded[], rows: readonly number[]): number[] {
+  const family = (i: number) => taskKey((tasks[i] as Coded).id).replace(/\d+$/, '');
+  const members = new Map<string, number[]>();
+  for (const i of rows) members.set(family(i), [...(members.get(family(i)) ?? []), i]);
+  for (const list of members.values())
+    list.sort((a, b) => compareCodes((tasks[a] as Coded).id, (tasks[b] as Coded).id) || a - b);
+  return rows.map((i) => (members.get(family(i)) as number[]).shift() as number);
+}
+
+/** Las posiciones en el orden en que se ven: cada tarea seguida de sus subtareas, y las hermanas en orden numérico. */
 export function treeOrder(tasks: readonly Coded[]): number[] {
   const parents = parentIndexes(tasks);
   const children = new Map<number, number[]>();
   parents.forEach((p, i) => children.set(p, [...(children.get(p) ?? []), i]));
   const order: number[] = [];
   const visit = (parent: number) => {
-    const rows = children.get(parent) ?? [];
-    rows.sort((a, b) => compareCodes((tasks[a] as Coded).id, (tasks[b] as Coded).id) || a - b);
-    for (const i of rows) {
+    for (const i of sortByFamily(tasks, children.get(parent) ?? [])) {
       order.push(i);
       visit(i);
     }

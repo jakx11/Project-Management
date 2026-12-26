@@ -40,6 +40,7 @@ const base = () =>
 
 const noReference = { milestones: [], general: { ...viewWith().general, scheduleProgressPct: null } };
 
+const CONFIRM = '¿Está seguro de que desea eliminar la tarea?';
 const addButton = () => screen.getAllByRole('button', { name: 'Agregar tarea' })[0] as HTMLElement;
 /** La fila nueva en blanco de la tabla (la que se está escribiendo), o `null`. */
 const entry = () => document.getElementById('fila-nueva');
@@ -69,7 +70,7 @@ describe('T333: tabla de tareas y editor de fila', () => {
       'Inicio plan',
       'Fin plan',
       'Responsable',
-      'Depende de',
+      'Dependencia',
       '% avance',
       'Fase',
       'Estado',
@@ -83,9 +84,16 @@ describe('T333: tabla de tareas y editor de fila', () => {
     expect(screen.getByText('3 tareas · tope 250')).toBeTruthy();
   });
 
-  it('CA-15: «+ Agregar tarea» arriba y debajo de la última fila', () => {
+  it('CR-01: «Agregar tarea» y «Agregar subtarea» solo debajo de la tabla', () => {
     showSchedule(scheduleClient().client, base());
-    expect(screen.getAllByRole('button', { name: 'Agregar tarea' })).toHaveLength(2);
+    const table = screen.getByRole('table');
+    for (const name of ['Agregar tarea', 'Agregar subtarea']) {
+      const [only, ...rest] = screen.getAllByRole('button', { name });
+      expect(rest).toHaveLength(0);
+      expect(
+        table.compareDocumentPosition(only as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
   });
 
   it('CR-21: con 250 tareas, agregar una más no abre una fila nueva y dice el tope', async () => {
@@ -95,7 +103,7 @@ describe('T333: tabla de tareas y editor de fila', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(entry()).toBeNull();
     expect(
-      screen.getByText('El cronograma tiene 250 tareas, el tope. Para agregar otra, quita una.'),
+      screen.getByText('El cronograma tiene 250 tareas, el tope. Elimine una para agregar otra.'),
     ).toBeTruthy();
   });
 
@@ -121,7 +129,7 @@ describe('T333: tabla de tareas y editor de fila', () => {
     fireEvent.change(within(dialog).getByLabelText('Duración'), { target: { value: '2,5' } });
     fireEvent.change(within(dialog).getByLabelText('% avance'), { target: { value: '120' } });
     fireEvent.change(within(dialog).getByLabelText('ID'), { target: { value: '8' } });
-    fireEvent.change(within(dialog).getByLabelText('Depende de'), { target: { value: '9' } });
+    fireEvent.change(within(dialog).getByLabelText('Dependencia'), { target: { value: '9' } });
     expect(within(dialog).getByText(/Duración: debe ser un número entero de días/)).toBeTruthy();
     expect(within(dialog).getByText(/% avance: va de 0 a 100/)).toBeTruthy();
     expect(within(dialog).getByText(/el ID 8 ya está en otra tarea/)).toBeTruthy();
@@ -155,9 +163,9 @@ describe('T333: tabla de tareas y editor de fila', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     const row = entry();
     expect(row).not.toBeNull();
-    expect(within(row as HTMLElement).getByText('10')).toBeTruthy();
+    expect(within(row as HTMLElement).getByText('M-1')).toBeTruthy();
     expect(document.activeElement).toBe(field('Actividad'));
-    expect(announcement()).toMatch(/Fila nueva en blanco.*tarea 10.*debajo de la tarea 9/);
+    expect(announcement()).toMatch(/Fila nueva en blanco.*tarea M-1, al final/);
   });
 
   it('CA-09: escribir solo la actividad basta; al salir de la fila la tarea queda al final con fase de la de arriba y 1 cambio', async () => {
@@ -167,7 +175,7 @@ describe('T333: tabla de tareas y editor de fila', () => {
     // Salir de la fila (el foco pasa a otro control) la guarda.
     await userEvent.click(screen.getByRole('button', { name: 'Tabla' }));
     expect(entry()).toBeNull();
-    const row = rowOf('10');
+    const row = rowOf('M-1');
     expect(within(row).getByText('Capacitación')).toBeTruthy();
     // Hereda la fase de la fila de arriba (la tarea 9, fase 4).
     expect(within(row).getByText('4 · Ejecución')).toBeTruthy();
@@ -175,24 +183,18 @@ describe('T333: tabla de tareas y editor de fila', () => {
     expect(saveMessage()).toMatch(/1 cambio sin guardar/);
   });
 
-  it('CA-09: la fila nueva se inserta debajo de la fila activa', async () => {
+  it('CR-01: la tarea nueva entra al final aunque haya otra activa, con la fase de la de arriba', async () => {
     showSchedule(scheduleClient().client, base());
     await userEvent.click(within(rowOf('6')).getByRole('button', { name: 'Editar tarea 6' }));
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
     await userEvent.click(addButton());
     const order = tableRows().map((r) => r.id);
-    expect(order).toEqual(['fila-6', 'fila-nueva', 'fila-8', 'fila-9']);
-    await userEvent.type(field('Actividad'), 'Entre 6 y 8');
+    expect(order).toEqual(['fila-6', 'fila-8', 'fila-9', 'fila-nueva']);
+    await userEvent.type(field('Actividad'), 'Al final');
     fireEvent.keyDown(field('Actividad'), { key: 'Enter', ctrlKey: true });
     // Con Ctrl+Enter queda la tarea y se abre otra fila en blanco debajo de ella.
-    expect(
-      tableRows()
-        .map((r) => r.id)
-        .slice(0, 4),
-    ).toEqual(['fila-6', 'fila-10', 'fila-nueva', 'fila-8']);
-    expect(rowOf('10')).toBeTruthy();
-    // La fase es la de la fila de arriba: la tarea 6 es de la fase 1.
-    expect(within(rowOf('10')).getByText('1 · Descubrimiento')).toBeTruthy();
+    expect(tableRows().map((r) => r.id)).toEqual(['fila-6', 'fila-8', 'fila-9', 'fila-M-1', 'fila-nueva']);
+    expect(within(rowOf('M-1')).getByText('4 · Ejecución')).toBeTruthy();
   });
 
   it('CA-09: sin tareas la fila nueva toma la fase 2', async () => {
@@ -205,16 +207,16 @@ describe('T333: tabla de tareas y editor de fila', () => {
     showSchedule(scheduleClient().client, base());
     await userEvent.click(addButton());
     await userEvent.type(field('Actividad'), 'Puesta en marcha{Enter}');
-    const labels = ['Duración', 'Inicio plan', 'Fin plan', 'Responsable', 'Depende de', '% avance'];
+    const labels = ['Duración', 'Inicio plan', 'Fin plan', 'Responsable', 'Dependencia', '% avance'];
     for (const label of labels) {
       expect(document.activeElement, label).toBe(field(label));
       await userEvent.keyboard('{Enter}');
     }
-    // Enter en «% avance» (la última celda): la tarea 10 queda y hay una fila nueva (11) con el foco en Actividad.
-    expect(rowOf('10')).toBeTruthy();
-    expect(within(entry() as HTMLElement).getByText('11')).toBeTruthy();
+    // Enter en «% avance» (la última celda): la tarea queda y hay una fila nueva con el foco en Actividad.
+    expect(rowOf('M-1')).toBeTruthy();
+    expect(within(entry() as HTMLElement).getByText('M-2')).toBeTruthy();
     expect(document.activeElement).toBe(field('Actividad'));
-    expect(announcement()).toMatch(/Tarea 10 agregada/);
+    expect(announcement()).toMatch(/Tarea M-1 agregada/);
   });
 
   it('CA-09: Tab recorre las mismas celdas y los datos escritos se guardan en la tarea', async () => {
@@ -227,10 +229,10 @@ describe('T333: tabla de tareas y editor de fila', () => {
     fireEvent.change(field('Inicio plan'), { target: { value: '2027-05-03' } });
     fireEvent.change(field('Fin plan'), { target: { value: '2027-05-07' } });
     await userEvent.type(field('Responsable'), 'Compras');
-    fireEvent.change(field('Depende de'), { target: { value: '9' } });
+    fireEvent.change(field('Dependencia'), { target: { value: '9' } });
     await userEvent.type(field('% avance'), '20');
     fireEvent.keyDown(field('% avance'), { key: 'Enter', ctrlKey: true });
-    const row = rowOf('10');
+    const row = rowOf('M-1');
     expect(within(row).getByText('Cableado')).toBeTruthy();
     expect(within(row).getByText('2027-05-03')).toBeTruthy();
     expect(within(row).getByText('2027-05-07')).toBeTruthy();
@@ -239,12 +241,12 @@ describe('T333: tabla de tareas y editor de fila', () => {
     expect(within(row).getByText('5')).toBeTruthy();
   });
 
-  it('CA-09: Insertar crea la fila debajo de la activa; Escape la descarta', async () => {
+  it('CA-09: Insertar abre una fila nueva; Escape la descarta', async () => {
     showSchedule(scheduleClient().client, base());
     const edit = within(rowOf('8')).getByRole('button', { name: 'Editar tarea 8' });
     edit.focus();
     await userEvent.keyboard('{Insert}');
-    expect(tableRows().map((r) => r.id)).toEqual(['fila-6', 'fila-8', 'fila-nueva', 'fila-9']);
+    expect(tableRows().map((r) => r.id)).toEqual(['fila-6', 'fila-8', 'fila-9', 'fila-nueva']);
     expect(document.activeElement).toBe(field('Actividad'));
     await userEvent.keyboard('{Escape}');
     expect(entry()).toBeNull();
@@ -297,15 +299,15 @@ describe('T333: tabla de tareas y editor de fila', () => {
   it('CR-24: quitar un hito con dependiente y fecha clave ligada los nombra y pide confirmación; Cancelar no cambia nada', async () => {
     showSchedule(scheduleClient().client, base());
     const dialog = await openEditor('8');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Quitar tarea 8' }));
-    const confirm = screen.getByRole('dialog', { name: '¿Quitar la tarea 8?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Eliminar tarea 8' }));
+    const confirm = screen.getByRole('dialog', { name: CONFIRM });
     expect(within(confirm).getByText(/Deja de ser hito del proyecto/)).toBeTruthy();
     expect(within(confirm).getByText(/Montaje de RTU/)).toBeTruthy();
-    expect(within(confirm).getByText(/su «Depende de» queda vacío/)).toBeTruthy();
+    expect(within(confirm).getByText(/su «Dependencia» queda vacía/)).toBeTruthy();
     expect(within(confirm).getByText(/Aprobación del comité/)).toBeTruthy();
     expect(within(confirm).getByText(/queda sin actividad ligada/)).toBeTruthy();
     await userEvent.click(within(confirm).getByRole('button', { name: 'Cancelar' }));
-    expect(screen.queryByRole('dialog', { name: '¿Quitar la tarea 8?' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: CONFIRM })).toBeNull();
     expect(tableRows()).toHaveLength(3);
     expect(screen.getByText('Sin cambios.')).toBeTruthy();
   });
@@ -313,9 +315,9 @@ describe('T333: tabla de tareas y editor de fila', () => {
   it('CR-24: al confirmar se quita la tarea, la dependencia queda vacía y 3 cambios en el borrador (tarea, dependiente y fecha clave)', async () => {
     showSchedule(scheduleClient().client, base());
     const dialog = await openEditor('8');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Quitar tarea 8' }));
-    const confirm = screen.getByRole('dialog', { name: '¿Quitar la tarea 8?' });
-    await userEvent.click(within(confirm).getByRole('button', { name: 'Quitar tarea 8' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Eliminar tarea 8' }));
+    const confirm = screen.getByRole('dialog', { name: CONFIRM });
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Eliminar tarea 8' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(tableRows()).toHaveLength(2);
     expect(within(rowOf('9')).getByRole('img', { name: 'Sin dependencia' })).toBeTruthy();
@@ -327,10 +329,10 @@ describe('T333: tabla de tareas y editor de fila', () => {
   it('quitar una tarea sin dependientes ni ligas pide confirmación corta sin lista de efectos', async () => {
     showSchedule(scheduleClient().client, base());
     const dialog = await openEditor('9');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Quitar tarea 9' }));
-    const confirm = screen.getByRole('dialog', { name: '¿Quitar la tarea 9?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Eliminar tarea 9' }));
+    const confirm = screen.getByRole('dialog', { name: CONFIRM });
     expect(within(confirm).queryByText(/Deja de ser hito/)).toBeNull();
-    expect(within(confirm).queryByText(/Depende de ella/)).toBeNull();
+    expect(within(confirm).queryByText(/Dependencia|subtarea/)).toBeNull();
   });
 
   it('CA-16: cada fila lleva lápiz y papelera con nombre y title; la papelera pide la confirmación de siempre', async () => {
@@ -338,7 +340,7 @@ describe('T333: tabla de tareas y editor de fila', () => {
     const edit = screen.getByRole('button', { name: 'Editar tarea 9' });
     expect(edit.getAttribute('title')).toBe('Editar tarea 9');
     await userEvent.click(screen.getByRole('button', { name: 'Eliminar tarea 9' }));
-    expect(screen.getByRole('dialog', { name: '¿Quitar la tarea 9?' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: CONFIRM })).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     await userEvent.click(edit);
     expect(screen.getByRole('dialog', { name: 'Editar tarea 9' })).toBeTruthy();
@@ -357,7 +359,7 @@ describe('T333: tabla de tareas y editor de fila', () => {
       screen.getAllByRole('button', { name: 'Agregar la primera tarea' })[0] as HTMLElement,
     );
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(within(entry() as HTMLElement).getByText('1')).toBeTruthy();
+    expect(within(entry() as HTMLElement).getByText('M-1')).toBeTruthy();
     expect(document.activeElement).toBe(field('Actividad'));
   });
 

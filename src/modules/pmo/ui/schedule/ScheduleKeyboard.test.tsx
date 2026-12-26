@@ -112,7 +112,7 @@ describe('T339: el cronograma con teclado', () => {
     expect(document.activeElement).toBe(add);
   });
 
-  it('abrir una fila con Enter: Aplicar y Quitar tarea se alcanza con teclado', async () => {
+  it('abrir una fila con Enter: Aplicar y Eliminar tarea se alcanza con teclado', async () => {
     const user = userEvent.setup();
     showSchedule(scheduleClient().client, view());
     const row = await tabTo(user, (el) => el.tagName === 'BUTTON' && nameOf(el).includes('Compras'));
@@ -121,7 +121,7 @@ describe('T339: el cronograma con teclado', () => {
     expect(dialog.contains(document.activeElement)).toBe(true);
     const labels = [...dialog.querySelectorAll('button')].map(nameOf);
     expect(labels.some((l) => /^Aplicar a la tarea 3/.test(l))).toBe(true);
-    expect(labels.some((l) => /^Quitar tarea 3/.test(l))).toBe(true);
+    expect(labels.some((l) => /^Eliminar tarea 3/.test(l))).toBe(true);
     await user.keyboard('{Escape}');
     expect(document.activeElement).toBe(row);
   });

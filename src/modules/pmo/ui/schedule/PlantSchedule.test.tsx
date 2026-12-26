@@ -249,7 +249,7 @@ describe('Tabla por pasos (CP-06)', () => {
     expect(rowIds()).toEqual(['fila-P8-01', 'fila-P8-02', 'fila-P8-03', 'fila-nueva', 'fila-7']);
   });
 
-  it('«Agregar tarea» de arriba agrega en el paso de la fila activa', async () => {
+  it('«Agregar tarea» agrega en el paso de la fila activa', async () => {
     show(plantView(data()));
     await userEvent.click(stepButton(1));
     within(bodyRow('P1-01')).getByRole('button', { name: 'Actividad P1-01' }).focus();

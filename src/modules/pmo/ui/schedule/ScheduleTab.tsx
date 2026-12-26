@@ -6,6 +6,7 @@ import { fixBaseline } from '../../schedule/edit';
 import { computeSchedule, cutoffOf, roundPct, type ScheduleComputed } from '../../schedule/compute';
 import type { ScheduleData } from '../../schedule/types';
 import { stepGroups } from '../../schedule/groups';
+import { normalizeSchedule } from '../../schedule/tree';
 import { fillDates, loadTemplate, stepOf } from '../../schedule/template';
 import { digest as scheduleDigest } from '../../schedule/vigentes';
 import { usePlantSteps, type PlantSteps } from './plant-steps';
@@ -70,6 +71,10 @@ export interface ViewProps {
   plant: PlantSteps | null;
   /** Precarga las actividades del protocolo (planta sin tareas). */
   loadActivities: { count: number; run: () => void } | null;
+  /** Aplica una eliminación que se puede deshacer. */
+  onRemove: (next: ScheduleData) => void;
+  /** Vuelve a como estaba antes de eliminar; `null` si ya no se puede. */
+  undo: (() => void) | null;
 }
 
 const pendingLabel = (e: Editing): string =>
@@ -95,7 +100,9 @@ export function ScheduleTab({
   /** Cronograma del protocolo; lo da la composición (solo sirve en plantas). */
   template?: ScheduleTemplate | undefined;
 }) {
-  const draft = useDraft<ScheduleDraft>(client, view.id, 'schedule', draftOf(view.schedule));
+  // En orden de árbol y con las tareas que tienen subtareas calculadas: así se ve y así se guarda.
+  const saved0 = useMemo(() => normalizeSchedule(view.schedule), [view.schedule]);
+  const draft = useDraft<ScheduleDraft>(client, view.id, 'schedule', draftOf(saved0));
   const [shown, setShown] = useState<ViewKey>('tabla');
   const [errors, setErrors] = useState<ScheduleErrors>({});
   const [busy, setBusy] = useState(false);
@@ -118,7 +125,9 @@ export function ScheduleTab({
   const cutoff = cutoffOf(schedule, today);
   const computed = useMemo(() => computeSchedule(schedule, cutoff), [schedule, cutoff]);
   // La fila en edición viaja en el borrador pero no es un cambio del cronograma.
-  const [base, setBase] = useState<ScheduleData>(view.schedule);
+  const [base, setBase] = useState<ScheduleData>(saved0);
+  // Lo que había antes de la última eliminación: se descarta con cualquier otro cambio, al guardar y al salir.
+  const [removedFrom, setRemovedFrom] = useState<ScheduleData | null>(null);
   const changes = countScheduleChanges(schedule, base);
 
   // Varias llamadas en un mismo evento (aplicar una fila y cerrar su editor) parten del último valor, no del render.
@@ -139,7 +148,13 @@ export function ScheduleTab({
     setSaved(false);
     setErrors({});
     setDateNote(null);
-    put({ ...next, editing: latest.current.editing });
+    setRemovedFrom(null);
+    put({ ...normalizeSchedule(next), editing: latest.current.editing });
+  };
+  const remove = (next: ScheduleData) => {
+    const before = scheduleOf(latest.current);
+    change(next);
+    setRemovedFrom(before);
   };
   const setEditing = (next: Editing | null) => put({ ...latest.current, editing: next });
 
@@ -162,12 +177,14 @@ export function ScheduleTab({
       return;
     }
     setBusy(true);
+    setRemovedFrom(null);
     try {
       const result = await client.projects.update(view.id, 'schedule', rows);
       if (result.ok) {
         setErrors({});
-        setBase(result.value.schedule);
-        draft.markSaved(draftOf(result.value.schedule), sent);
+        const next = normalizeSchedule(result.value.schedule);
+        setBase(next);
+        draft.markSaved(draftOf(next), sent);
         setSaved(true);
         setSavedTick((n) => n + 1);
         onSaved(result.value);
@@ -182,6 +199,7 @@ export function ScheduleTab({
   };
 
   const discard = async () => {
+    setRemovedFrom(null);
     await draft.discard();
     setErrors({});
     setSaved(false);
@@ -198,8 +216,10 @@ export function ScheduleTab({
         return false;
       }
       setStale(false);
-      setBase(result.value.schedule);
-      draft.markSaved(draftOf(result.value.schedule));
+      setRemovedFrom(null);
+      const next = normalizeSchedule(result.value.schedule);
+      setBase(next);
+      draft.markSaved(draftOf(next));
       setErrors({});
       setSaved(false);
       setSavedTick((n) => n + 1);
@@ -268,6 +288,8 @@ export function ScheduleTab({
     showView: setShown,
     plant,
     loadActivities,
+    onRemove: remove,
+    undo: removedFrom === null ? null : () => change(removedFrom),
   };
   const pendingRow = values.editing !== null && !editorOpen ? values.editing : null;
 

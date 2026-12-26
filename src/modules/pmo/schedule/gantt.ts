@@ -1,5 +1,6 @@
 import { PHASE_NAMES, type ScheduleComputed } from './compute';
 import { daysBetween } from './dates';
+import { levelsOf, rootPhases } from './tree';
 import { PHASE_NUMBERS, type IsoDay, type PhaseNumber, type ScheduleData, type TaskStatus } from './types';
 
 // Modelo del Gantt (spec pmo-cronograma CR-23, CR-26; plan §3.1). Puro y de solo lectura: la interfaz lo dibuja con
@@ -14,6 +15,8 @@ export interface Span {
 export interface GanttRow {
   taskId: string;
   label: string;
+  /** Nivel en el árbol: 1 principal. */
+  level: number;
   status: TaskStatus;
   isMilestone: boolean;
   /** `null` si falta el inicio o el fin plan (CR-23). */
@@ -58,17 +61,21 @@ export function model(s: ScheduleData, computed: ScheduleComputed, cutoff: IsoDa
       : { from: daysBetween(range.from, start), to: daysBetween(range.from, end) + 1 };
 
   const rowsByPhase = new Map<PhaseNumber, GanttRow[]>();
+  const levels = levelsOf(s.tasks);
+  const phases = rootPhases(s.tasks);
   s.tasks.forEach((t, i) => {
-    const rows = rowsByPhase.get(t.phase) ?? [];
+    const phase = phases[i] as PhaseNumber;
+    const rows = rowsByPhase.get(phase) ?? [];
     rows.push({
       taskId: t.id,
       label: t.activity,
+      level: levels[i] as number,
       status: computed.tasks[i]?.status ?? 'No iniciada',
       isMilestone: t.isMilestone,
       bar: span(t.plannedStart, t.plannedEnd),
       baseline: span(t.baselineStart, t.baselineEnd),
     });
-    rowsByPhase.set(t.phase, rows);
+    rowsByPhase.set(phase, rows);
   });
 
   return {

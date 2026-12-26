@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import type { Client } from '../../../../renderer/api';
 import logo from '../../../../renderer/assets/somoscmi.png';
 import { PHASE_NAMES, roundPct } from '../../schedule/compute';
+import { levelsOf } from '../../schedule/tree';
 import type { StepGroup } from '../../schedule/groups';
 import type { ScheduleData } from '../../schedule/types';
 import type { ScheduleComputed } from '../../schedule/compute';
@@ -144,6 +145,7 @@ export function PrintTable({
   groups: readonly StepGroup[] | null;
 }) {
   const dash = (v: string | number | null): string => (v === null ? '—' : String(v));
+  const levels = levelsOf(schedule.tasks);
   const row = (i: number) => {
     const t = schedule.tasks[i];
     if (t === undefined) return null;
@@ -152,7 +154,9 @@ export function PrintTable({
       <tr key={`${t.id}-${String(i)}`}>
         <td className="mono">{t.id}</td>
         <td title={PHASE_NAMES[t.phase]}>{t.phase}</td>
-        <td>{t.activity}</td>
+        <td style={levels[i] === 1 ? undefined : { paddingLeft: `${String(((levels[i] ?? 1) - 1) * 4)}mm` }}>
+          {t.activity}
+        </td>
         <td>{dash(t.owner)}</td>
         <td>{t.isMilestone ? 'Sí' : 'No'}</td>
         <td>{dash(t.dependsOn)}</td>
