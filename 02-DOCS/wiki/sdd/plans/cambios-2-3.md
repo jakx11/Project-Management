@@ -1,5 +1,5 @@
 ---
-status: pendiente de aprobación
+status: aprobado por el usuario el 2026-12-25, implementación en autopiloto
 date: 2026-12-25
 spec: ../specs/cambios-2-3.md
 base: refs/heads/claude/plantas-reporte-98965f (2.2.0)
