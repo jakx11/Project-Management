@@ -1,0 +1,452 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { userInfo } from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { chromium, type Page } from 'playwright-core';
+import { afterAll, expect, it } from 'vitest';
+import { sampleProject } from '../src/modules/pmo/portfolio/test-fixtures';
+import { scadaProject } from '../src/modules/pmo/ui/test-fixtures';
+import {
+  closeGracefully,
+  go,
+  launch,
+  pulse,
+  queueWorkbook,
+  Sandbox,
+  savePreview,
+  waitForFirstScreen,
+} from './harness';
+
+// El manual de usuario (spec cambios-2-4, CR-14 a CR-16): los textos viven aquí y las imágenes salen de la app que se
+// entrega, con datos inventados. Ninguna captura incluye la barra lateral (lleva el usuario de Windows).
+
+const OUT = process.env.PULSE_MANUAL_DIR ?? path.resolve(import.meta.dirname, '../out/manual');
+const VERSION = (
+  JSON.parse(readFileSync(path.resolve(import.meta.dirname, '../package.json'), 'utf8')) as {
+    version: string;
+  }
+).version;
+
+const sandbox = new Sandbox();
+afterAll(() => sandbox.cleanup());
+
+const ID = 'P-014';
+
+interface Chapter {
+  title: string;
+  blocks: string[];
+}
+const chapters: Chapter[] = [];
+let shots = 0;
+
+const chapter = (title: string) => {
+  chapters.push({ title, blocks: [] });
+};
+const add = (html: string) => {
+  chapters.at(-1)?.blocks.push(html);
+};
+const text = (paragraph: string) => add(`<p>${paragraph}</p>`);
+const steps = (...items: string[]) => add(`<ol>${items.map((i) => `<li>${i}</li>`).join('')}</ol>`);
+
+/** Borra de la pantalla el usuario de Windows y las rutas temporales antes de fotografiar. */
+async function clean(page: Page): Promise<void> {
+  const user = userInfo().username;
+  await page.evaluate((name) => {
+    const swap = (value: string) =>
+      value
+        .replace(/[A-Za-z]:\\[^\n«»]*?pulse-e2e-equipo-[^\\\n«»]*/g, 'C:\\Users\\usted\\OneDrive\\Equipo PMO')
+        .split(name)
+        .join('usted');
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      const next = swap(node.textContent ?? '');
+      if (next !== node.textContent) node.textContent = next;
+    }
+    for (const input of document.querySelectorAll('input')) {
+      if (input.type === 'text') input.value = swap(input.value);
+    }
+    for (const el of document.querySelectorAll('[title]'))
+      el.setAttribute('title', swap(el.getAttribute('title') ?? ''));
+  }, user);
+  const seen = await page.locator('main').innerText();
+  expect(seen.toLowerCase()).not.toContain(user.toLowerCase());
+}
+
+/** Fotografía la parte de trabajo de la ventana (o el diálogo abierto), nunca la barra lateral. */
+async function shot(page: Page, caption: string, selector?: string): Promise<void> {
+  await clean(page);
+  const dialog = page.getByRole('dialog');
+  let image: Buffer;
+  if (selector !== undefined) {
+    const target = page.locator(selector).first();
+    await target.scrollIntoViewIfNeeded();
+    image = await target.screenshot({ type: 'jpeg', quality: 82 });
+  } else if ((await dialog.count()) > 0) {
+    image = await dialog.first().screenshot({ type: 'jpeg', quality: 82 });
+  } else {
+    const box = await page.locator('main.canvas').boundingBox();
+    if (box === null) throw new Error('Sin pantalla');
+    image = await page.screenshot({
+      type: 'jpeg',
+      quality: 82,
+      clip: { x: box.x, y: 0, width: box.width, height: 800 },
+    });
+  }
+  figure(image, caption);
+}
+
+const figure = (image: Buffer, caption: string) => {
+  shots += 1;
+  add(
+    `<figure><img src="data:image/jpeg;base64,${image.toString('base64')}" alt="${caption}"><figcaption>Figura ${String(shots)}. ${caption}</figcaption></figure>`,
+  );
+};
+
+/** El reporte HTML tal como lo ve quien lo recibe: abierto en el navegador. */
+async function browserShot(file: string, caption: string): Promise<void> {
+  const browser = await chromium.launch({ channel: 'msedge' });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1100, height: 700 } });
+    await page.goto(pathToFileURL(file).href);
+    figure(await page.screenshot({ type: 'jpeg', quality: 82 }), caption);
+  } finally {
+    await browser.close();
+  }
+}
+
+const top = (page: Page) => page.evaluate(() => window.scrollTo(0, 0));
+
+/** Sube el encabezado fuera de la imagen para que se vea lo que se explica. */
+const at = (page: Page, selector: string) =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 12));
+
+async function visit(page: Page, hash: string): Promise<void> {
+  await go(page, hash);
+  await page.locator('main.canvas h1').first().waitFor({ state: 'visible' });
+  await top(page);
+}
+
+const must = (what: string, result: unknown) => {
+  expect(result, what).toMatchObject({ ok: true });
+};
+
+/** El proyecto de ejemplo, con nombres claramente inventados, pruebas, beneficios y cronograma. */
+async function seed(page: Page): Promise<void> {
+  const base = scadaProject();
+  const general = {
+    ...base.general,
+    name: 'Modernización del SCADA (ejemplo)',
+    businessOwner: 'Operaciones',
+    itBusinessPartner: 'Socia de Ejemplo',
+    projectManager: 'Gerente de Ejemplo',
+    sponsor: 'Patrocinio de Ejemplo',
+    location: 'Planta de Ejemplo',
+    projectType: 'Aplicaciones',
+  };
+  must('crear', await pulse(page, 'projects.create', ID, general));
+  const raid = base.raid.map((r) => ({ ...r, owner: 'Gerente de Ejemplo' }));
+  for (const [section, rows] of [
+    ['classification', base.classification],
+    ['controlPoints', base.controlPoints],
+    ['raid', raid],
+  ] as const) {
+    must(section, await pulse(page, 'projects.update', ID, section, rows));
+  }
+  const task = (
+    id: string,
+    activity: string,
+    start: string,
+    end: string,
+    progressPct: number,
+    milestone = false,
+  ) => ({
+    id,
+    phase: 2,
+    front: null,
+    activity,
+    owner: 'PMO',
+    isMilestone: milestone,
+    dependsOn: null,
+    durationDays: null,
+    plannedStart: start,
+    plannedEnd: end,
+    actualStart: null,
+    actualEnd: null,
+    baselineStart: null,
+    baselineEnd: null,
+    progressPct,
+    notes: null,
+    acceptanceCriteria: milestone ? 'Acta firmada' : null,
+  });
+  const sample = sampleProject('P-000');
+  must('pruebas', await pulse(page, 'projects.update', ID, 'tests', sample.tests));
+  must('beneficios', await pulse(page, 'projects.update', ID, 'benefits', sample.benefits));
+  must(
+    'cronograma',
+    await pulse(page, 'projects.update', ID, 'schedule', {
+      cutoffDate: null,
+      baseline: null,
+      keyDates: [],
+      tasks: [
+        task('1', 'Ingeniería básica', '2026-09-07', '2026-10-09', 100),
+        task('2', 'Compra de equipos', '2026-10-12', '2026-12-11', 60),
+        task('3', 'Pruebas en fábrica', '2027-01-11', '2027-01-15', 0, true),
+        task('4', 'Montaje en sitio', '2027-01-18', '2027-02-12', 0),
+        task('5', 'Puesta en servicio', '2027-02-26', '2027-02-26', 0, true),
+      ],
+    }),
+  );
+}
+
+it('arma el manual de usuario', async () => {
+  mkdirSync(OUT, { recursive: true });
+  const team = sandbox.make('equipo');
+  const out = sandbox.make('salida');
+  const session = await launch({ userData: sandbox.make('perfil'), teamFolder: team });
+  const { page, app } = session;
+  const saveTo = async (file: string) => {
+    await app.evaluate(
+      ({ dialog }, chosen) => {
+        dialog.showSaveDialog = (() =>
+          Promise.resolve({ canceled: false, filePath: chosen })) as typeof dialog.showSaveDialog;
+      },
+      path.join(out, file),
+    );
+  };
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    chapter('La carpeta del equipo');
+    text(
+      'La primera vez, la app pide la carpeta del equipo: una carpeta de su computadora que OneDrive mantiene igual a la de SharePoint. Ahí publica una copia de solo lectura de cada proyecto y de ahí lee el Tablero.',
+    );
+    await shot(page, 'Primera vez: elegir la carpeta del equipo');
+    steps(
+      'Pulse <b>Elegir carpeta</b> y seleccione la carpeta sincronizada.',
+      'Si el equipo ordena las copias por persona, elija además su subcarpeta.',
+    );
+    must('carpeta', await pulse(page, 'setup.chooseTeamFolder'));
+    await page.reload();
+    await waitForFirstScreen(page);
+
+    chapter('Crear un proyecto');
+    await visit(page, '#/');
+    await page.getByRole('button', { name: 'Nuevo proyecto' }).first().click();
+    steps(
+      'En <b>Mis proyectos</b>, pulse <b>Nuevo proyecto</b>.',
+      'Revise el ID propuesto y escriba el nombre. Los campos con <b>*</b> son obligatorios; con el nombre es suficiente para empezar.',
+      'Pulse <b>Crear proyecto</b>.',
+    );
+    await shot(page, 'Diálogo «Nuevo proyecto»');
+    await page.keyboard.press('Escape');
+    await seed(page);
+    await page.reload();
+    await waitForFirstScreen(page);
+    await visit(page, '#/');
+    await shot(page, 'Mis proyectos, ordenados por ID');
+    await visit(page, `#/p/${ID}`);
+    await shot(page, 'Resumen de un proyecto: lo pendiente aparece arriba');
+
+    chapter('Crear una planta nueva');
+    await visit(page, '#/');
+    await page.getByRole('button', { name: 'Nuevo proyecto' }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('switch').click();
+    await dialog.getByLabel('Nombre', { exact: false }).first().fill('Parque Solar de Ejemplo');
+    text(
+      'En «Nuevo proyecto», active <b>¿Es proyecto de Plantas Nuevas?</b> (queda en Sí). La planta nace con el Levantamiento en blanco y el cronograma del protocolo.',
+    );
+    await shot(page, 'Nuevo proyecto de Plantas Nuevas');
+    const plantId = await dialog.getByLabel('ID', { exact: false }).first().inputValue();
+    await dialog.getByRole('button', { name: 'Crear proyecto' }).click();
+    await dialog.waitFor({ state: 'detached' });
+    await visit(page, `#/p/${plantId}/levantamiento`);
+    await at(page, 'main .tabs');
+    await shot(page, 'Levantamiento de la planta: 12 pasos y sus compuertas');
+
+    chapter('Clasificar el proyecto');
+    text(
+      'En <b>Clasificación</b> califique los factores. La app calcula el puntaje y el nivel (Simple, Estándar o Estratégico). Pulse <b>Guardar</b> al terminar.',
+    );
+    await visit(page, `#/p/${ID}/clasificacion`);
+    await at(page, 'main .tabs');
+    await shot(page, 'Clasificación y nivel calculado');
+
+    chapter('Puntos de Control');
+    text('Registre la fecha planificada, la real, la decisión y la conformidad de cada Punto de Control.');
+    await visit(page, `#/p/${ID}/pc`);
+    await at(page, 'main .tabs');
+    await shot(page, 'Puntos de Control');
+
+    chapter('Cronograma');
+    steps(
+      'Agregue tareas y subtareas con los botones de abajo de la tabla.',
+      'Marque como hito las tareas que lo son.',
+      'Cambie de vista con <b>Tabla</b>, <b>Resumen</b>, <b>Fechas clave</b> y <b>Gantt</b>.',
+      'Pulse <b>Guardar cronograma</b>.',
+    );
+    await visit(page, `#/p/${ID}/cronograma`);
+    await at(page, 'main .tabs');
+    await shot(page, 'Cronograma en Tabla');
+    const view = (name: string) =>
+      page.getByRole('group', { name: 'Vista del cronograma' }).getByRole('button', { name }).click();
+    await view('Gantt');
+    await at(page, '.schedule-tab .cr-ctx ~ .panel, .schedule-tab .cr-ctx ~ div .panel');
+    await shot(page, 'Cronograma en Gantt');
+    await view('Resumen');
+    await at(page, '.schedule-tab .cr-ctx ~ .panel, .schedule-tab .cr-ctx ~ div .panel');
+    await shot(page, 'Resumen del cronograma: avance por fase e hitos próximos');
+
+    chapter('Hitos');
+    text('Con cronograma, los hitos son de solo lectura: salen de las tareas marcadas como hito.');
+    await visit(page, `#/p/${ID}/hitos`);
+    await at(page, 'main .tabs');
+    await shot(page, 'Hitos del proyecto');
+
+    chapter('RAID');
+    text(
+      'Registre riesgos, supuestos, problemas y dependencias, con probabilidad, impacto y responsable. Agregue filas con el botón de arriba o de abajo de la lista; el lápiz edita y la papelera elimina.',
+    );
+    await visit(page, `#/p/${ID}/raid`);
+    await at(page, 'main .tabs');
+    await shot(page, 'Registro RAID');
+
+    chapter('Pruebas y beneficios');
+    text(
+      'En <b>Pruebas</b> anote cada caso con su fecha programada y de ejecución. En <b>Beneficios</b>, la métrica, la meta y el valor obtenido.',
+    );
+    await visit(page, `#/p/${ID}/pruebas`);
+    await at(page, 'main .tabs');
+    await page
+      .getByRole('button', { name: /^Agregar/ })
+      .first()
+      .click();
+    await shot(page, 'Nueva prueba con sus dos fechas');
+    if ((await page.getByRole('dialog').count()) > 0) await page.keyboard.press('Escape');
+    await visit(page, `#/p/${ID}/beneficios`);
+    await at(page, 'main .tabs');
+    await shot(page, 'Beneficios');
+
+    chapter('Tablero');
+    text(
+      'El <b>Tablero</b> lee las copias publicadas de todo el equipo. Filtre por archivo, gerente, tipo, nivel o salud, y elija la fecha de corte.',
+    );
+    await visit(page, '#/portafolio');
+    await page.getByRole('tablist', { name: 'Secciones del Tablero' }).waitFor({ state: 'visible' });
+    for (const [tab, caption] of [
+      [/^Portafolio/, 'Portafolio: indicadores y tabla de proyectos'],
+      [/^Proyecto/, 'La ficha de un proyecto en el Tablero'],
+      [/^Riesgos/, 'Riesgos de todo el equipo'],
+      [/^Hitos y beneficios/, 'Hitos y beneficios'],
+      [/^Plantas/, 'Comparación de plantas nuevas'],
+    ] as const) {
+      await page.getByRole('tab', { name: tab }).click();
+      await at(page, 'main [role="tablist"]');
+      await shot(page, caption);
+    }
+
+    chapter('Reportes en PDF y HTML');
+    await page.getByRole('tab', { name: /^Portafolio/ }).click();
+    await top(page);
+    steps(
+      'En el Tablero o en el cronograma, pulse <b>Exportar reporte</b>.',
+      'Elija <b>PDF</b> para ver las páginas antes de guardarlas, o <b>HTML</b> para un archivo que se abre en el navegador, sin internet, y permite buscar, filtrar y ordenar.',
+    );
+    await page.getByRole('button', { name: 'Exportar reporte' }).click();
+    await shot(page, 'Elegir el formato');
+    await saveTo('tablero.pdf');
+    await page.getByRole('button', { name: 'PDF', exact: true }).click();
+    await page.getByRole('dialog').locator('canvas').first().waitFor({ state: 'visible', timeout: 60_000 });
+    await shot(page, 'Vista previa del PDF antes de guardar');
+    await savePreview(page);
+    await page.getByText('PDF guardado.').waitFor({ state: 'visible', timeout: 30_000 });
+
+    await saveTo('tablero.html');
+    await page.getByRole('button', { name: 'Exportar reporte' }).click();
+    await page.getByRole('button', { name: 'HTML', exact: true }).click();
+    await page.getByText('Reporte HTML guardado.').waitFor({ state: 'visible', timeout: 30_000 });
+    await browserShot(path.join(out, 'tablero.html'), 'El reporte HTML abierto en el navegador');
+
+    chapter('Transferencia y actas');
+    steps(
+      'Abra <b>Transferencia y cierre</b> del proyecto y complete entrega, verificación, pendientes, contratos y firmas.',
+      'Pulse <b>Guardar transferencia</b>.',
+      'Imprima cada acta: se abre la vista previa del PDF y desde ahí se guarda.',
+    );
+    await visit(page, `#/p/${ID}/transferencia`);
+    await at(page, 'main .tabs');
+    await shot(page, 'Transferencia y cierre: el veredicto de cada firma');
+    await page.getByRole('button', { name: 'Guardar transferencia' }).click();
+    const acta = page.getByRole('button', { name: 'Imprimir Acta de Transferencia' });
+    await expect.poll(() => acta.isEnabled()).toBe(true);
+    await top(page);
+    await acta.click();
+    await page.getByRole('dialog').locator('canvas').first().waitFor({ state: 'visible', timeout: 60_000 });
+    await shot(page, 'Vista previa del Acta de Transferencia');
+    await page.keyboard.press('Escape');
+
+    chapter('Importar y exportar Excel');
+    steps(
+      'Para llevar un proyecto a Excel, abra su ficha y pulse <b>Exportar a Excel</b>.',
+      'Para traerlo, en <b>Mis proyectos</b> pulse <b>Importar desde Excel</b>, revise la vista previa y confirme. «Deshacer importación» revierte la última.',
+    );
+    await visit(page, `#/p/${ID}`);
+    await shot(page, 'Ficha del proyecto con «Exportar a Excel»');
+    await saveTo('P-014.xlsx');
+    await page.getByRole('button', { name: 'Exportar a Excel', exact: true }).click();
+    await expect.poll(() => existsSync(path.join(out, 'P-014.xlsx')), { timeout: 30_000 }).toBe(true);
+    await visit(page, '#/');
+    await shot(page, 'Mis proyectos con «Importar desde Excel»');
+    // Como en el equipo de quien recibe el libro: el proyecto todavía no está en su app.
+    must('quitar', await pulse(page, 'projects.delete', ID));
+    await page.reload();
+    await waitForFirstScreen(page);
+    await visit(page, '#/');
+    await queueWorkbook(app, path.join(out, 'P-014.xlsx'));
+    await page.getByRole('button', { name: 'Importar desde Excel' }).first().click();
+    const pick = page.getByRole('button', { name: 'Elegir archivo .xlsx' });
+    await pick.waitFor({ state: 'visible' });
+    await shot(page, 'Importar desde Excel: primero se elige el libro');
+    await pick.click();
+    await page.getByText('P-014.xlsx').first().waitFor({ state: 'visible', timeout: 30_000 });
+    await top(page);
+    await shot(page, 'Vista previa de la importación: nada cambia hasta confirmar');
+  } finally {
+    await closeGracefully(session);
+  }
+
+  const index = chapters.map((c, i) => `<li><a href="#c${String(i + 1)}">${c.title}</a></li>`).join('');
+  const body = chapters
+    .map(
+      (c, i) =>
+        `<section id="c${String(i + 1)}"><h2>${String(i + 1)}. ${c.title}</h2>${c.blocks.join('\n')}</section>`,
+    )
+    .join('\n');
+  const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual de usuario · PULSE PMO ${VERSION}</title>
+<style>
+body{max-width:960px;margin:0 auto;padding:24px;font:16px/1.55 "Segoe UI",system-ui,sans-serif;color:#211d17;background:#fff}
+h1{font-size:28px;border-bottom:4px solid #ff8800;padding-bottom:8px}h2{font-size:21px;margin-top:40px}
+figure{margin:16px 0}img{max-width:100%;border:1px solid #cfc6b6;border-radius:6px}figcaption{color:#5d5446;font-size:14px}
+a{color:#a84600}
+</style>
+</head>
+<body>
+<h1>Manual de usuario de PULSE PMO ${VERSION}</h1>
+<p>Los datos de las imágenes son inventados.</p>
+<nav aria-label="Contenido"><ol>${index}</ol></nav>
+${body}
+</body>
+</html>
+`;
+  expect(shots).toBeGreaterThanOrEqual(29);
+  expect(html.toLowerCase()).not.toContain(userInfo().username.toLowerCase());
+  writeFileSync(path.join(OUT, 'Manual de usuario.html'), html, 'utf8');
+}, 600_000);

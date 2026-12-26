@@ -20,7 +20,8 @@
     "test": "vitest run",
     "e2e": "vitest run --config vitest.e2e.config.mts",
     "perf": "vitest run --config vitest.perf.config.mts",
-    "e2e:shots": "node e2e/shots.mjs"
+    "e2e:shots": "node e2e/shots.mjs",
+    "manual": "node e2e/manual.mjs"
   },
   "devDependencies": {
     "@electron-forge/cli": "8.0.1",

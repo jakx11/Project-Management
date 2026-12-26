@@ -17,6 +17,8 @@ Primera línea de toda revisión: «N hallazgos: X bloqueantes, Y menores». Lue
 5. **Datos fuera del tenant**: cualquier `fetch`, telemetría o librería que llame a internet.
 6. **Texto al usuario en inglés** o estatus comunicado solo con color.
 7. **Pérdida de trabajo**: un formulario que no guarda borrador.
+8. **Una versión entregada sin manual nuevo**: cada versión regenera el manual de usuario con `npm run manual`
+   (sus textos están en `e2e/manual.manual.ts`) y lo entrega junto al instalador y la guía.
 
 ## Rutas que no se revisan
 
