@@ -41,6 +41,8 @@ describe('T023: pantalla del proyecto con los datos SCADA del boceto (CA-20)', (
     expect(finding.textContent).toContain(
       'Próximo: PC3 Listo para Ejecutar, el 15 dic 2026 (en 13 días), ante Comité Directivo.',
     );
+    // Sin pendientes, la frase se ve como siempre.
+    expect(finding.classList.contains('pending')).toBe(false);
     expect(screen.getByRole('link', { name: 'Registrar decisión de PC3' }).getAttribute('href')).toBe(
       '#/p/P-014/pc',
     );
@@ -136,6 +138,8 @@ describe('T023: pantalla del proyecto con los datos SCADA del boceto (CA-20)', (
     expect((document.querySelector('.finding') as HTMLElement).textContent).toContain(
       'Sin clasificar: falta',
     );
+    // CR-17: lo pendiente va en la franja roja suave, con icono.
+    expect(document.querySelector('p.finding.pending svg')).toBeTruthy();
     expect(screen.queryAllByRole('group')).toHaveLength(0);
     expect(screen.getByText(/La matriz aparece cuando el proyecto tenga nivel de gobierno/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Completar clasificación' }).getAttribute('href')).toBe(

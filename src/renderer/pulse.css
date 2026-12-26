@@ -1473,6 +1473,40 @@ textarea.input {
 .tech-title {
   font-weight: 600;
 }
+/* La flecha que pliega la lista (CR-18). */
+.tech-toggle {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  gap: var(--s2);
+}
+.tech-toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.tech-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.tech-body[hidden] {
+  display: none;
+}
+/* Algo pendiente bajo el nombre del proyecto: franja roja suave con icono (CR-17). */
+p.finding.pending {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  background: var(--crit-bg);
+  border-left: 3px solid var(--crit);
+  border-radius: var(--radius-control);
+  padding: var(--s3) var(--s4);
+}
+p.finding.pending > svg {
+  flex: none;
+  margin-top: 4px;
+  color: var(--crit);
+}
 .tech-count {
   font-size: var(--fs-data);
   color: var(--muted);

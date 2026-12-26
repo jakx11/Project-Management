@@ -69,6 +69,20 @@ describe('Complejidad tecnológica: lista de verificación (fase A)', () => {
     await expectNoViolations();
   });
 
+  it('CR-18: la lista entra abierta, se pliega y se despliega con la flecha, y plegada sigue el puntaje', async () => {
+    const user = userEvent.setup();
+    showSection(sectionClient().client, 'clasificacion');
+    const arrow = screen.getByRole('button', { name: 'Lista de verificación · Complejidad tecnológica' });
+    expect(arrow.getAttribute('aria-expanded')).toBe('true');
+    await user.click(arrow);
+    expect(arrow.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('checkbox', { name: /Integraciones/ })).toBeNull();
+    expect(counter()).toBe('3 de 6 · puntaje 4');
+    await expectNoViolations();
+    await user.click(arrow);
+    expect(boxes()).toHaveLength(6);
+  });
+
   it('marcar una casilla recalcula el puntaje, la fila y el nivel; el borrador lleva la lista', async () => {
     const user = userEvent.setup();
     const { client, saveDraft } = sectionClient();

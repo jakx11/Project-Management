@@ -4,6 +4,7 @@ import type { Client, ProjectView } from '../../../renderer/api';
 import { hrefOf } from '../../../renderer/route';
 import { PageHeader } from '../../../renderer/ui/PageHeader';
 import { HealthPill, Pill } from '../../../renderer/ui/Pill';
+import { StateIcon } from '../../../renderer/ui/icons';
 import { UI_TEXTS } from '../import/reasons';
 import { TEXTS } from '../transfer/texts';
 import { splitTitle } from '../../../renderer/ui/title';
@@ -82,6 +83,15 @@ function finding(view: ProjectView, today: string): ReactNode {
       {nextControlPoint.blockedByVeto ? 'Bloqueado por veto Ciber/OT.' : ''}
     </>
   );
+}
+
+/** ¿La frase bajo el título dice algo que falta? Entonces va en la franja roja suave (CR-17). */
+function isPending(view: ProjectView): boolean {
+  const plant = view.computed.plant;
+  if (plant !== null) return plant.nextStep !== null && plant.nextStep.gatePending > 0;
+  const { classification, nextControlPoint } = view.computed;
+  if (classification.kind === 'unclassified') return true;
+  return nextControlPoint?.kind === 'next' && nextControlPoint.blockedByVeto;
 }
 
 export function ProjectScreen({
@@ -214,7 +224,14 @@ export function ProjectScreen({
         }
       />
       <div className="titlerow">
-        <p className="finding">{finding(view, today)}</p>
+        {isPending(view) ? (
+          <p className="finding pending">
+            <StateIcon glyph="crit" />
+            <span>{finding(view, today)}</span>
+          </p>
+        ) : (
+          <p className="finding">{finding(view, today)}</p>
+        )}
         <div className="actions">
           <span className="stamp">
             {published ? (
