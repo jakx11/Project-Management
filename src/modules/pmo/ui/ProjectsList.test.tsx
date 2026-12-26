@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Client, ProjectSummary } from '../../../renderer/api';
 import { err, expectNoViolations, fakeClient, ok, renderApp, setupState } from '../../../renderer/test-utils';
 
+import { requiredFields } from '../../../renderer/test-utils';
 afterEach(() => {
   window.location.hash = '';
 });
@@ -50,7 +51,7 @@ const ids = () =>
     .map((r) => within(r).getAllByRole('cell')[0]?.textContent);
 
 describe('T022: Mis proyectos (CA-01)', () => {
-  it('CA-01: lista los proyectos con lo más urgente primero y el motivo de la salud bajo la píldora', async () => {
+  it('CA-01, CR-04: lista los proyectos por ID, con la frase de lo más urgente y el motivo de la salud bajo la píldora', async () => {
     const client = fakeClient({
       setup: { getState: () => ok(READY) },
       projects: { list: () => ok(PROJECTS) },
@@ -121,7 +122,7 @@ describe('T022: Mis proyectos (CA-01)', () => {
     });
     renderApp(client, '#/');
     await screen.findByRole('table');
-    await userEvent.click(screen.getByRole('button', { name: 'ID' }));
+    // CR-04: abre ya ordenado por ID ascendente.
     expect(ids()).toEqual(['P-011', 'P-014', 'P-016', 'P-017']);
     expect(screen.getByRole('columnheader', { name: 'ID' }).getAttribute('aria-sort')).toBe('ascending');
     await userEvent.click(screen.getByRole('button', { name: 'ID' }));
@@ -380,6 +381,8 @@ describe('T022: ID repetido en la carpeta del equipo (CA-26)', () => {
     await waitFor(() =>
       expect((within(dialog).getByLabelText('ID nuevo') as HTMLInputElement).value).toBe('P-019'),
     );
+    expect(requiredFields(dialog)).toEqual(['ID nuevo']);
+    expect(within(dialog).getByText('Campo obligatorio')).toBeTruthy();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cambiar a P-019' }));
     expect(reassignId).toHaveBeenCalledWith('P-005', 'P-019');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -684,5 +687,25 @@ describe('CA-04, CA-12: «Nuevo proyecto» lleva todos los datos generales y el 
         actualEndDate: null,
       }),
     );
+  });
+});
+
+describe('CR-01 a CR-03: proyecto nuevo y reasignar ID dicen qué es obligatorio', () => {
+  it('solo el ID y el nombre, con su leyenda, y el texto nuevo', async () => {
+    const client = fakeClient({
+      setup: { getState: () => ok(READY) },
+      projects: { list: () => ok(PROJECTS), proposeId: () => ok('P-018') },
+      teamFolder: { problems: () => ok([]) },
+    });
+    renderApp(client, '#/');
+    await screen.findByRole('table');
+    await userEvent.click(screen.getByRole('button', { name: 'Nuevo proyecto' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nuevo proyecto' });
+    expect(requiredFields(dialog)).toEqual(['ID del proyecto', 'Nombre del proyecto']);
+    expect(within(dialog).getAllByText('Campo obligatorio')).toHaveLength(1);
+    expect(dialog.textContent).toContain(
+      'Cree un nuevo proyecto (con el nombre es suficiente para empezar).',
+    );
+    expect(dialog.textContent).not.toContain('Con el nombre basta');
   });
 });

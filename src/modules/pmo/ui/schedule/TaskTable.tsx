@@ -1,3 +1,4 @@
+import { RequiredNote } from '../../../../renderer/ui/fields';
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Dialog } from '../../../../renderer/ui/Dialog';
 import { Pill } from '../../../../renderer/ui/Pill';
@@ -463,12 +464,13 @@ export function TaskTable({
             En la fila nueva, Enter o Tab pasan a la celda siguiente, Enter en «% avance» la guarda y abre
             otra, Insertar agrega una tarea y Esc descarta. Solo la actividad es obligatoria.
           </p>
+          <RequiredNote />
           <div className="tablewrap">
             <table className={plant === null ? 'data stackable' : 'data stackable cr-plant'}>
               <thead>
                 <tr>
                   <th>ID</th>
-                  <th>Actividad</th>
+                  <th className="req">Actividad</th>
                   <th className="r">Duración</th>
                   <th className="r">Inicio planificado</th>
                   <th className="r">Fin planificado</th>

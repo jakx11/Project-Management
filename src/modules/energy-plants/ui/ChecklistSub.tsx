@@ -48,7 +48,13 @@ export function ChecklistSub({ editor, arg }: SubProps) {
               <b>
                 {s.n} {s.corto}
               </b>
-              <small>{pending === 0 ? '✓ Lista' : `Faltan ${String(pending)}`}</small>
+              <small>
+                {pending === 0
+                  ? '✓ Lista'
+                  : pending === 1
+                    ? 'Falta 1 punto'
+                    : `Faltan ${String(pending)} puntos`}
+              </small>
             </a>
           );
         })}

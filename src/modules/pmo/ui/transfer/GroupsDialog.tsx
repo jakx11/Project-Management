@@ -1,3 +1,4 @@
+import { RequiredNote } from '../../../../renderer/ui/fields';
 import { useState } from 'react';
 import { Dialog } from '../../../../renderer/ui/Dialog';
 import { TEXTS } from '../../transfer/texts';
@@ -140,6 +141,8 @@ export function GroupsDialog({
       }
     >
       <p className="sub">{TEXTS.t088}</p>
+      <RequiredNote />
+      <p className="label-l req">Nombre del grupo</p>
       <ul className="tc-glist">
         {rows.map((r, i) => {
           const error = empty[r.key] || errors[r.groupId ?? `new:${r.name.trim()}`];
@@ -152,6 +155,7 @@ export function GroupsDialog({
                   id={`g-${r.key}`}
                   value={r.name}
                   aria-invalid={error ? true : undefined}
+                  aria-required
                   aria-describedby={error ? `e-g-${r.key}` : undefined}
                   autoComplete="off"
                   onChange={(e) => {

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { keyDate, schedule, task } from '../../schedule/test-fixtures';
 import { scheduleClient, showSchedule, viewWith } from './schedule-test-utils';
 
+import { requiredFields } from '../../../../renderer/test-utils';
 const base = () =>
   viewWith(
     schedule([task({ id: '1', plannedEnd: '2027-04-12' })], {
@@ -57,5 +58,15 @@ describe('T334: editor de fechas clave', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Quitar fecha clave' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByText(/Sin fechas clave todavía/)).toBeTruthy();
+  });
+});
+
+describe('CR-02 y CR-03: fecha clave', () => {
+  it('solo el nombre es obligatorio', async () => {
+    showSchedule(scheduleClient().client, base());
+    await open();
+    await userEvent.click(screen.getByRole('button', { name: 'Visita' }));
+    expect(requiredFields(screen.getByRole('dialog'))).toEqual(['Fecha clave']);
+    expect(within(screen.getByRole('dialog')).getByText('Campo obligatorio')).toBeTruthy();
   });
 });

@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { err, expectNoViolations, fakeClient, ok, renderApp, setupState } from './test-utils';
+import { requiredFields } from './test-utils';
 
 afterEach(() => {
   window.location.hash = '';
@@ -196,6 +197,8 @@ describe('T021: primera ejecución (CA-30, comportamiento «Carpeta del equipo e
     const dialog = screen.getByRole('dialog', { name: 'Su subcarpeta' });
     const field = within(dialog).getByLabelText('Nombre de la subcarpeta');
     expect(document.activeElement).toBe(field);
+    expect(requiredFields(dialog)).toEqual(['Nombre de la subcarpeta']);
+    expect(within(dialog).getByText('Campo obligatorio')).toBeTruthy();
     const save = within(dialog).getByRole('button', { name: 'Guardar subcarpeta' }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
 

@@ -159,8 +159,8 @@ export function TestsForm({
           saveLabel={`Guardar ${f.testId || 'prueba'}`}
         >
           <div className="form">
-            <TextField id="t-id" label="ID" {...set('testId')} />
-            <TextField id="t-name" label="Prueba" {...set('name')} />
+            <TextField id="t-id" label="ID" required {...set('testId')} />
+            <TextField id="t-name" label="Prueba" required {...set('name')} />
             <SelectField
               id="t-res"
               label="Resultado"

@@ -224,8 +224,8 @@ export function MilestonesForm({
           saveLabel={`Guardar ${f.milestoneId || 'hito'}`}
         >
           <div className="form">
-            <TextField id="m-id" label="ID" {...set('milestoneId')} />
-            <TextField id="m-name" label="Hito" {...set('name')} />
+            <TextField id="m-id" label="ID" required {...set('milestoneId')} />
+            <TextField id="m-name" label="Hito" required {...set('name')} />
             <TextField id="m-owner" kind="text" label="Responsable" {...set('owner')} />
             <TextField id="m-date" label="Fecha" type="date" {...set('date')} />
             <SelectField

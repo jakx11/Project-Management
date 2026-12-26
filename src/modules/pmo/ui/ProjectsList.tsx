@@ -1,3 +1,4 @@
+import { RequiredNote } from '../../../renderer/ui/fields';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { Client, ProjectSummary, SetupState } from '../../../renderer/api';
 import { go, hrefOf } from '../../../renderer/route';
@@ -76,7 +77,7 @@ export function ProjectsList({
   onChanged?: () => Promise<void>;
 }) {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
-  const [sort, setSort] = useState<Sort>({ key: 'health', dir: 'asc' });
+  const [sort, setSort] = useState<Sort>({ key: 'id', dir: 'asc' });
   const [creating, setCreating] = useState(false);
   const [reassigning, setReassigning] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -612,8 +613,8 @@ function NewProjectDialog({
       }
     >
       <p className="sub">
-        Con el nombre basta para empezar. Todo lo demás es opcional y se puede completar o cambiar después, en
-        la pantalla del proyecto.
+        Cree un nuevo proyecto (con el nombre es suficiente para empezar). Todo lo demás es opcional y se
+        puede completar o cambiar después, en la pantalla del proyecto.
       </p>
       <div className="notice" style={{ marginBottom: 'var(--s4)' }}>
         <Pill tone="acc">{UI_TEXTS.fromExcelPill}</Pill>
@@ -625,15 +626,19 @@ function NewProjectDialog({
         </div>
       </div>
       <form id="form-nuevo" onSubmit={(e) => void submit(e)} noValidate>
+        <RequiredNote />
         <div className="form">
           <div className="field">
-            <label htmlFor="f-id">ID del proyecto</label>
+            <label htmlFor="f-id" className="req">
+              ID del proyecto
+            </label>
             <input
               className="input mono"
               id="f-id"
               value={id}
               onChange={(e) => setId(e.target.value)}
               aria-invalid={idError !== null}
+              aria-required
               aria-describedby="h-id"
               autoComplete="off"
             />
@@ -802,13 +807,17 @@ function ReassignDialog({
         la carpeta del equipo y se publica con el ID nuevo.
       </p>
       <form id="form-reasignar" className="field" onSubmit={(e) => void submit(e)} noValidate>
-        <label htmlFor="f-nuevoid">ID nuevo</label>
+        <RequiredNote />
+        <label htmlFor="f-nuevoid" className="req">
+          ID nuevo
+        </label>
         <input
           className="input mono"
           id="f-nuevoid"
           value={newId}
           onChange={(e) => setNewId(e.target.value)}
           aria-describedby="h-nuevoid"
+          aria-required
           autoComplete="off"
         />
         <span className="hint" id="h-nuevoid">

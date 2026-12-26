@@ -5,7 +5,7 @@ import { taskKey } from '../../schedule/compute';
 import { daysBetween } from '../../schedule/dates';
 import type { KeyDate, ScheduleData } from '../../schedule/types';
 import { keyDateKey, MAX_KEY_DATES, scheduleIssues } from '../../schedule/validate';
-import { SelectField, TextField } from '../../../../renderer/ui/fields';
+import { SelectField, TextField, RequiredNote } from '../../../../renderer/ui/fields';
 import { blankKeyDate, formToKeyDate, keyDateToForm, signed, type KeyDateForm } from './key-date-form';
 import { Dash, KeyDatePill } from './parts';
 import type { ViewProps } from './ScheduleTab';
@@ -276,6 +276,7 @@ export function KeyDates({
               <p>No se aplicó nada. Corrija los campos marcados.</p>
             </div>
           ) : null}
+          {locked ? null : <RequiredNote />}
           <div className="form">
             {locked ? (
               <>
@@ -294,7 +295,7 @@ export function KeyDates({
               </>
             ) : (
               <>
-                <TextField {...field('name', 'k-n')} label="Fecha clave" wide />
+                <TextField {...field('name', 'k-n')} label="Fecha clave" required wide />
                 <TextField {...field('plannedDate', 'k-p')} label="Fecha planificada" type="date" />
               </>
             )}

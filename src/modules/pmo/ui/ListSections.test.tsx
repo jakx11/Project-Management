@@ -10,6 +10,7 @@ import { benefitToForm, raidToForm } from './row-forms';
 import { sectionClient, showSection } from './section-test-utils';
 import { scadaProject, scadaView } from './test-fixtures';
 
+import { requiredFields } from '../../../renderer/test-utils';
 const headers = () =>
   within(screen.getByRole('table'))
     .getAllByRole('columnheader')
@@ -460,5 +461,23 @@ describe('T514 ayudas de los campos de beneficios (CA-13)', () => {
       expect(screen.queryByRole('tooltip')).toBeNull();
     }
     await expectNoViolations();
+  });
+});
+
+describe('CR-02 y CR-03: los editores de fila marcan lo obligatorio y nada más', () => {
+  it.each([
+    ['raid', 'Agregar fila', ['ID', 'Descripción']],
+    ['pruebas', 'Agregar prueba', ['ID', 'Prueba']],
+    ['beneficios', 'Agregar beneficio', ['Beneficio']],
+    ['hitos', 'Agregar hito', ['ID', 'Hito']],
+  ])('%s', async (tab, button, expected) => {
+    const view =
+      tab === 'hitos'
+        ? scadaView({ general: { ...scadaProject().general, scheduleMode: 'sin' } })
+        : scadaView();
+    showSection(sectionClient().client, tab, view);
+    await userEvent.click(screen.getAllByRole('button', { name: button })[0] as HTMLElement);
+    expect(requiredFields(dialog())).toEqual(expected);
+    expect(within(dialog()).getByText('Campo obligatorio')).toBeTruthy();
   });
 });

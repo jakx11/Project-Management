@@ -5,7 +5,7 @@ import { StateIcon } from '../../../renderer/ui/icons';
 import { PageHeader } from '../../../renderer/ui/PageHeader';
 import { Pill } from '../../../renderer/ui/Pill';
 import { FACTOR_LABELS, WEIGHTED_FACTORS, ANNEX_A_PARAMS, type WeightedFactor } from '../domain/types';
-import { SavedPill } from '../../../renderer/ui/fields';
+import { SavedPill, RequiredNote } from '../../../renderer/ui/fields';
 import { fmt1, fmt2, fmtInt } from '../../../renderer/ui/format';
 import { filterNumber } from '../../../renderer/ui/input-filters';
 import {
@@ -203,6 +203,7 @@ function ParamsEditor({
           inputMode="decimal"
           autoComplete="off"
           aria-label={label}
+          aria-required
           value={draft[key] ?? ''}
           readOnly={readOnly}
           onChange={(e) => {
@@ -232,6 +233,7 @@ function ParamsEditor({
         Un solo juego para todo el equipo, guardado en la carpeta del equipo. Todos los proyectos calculan su
         nivel con él.
       </p>
+      <RequiredNote />
 
       {readOnly ? (
         <div className="notice section-gap">
@@ -267,7 +269,7 @@ function ParamsEditor({
                 const why = WHY[factor];
                 return (
                   <li key={factor}>
-                    <label htmlFor={id}>
+                    <label htmlFor={id} className="req">
                       {FACTOR_LABELS[factor]}
                       {why === undefined ? null : <small>{why}</small>}
                     </label>
@@ -277,6 +279,7 @@ function ParamsEditor({
                         id={id}
                         inputMode="decimal"
                         autoComplete="off"
+                        aria-required
                         value={draft[key] ?? ''}
                         readOnly={readOnly}
                         onChange={(e) => {
@@ -334,8 +337,12 @@ function ParamsEditor({
               <thead>
                 <tr>
                   <th scope="col">Puntaje</th>
-                  <th scope="col">Presupuesto, hasta (USD)</th>
-                  <th scope="col">Duración, hasta (meses)</th>
+                  <th scope="col" className="req">
+                    Presupuesto, hasta (USD)
+                  </th>
+                  <th scope="col" className="req">
+                    Duración, hasta (meses)
+                  </th>
                 </tr>
               </thead>
               <tbody>

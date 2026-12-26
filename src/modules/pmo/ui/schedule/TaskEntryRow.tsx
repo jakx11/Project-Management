@@ -113,6 +113,7 @@ export function TaskEntryRow({
           {/* Crece en varias líneas: el nombre se ve completo mientras se escribe (CR-15). */}
           <textarea
             {...bind('activity')}
+            aria-required
             className="input cr-name"
             rows={1}
             value={form.activity}

@@ -7,6 +7,7 @@ import { taskToForm } from './task-form';
 import type { Task } from '../../schedule/types';
 import { scheduleClient, showSchedule, viewWith } from './schedule-test-utils';
 
+import { requiredFields } from '../../../../renderer/test-utils';
 const six = (): Task[] => [
   task({
     id: '6',
@@ -433,5 +434,17 @@ describe('T333: tabla de tareas y editor de fila', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(within(rowOf('9')).getByText('80')).toBeTruthy();
     expect(saveMessage()).not.toContain('Sin cambios');
+  });
+});
+
+describe('CR-02 y CR-03: el cronograma marca lo obligatorio', () => {
+  it('la fila nueva marca la actividad y el editor marca ID y actividad', async () => {
+    showSchedule(scheduleClient().client, base());
+    await userEvent.click(addButton());
+    expect(requiredFields(screen.getByRole('table'))).toEqual(['Actividad de la tarea nueva']);
+    expect(screen.getByText('Campo obligatorio')).toBeTruthy();
+    await userEvent.keyboard('{Escape}');
+    await openEditor('6');
+    expect(requiredFields(screen.getByRole('dialog'))).toEqual(['ID', 'Actividad']);
   });
 });

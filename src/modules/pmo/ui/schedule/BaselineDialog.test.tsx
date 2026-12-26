@@ -6,6 +6,7 @@ import type { ScheduleData } from '../../schedule/types';
 import { schedule, task } from '../../schedule/test-fixtures';
 import { scheduleClient, showSchedule, viewWith } from './schedule-test-utils';
 
+import { requiredFields } from '../../../../renderer/test-utils';
 const tasks = () => [
   task({ id: '1', plannedStart: '2027-03-01', plannedEnd: '2027-03-05' }),
   task({ id: '2', plannedStart: '2027-03-08', plannedEnd: '2027-03-20' }),
@@ -132,5 +133,14 @@ describe('T336: línea base (CR-20, D-3)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Fijar línea base' }));
     await userEvent.click(screen.getByRole('button', { name: 'Fijar línea base v1' }));
     expect(await screen.findByText(/Línea base · Fecha: no es una fecha válida/)).toBeTruthy();
+  });
+});
+
+describe('CR-02 y CR-03: línea base', () => {
+  it('la versión es obligatoria', async () => {
+    showSchedule(scheduleClient().client, viewWith(schedule(tasks())));
+    await userEvent.click(screen.getByRole('button', { name: 'Fijar línea base' }));
+    expect(requiredFields(screen.getByRole('dialog'))).toEqual(['Versión']);
+    expect(within(screen.getByRole('dialog')).getByText('Campo obligatorio')).toBeTruthy();
   });
 });

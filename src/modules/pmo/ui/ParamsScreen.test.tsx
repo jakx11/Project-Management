@@ -9,6 +9,7 @@ import { ParamsScreen } from './ParamsScreen';
 
 // T025: pantalla de parámetros del equipo (boceto parametros.html; CA-27, CA-28).
 
+import { requiredFields } from '../../../renderer/test-utils';
 const withFolder = setupState({ teamFolder: 'C:\\Equipo\\PMO', teamFolderAvailable: true });
 const read = (patch: Partial<TeamParamsRead> = {}): TeamParamsRead => ({
   params: ANNEX_A_PARAMS,
@@ -420,5 +421,17 @@ describe('T025: parámetros del equipo (CA-27, CA-28)', () => {
     await expectNoViolations();
     await user.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByRole('heading', { level: 2, name: 'Pesos de los 10 factores' })).toBeTruthy();
+  });
+});
+
+describe('CR-02 y CR-03: parámetros del equipo', () => {
+  it('los pesos y los cortes son obligatorios', async () => {
+    const view = show(clientFor(() => ok(read())));
+    await screen.findByRole('button', { name: 'Guardar parámetros' });
+    const names = requiredFields(view.container);
+    expect(names).toContain('Presupuesto, puntaje 1, hasta');
+    expect(names).toContain('Duración, puntaje 4, hasta');
+    expect(names).toHaveLength(view.container.querySelectorAll('input').length);
+    expect(screen.getByText('Campo obligatorio')).toBeTruthy();
   });
 });

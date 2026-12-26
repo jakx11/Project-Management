@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Dialog } from '../../../../renderer/ui/Dialog';
 import { TEXTS } from '../../transfer/texts';
 import { POINT_STATUSES, type Group, type Phase, type Point, type PointStatus } from '../../transfer/types';
-import { SelectField, TextAreaField, TextField } from '../../../../renderer/ui/fields';
+import { SelectField, TextAreaField, TextField, RequiredNote } from '../../../../renderer/ui/fields';
 
 // Editor de punto del Paquete (boceto 13 y 14; D4): solo texto, sin crear carpetas ni abrir evidencias.
 // Trabaja sobre una copia: nada cambia hasta «Aplicar» (o «Agregar punto T-xx»), que valida con `transferIssues`.
@@ -77,6 +77,7 @@ export function PointDialog({
       }
     >
       {isNew ? null : <p className="sub">{point.text}</p>}
+      <RequiredNote />
       <div className="form">
         <div className="field">
           <span className="label-l">ID</span>
@@ -95,6 +96,7 @@ export function PointDialog({
         <TextAreaField
           id="pt-t"
           label="Punto de verificación"
+          required
           value={draft.text}
           onChange={(v) => set({ text: v }, 'text')}
           onBlur={none}

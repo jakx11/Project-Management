@@ -163,7 +163,14 @@ export function BenefitsForm({
           saveLabel="Guardar beneficio"
         >
           <div className="form">
-            <TextField id="b-name" tip={BENEFITS_HELP.name} label="Beneficio" wide {...set('name')} />
+            <TextField
+              id="b-name"
+              tip={BENEFITS_HELP.name}
+              label="Beneficio"
+              required
+              wide
+              {...set('name')}
+            />
             <SelectField
               id="b-type"
               tip={BENEFITS_HELP.type}

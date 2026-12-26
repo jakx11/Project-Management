@@ -18,6 +18,7 @@ import { PackageView } from './PackageView';
 
 // T430 · Paquete: filtros, estados con texto, editor de punto, grupos (CT-15, CT-28), solo lectura y axe.
 
+import { requiredFields } from '../../../../renderer/test-utils';
 const viewOf = (patch: Partial<Project> = {}): ProjectView => {
   const project = scadaProject(patch);
   return { ...project, computed: computeProject(project, ANNEX_A_PARAMS, TODAY), notices: [] };
@@ -268,5 +269,20 @@ describe('CR-11: cambiar un punto de grupo desde el editor', () => {
     await userEvent.click(dlg.getByRole('button', { name: 'Aplicar al punto T-01' }));
     const ids = [...screen.getByRole('table').querySelectorAll('tr[id^="pt-"]')].map((r) => r.id.slice(3));
     expect(ids).toEqual(Array.from({ length: 44 }, (_, i) => `T-${String(i + 1).padStart(2, '0')}`));
+  });
+});
+
+describe('CR-02 y CR-03: paquete de transferencia', () => {
+  it('el punto exige su texto y los grupos su nombre', async () => {
+    show();
+    await userEvent.click(screen.getByRole('button', { name: 'Editar punto T-44' }));
+    expect(requiredFields(screen.getByRole('dialog'))).toEqual(['Punto de verificación']);
+    expect(within(screen.getByRole('dialog')).getByText('Campo obligatorio')).toBeTruthy();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByRole('button', { name: TEXTS.t075 }));
+    const names = requiredFields(screen.getByRole('dialog'));
+    expect(names.length).toBeGreaterThan(0);
+    expect(names.every((n) => /^Nombre del grupo \d+$/.test(n))).toBe(true);
+    expect(within(screen.getByRole('dialog')).getByText('Campo obligatorio')).toBeTruthy();
   });
 });

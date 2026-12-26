@@ -7,7 +7,13 @@ import { scheduleIssues } from '../../schedule/validate';
 import { replaceTask } from '../../schedule/edit';
 import { descendantIndexes, indexOfId, leafFlags, levelsOf, MAX_LEVEL } from '../../schedule/tree';
 import { filterName } from '../../../../renderer/ui/input-filters';
-import { NumberField, SelectField, TextAreaField, TextField } from '../../../../renderer/ui/fields';
+import {
+  NumberField,
+  SelectField,
+  TextAreaField,
+  TextField,
+  RequiredNote,
+} from '../../../../renderer/ui/fields';
 import { Pill } from '../../../../renderer/ui/Pill';
 import { TASK_TONE } from './parts';
 import { formToTask, type TaskForm } from './task-form';
@@ -195,11 +201,13 @@ export function TaskEditor({
           <p>No se aplicó nada. Corrija los campos marcados.</p>
         </div>
       ) : null}
+      <RequiredNote />
       <div className="form">
         <p className="grp">Tarea</p>
         <TextField
           {...text('id', 'e-id')}
           label="ID"
+          required
           {...(isNew ? { hint: 'Siguiente libre. Puede escribir otro, sin repetir.' } : {})}
         />
         <SelectField
@@ -210,7 +218,7 @@ export function TaskEditor({
             label: `${String(n)} · ${PHASE_NAMES[n]}`,
           }))}
         />
-        <TextField {...text('activity', 'e-act')} label="Actividad" wide />
+        <TextField {...text('activity', 'e-act')} label="Actividad" required wide />
         <OwnerField {...text('owner', 'e-resp')} />
         <TextField {...text('front', 'e-frente')} label="Frente" />
         <fieldset className="cr-yn field">

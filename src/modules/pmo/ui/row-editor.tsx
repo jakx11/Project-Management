@@ -3,7 +3,7 @@ import type { Client, ProjectView, Section } from '../../../renderer/api';
 import { Dialog } from '../../../renderer/ui/Dialog';
 import { StateIcon } from '../../../renderer/ui/icons';
 import { Pill } from '../../../renderer/ui/Pill';
-import { SavedPill } from '../../../renderer/ui/fields';
+import { SavedPill, RequiredNote } from '../../../renderer/ui/fields';
 import { idError, type RowResult } from './row-forms';
 import { issueKey, SAVE_FAILED, useFormErrors } from './section-kit';
 import { countChanges, useDraft } from '../../../renderer/ui/useDraft';
@@ -317,6 +317,7 @@ export function EditorDialog<F extends Fields>({
           </div>
         ) : null}
         <fieldset disabled={editor.busy} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+          <RequiredNote />
           {children}
         </fieldset>
       </div>

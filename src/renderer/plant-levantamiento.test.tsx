@@ -9,6 +9,7 @@ import { expectNoViolations, ok, renderApp } from './test-utils';
 
 // T607: estado y guardado del Levantamiento; «Proyecto» y «Fechas» (CA-05, CA-06, CA-14, CA-16, CA-24).
 
+import { requiredFields } from './test-utils';
 afterEach(() => {
   window.location.hash = '';
 });
@@ -287,5 +288,14 @@ describe('T607: «Fechas»', () => {
     await user.click(saveButton());
     expect((await screen.findByRole('alert')).textContent).toContain('debe ser igual o posterior');
     expect(update).not.toHaveBeenCalled();
+  });
+});
+
+describe('CR-02 y CR-03: Levantamiento', () => {
+  it('en «Proyecto» solo el nombre es obligatorio', async () => {
+    open('proyecto');
+    await screen.findByLabelText('Nombre del proyecto');
+    expect(requiredFields(document.body)).toEqual(['Nombre del proyecto']);
+    expect(screen.getByText('Campo obligatorio')).toBeTruthy();
   });
 });

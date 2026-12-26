@@ -69,3 +69,18 @@ export async function expectNoViolations(root: Element = document.documentElemen
     ),
   ).toEqual([]);
 }
+
+/**
+ * Nombres de los campos marcados como obligatorios dentro de `root` (CR-02 y CR-03): los que llevan `aria-required`.
+ * De paso comprueba que la marca visible (`.req`) y la anunciada no se separen.
+ */
+export function requiredFields(root: Element): string[] {
+  const names = [...root.querySelectorAll<HTMLInputElement>('[aria-required="true"]')].map((el) => {
+    const label = el.labels?.[0];
+    const name = el.getAttribute('aria-label') ?? label?.textContent ?? '';
+    return name.replace(/\s+/g, ' ').trim();
+  });
+  const marked = root.querySelectorAll('label.req').length;
+  expect(marked).toBeLessThanOrEqual(names.length);
+  return names;
+}

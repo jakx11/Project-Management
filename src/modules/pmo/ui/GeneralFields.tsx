@@ -29,7 +29,7 @@ export function GeneralFields({
     <>
       <p className="grp-h">Proyecto</p>
       <div className="form">
-        <TextField id="d-nombre" label="Nombre del proyecto" {...field('name')} />
+        <TextField id="d-nombre" label="Nombre del proyecto" required {...field('name')} />
         <TextField id="d-tipo" label="Tipo de proyecto" {...field('projectType')} />
         <SelectField id="d-fase" label="Fase actual" options={PHASES} empty="Sin fase" {...field('phase')} />
         <SelectField

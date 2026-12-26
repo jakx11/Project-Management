@@ -2095,3 +2095,20 @@ td .hint,
 th .hint {
   text-align: inherit;
 }
+
+/* Campos obligatorios (spec cambios-2-4, CR-02 y CR-03). El asterisco es contenido generado sin texto alternativo:
+   no entra en el nombre accesible; el control lleva `aria-required`. */
+.req::after {
+  content: ' *' / '';
+  color: var(--crit);
+  font-weight: 700;
+}
+.req-note {
+  margin: 0 0 var(--s3);
+  font-size: var(--fs-small, 12px);
+  color: var(--muted);
+}
+.req-note span {
+  color: var(--crit);
+  font-weight: 700;
+}

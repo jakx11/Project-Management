@@ -1,4 +1,4 @@
-import { NumberField, SelectField, TextField } from '../../../renderer/ui/fields';
+import { NumberField, SelectField, TextField, RequiredNote } from '../../../renderer/ui/fields';
 import { Tip } from '../../../renderer/ui/Tip';
 import { CATALOG } from '../domain/catalog';
 import type { PlantInfo } from '../domain/types';
@@ -35,11 +35,13 @@ export function ProyectoSub({ editor }: SubProps) {
 
   return (
     <>
+      <RequiredNote />
       <p className="grp-h">Proyecto y planta</p>
       <div className="form">
         <TextField
           id="p-nombre"
           label="Nombre del proyecto"
+          required
           tip="El nombre con el que la planta aparece en «Mis proyectos» y en el Tablero."
           {...general('gName')}
         />

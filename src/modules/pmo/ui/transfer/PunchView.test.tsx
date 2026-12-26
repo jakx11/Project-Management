@@ -17,6 +17,7 @@ import { PunchView } from './PunchView';
 // T431 · Pendientes: lista con severidad y estado en texto, contadores, agregar/editar/quitar en diálogo,
 // cerrar sin fecha toma hoy (CT-13), solo lectura.
 
+import { requiredFields } from '../../../../renderer/test-utils';
 const view = () => {
   const project = scadaProject();
   return { ...project, computed: computeProject(project, ANNEX_A_PARAMS, TODAY), notices: [] };
@@ -194,5 +195,14 @@ describe('T431: «Aplicar» valida el pendiente antes de cerrar (hallazgo del re
     expect(screen.getByRole('dialog', { name: 'Editar pendiente P-01' })).toBeTruthy();
     expect(within(dlg).getByText(/El texto es demasiado largo/)).toBeTruthy();
     expect(last.punchList.find((i) => i.itemId === 'P-01')?.impact).toBeNull();
+  });
+});
+
+describe('CR-02 y CR-03: pendiente', () => {
+  it('solo la descripción es obligatoria', async () => {
+    show(newTransfer());
+    await userEvent.click(screen.getAllByRole('button', { name: 'Agregar pendiente' })[0] as HTMLElement);
+    expect(requiredFields(screen.getByRole('dialog'))).toEqual(['Descripción del pendiente']);
+    expect(within(screen.getByRole('dialog')).getByText('Campo obligatorio')).toBeTruthy();
   });
 });

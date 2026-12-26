@@ -5,7 +5,7 @@ import { TEXTS } from '../../transfer/texts';
 import { newTransfer } from '../../transfer/template';
 import { transferIssues } from '../../transfer/validate';
 import { PUNCH_STATUSES, SEVERITIES, type Phase, type PunchItem } from '../../transfer/types';
-import { SelectField, TextAreaField, TextField } from '../../../../renderer/ui/fields';
+import { SelectField, TextAreaField, TextField, RequiredNote } from '../../../../renderer/ui/fields';
 
 // T431 · Editor de un pendiente (boceto 17). Trabaja sobre una copia: nada cambia hasta «Aplicar». Al pasar a
 // «Cerrado» sin fecha de cierre, el diálogo avisa que se pondrá la de hoy (CT-13); la vista lo aplica con
@@ -100,11 +100,13 @@ export function PunchDialog({
       }
     >
       <fieldset disabled={readOnly} style={{ display: 'contents', border: 0, margin: 0, padding: 0 }}>
+        <RequiredNote />
         <div className="form">
           <TextField
             id="pe-d"
             error={errors.description}
             label="Descripción del pendiente"
+            required
             wide
             value={d.description}
             onChange={(v) => set('description', v)}

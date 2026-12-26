@@ -223,8 +223,8 @@ export function RaidForm({
               empty="Sin estado"
               {...set('status')}
             />
-            <TextField id="r-id" label="ID" {...set('itemId')} />
-            <TextField id="r-desc" label="Descripción" wide {...set('description')} />
+            <TextField id="r-id" label="ID" required {...set('itemId')} />
+            <TextField id="r-desc" label="Descripción" required wide {...set('description')} />
             <RateField {...rate('probability', 'r-prob', 'Probabilidad')} />
             <RateField {...rate('impact', 'r-imp', 'Impacto')} />
             <SelectField

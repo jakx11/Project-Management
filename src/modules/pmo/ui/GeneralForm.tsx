@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Client, ProjectView } from '../../../renderer/api';
 import { hrefOf } from '../../../renderer/route';
 import { Pill } from '../../../renderer/ui/Pill';
-import { SaveBar } from '../../../renderer/ui/fields';
+import { SaveBar, RequiredNote } from '../../../renderer/ui/fields';
 import { GeneralFields } from './GeneralFields';
 import {
   formToGeneral,
@@ -103,6 +103,8 @@ export function GeneralForm({
           <p>No se guardó nada. Corrija los campos marcados.</p>
         </div>
       ) : null}
+
+      <RequiredNote />
 
       <GeneralFields
         field={text}

@@ -1,3 +1,4 @@
+import { RequiredNote } from '../ui/fields';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Client, FolderProblem, SetupState } from '../api';
 import { go, hrefOf } from '../route';
@@ -313,7 +314,10 @@ function SubfolderDialog({
         Escriba el nombre de la subcarpeta, por ejemplo su usuario. Se crea dentro de la carpeta del equipo.
       </p>
       <form id="form-subfolder" className="field" onSubmit={submit}>
-        <label htmlFor="f-subfolder">Nombre de la subcarpeta</label>
+        <RequiredNote />
+        <label htmlFor="f-subfolder" className="req">
+          Nombre de la subcarpeta
+        </label>
         <input
           className="input"
           id="f-subfolder"
@@ -321,6 +325,7 @@ function SubfolderDialog({
           onChange={(e) => setName(e.target.value)}
           aria-invalid={invalid}
           aria-describedby="h-subfolder"
+          aria-required
           autoComplete="off"
         />
         {invalid ? (

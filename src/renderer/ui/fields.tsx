@@ -18,18 +18,33 @@ interface Common {
   tip?: string;
   /** Solo lectura en los campos de texto, fecha y número (p. ej. un valor calculado). */
   disabled?: boolean;
+  /** Sin él no se puede guardar: asterisco en la etiqueta y `aria-required` en el control. */
+  required?: boolean;
+}
+
+/** «* Campo obligatorio», una vez en cada formulario que tenga alguno. */
+export function RequiredNote() {
+  return (
+    <p className="req-note">
+      <span aria-hidden="true">*</span> Campo obligatorio
+    </p>
+  );
 }
 
 const describedBy = (id: string, c: Common) => (c.error ? `e-${id}` : c.hint ? `h-${id}` : undefined);
 
-function Wrap({ id, label, hint, error, wide, tip, children }: Common & { children: ReactNode }) {
+function Wrap({ id, label, hint, error, wide, tip, required, children }: Common & { children: ReactNode }) {
   return (
     <div className={`field${wide ? ' wide' : ''}`}>
       {tip === undefined ? (
-        <label htmlFor={id}>{label}</label>
+        <label htmlFor={id} className={required ? 'req' : undefined}>
+          {label}
+        </label>
       ) : (
         <div className="label-row">
-          <label htmlFor={id}>{label}</label>
+          <label htmlFor={id} className={required ? 'req' : undefined}>
+            {label}
+          </label>
           <Tip label={`Qué va en: ${label}`} text={tip} />
         </div>
       )}
@@ -71,6 +86,7 @@ export function TextField(
         onChange={(e) => c.onChange(c.kind === 'name' ? filterName(e.target.value) : e.target.value)}
         onBlur={c.onBlur}
         aria-invalid={c.error ? true : undefined}
+        aria-required={c.required}
         aria-describedby={describedBy(c.id, c)}
         autoComplete="off"
       />
@@ -100,6 +116,7 @@ export function NumberField(
           onChange={(e) => c.onChange(filterNumber(e.target.value, { negative: c.negative === true }))}
           onBlur={c.onBlur}
           aria-invalid={c.error ? true : undefined}
+          aria-required={c.required}
           aria-describedby={describedBy(c.id, c)}
           autoComplete="off"
         />
@@ -128,6 +145,7 @@ export function SelectField(
         onChange={(e) => c.onChange(e.target.value)}
         onBlur={c.onBlur}
         aria-invalid={c.error ? true : undefined}
+        aria-required={c.required}
         aria-describedby={describedBy(c.id, c)}
       >
         {c.empty === undefined ? null : <option value="">{c.empty}</option>}
@@ -156,6 +174,7 @@ export function TextAreaField(
         onChange={(e) => c.onChange(e.target.value)}
         onBlur={c.onBlur}
         aria-invalid={c.error ? true : undefined}
+        aria-required={c.required}
         aria-describedby={describedBy(c.id, c)}
       />
     </Wrap>
