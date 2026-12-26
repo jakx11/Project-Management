@@ -97,7 +97,7 @@ describe('validación de la sección Clasificación — lista de verificación',
       expect(result.issues).toHaveLength(1);
       expect(result.issues[0]?.field).toBe('classification.techChecklist');
       expect(result.issues[0]?.message).toBe(
-        'Clasificación: la lista de verificación de Complejidad tecnológica debe tener las seis casillas, cada una en sí o no.',
+        'Clasificación: la lista de verificación de complejidad tecnológica debe tener las seis casillas, cada una en sí o no.',
       );
     }
   });

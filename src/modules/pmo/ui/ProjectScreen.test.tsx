@@ -333,7 +333,7 @@ describe('T023: datos generales con borrador por campo (CA-16)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Guardar datos generales' }));
     expect(update).not.toHaveBeenCalled();
     expect(budget.getAttribute('aria-invalid')).toBe('true');
-    expect(screen.getByText(/Escribe un número con coma decimal/)).toBeTruthy();
+    expect(screen.getByText(/Escriba un número con coma decimal/)).toBeTruthy();
     expect(screen.getByText('1 dato no válido')).toBeTruthy();
     await expectNoViolations();
   });
@@ -352,7 +352,7 @@ describe('T023: datos generales con borrador por campo (CA-16)', () => {
       Promise.resolve({
         ok: false as const,
         code: 'Validation',
-        message: 'Hay datos que corregir antes de guardar.',
+        message: 'Corrija los datos para guardar.',
         issues: [
           {
             field: 'general.plannedEndDate',

@@ -75,10 +75,10 @@ const ChooseError = ({ message }: { message: string | null }) =>
 
 export function NoFolderState({ onChoose, chooseError }: Pick<Actions, 'onChoose' | 'chooseError'>) {
   return (
-    <Card glyph={FOLDER} title="Elige la carpeta del equipo">
+    <Card glyph={FOLDER} title="Elija la carpeta del equipo">
       <p>
-        El Tablero junta los libros de todo el equipo, y necesita saber dónde están. Es la misma carpeta
-        sincronizada con OneDrive donde cada persona deja su libro PULSE.
+        El Tablero junta los libros de todo el equipo desde la carpeta sincronizada con OneDrive donde cada
+        persona deja su libro PULSE.
       </p>
       <p>Se elige una sola vez. El Tablero solo lee: no cambia nada de lo que hay en la carpeta.</p>
       <ChooseError message={chooseError} />
@@ -106,18 +106,18 @@ export function EmptyState({
       <ol className="steps2">
         <li>
           <span>
-            Abre el proyecto en <b>Mis proyectos</b> y elige <b>Publicar</b> o <b>Exportar a Excel</b>.
+            Abra el proyecto en <b>Mis proyectos</b> y elija <b>Publicar</b> o <b>Exportar a Excel</b>.
           </span>
         </li>
         <li>
           <span>
-            Si ya tienes un libro PULSE, guárdalo como <b>.xlsx</b> dentro de la carpeta del equipo (no .xlsm
+            Si ya tiene un libro PULSE, guárdelo como <b>.xlsx</b> dentro de la carpeta del equipo (no .xlsm
             ni .xls).
           </span>
         </li>
         <li>
           <span>
-            Vuelve aquí y elige <b>Actualizar</b>. También se actualiza solo cada 3 minutos.
+            Vuelva aquí y elija <b>Actualizar</b>. También se actualiza solo cada 3 minutos.
           </span>
         </li>
       </ol>
@@ -155,14 +155,14 @@ export function UnavailableState({ onChoose, onRefresh, chooseError }: Actions) 
       <ol className="steps2">
         <li>
           <span>
-            Revisa que <b>OneDrive</b> esté abierto y sin errores.
+            Revise que <b>OneDrive</b> esté abierto y sin errores.
           </span>
         </li>
         <li>
-          <span>Confirma que la carpeta del equipo se ve en el Explorador de archivos.</span>
+          <span>Confirme que la carpeta del equipo se ve en el Explorador de archivos.</span>
         </li>
         <li>
-          <span>Vuelve a intentarlo, o elige la carpeta de nuevo.</span>
+          <span>Vuelva a intentarlo o elija la carpeta de nuevo.</span>
         </li>
       </ol>
       <p className="note">No se perdió nada: lo que hay en la carpeta y en «Mis proyectos» sigue igual.</p>

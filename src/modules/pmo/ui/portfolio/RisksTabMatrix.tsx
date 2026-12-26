@@ -94,7 +94,7 @@ export function RiskMatrixPanel({ matrix, selected, onSelect, onClear }: Props) 
           <div
             className="rtab-grid"
             role="group"
-            aria-label="Matriz de 5 por 5; elige una celda para filtrar la lista"
+            aria-label="Matriz de 5 por 5; elija una celda para filtrar la lista"
           >
             {matrix.cells.map((c, i) => (
               <Cell

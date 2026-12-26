@@ -23,7 +23,7 @@ describe('esquema del documento (CA-16)', () => {
     const doc = initialDocument();
     (doc.info as { capacityMw: unknown }).capacityMw = 'cincuenta';
     expect(issuesOf(doc)).toEqual([
-      { field: 'plant.info.capacityMw', message: 'Capacidad (MW): escribe un número, 0 o más.' },
+      { field: 'plant.info.capacityMw', message: 'Capacidad (MW): escriba un número, 0 o más.' },
     ]);
   });
 
@@ -31,7 +31,7 @@ describe('esquema del documento (CA-16)', () => {
     const doc = initialDocument();
     doc.dates.cod.date = '2027-02-30';
     expect(issuesOf(doc)).toEqual([
-      { field: 'plant.dates.cod.date', message: 'Fecha de COD: no es una fecha válida (AAAA-MM-DD).' },
+      { field: 'plant.dates.cod.date', message: 'Fecha de COD: escriba una fecha válida (AAAA-MM-DD).' },
     ]);
   });
 
@@ -41,7 +41,7 @@ describe('esquema del documento (CA-16)', () => {
     expect(issuesOf(doc)).toEqual([
       {
         field: 'plant.equipment[0].copperPorts',
-        message: 'Equipos, fila 1 — Puertos de cobre: escribe un número entero, 0 o más.',
+        message: 'Equipos, fila 1 — Puertos de cobre: escriba un número entero, 0 o más.',
       },
     ]);
   });
@@ -98,7 +98,7 @@ describe('esquema del documento (CA-16)', () => {
       doc[key] = Array.from({ length: max }, () => structuredClone(row));
       expect(issuesOf(doc), key).toEqual([]);
       doc[key]?.push(structuredClone(row));
-      expect(issuesOf(doc)[0]?.message, key).toContain(`máximo ${String(max)}`);
+      expect(issuesOf(doc)[0]?.message, key).toContain(`deje ${String(max)} filas como máximo.`);
     }
   });
 

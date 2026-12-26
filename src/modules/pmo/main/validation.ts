@@ -34,8 +34,8 @@ const SECTION_LABELS: Record<Section, string> = {
 
 const FIELD_LABELS: Record<string, string> = {
   name: 'Nombre',
-  businessOwner: 'Dueño del Negocio',
-  itBusinessPartner: 'Socio de Negocio de TI',
+  businessOwner: 'Dueño del negocio',
+  itBusinessPartner: 'Socio de negocio de TI',
   projectManager: 'Gerente de proyecto',
   sponsor: 'Patrocinador',
   location: 'Ubicación',
@@ -47,7 +47,7 @@ const FIELD_LABELS: Record<string, string> = {
   executedBudgetUsd: 'Presupuesto ejecutado (USD)',
   scheduleProgressPct: '% avance del cronograma',
   pendingDecision: 'Decisión pendiente',
-  statusComment: 'Comentario de estatus',
+  statusComment: 'Comentario de estado',
   projectType: 'Tipo de proyecto',
   scheduleMode: 'Modo de cronograma',
   actualStartDate: 'Inicio real',
@@ -82,7 +82,7 @@ const FIELD_LABELS: Record<string, string> = {
   target: 'Meta',
   measurementDate: 'Fecha de medición',
   actual: 'Valor real medido',
-  techChecklist: 'Lista de verificación de Complejidad tecnológica',
+  techChecklist: 'Lista de verificación de complejidad tecnológica',
   techForced: 'Puntaje forzado a mano',
   ...FACTOR_LABELS,
   ...ANCHOR_LABELS,
@@ -132,7 +132,7 @@ function shapeMessage(section: Section, issue: z.core.$ZodIssue): string {
   if (issue.code === 'too_big' && issue.path.length === 0)
     return `${SECTION_LABELS[section]}: hay más filas de las permitidas.`;
   if (issue.path.includes('techChecklist'))
-    return `${SECTION_LABELS[section]}: la lista de verificación de Complejidad tecnológica debe tener las seis casillas, cada una en sí o no.`;
+    return `${SECTION_LABELS[section]}: la lista de verificación de complejidad tecnológica debe tener las seis casillas, cada una en sí o no.`;
   if (typeof key === 'string' && RATING_FIELDS.has(key)) return `${place}: la calificación va de 1 a 5.`;
   if (typeof key === 'string' && DATE_FIELDS.has(key))
     return `${place}: no es una fecha válida (AAAA-MM-DD).`;
@@ -290,7 +290,7 @@ function validateTransfer(rows: unknown): Validated<'transfer'> {
       issues: [
         {
           field: 'transfer',
-          message: `La transferencia es demasiado grande para guardarse (${String(Math.ceil(size / 1024))} KB; el máximo es ${String(MAX_TRANSFER_CHARS / 1024)} KB). Acorta los textos más largos.`,
+          message: `La transferencia es demasiado grande para guardarse (${String(Math.ceil(size / 1024))} KB; el máximo es ${String(MAX_TRANSFER_CHARS / 1024)} KB). Acorte los textos más largos.`,
         },
       ],
     };

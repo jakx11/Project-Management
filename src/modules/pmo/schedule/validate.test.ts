@@ -294,7 +294,10 @@ describe('scheduleIssues', () => {
     const s = schedule([], { cutoffDate: '2027-02-29', baseline: { version: 'v1', date: '2027-00-10' } });
     expect(scheduleIssues(s)).toEqual([
       { path: 'schedule.cutoffDate', message: 'Fecha de corte: no es una fecha válida (AAAA-MM-DD).' },
-      { path: 'schedule.baseline.date', message: 'Línea base · Fecha: no es una fecha válida (AAAA-MM-DD).' },
+      {
+        path: 'schedule.baseline.date',
+        message: 'Línea base · Fecha: no es una fecha válida (AAAA-MM-DD).',
+      },
     ]);
   });
 

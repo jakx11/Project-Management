@@ -9,12 +9,12 @@ export const SUBFOLDER_MAX = 80;
 
 /** El motivo en español por el que el nombre no sirve, o `null` si sirve. Vacío = publicar en la raíz. */
 export function subfolderProblem(name: string): string | null {
-  if (name.length > SUBFOLDER_MAX) return `El nombre no puede pasar de ${String(SUBFOLDER_MAX)} caracteres.`;
+  if (name.length > SUBFOLDER_MAX) return `Use un nombre de ${String(SUBFOLDER_MAX)} caracteres como máximo.`;
   if (FORBIDDEN.test(name) || hasControlChar(name))
     return 'Solo un nombre de carpeta: sin barras ni los caracteres : * ? " < > |.';
   if (name !== name.trim() || name.endsWith('.'))
-    return 'El nombre no puede empezar ni terminar con espacio, ni terminar con punto.';
-  if (name.startsWith('..') || /^\.+$/.test(name)) return 'El nombre no puede empezar con «..».';
-  if (RESERVED.test(name)) return 'Ese nombre está reservado por Windows. Elige otro.';
+    return 'Escriba un nombre sin espacios al inicio o al final y sin punto al final.';
+  if (name.startsWith('..') || /^\.+$/.test(name)) return 'Escriba un nombre que no empiece con «..».';
+  if (RESERVED.test(name)) return 'Ese nombre está reservado por Windows. Elija otro.';
   return null;
 }

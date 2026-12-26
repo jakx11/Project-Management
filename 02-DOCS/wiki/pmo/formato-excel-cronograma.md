@@ -53,7 +53,7 @@ encabezado:
 |---|---|
 | Destino | lo elige la persona en el cuadro nativo de Windows (principio 16) |
 | Nombre propuesto | `{ID}-cronograma.xlsx` (por ejemplo `P-014-cronograma.xlsx`) *(propuesta; el del proyecto es `{ID}.xlsx` y no deben chocar)* |
-| Destino que no se puede escribir (abierto en Excel) | «No se pudo guardar el archivo. Si está abierto en Excel, ciérralo y vuelve a intentarlo.» (aprobado, `CannotWrite` de `src/main/api.ts`); nada se pierde |
+| Destino que no se puede escribir (abierto en Excel) | «No se pudo guardar el archivo. Si está abierto en Excel, ciérrelo y vuelva a intentarlo.» (aprobado, `CannotWrite` de `src/main/api.ts`); nada se pierde |
 | Proyecto sin tareas | se exporta igual *(propuesta)*: hojas con encabezados y sin filas; sirve de plantilla |
 
 ## 2. Hojas
@@ -81,8 +81,8 @@ disposiciones.
 |---|---|---|---|
 | 6 | Proyecto | `general.name` | dato |
 | 7 | ID en el portafolio | `id` | dato |
-| 8 | Dueño del Negocio | `general.businessOwner` | dato |
-| 9 | Socio de Negocio de TI | `general.itBusinessPartner` | dato |
+| 8 | Dueño del negocio | `general.businessOwner` | dato |
+| 9 | Socio de negocio de TI | `general.itBusinessPartner` | dato |
 | 10 | Gerente de proyecto | `general.projectManager` | dato |
 | 11 | Patrocinador | `general.sponsor` | dato |
 | 12 | Nivel de gobierno | calculado: `classify` → nivel, o «Sin clasificar» | calculada |
@@ -289,13 +289,13 @@ edite el libro; la importación vuelve a validar todo.
 
 | Hoja | Columna | Regla | Origen | Mensaje |
 |---|---|---|---|---|
-| Cronograma | Fase | entero 1-7 | — | Escribe un número entero del 1 al 7. |
-| Cronograma | Responsable | lista, **aviso informativo** (acepta otro texto) | `Listas!$C$4:$C$20` | Elige un responsable de la lista o escribe otro. |
-| Cronograma | Hito | lista | `Listas!$D$4:$D$5` | Elige Sí o No. |
-| Cronograma | Duración (días) | entero ≥ 0 | — | Escribe un número entero de días, 0 o más. |
-| Cronograma | Inicio planificado, Fin planificado, Inicio real, Fin real, Inicio de línea base, Fin de línea base | fecha | — | Escribe una fecha. |
-| Cronograma | % avance | decimal 0-1 | — | Escribe un porcentaje entre 0% y 100%. (aprobado) |
-| Fechas clave | Fecha planificada, Fecha real | fecha | — | Escribe una fecha. |
+| Cronograma | Fase | entero 1-7 | — | Escriba un número entero del 1 al 7. |
+| Cronograma | Responsable | lista, **aviso informativo** (acepta otro texto) | `Listas!$C$4:$C$20` | Elija un responsable de la lista o escriba otro. |
+| Cronograma | Hito | lista | `Listas!$D$4:$D$5` | Elija Sí o No. |
+| Cronograma | Duración (días) | entero ≥ 0 | — | Escriba un número entero de días, 0 o más. |
+| Cronograma | Inicio planificado, Fin planificado, Inicio real, Fin real, Inicio de línea base, Fin de línea base | fecha | — | Escriba una fecha. |
+| Cronograma | % avance | decimal 0-1 | — | Escriba un porcentaje entre 0% y 100%. (aprobado) |
+| Fechas clave | Fecha planificada, Fecha real | fecha | — | Escriba una fecha. |
 
 ## 6. Importarlo de vuelta (ida y vuelta, CR-30)
 

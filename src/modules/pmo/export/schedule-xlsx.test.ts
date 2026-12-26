@@ -140,8 +140,8 @@ describe('exportScheduleToXlsx (CR-30, formato-excel-cronograma v1)', () => {
     expect([6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map((r) => row(ws, r, 2))).toEqual([
       ['Proyecto', g.name],
       ['ID en el portafolio', 'P-001'],
-      ['Dueño del Negocio', g.businessOwner],
-      ['Socio de Negocio de TI', g.itBusinessPartner],
+      ['Dueño del negocio', g.businessOwner],
+      ['Socio de negocio de TI', g.itBusinessPartner],
       ['Gerente de proyecto', g.projectManager],
       ['Patrocinador', g.sponsor],
       ['Nivel de gobierno', expect.stringMatching(/^(Simple|Estándar|Estratégico|Sin clasificar)$/) as never],

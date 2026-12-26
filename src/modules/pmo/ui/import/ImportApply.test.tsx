@@ -277,7 +277,7 @@ describe('T234: deshacer importación', () => {
     show({ status: () => ok(STATUS_AFTER) });
     await user.click(await screen.findByRole('button', { name: UI_TEXTS.undoImport }));
     const dialog = await screen.findByRole('dialog', { name: UI_TEXTS.undoConfirmTitle });
-    expect(dialog.textContent).toContain('y los borradores que hayas empezado en ellos');
+    expect(dialog.textContent).toContain('y los borradores que haya empezado en ellos');
     expect(dialog.textContent).toContain(UI_TEXTS.createdDraftsToo(2));
     await expectNoViolations();
   });
@@ -287,7 +287,7 @@ describe('T234: deshacer importación', () => {
     show({ status: () => ok({ undo: { created: ['P-018'], completed: [], source: 'portafolio' } }) });
     await user.click(await screen.findByRole('button', { name: UI_TEXTS.undoImport }));
     const dialog = await screen.findByRole('dialog', { name: UI_TEXTS.undoConfirmTitle });
-    expect(dialog.textContent).toContain('y los borradores que hayas empezado en él');
+    expect(dialog.textContent).toContain('y los borradores que haya empezado en él');
   });
 
   it('si la importación solo completó proyectos, la confirmación no habla de borradores', async () => {

@@ -102,7 +102,7 @@ export function mergeProjects(projects: PortfolioProject[]): MergeResult {
       const formats = cls.map((e) => e.project.source.format);
       if (new Set(formats).size < formats.length) {
         const label = winner.project.source.label;
-        const note = `El proyecto ${id} de «${label}» está en ${String(cls.length)} copias duplicadas del mismo formato. Se usa la copia más reciente; quita las demás.`;
+        const note = `El proyecto ${id} de «${label}» está en ${String(cls.length)} copias duplicadas del mismo formato. Se usa la copia más reciente; quite las demás.`;
         warnings.push(note);
         duplicateNotes.set(winner.index, note);
       }
@@ -125,7 +125,7 @@ export function mergeProjects(projects: PortfolioProject[]): MergeResult {
     const names = keyed.map((k) => k.key);
     const lastName = names[names.length - 1] ?? '';
     const asNames = names.length === 1 ? lastName : `${names.slice(0, -1).join(', ')} y ${lastName}`;
-    const warning = `El ID ${id} está en ${joinLabels(labels)}. Aparecen como ${asNames} para no mezclarlos; corrígelo en el archivo.`;
+    const warning = `El ID ${id} está en ${joinLabels(labels)}. Aparecen como ${asNames} para no mezclarlos; corríjalo en el archivo.`;
     warnings.push(warning);
     for (const { e, key } of keyed) {
       const note = duplicateNotes.get(e.index);

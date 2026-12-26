@@ -31,7 +31,7 @@ export class TransferUnreadableError extends Error {
   readonly code = 'TransferUnreadable';
   constructor(readonly projectId: string) {
     super(
-      `La transferencia de ${projectId} está guardada pero no se puede leer. El resto del proyecto no cambió. Recupera el proyecto desde su copia publicada o guarda la transferencia de nuevo.`,
+      `La transferencia de ${projectId} no se puede leer; lo demás no cambió. Recupere el proyecto desde su copia publicada o guarde la transferencia de nuevo.`,
     );
     this.name = 'TransferUnreadableError';
   }
@@ -45,7 +45,7 @@ export class PlantUnreadableError extends Error {
   readonly code = 'PlantUnreadable';
   constructor(readonly projectId: string) {
     super(
-      `El Levantamiento de ${projectId} está guardado pero no se puede leer. El resto del proyecto no cambió. Recupera el proyecto desde su copia publicada o guarda el Levantamiento de nuevo.`,
+      `El Levantamiento de ${projectId} no se puede leer; lo demás no cambió. Recupere el proyecto desde su copia publicada o guarde el Levantamiento de nuevo.`,
     );
     this.name = 'PlantUnreadableError';
   }

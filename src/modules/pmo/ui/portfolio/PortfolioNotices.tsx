@@ -14,9 +14,8 @@ export function StaleNotice({ readText, onRetry }: { readText: string | null; on
       <div className="notice">
         <Pill tone="warn">Última lectura</Pill>
         <p>
-          <b>No se pudo leer la carpeta ahora.</b> Se muestran los datos de la última lectura buena
-          {readText === null ? '' : ` (${readText})`}, que pueden estar desactualizados. Lo capturado no se
-          perdió.
+          <b>No se pudo leer la carpeta ahora.</b> Se muestran los datos de la última lectura buena{' '}
+          {readText === null ? '' : ` (${readText})`}, quizá desactualizados; lo capturado se conserva.
         </p>
         <span className="act">
           <button className="btn small" type="button" onClick={onRetry}>
@@ -39,8 +38,8 @@ export function DataNotices({ load, goTab }: { load: LoadResult; goTab: (tab: Ta
         <div className="notice" key={d.id}>
           <Pill tone="warn">ID repetido</Pill>
           <p>
-            <b>{d.id}</b> está en {d.keys.length} archivos de autores distintos. Se conservan los{' '}
-            {d.keys.length === 2 ? 'dos' : String(d.keys.length)} como <b>{joinKeys(d.keys)}</b>. Confirma con
+            <b>{d.id}</b> está en {d.keys.length} archivos de autores distintos y se conservan los{' '}
+            {d.keys.length === 2 ? 'dos' : String(d.keys.length)} como <b>{joinKeys(d.keys)}</b>. Confirme con
             las personas cuál mantiene el ID.
           </p>
           <span className="act">

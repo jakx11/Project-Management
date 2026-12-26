@@ -734,7 +734,7 @@ describe('readWorkbook — avisos de cada proyecto', () => {
     expect(result.projects[0]?.warnings).toEqual(
       expect.arrayContaining([
         'El proyecto P-001 no tiene nombre.',
-        'El proyecto P-001 no tiene fecha de inicio o fin válida; no aparecerá en el calendario.',
+        'El proyecto P-001 no tiene inicio planificado o fin planificado válidos; no aparecerá en el calendario.',
         'Tipo de proyecto fuera de la lista: P-001 («Cosa rara»).',
         '1 beneficio sin tipo (se agrupa como Sin tipo).',
         '2 registros del RAID sin probabilidad o impacto (no se calcula su puntaje).',
@@ -771,7 +771,7 @@ describe('readWorkbook — archivos que no se pueden leer (casos 39 y 40)', () =
       'El archivo no es un libro de Excel: su contenido es de otro tipo.',
     );
     expect(await unreadable(encryptedWorkbook())).toBe(
-      'El archivo está protegido con contraseña y no se puede leer. Guárdalo sin contraseña.',
+      'El archivo está protegido con contraseña y no se puede leer. Guárdelo sin contraseña.',
     );
     expect(await unreadable(await workbookWithoutSheets())).toBe('El archivo está vacío.');
   });
@@ -779,10 +779,10 @@ describe('readWorkbook — archivos que no se pueden leer (casos 39 y 40)', () =
   it('rechaza .xlsm, .xls y otras extensiones con motivo, sin leer el contenido', async () => {
     const good = await original();
     expect(await unreadable(good, 'datos.xlsm')).toBe(
-      'Este formato (.xlsm, con macros) no se admite. Guarda el libro como .xlsx.',
+      'Este formato (.xlsm, con macros) no se admite. Guarde el libro como .xlsx.',
     );
     expect(await unreadable(good, 'DATOS.XLS')).toBe(
-      'Este formato (.xls, Excel antiguo) no se admite. Guarda el libro como .xlsx.',
+      'Este formato (.xls, Excel antiguo) no se admite. Guarde el libro como .xlsx.',
     );
     expect(await unreadable(good, 'datos.csv')).toBe(
       'Solo se leen libros .xlsx; la extensión «.csv» no se admite.',
@@ -1214,7 +1214,7 @@ describe('lector: zips hostiles', () => {
   const TOO_BIG_OPEN = 'El libro es demasiado grande una vez abierto para ser un libro PULSE.';
   const ROWS = 'Una hoja tiene demasiadas filas para ser un libro PULSE (más de 2 000).';
   const FOREIGN =
-    'El libro contiene elementos que un libro PULSE no lleva (imágenes, macros u otros archivos incrustados). Guárdalo sin ellos.';
+    'El libro contiene elementos que un libro PULSE no lleva (imágenes, macros u otros archivos incrustados). Guárdelo sin ellos.';
   const MIB = 1024 * 1024;
 
   const withPart = async (part: Parameters<typeof rawZip>[0][number]) => {

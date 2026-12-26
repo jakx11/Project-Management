@@ -8,7 +8,7 @@ export const FACTOR_GUIDE: Record<WeightedFactor | AnchorName, string> = {
     'Cuánto aporta el proyecto a ingresos, costos, servicio o cumplimiento, y qué pasa si no se hace.',
   budget: 'Inversión total aprobada del proyecto, en dólares.',
   techComplexity: 'Dificultad técnica de lo que se va a construir o instalar.',
-  duration: 'Tiempo planificado entre la fecha de inicio y la fecha fin del proyecto.',
+  duration: 'Tiempo entre el inicio planificado y el fin planificado del proyecto.',
   implementationComplexity:
     'Dificultad de llevarlo a la operación: sitios, usuarios, cambio de procesos y capacitación.',
   dependencies:

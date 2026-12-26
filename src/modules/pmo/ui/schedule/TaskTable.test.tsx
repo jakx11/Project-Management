@@ -141,7 +141,7 @@ describe('T333: tabla de tareas y editor de fila', () => {
     showSchedule(scheduleClient().client, base());
     const dialog = await openEditor('6');
     fireEvent.change(within(dialog).getByLabelText('% avance'), { target: { value: '.' } });
-    expect(within(dialog).getByText(/% avance: escribe un número/)).toBeTruthy();
+    expect(within(dialog).getByText(/% avance: escriba un número/)).toBeTruthy();
   });
 
   it('CR-25: Responsable ofrece los 17 sugeridos y acepta otro texto', async () => {
@@ -357,7 +357,7 @@ describe('T333: tabla de tareas y editor de fila', () => {
     showSchedule(scheduleClient().client, viewWith(schedule([])));
     await userEvent.click(screen.getAllByRole('button', { name: 'Agregar tarea' })[0] as HTMLElement);
     const confirm = screen.getByRole('dialog', { name: '¿Agregar la primera tarea?' });
-    expect(within(confirm).getByText(/pasarán a calcularse del cronograma/)).toBeTruthy();
+    expect(within(confirm).getByText(/se calcularán del cronograma/)).toBeTruthy();
     expect(within(confirm).getByText('4 hitos (H-01 a H-04) y 31 % de avance')).toBeTruthy();
     await userEvent.click(within(confirm).getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -417,12 +417,12 @@ describe('T333: tabla de tareas y editor de fila', () => {
       },
     };
     showSchedule(scheduleClient({ draft }).client, base());
-    expect(await screen.findByText(/La app se cerró mientras editabas/)).toBeTruthy();
+    expect(await screen.findByText(/La app se cerró mientras editaba/)).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Seguir editando' }));
     expect((screen.getByLabelText('% avance') as HTMLInputElement).value).toBe('45');
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
-    expect(screen.queryByText(/La app se cerró mientras editabas/)).toBeNull();
+    expect(screen.queryByText(/La app se cerró mientras editaba/)).toBeNull();
   });
 
   it('cambiar el ID de una tarea mueve con él las dependencias y las fechas clave que apuntaban a ella', async () => {

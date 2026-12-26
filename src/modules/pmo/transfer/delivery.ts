@@ -38,7 +38,7 @@ export function createdMessage(t: TransferData): string {
     t.phases.length === 1 && first !== undefined
       ? `una fase «${first.name}»`
       : `${String(t.phases.length)} fases`;
-  return `Se creó con la plantilla PULSE: ${String(t.points.length)} puntos en ${String(t.groups.length)} grupos (${String(critical)} críticos), ${String(t.contracts.length)} contratos, ${String(t.signatures.length)} firmas y ${phases}. Nada se guarda hasta que pulses «Guardar transferencia».`;
+  return `Plantilla PULSE: ${String(t.points.length)} puntos en ${String(t.groups.length)} grupos (${String(critical)} críticos), ${String(t.contracts.length)} contratos, ${String(t.signatures.length)} firmas y ${phases}. Pulse «Guardar transferencia» para guardar.`;
 }
 
 // T703 · la lista genérica ya puesta en un proyecto que tiene lista propia.

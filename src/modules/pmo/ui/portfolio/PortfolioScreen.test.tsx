@@ -231,7 +231,7 @@ describe('T115: estados', () => {
     const onChanged = vi.fn();
     show(clientWith(load, { setup: { chooseTeamFolder } }), onChanged);
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Elige la carpeta del equipo' }),
+      await screen.findByRole('heading', { level: 2, name: 'Elija la carpeta del equipo' }),
     ).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
     await expectNoViolations();

@@ -54,14 +54,16 @@ export function SectionNotices({
       {restored ? (
         <div className="notice" style={{ marginBottom: 16 }}>
           <Pill tone="neutral">Borrador</Pill>
-          <p>Lo que escribías quedó guardado como borrador y se recuperó. Revísalo y guarda, o descártalo.</p>
+          <p>
+            Lo que escribía quedó guardado como borrador y se recuperó. Revíselo y guárdelo, o descártelo.
+          </p>
         </div>
       ) : null}
       {count > 0 ? (
         <div className="notice" style={{ marginBottom: 16 }} role="alert">
           <Pill tone="crit">{count === 1 ? '1 dato no válido' : `${String(count)} datos no válidos`}</Pill>
           <p>
-            No se guardó nada. Corrige los campos marcados.
+            No se guardó nada. Corrija los campos marcados.
             {unplaced.map(([key, message]) => (
               <span key={key} style={{ display: 'block' }}>
                 {message}

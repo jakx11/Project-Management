@@ -76,7 +76,7 @@ describe('T232: ImportDetail', () => {
         sourceId: 'P-019',
         name: '<b>Telemetría</b> =SUM(A1:A3)',
         fills: [
-          { section: 'general', label: 'Comentario de estatus', value: '<b>negrita</b>' },
+          { section: 'general', label: 'Comentario de estado', value: '<b>negrita</b>' },
           { section: 'general', label: 'Presupuesto aprobado (USD)', value: '=SUM(A1:A3)' },
         ],
       }),

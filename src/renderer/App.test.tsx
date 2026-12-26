@@ -193,7 +193,7 @@ describe('T021: primera ejecución (CA-30, comportamiento «Carpeta del equipo e
     });
     renderApp(client, '#/carpeta');
     await userEvent.click(await screen.findByRole('button', { name: 'Elegir subcarpeta' }));
-    const dialog = screen.getByRole('dialog', { name: 'Tu subcarpeta' });
+    const dialog = screen.getByRole('dialog', { name: 'Su subcarpeta' });
     const field = within(dialog).getByLabelText('Nombre de la subcarpeta');
     expect(document.activeElement).toBe(field);
     const save = within(dialog).getByRole('button', { name: 'Guardar subcarpeta' }) as HTMLButtonElement;
@@ -296,7 +296,7 @@ describe('T032: tras reconstruir la base sin saber la subcarpeta', () => {
     });
     renderApp(client, '#/');
 
-    const notice = await screen.findByText(/no se pudo saber en qué subcarpeta publicabas/);
+    const notice = await screen.findByText(/no se pudo saber en qué subcarpeta publicaba/);
     expect(notice).toBeTruthy();
     expect(screen.queryByText(/^Opcional\./)).toBeNull();
     await expectNoViolations();
@@ -306,7 +306,7 @@ describe('T032: tras reconstruir la base sin saber la subcarpeta', () => {
 
     expect(setSubfolder).toHaveBeenCalledWith('ana');
     await waitFor(() => expect(window.location.hash).toBe('#/'));
-    expect(await screen.findByText('Aún no tienes proyectos en esta app.')).toBeTruthy();
+    expect(await screen.findByText('Aún no tiene proyectos en esta app.')).toBeTruthy();
   });
 
   it('la pantalla de recuperar sigue disponible mientras falta la subcarpeta', async () => {
@@ -318,7 +318,7 @@ describe('T032: tras reconstruir la base sin saber la subcarpeta', () => {
     });
     renderApp(client, '#/recuperar');
     expect(await screen.findByRole('heading', { level: 1, name: 'Recuperar mis proyectos' })).toBeTruthy();
-    expect(screen.queryByText(/no se pudo saber en qué subcarpeta publicabas/)).toBeNull();
+    expect(screen.queryByText(/no se pudo saber en qué subcarpeta publicaba/)).toBeNull();
   });
 
   it('sin la marca, la subcarpeta sigue siendo opcional y Mis proyectos no la pide', async () => {
@@ -328,8 +328,8 @@ describe('T032: tras reconstruir la base sin saber la subcarpeta', () => {
       teamFolder: { problems: () => ok([]) },
     });
     renderApp(client, '#/');
-    expect(await screen.findByText('Aún no tienes proyectos en esta app.')).toBeTruthy();
-    expect(screen.queryByText(/no se pudo saber en qué subcarpeta publicabas/)).toBeNull();
+    expect(await screen.findByText('Aún no tiene proyectos en esta app.')).toBeTruthy();
+    expect(screen.queryByText(/no se pudo saber en qué subcarpeta publicaba/)).toBeNull();
   });
 });
 

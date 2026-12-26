@@ -41,11 +41,11 @@ const REASONS = {
   invalidJson: 'El archivo no es un JSON válido.',
   noMeta: 'No tiene la sección «meta» con módulo y versión.',
   notDownloaded:
-    'El archivo no está descargado en este equipo o no se pudo leer. Ábrelo en el Explorador para que OneDrive lo descargue.',
+    'El archivo no está descargado en este equipo o no se pudo leer. Ábralo en el Explorador para que OneDrive lo descargue.',
   noPermission: 'No hay permiso para leer el archivo.',
   tooBig: 'El archivo es demasiado grande para ser una copia publicada (más de 5 MB).',
   folderUnreadable: 'No se pudo leer esta carpeta.',
-  link: 'Es un acceso directo o enlace; no se sigue. Copia los archivos a una carpeta real.',
+  link: 'Es un acceso directo o enlace; no se sigue. Copie los archivos a una carpeta real.',
 } as const;
 
 class TooBigError extends Error {
@@ -163,7 +163,7 @@ export function parseCopyText<T>(
     typeof version === 'number' && Number.isInteger(version) ? options.schemas[version] : undefined;
   if (schema === undefined) {
     return {
-      reason: `Versión de formato desconocida (${String(version)}). Esta app entiende ${knownVersions(options)}. Actualiza la app.`,
+      reason: `Versión de formato desconocida (${String(version)}). Esta app entiende ${knownVersions(options)}. Actualice la app.`,
     };
   }
 

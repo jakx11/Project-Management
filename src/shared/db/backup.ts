@@ -37,8 +37,8 @@ export type BackupResult =
 const FAILED: BackupResult = {
   ok: false,
   message:
-    'No se pudo guardar la copia de seguridad que se hace antes de actualizar la base de datos, así que no se actualizó nada. ' +
-    'Tus datos no cambiaron. Vuelve a intentarlo; si sigue fallando, avisa a TI.',
+    'Sus datos no cambiaron: no se pudo hacer la copia de seguridad previa a la actualización. ' +
+    'Vuelva a intentarlo; si sigue fallando, avise a TI.',
 };
 
 const copyWithoutOverwriting = (from: string, to: string): void =>

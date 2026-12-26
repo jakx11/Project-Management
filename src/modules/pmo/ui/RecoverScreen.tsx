@@ -89,7 +89,7 @@ export function RecoverScreen({
         at: new Date().toISOString(),
       };
     } catch {
-      return { status: 'error', message: 'No se pudo buscar en la carpeta del equipo. Vuelve a intentarlo.' };
+      return { status: 'error', message: 'No se pudo buscar en la carpeta del equipo. Vuelva a intentarlo.' };
     }
   }, [client]);
 
@@ -126,7 +126,7 @@ export function RecoverScreen({
       const result = await client.recovery.rebuild();
       if (!result.ok) {
         if (result.code === 'Cancelled') {
-          setFailure('No se eligió ninguna carpeta. No se cambió nada: tu base dañada sigue donde estaba.');
+          setFailure('No se eligió ninguna carpeta. No se cambió nada: su base dañada sigue donde estaba.');
           return;
         }
         setFailure(result.message);
@@ -138,7 +138,7 @@ export function RecoverScreen({
       setLoad({ status: 'loading' });
       await onChanged();
     } catch {
-      setFailure('No se pudo reconstruir la base. Vuelve a intentarlo.');
+      setFailure('No se pudo reconstruir la base. Vuelva a intentarlo.');
     } finally {
       setBusy(false);
     }
@@ -176,12 +176,12 @@ export function RecoverScreen({
     return (
       <>
         {header}
-        <p className="sub">Tu base de datos local no se pudo abrir, así que no hay proyectos que mostrar.</p>
+        <p className="sub">Su base de datos local no se pudo abrir, así que no hay proyectos que mostrar.</p>
         <div className="notice section-gap">
-          <Pill tone="warn">Actualiza la app</Pill>
+          <Pill tone="warn">Actualice la app</Pill>
           <p>
-            {state.dbError ?? 'La base de datos es de una versión más nueva.'} Instala la versión más reciente
-            de PULSE PMO y vuelve a abrirla: tus proyectos siguen en tu base. No se movió ni se borró nada.
+            {state.dbError ?? 'La base de datos es de una versión más nueva.'} Instale la versión más reciente
+            de PULSE PMO y ábrala de nuevo: sus proyectos siguen intactos en su base.
           </p>
         </div>
       </>
@@ -192,16 +192,16 @@ export function RecoverScreen({
     return (
       <>
         {header}
-        <p className="sub">Tu base de datos local no se pudo abrir, así que no hay proyectos que mostrar.</p>
+        <p className="sub">Su base de datos local no se pudo abrir, así que no hay proyectos que mostrar.</p>
         <div className="notice section-gap">
           <Pill tone="warn">Problema pasajero</Pill>
           <p>
             {state.dbError ?? 'No se pudo abrir la base de datos.'} Puede que otro programa la esté usando o
-            que el disco no respondiera. No se movió ni se borró nada.
+            que el disco no respondiera; no se movió ni se borró nada.
           </p>
           {retried ? (
             <p role="status">
-              La base sigue sin poder abrirse. Cierra los programas que puedan usarla y vuelve a intentarlo.
+              La base sigue sin abrirse. Cierre los programas que puedan usarla y vuelva a intentarlo.
             </p>
           ) : null}
           <div className="act">
@@ -218,13 +218,13 @@ export function RecoverScreen({
     return (
       <>
         {header}
-        <p className="sub">Tu base de datos local no se pudo abrir, así que no hay proyectos que mostrar.</p>
+        <p className="sub">Su base de datos local no se pudo abrir, así que no hay proyectos que mostrar.</p>
         <div className="notice section-gap">
           <Pill tone="crit">Base no disponible</Pill>
           <p>
             {state.dbError ?? 'No se pudo abrir la base de datos.'} Al recuperar, la base dañada se guarda
-            aparte con la fecha, no se borra; se crea una base nueva, la app te pide la carpeta del equipo y
-            trae tus proyectos desde las copias que publicaste.
+            aparte; la app crea una nueva y trae sus copias publicadas. La base apartada lleva la fecha en su
+            nombre.
           </p>
           {failure === null ? null : (
             <p className="err" role="alert">
@@ -272,7 +272,7 @@ export function RecoverScreen({
         kept: skipped,
       });
     } catch {
-      setFailure('No se pudo recuperar. Lo que ya estaba en tu app no se tocó. Vuelve a intentarlo.');
+      setFailure('No se pudo recuperar. Lo que ya estaba en su app no se tocó. Vuelva a intentarlo.');
     } finally {
       setBusy(false);
     }
@@ -303,8 +303,8 @@ export function RecoverScreen({
         <div className="notice section-gap" role="status">
           <Pill tone="good">Base dañada guardada aparte</Pill>
           <p>
-            Se guardó como <span className="mono">{archivedAs}</span>. No se borró: puedes conservarla o
-            entregarla a quien te dé soporte.
+            Se guardó como <span className="mono">{archivedAs}</span>. No se borró: puede conservarla o
+            entregarla a quien le dé soporte.
           </p>
         </div>
       )}
@@ -383,7 +383,7 @@ export function RecoverScreen({
             {done.restored.length === 1
               ? '1 proyecto está'
               : `${String(done.restored.length)} proyectos están`}{' '}
-            otra vez en tu app: {joinIds(done.restored)}.
+            otra vez en su app: {joinIds(done.restored)}.
             {done.kept.length === 0
               ? ''
               : ` ${joinIds(done.kept)} ${done.kept.length === 1 ? 'se mantuvo como estaba' : 'se mantuvieron como estaban'}.`}
@@ -397,7 +397,7 @@ export function RecoverScreen({
       )}
       <section className="panel section-gap" aria-labelledby="h-copias">
         <div className="panel-h">
-          <h2 id="h-copias">Tus copias publicadas</h2>
+          <h2 id="h-copias">Sus copias publicadas</h2>
           <span className="meta">
             {folderMissing
               ? null
@@ -405,15 +405,15 @@ export function RecoverScreen({
                 ? 'Buscando en la carpeta del equipo…'
                 : ready === null
                   ? null
-                  : `${String(found.length)} encontradas${conflicts.length > 0 ? ` · ${String(conflicts.length)} ya ${conflicts.length === 1 ? 'está' : 'están'} en tu app` : ''}`}
+                  : `${String(found.length)} encontradas${conflicts.length > 0 ? ` · ${String(conflicts.length)} ya ${conflicts.length === 1 ? 'está' : 'están'} en su app` : ''}`}
           </span>
         </div>
         {folderMissing ? (
           <div className="notice">
             <Pill tone="warn">Sin carpeta</Pill>
             <p>
-              La carpeta del equipo no está disponible: no se pueden buscar copias. Vuelve a conectar OneDrive
-              o elige la carpeta otra vez.
+              La carpeta del equipo no está disponible. Vuelva a conectar OneDrive o elija la carpeta otra vez
+              para buscar copias.
             </p>
             <div className="act">
               <a className="btn" href={hrefOf.folder}>
@@ -437,7 +437,7 @@ export function RecoverScreen({
           <div className="empty">
             <p>
               No hay copias publicadas por {state.author} en la carpeta del equipo ni en sus subcarpetas. Si
-              publicaste con otro usuario de Windows, entra con ese usuario.
+              publicó con otro usuario de Windows, entre con ese usuario.
             </p>
           </div>
         ) : (
@@ -468,7 +468,7 @@ export function RecoverScreen({
                     <th>ID</th>
                     <th>Proyecto</th>
                     <th className="r">Publicada</th>
-                    <th>En tu app</th>
+                    <th>En su app</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -505,7 +505,7 @@ export function RecoverScreen({
                         <td className="r l2" data-label="Publicada">
                           {when(f.publishedAt)}
                         </td>
-                        <td className="l2" data-label="En tu app">
+                        <td className="l2" data-label="En su app">
                           {isConflict ? (
                             <>
                               <Pill tone="warn">Ya existe</Pill>
@@ -534,7 +534,7 @@ export function RecoverScreen({
                     : `${count(chosen.length, 'elegida', 'elegidas')}.`}
                   {skipped.length === 0
                     ? ''
-                    : ` ${joinIds(skipped)} ${skipped.length === 1 ? 'no está marcada porque ya existe' : 'no están marcadas porque ya existen'} en tu app.`}
+                    : ` ${joinIds(skipped)} ${skipped.length === 1 ? 'no está marcada porque ya existe' : 'no están marcadas porque ya existen'} en su app.`}
                 </span>
                 {failure === null ? null : (
                   <span className="err" role="alert">
@@ -584,7 +584,7 @@ export function RecoverScreen({
       ) : null}
       {askedRef === undefined ? null : (
         <Dialog
-          title={`¿Reemplazar ${askedRef.id} en tu app?`}
+          title={`¿Reemplazar ${askedRef.id} en su app?`}
           onClose={closeAsk}
           foot={
             <>
@@ -606,11 +606,11 @@ export function RecoverScreen({
           }
         >
           <p className="sub">
-            Tu app ya tiene «{askedRef.name}» con el ID {askedRef.id}. Si lo reemplazas, lo que capturaste en
-            la app después de la última publicación se pierde y queda la copia publicada.
+            Su app ya tiene «{askedRef.name}» con el ID {askedRef.id}. Si lo reemplaza, pierde lo capturado
+            después de la última publicación y queda la copia publicada.
           </p>
           <dl className="kv" style={{ marginTop: 0 }}>
-            <dt>En tu app</dt>
+            <dt>En su app</dt>
             <dd>
               {askedLocal === undefined ? (
                 'sin datos'
@@ -639,7 +639,7 @@ function Skeleton() {
             <th>ID</th>
             <th>Proyecto</th>
             <th className="r">Publicada</th>
-            <th>En tu app</th>
+            <th>En su app</th>
           </tr>
         </thead>
         <tbody>

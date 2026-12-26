@@ -46,7 +46,7 @@ export function PointDialog({
   };
   const submit = () => {
     if (draft.text.trim() === '') {
-      setShown((e) => ({ ...e, text: 'Escribe el punto de verificación.' }));
+      setShown((e) => ({ ...e, text: 'Escriba el punto de verificación.' }));
       return;
     }
     setShown(onApply(draft));

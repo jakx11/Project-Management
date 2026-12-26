@@ -131,8 +131,8 @@ const KEY_DATE_COLUMNS: readonly ColumnDef[] = [
 const PROJECT_LABELS: readonly ColumnDef[] = [
   def('name', 'Proyecto'),
   def('bookProjectId', 'ID en el portafolio', ['ID en el portafolio (opcional)']),
-  def('businessOwner', 'Dueño del Negocio'),
-  def('itBusinessPartner', 'Socio de Negocio de TI'),
+  def('businessOwner', 'Dueño del negocio'),
+  def('itBusinessPartner', 'Socio de negocio de TI'),
   def('projectManager', 'Gerente de proyecto'),
   def('sponsor', 'Patrocinador'),
   def('governanceLevel', 'Nivel de gobierno'),

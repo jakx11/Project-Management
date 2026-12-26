@@ -517,7 +517,9 @@ describe('EDGE-1: sin fechas o sin clasificar', () => {
     expect(row?.unclassifiedReason).toMatch(/^Sin clasificar: falta/);
     expect(row?.warnings).toContain('aviso del lector');
     expect(row?.warnings.some((w) => w.startsWith('Sin clasificar'))).toBe(true);
-    expect(row?.warnings.some((w) => /sin fechas/i.test(w))).toBe(true);
+    expect(row?.warnings.some((w) => /sin inicio planificado o fin planificado del proyecto/i.test(w))).toBe(
+      true,
+    );
     expect(s.kpis.projects).toEqual({
       total: 2,
       byLevel: { Simple: 0, Estándar: 1, Estratégico: 0 },
@@ -554,7 +556,9 @@ describe('EDGE-1: sin fechas o sin clasificar', () => {
     });
     const row = summarize([p], opts()).rows[0];
     expect(row?.level).toBeNull();
-    expect(row?.warnings.some((w) => /sin fechas/i.test(w))).toBe(false);
+    expect(row?.warnings.some((w) => /sin inicio planificado o fin planificado del proyecto/i.test(w))).toBe(
+      false,
+    );
     expect(row?.health).toBe('Crítico');
   });
   it('señales sin datos de presupuesto no calculan y no rompen', () => {

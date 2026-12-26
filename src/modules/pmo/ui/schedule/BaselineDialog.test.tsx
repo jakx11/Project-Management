@@ -21,7 +21,7 @@ describe('T336: línea base (CR-20, D-3)', () => {
     const dialog = screen.getByRole('dialog', { name: 'Fijar línea base' });
     expect(
       within(dialog).getByText(
-        /Copia el inicio planificado y el fin planificado de cada una de las 3 tareas/,
+        /Se copian el inicio planificado y el fin planificado de las 3 tareas a su línea base/,
       ),
     ).toBeTruthy();
     expect(within(dialog).getByText('2027-03-10 (hoy)')).toBeTruthy();

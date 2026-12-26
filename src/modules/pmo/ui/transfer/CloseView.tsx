@@ -321,7 +321,7 @@ export function CloseView({
         </div>
         {transfer.lessons.length === 0 ? (
           <div className="empty">
-            <p>Sin lecciones todavía. Agrega la primera: qué aprendió el equipo y quién la mantiene.</p>
+            <p>Sin lecciones todavía. Agregue la primera: qué aprendió el equipo y quién la mantiene.</p>
           </div>
         ) : (
           transfer.lessons.map((l, i) => (

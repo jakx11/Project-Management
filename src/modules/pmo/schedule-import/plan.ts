@@ -634,8 +634,8 @@ function projectDatumNotices(book: ScheduleBookRead, project: Project): string[]
   const p = book.project;
   const data: [string, string | null, string | null][] = [
     ['Proyecto', g.name, p.name],
-    ['Dueño del Negocio', g.businessOwner, p.businessOwner],
-    ['Socio de Negocio de TI', g.itBusinessPartner, p.itBusinessPartner],
+    ['Dueño del negocio', g.businessOwner, p.businessOwner],
+    ['Socio de negocio de TI', g.itBusinessPartner, p.itBusinessPartner],
     ['Gerente de proyecto', g.projectManager, p.projectManager],
     ['Patrocinador', g.sponsor, p.sponsor],
     ['Inicio planificado del proyecto', g.startDate, p.startDate],

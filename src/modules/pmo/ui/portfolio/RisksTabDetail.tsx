@@ -19,7 +19,7 @@ export function RiskDetail({ item, row, openProject }: Props) {
     <section className="panel" aria-labelledby="rtab-h-det">
       <div className="panel-h">
         <h2 id="rtab-h-det">Detalle del riesgo</h2>
-        <span className="meta">elige uno en la lista</span>
+        <span className="meta">elija uno en la lista</span>
       </div>
       <div aria-live="polite">
         {item === null ? (

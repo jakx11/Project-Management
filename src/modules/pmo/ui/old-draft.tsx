@@ -44,10 +44,10 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
 function describe(section: OldDraftSection, draft: Draft): string {
   if (section === 'general')
-    return 'Quedó un borrador de Datos generales de antes del cronograma, con un % de avance capturado. El % ya no se captura; puedes guardarlo como referencia o descartarlo.';
+    return 'Quedó un borrador de Datos generales anterior al cronograma, con un % de avance. El % ya no se captura; puede guardarlo como referencia o descartarlo.';
   const id = str(draft.milestoneId).trim();
   const what = str(draft.editing) === 'new' ? `agrega ${id || 'un hito'}` : `cambia ${id || 'un hito'}`;
-  return `Quedó un borrador de Hitos de antes del cronograma: ${what}. Los hitos ya no se capturan; puedes guardarlo como referencia o descartarlo.`;
+  return `Quedó un borrador de Hitos de antes del cronograma: ${what}. Los hitos ya no se capturan; puede guardarlo como referencia o descartarlo.`;
 }
 
 /** Lo que el servicio recibe al guardar el borrador antiguo como referencia, o el motivo de que no se pueda. */
@@ -65,13 +65,13 @@ function toRows(
     const converted = formToGeneral(form, pct, view.general.scheduleMode);
     return converted.ok
       ? { ok: true, rows: converted.value }
-      : { ok: false, message: 'El borrador tiene datos no válidos. Descártalo.' };
+      : { ok: false, message: 'El borrador tiene datos no válidos. Descártelo.' };
   }
   const form: MilestoneForm = { ...EMPTY_MILESTONE };
   for (const k of Object.keys(form))
     if (typeof draft[k] === 'string') form[k as keyof MilestoneForm] = str(draft[k]);
   const row = formToMilestone(form);
-  if (!row.ok) return { ok: false, message: 'El borrador no tiene nombre de hito. Descártalo.' };
+  if (!row.ok) return { ok: false, message: 'El borrador no tiene nombre de hito. Descártelo.' };
   const rows: MilestoneRecord[] = [...view.milestones];
   const editing = str(draft.editing);
   const at = editing === '' || editing === 'new' ? -1 : Number(editing);
@@ -129,7 +129,7 @@ export function OldDraftNotice({
       if (result.ok) onDone();
       else setFailure(result.message);
     } catch {
-      setFailure('No se pudo descartar. Vuelve a intentarlo.');
+      setFailure('No se pudo descartar. Vuelva a intentarlo.');
     } finally {
       setBusy(false);
     }

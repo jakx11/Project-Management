@@ -136,7 +136,7 @@ describe('readScheduleBook, caso 4: qué libro es', () => {
   it('libro de portafolio (tiene Proyectos y no Cronograma): código ProjectsBook', async () => {
     expect(await readNamed('portfolioBook')).toEqual({
       unreadable:
-        'Este es un libro de proyectos, no de cronograma. Impórtalo desde Mis proyectos con «Importar desde Excel».',
+        'Este es un libro de proyectos, no de cronograma. Impórtelo desde Mis proyectos con «Importar desde Excel».',
       code: 'ProjectsBook',
     });
   });
@@ -148,7 +148,7 @@ describe('readScheduleBook, caso 4: qué libro es', () => {
   it('_meta pmo-cronograma de versión futura: código NewerScheduleBook', async () => {
     expect(await readNamed('futureMeta')).toEqual({
       unreadable:
-        'Este libro de cronograma es de una versión más nueva de PULSE PMO. Actualiza la app para importarlo.',
+        'Este libro de cronograma es de una versión más nueva de PULSE PMO. Actualice la app para importarlo.',
       code: 'NewerScheduleBook',
     });
   });
@@ -392,15 +392,15 @@ describe('readScheduleBook, caso 12: el mismo libro dos veces', () => {
 
 describe('readScheduleBook, caso 13: errores del libro no confiable (CR-35)', () => {
   const FILE_ERRORS: [ScheduleBookName, string][] = [
-    ['xlsm', 'Este formato (.xlsm, con macros) no se admite. Guarda el libro como .xlsx.'],
-    ['xls', 'Este formato (.xls, Excel antiguo) no se admite. Guarda el libro como .xlsx.'],
+    ['xlsm', 'Este formato (.xlsm, con macros) no se admite. Guarde el libro como .xlsx.'],
+    ['xls', 'Este formato (.xls, Excel antiguo) no se admite. Guarde el libro como .xlsx.'],
     ['damaged', 'El archivo está dañado y no se puede abrir como libro de Excel (.xlsx).'],
-    ['encrypted', 'El archivo está protegido con contraseña y no se puede leer. Guárdalo sin contraseña.'],
+    ['encrypted', 'El archivo está protegido con contraseña y no se puede leer. Guárdelo sin contraseña.'],
     ['over10MB', 'El archivo es demasiado grande para ser un libro PULSE (más de 10 MB).'],
     ['zipBomb', 'El libro es demasiado grande una vez abierto para ser un libro PULSE.'],
     [
       'embeddedImage',
-      'El libro contiene elementos que un libro PULSE no lleva (imágenes, macros u otros archivos incrustados). Guárdalo sin ellos.',
+      'El libro contiene elementos que un libro PULSE no lleva (imágenes, macros u otros archivos incrustados). Guárdelo sin ellos.',
     ],
     ['tooManyRows', 'Una hoja tiene demasiadas filas para ser un libro PULSE (más de 2 000).'],
   ];

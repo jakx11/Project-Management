@@ -198,7 +198,7 @@ function TransferEditor({
             {errorList.length === 1 ? '1 dato no válido' : `${String(errorList.length)} datos no válidos`}
           </Pill>
           <p>
-            No se guardó nada. Corrige lo marcado.
+            No se guardó nada. Corrija lo marcado.
             {errorList.slice(0, 8).map((message) => (
               <span key={message} style={{ display: 'block' }}>
                 {message}

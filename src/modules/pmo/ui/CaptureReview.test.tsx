@@ -26,7 +26,7 @@ describe('M1 y S1: borrador pendiente', () => {
     const user = userEvent.setup();
     const { client, saveDraft } = sectionClient({ draft: r03Draft() });
     showSection(client, 'raid');
-    await screen.findByText(/Lo que escribiste quedó guardado como borrador/);
+    await screen.findByText(/Lo que escribió quedó guardado como borrador/);
     await user.click(screen.getByRole('button', { name: 'Rotación del integrador' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     await user.click(screen.getAllByRole('button', { name: 'Agregar fila' })[0] as HTMLElement);
@@ -51,7 +51,7 @@ describe('M1 y S1: borrador pendiente', () => {
     showSection(client, 'raid');
     await user.click(screen.getByRole('button', { name: 'Rotación del integrador' }));
     await user.click(within(dialog()).getByRole('button', { name: 'Cerrar' }));
-    expect(screen.queryByText(/Lo que escribiste quedó guardado|Dejaste sin guardar/)).toBeNull();
+    expect(screen.queryByText(/Lo que escribió quedó guardado|Dejaste sin guardar/)).toBeNull();
     await waitFor(() => expect(discardDraft).toHaveBeenCalledWith('P-014:raid'));
     await user.click(screen.getByRole('button', { name: 'Ventana de parada de planta sin confirmar' }));
     expect(screen.getByRole('dialog', { name: 'Editar R-03' })).toBeTruthy();

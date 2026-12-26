@@ -116,7 +116,7 @@ describe('T611: «Personal y equipos»', () => {
     await table('Personal y equipos');
     for (const add of screen.getAllByRole('button', { name: 'Agregar persona' }))
       expect(add.getAttribute('aria-disabled')).toBe('true');
-    expect(screen.getByText('Llegaste al máximo de 30 personas.')).toBeTruthy();
+    expect(screen.getByText('Llegó al máximo de 30 personas.')).toBeTruthy();
   });
 });
 

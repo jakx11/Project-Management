@@ -216,7 +216,7 @@ export function RowList<K extends ListKey>({
         {addButton}
         {full ? (
           <span id={fullId} className="muted">
-            Llegaste al máximo de {max} {nouns}.
+            Llegó al máximo de {max} {nouns}.
           </span>
         ) : null}
       </div>

@@ -160,7 +160,7 @@ describe('T117: sin proyecto elegido', () => {
   it('sin proyectos muestra un estado vacío claro, sin botones', () => {
     show([], null);
     expect(screen.getByRole('heading', { level: 2, name: 'Proyecto' })).toBeTruthy();
-    expect(screen.getByText(/Elige un proyecto en el selector de la barra de filtros/)).toBeTruthy();
+    expect(screen.getByText(/Elija un proyecto en el selector de la barra de filtros/)).toBeTruthy();
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 

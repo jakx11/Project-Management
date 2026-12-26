@@ -75,15 +75,15 @@ export function BaselineDialog({
               </dd>
               <dt>Nueva</dt>
               <dd>
-                fecha de hoy {today} · {String(withDates)} tareas con fechas plan;{' '}
+                fecha de hoy {today} · {String(withDates)} tareas con fechas planificadas;{' '}
                 {String(leaves.length - withDates)} sin fechas
               </dd>
             </dl>
           </>
         ) : (
           <p className="sub">
-            Copia el inicio planificado y el fin planificado de cada una de las {String(leaves.length)} tareas
-            a su inicio base y fin base. Si hay cambios sin guardar, se guardan con la línea base.
+            Se copian el inicio planificado y el fin planificado de las {String(leaves.length)} tareas a su
+            línea base. Los cambios sin guardar se guardan con ella.
           </p>
         )}
       </div>

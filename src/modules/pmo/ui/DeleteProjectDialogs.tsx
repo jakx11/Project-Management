@@ -7,7 +7,7 @@ import { Pill } from '../../../renderer/ui/Pill';
 // Eliminar un proyecto (CA-03): dos confirmaciones seguidas. La segunda ofrece guardar antes en Excel. El foco
 // inicial va siempre en el botón seguro («No» / «Cancelar»), nunca en el destructivo.
 
-export const DELETE_ASK = '¿Está seguro que desea eliminar el proyecto?';
+export const DELETE_ASK = '¿Está seguro de que desea eliminar el proyecto?';
 
 export const deleteWarning = (label: string): string =>
   `Usted está eliminando el proyecto ${label}, si continúa, no podrá recuperar el proyecto. Si no está seguro de eliminarlo por completo, se recomienda que haga una exportación a Excel para recuperarlo en el futuro. ¿Cómo procedo?`;
@@ -105,7 +105,7 @@ function ConfirmDialog({
       else if (result.code === 'Cancelled') setCancelledSave(true);
       else setExported({ kind: 'error', message: result.message });
     } catch {
-      setExported({ kind: 'error', message: 'No se pudo guardar en Excel. Vuelve a intentarlo.' });
+      setExported({ kind: 'error', message: 'No se pudo guardar en Excel. Vuelva a intentarlo.' });
     } finally {
       setBusy(false);
     }
@@ -123,7 +123,7 @@ function ConfirmDialog({
       }
       setFailure(result.message);
     } catch {
-      setFailure('No se pudo eliminar el proyecto. Vuelve a intentarlo.');
+      setFailure('No se pudo eliminar el proyecto. Vuelva a intentarlo.');
     } finally {
       setBusy(false);
     }
@@ -140,7 +140,7 @@ function ConfirmDialog({
             Guardar en Excel
           </button>
           <button className="btn" type="button" disabled={busy} onClick={() => void remove()}>
-            Eliminar Por Completo
+            Eliminar por completo
           </button>
           <button className="btn primary" type="button" ref={safe} onClick={onCancel}>
             Cancelar

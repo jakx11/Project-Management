@@ -174,7 +174,7 @@ status: approved
 - Críticos pendientes: _(estado 01)_
 - Transferencia y cierre _(estado 01)_
 - Transferencia creada _(estado 01)_
-- Se creó con la plantilla PULSE: 44 puntos en 7 grupos (28 críticos), 10 contratos, 6 firmas y una fase «Proyecto completo». Nada se guarda hasta que pulses «Guardar transferencia». _(estado 01)_
+- Plantilla PULSE: 44 puntos en 7 grupos (28 críticos), 10 contratos, 6 firmas y una fase «Proyecto completo». Pulse «Guardar transferencia» para guardar. _(estado 01)_
 - Exportar a Excel (libro 27) _(estado 01)_
 - Imprimir Acta de Transferencia _(estado 01)_
 - Imprimir Acta de Aceptación Final _(estado 01)_
@@ -232,10 +232,10 @@ status: approved
 - Documento _(estado 07)_
 - 1 fase _(estado 07)_
 - Agregar fase _(estado 07)_
-- Con modalidad Definitiva solo existe «Proyecto completo». Cambia la modalidad a Parcial para agregar fases. _(estado 07)_
+- Con modalidad Definitiva solo existe «Proyecto completo». Cambie la modalidad a Parcial para agregar fases. _(estado 07)_
 - Guardar transferencia _(estado 07)_
 - 3 fases _(estado 08)_
-- Con modalidad Parcial puedes agregar, editar y quitar fases o módulos. _(estado 08)_
+- Con modalidad Parcial puede agregar, editar y quitar fases o módulos. _(estado 08)_
 - Editar fase «Fase 2 · Subestación» _(estado 09)_
 - Actas _(estado 09)_
 - Asignados a esta fase: 0 puntos y 1 pendientes. _(estado 09)_
@@ -256,7 +256,7 @@ status: approved
 - 43 de 43 puntos _(estado 14)_
 - El número depende de su posición en la lista. _(estado 14)_
 - Agregar punto _(estado 14)_
-- Renombra un grupo o agrega uno nuevo. Un grupo con puntos no se puede quitar. _(estado 15)_
+- Renombre un grupo o agregue uno nuevo. Un grupo con puntos no se puede quitar. _(estado 15)_
 - Quitar _(estado 15)_
 - Agregar grupo _(estado 15)_
 - Aplicar a los grupos _(estado 15)_
@@ -265,26 +265,26 @@ status: approved
 - Agregar pendiente _(estado 16)_
 - Abiertos: 1 Alta · 1 Media · 1 Baja. _(estado 16)_
 - Editar pendiente P-04 _(estado 17)_
-- Si la dejas vacía al cerrar, se pone la de hoy (2027-03-01). _(estado 17)_
+- Si la deja vacía al cerrar, se pone la de hoy (2027-03-01). _(estado 17)_
 - Al guardar: _(estado 17)_
 - · fecha de cierre 2027-03-01 (hoy). _(estado 17)_
 - Quitar pendiente P-04 _(estado 17)_
 - Aplicar al pendiente P-04 _(estado 17)_
 - 0 abiertos · 0 cerrados _(estado 18)_
 - Abiertos: 0 Alta · 0 Media · 0 Baja. _(estado 18)_
-- Sin pendientes todavía. Registra aquí lo que Operaciones acepta recibir con observaciones; los de severidad Alta bloquean la firma del acta. _(estado 18)_
+- Sin pendientes todavía. Registre aquí lo que Operaciones acepta recibir con observaciones; los de severidad Alta bloquean la firma del acta. _(estado 18)_
 - Contratos, garantías y servicios _(estado 19)_
 - 10 registrados · 2 por vencer · 1 vencidos _(estado 19)_
 - Agregar contrato _(estado 19)_
 - Por vencer = fin entre hoy (2027-03-01) y 90 días después. Sin fecha de fin no cuenta en ninguno. _(estado 19)_
 - Editar contrato C-01 _(estado 20)_
 - Servicio con monitoreo _(estado 20)_
-- Se copió la fecha de entrega (2027-02-10) porque la dejaste vacía al marcar «Sí». _(estado 20)_
+- Se copió la fecha de entrega (2027-02-10) porque la dejó vacía al marcar «Sí». _(estado 20)_
 - Quitar contrato C-01 _(estado 20)_
 - Aplicar al contrato C-01 _(estado 20)_
 - Editar contrato C-04 _(estado 21)_
-- Fecha de inicio no válida: escribe una fecha real, como 2027-02-01. _(estado 21)_
-- El fin (2027-01-10) es anterior al inicio. Corrige una de las dos fechas. _(estado 21)_
+- Fecha de inicio no válida: escriba una fecha real, como 2027-02-01. _(estado 21)_
+- El fin (2027-01-10) es anterior al inicio. Corrija una de las dos fechas. _(estado 21)_
 - Quitar contrato C-04 _(estado 21)_
 - Aplicar al contrato C-04 _(estado 21)_
 - Indicadores al cierre _(estado 22)_
@@ -361,9 +361,9 @@ status: approved
 - 5 de 5 proyectos _(estado 40)_
 - Transferencia ilegible: la verificación de la copia publicada no tiene un formato que la app reconozca. El resto del proyecto se muestra con normalidad. _(estado 40)_
 - ¿Quitar la fase «Fase 2 · Subestación»? _(estado 41)_
-- Tiene 1 pendiente asignado (P-01). Si la quitas, ese pendiente queda sin fase. Los puntos de la verificación no cambian. _(estado 41)_
+- Tiene 1 pendiente asignado (P-01). Si la quita, ese pendiente queda sin fase. Los puntos de la verificación no cambian. _(estado 41)_
 - No se puede quitar el grupo _(estado 42)_
-- «Documentación técnica» tiene 10 puntos. Mueve esos puntos a otro grupo o quítalos, y luego quita el grupo. _(estado 42)_
+- «Documentación técnica» tiene 10 puntos. Mueva esos puntos a otro grupo o quítelos, y luego quite el grupo. _(estado 42)_
 - Entendido _(estado 42)_
 - ¿Quitar el punto T-44? _(estado 43)_
 - Seguimiento de beneficios agendado. Los puntos siguientes cambian de número: un Excel o un acta anteriores no coincidirán. _(estado 43)_
@@ -375,16 +375,16 @@ status: approved
 - Porcentajes _(estado 44)_
 - Disponibilidad 98 se guarda como 98 % (porcentaje real en Excel). _(estado 44)_
 - Destino _(estado 44)_
-- La carpeta que elijas; la copia del equipo no cambia. _(estado 44)_
+- La carpeta que elija; la copia del equipo no cambia. _(estado 44)_
 - Borrador recuperado _(estado 47)_
 - La app se cerró antes de guardar. Se recuperaron 3 cambios; falta pulsar «Guardar transferencia». _(estado 47)_
 - Solo lectura _(estado 49)_
-- Estás viendo la copia publicada de otra persona. Puedes revisar la transferencia e imprimir las actas, pero no cambiarla. _(estado 49)_
+- Está viendo la copia publicada de otra persona. Puede revisar la transferencia e imprimir las actas, pero no cambiarla. _(estado 49)_
 - Abriendo la transferencia… _(estado 50)_
 
 ### Textos añadidos tras el plan (aprobados por el responsable el 2026-12-11, tarea T452)
 
-- Esta transferencia aún no está guardada. Guárdala para exportarla o imprimirla. _(mensaje `NotStarted`)_
+- Guarde la transferencia para exportarla o imprimirla. _(mensaje `NotStarted`)_
 - Guarda la transferencia para exportarla o imprimirla. _(explicación del botón deshabilitado)_
 - Solo lectura _(aviso de la ficha de solo lectura del Tablero, D-11)_
 - Sin transferencia guardada. _(vacío de esa ficha)_

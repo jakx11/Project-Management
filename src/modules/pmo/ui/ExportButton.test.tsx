@@ -53,7 +53,7 @@ describe('T026: exportar a Excel (CA-24)', () => {
     show(() =>
       err(
         'CannotWrite',
-        'No se pudo guardar el archivo. Si está abierto en Excel, ciérralo y vuelve a intentarlo.',
+        'No se pudo guardar el archivo. Si está abierto en Excel, ciérrelo y vuelva a intentarlo.',
       ),
     );
 
@@ -61,7 +61,7 @@ describe('T026: exportar a Excel (CA-24)', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('No se pudo exportar el proyecto');
-    expect(alert.textContent).toContain('Si está abierto en Excel, ciérralo');
+    expect(alert.textContent).toContain('Si está abierto en Excel, ciérrelo');
     expect(screen.getByRole('button', { name: 'Exportar a Excel' })).toHaveProperty('disabled', false);
     await expectNoViolations();
   });

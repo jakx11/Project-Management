@@ -2481,31 +2481,31 @@ const STATE_LABELS = { new: 'Nuevo', exists: 'Ya existe en la app', conflict: 'I
 const GROUP_LABELS = { fills: 'Se llenará', adds: 'Se agregará', differs: 'Distinto en el Excel', notices: 'Avisos' };
 const FAILED_WRITE = 'No se pudo guardar este proyecto; no se escribió nada de él.';
 const notAppliedSummary = (n) => n === 1
-  ? '1 proyecto válido quedó sin importar: con un fallo no se escribe nada. Puedes importar los demás.'
-  : `${n} proyectos válidos quedaron sin importar: con un fallo no se escribe nada. Puedes importar los demás.`;
+  ? '1 proyecto válido quedó sin importar: con un fallo no se escribe nada. Puede importar los demás.'
+  : `${n} proyectos válidos quedaron sin importar: con un fallo no se escribe nada. Puede importar los demás.`;
 const NOTHING_TO_IMPORT = 'Nada que importar: la app ya tiene todo lo que trae este libro.';
 const diffText = (app, book) => `En la app: ${app} · En el Excel: ${book}`;
 const ERROR_TEXTS = {
-  NoTeamFolder: 'Elige la carpeta del equipo o comprueba que esté accesible.',
+  NoTeamFolder: 'Elija la carpeta del equipo o compruebe que esté accesible.',
   NotXlsx: 'Solo se pueden importar libros .xlsx. Los archivos .xlsm y .xls no se aceptan.',
   FileTooBig: 'El archivo pesa más de 10 MB, el máximo que se acepta.',
   Unreadable: 'No se pudo leer el libro: {motivo del lector}.',
   NoProjects: 'El libro no trae proyectos que se puedan importar.',
   TargetNotInBook: 'El libro no trae el proyecto {id}.',
   TargetNotInApp: 'El proyecto {id} no está en la app.',
-  PreviewExpired: 'La vista previa caducó. Vuelve a elegir el archivo.',
-  PreviewStale: 'Los datos cambiaron desde la vista previa. Vuelve a elegir el archivo para verla actualizada.',
-  InvalidSelection: 'La selección no es válida. Vuelve a marcar los proyectos.',
+  PreviewExpired: 'La vista previa caducó. Vuelva a elegir el archivo.',
+  PreviewStale: 'Los datos cambiaron desde la vista previa. Vuelva a elegir el archivo para verla actualizada.',
+  InvalidSelection: 'La selección no es válida. Vuelva a marcar los proyectos.',
   NothingToUndo: 'No hay ninguna importación que deshacer.',
   UndoStale: 'Ya no se puede deshacer: hubo otro cambio de datos después de importar.',
-  CannotUnpublish: 'No se pudo retirar la copia publicada de {id} de la carpeta del equipo. No se deshizo nada; vuelve a intentarlo con la carpeta disponible.',
-  Unexpected: 'Algo falló y no se guardó nada. Vuelve a intentarlo.',
+  CannotUnpublish: 'No se pudo retirar la copia publicada de {id} de la carpeta del equipo. No se deshizo nada; vuelva a intentarlo con la carpeta disponible.',
+  Unexpected: 'Algo falló y no se guardó nada. Vuelva a intentarlo.',
 };
 const errorText = (code, v = {}) => ERROR_TEXTS[code].replace('{id}', v.id ?? '').replace('{motivo del lector}', (v.reason ?? '').trim().replace(/\.+$/, ''));
 const invalidReason = (id) => `El ID «${id}» no tiene el formato P-### de la app.`;
 const noticeIdsCreated = (noun, n, a, b) => `${n} ${noun} sin ID recibieron uno nuevo (${a} a ${b}).`;
 const noticeIdsSkipped1 = '1 hito del Excel no tiene ID y no se importó: no se puede comparar con los que ya hay.';
-const noticeDraft = (section) => `Tienes cambios sin guardar en ${SECTION_LABELS[section]}; guárdalos o descártalos y vuelve a importar.`;
+const noticeDraft = (section) => `Tiene cambios sin guardar en ${SECTION_LABELS[section]}; guárdelos o descártelos y vuelva a importar.`;
 const noticeWeights = 'Los pesos de clasificación del libro son distintos de los del equipo. Se usan los del equipo; los Parámetros no cambian.';
 const noticeRanges = 'Los rangos de presupuesto o duración del libro son distintos de los del equipo. Se usan los del equipo; los Parámetros no cambian.';
 const noticeRepeated = (id) => `${id} repetido en el libro: se usa la primera fila.`;
@@ -2802,7 +2802,7 @@ const completeHeader = (p = P014, file = true) => header({
   eyebrow: nt('Proyecto · Importación'), id: p.sourceId, lead: nt('Completar desde '), accent: 'Excel',
   meta: `<span>${esc(p.name)}</span>${file ? `<span>${nt('Archivo')}: <b class="imp-file">${FILE}</b></span>` : ''}`,
 });
-const previewNote = `<div class="titlerow"><p class="sub">${nt('Nada se guarda hasta que importes. Lo que la app ya tiene no se pisa y el Excel no cambia.')}</p>
+const previewNote = `<div class="titlerow"><p class="sub">${nt('Nada se guarda hasta que importe. Lo que la app ya tiene no se pisa y el Excel no cambia.')}</p>
   <div class="actions"><button class="btn" type="button" data-go="06-crear-cargando">${nt('Elegir otro archivo')}</button></div></div>`;
 const bookWarnings = `<div class="notice section-gap" role="status">${pill('neutral', 'wait', 'Aviso')}<p>${esc(READER.missingColumn)}</p></div>`;
 
@@ -2815,15 +2815,15 @@ function preview({ busy = false } = {}) {
 /* Inicio (antes de elegir el archivo) */
 function startPanel({ mode = 'create', notice = '', disabled = false } = {}) {
   const what = mode === 'create'
-    ? nt('Un libro PULSE .xlsx: el original de un colaborador o uno exportado por la app. Si trae varios proyectos, eliges cuáles.')
+    ? nt('Un libro PULSE .xlsx: el original de un colaborador o uno exportado por la app. Si trae varios proyectos, elija cuáles.')
     : nt('Se usa solo el proyecto del libro con el ID P-014. Se llenan los campos vacíos y se agregan los elementos nuevos.');
   return `${notice}<section class="panel section-gap" aria-labelledby="h-elegir">
     <div class="panel-h"><h2 id="h-elegir">${nt('Elegir el libro')}</h2></div>
     <div class="imp-start">
       <ol class="steps">
-        <li class="now"><span class="n">1</span><div><h3>${nt('Elige el archivo')}</h3><p>${what}</p></div></li>
-        <li><span class="n">2</span><div><h3>${nt('Revisa la vista previa')}</h3><p>${nt('Ves qué se crea, qué se llena y qué es distinto. Todavía no se guarda nada.')}</p></div></li>
-        <li><span class="n">3</span><div><h3>${nt('Importa')}</h3><p>${nt('Lo que la app ya tiene no se pisa. Puedes deshacer la última importación.')}</p></div></li>
+        <li class="now"><span class="n">1</span><div><h3>${nt('Elija el archivo')}</h3><p>${what}</p></div></li>
+        <li><span class="n">2</span><div><h3>${nt('Revise la vista previa')}</h3><p>${nt('Vea qué se crea, qué se llena y qué es distinto. Todavía no se guarda nada.')}</p></div></li>
+        <li><span class="n">3</span><div><h3>${nt('Importe')}</h3><p>${nt('Lo que la app ya tiene no se pisa. Puede deshacer la última importación.')}</p></div></li>
       </ol>
       <div class="go">
         <button class="btn primary" type="button" data-go="${mode === 'create' ? '06-crear-cargando' : '23-completar-vista-previa'}" ${disabled ? 'disabled' : ''}>${nt('Elegir archivo .xlsx')}</button>
@@ -2853,7 +2853,7 @@ const APPLIED = [
   { id: 'P-019', name: P019.name, kind: 'created', filled: 19, added: 11, pub: 'Pendiente de publicar' },
   { id: 'P-014', name: P014.name, kind: 'completed', filled: 4, added: 3, pub: 'Publicado' },
 ];
-const undoHint = `<p class="msg">${nt('Puedes deshacerla mientras no cambies otro dato ni cierres la app.')}</p>`;
+const undoHint = `<p class="msg">${nt('Puede deshacerla mientras no cambie otro dato ni cierre la app.')}</p>`;
 
 function resultPage({ title, rows, notice = '', foot }) {
   return `${importHeader(false)}${notice}
@@ -2898,7 +2898,7 @@ function newProjectDialog() {
   return `<div class="scrim open"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-h">
     <h2 id="dlg-h">Nuevo proyecto</h2>
     <p class="sub">Con el nombre basta para empezar. La clasificación y los demás datos se capturan después, en la pantalla del proyecto.</p>
-    <div class="notice" style="margin-bottom:var(--s4)">${pill('acc', 'plus', nt('Desde Excel'))}<p>${nt('¿Ya lo tienes en un libro PULSE?')}</p><div class="act"><button class="btn small" type="button" data-go="05-crear-inicio">${nt('Importar desde Excel')}</button></div></div>
+    <div class="notice" style="margin-bottom:var(--s4)">${pill('acc', 'plus', nt('Desde Excel'))}<p>${nt('¿Ya lo tiene en un libro PULSE?')}</p><div class="act"><button class="btn small" type="button" data-go="05-crear-inicio">${nt('Importar desde Excel')}</button></div></div>
     <form class="form" onsubmit="return false">
       <div class="field"><label for="f-id">ID del proyecto</label><input class="input mono" id="f-id" value="P-020" autocomplete="off" /><span class="hint">Siguiente libre entre la carpeta del equipo y tu app. Puedes escribir otro con el formato P-000.</span></div>
       <div class="field"><label for="f-tipo">Tipo de proyecto</label><input class="input" id="f-tipo" placeholder="Por ejemplo: Infraestructura OT" /></div>
@@ -2912,7 +2912,7 @@ function undoDialog() {
     <h2 id="dlg-u">${nt('¿Deshacer la importación?')}</h2>
     <div id="dlg-u-d">
       <p class="sub" style="margin-top:var(--s2)">${nt('La app vuelve a como estaba antes de importar y la carpeta del equipo se actualiza.')}</p>
-      <dl class="res-list"><dt>${nt('Se quitan')}</dt><dd><span class="mono">P-018</span> · <span class="mono">P-019</span> ${nt('(creados al importar)')} ${nt('y los borradores que hayas empezado en ellos')}</dd><dt>${nt('Vuelve a su estado anterior')}</dt><dd><span class="mono">P-014</span></dd></dl>
+      <dl class="res-list"><dt>${nt('Se quitan')}</dt><dd><span class="mono">P-018</span> · <span class="mono">P-019</span> ${nt('(creados al importar)')} ${nt('y los borradores que haya empezado en ellos')}</dd><dt>${nt('Vuelve a su estado anterior')}</dt><dd><span class="mono">P-014</span></dd></dl>
     </div>
     <div class="dialog-foot"><button class="btn" type="button" data-go="14-resultado" autofocus>${nt('Cancelar')}</button><button class="btn danger" type="button" data-go="18-deshecho">${nt('Deshacer importación')}</button></div>
   </div></div>`;
@@ -2923,7 +2923,7 @@ function undoDialog() {
 ------------------------------------------------------------------------------------------------------------------ */
 const folderOk = `<div class="k">Carpeta del equipo</div><div class="v">${pill('good', 'ok', 'Conectada')}<span>TI Energía · Proyectos</span></div>`;
 const folderNone = `<div class="k">Carpeta del equipo</div><div class="v">${pill('neutral', 'wait', 'Sin elegir')}</div>`;
-const undoOffer = `<div class="notice section-gap acc-edge" role="status">${pill('acc', 'warn', nt('Se puede deshacer'))}<p>${nt('La última importación creó <b class="mono">P-018</b> y <b class="mono">P-019</b> y completó <b class="mono">P-014</b>. Se puede deshacer hasta que cambies otro dato o cierres la app.')}</p><div class="act"><button class="btn" type="button" data-go="17-deshacer-confirmar">${nt('Deshacer importación')}</button></div></div>`;
+const undoOffer = `<div class="notice section-gap acc-edge" role="status">${pill('acc', 'warn', nt('Se puede deshacer'))}<p>${nt('La última importación creó <b class="mono">P-018</b> y <b class="mono">P-019</b> y completó <b class="mono">P-014</b>. Se puede deshacer hasta que cambie otro dato o cierre la app.')}</p><div class="act"><button class="btn" type="button" data-go="17-deshacer-confirmar">${nt('Deshacer importación')}</button></div></div>`;
 
 const STATES = [
   { id: '01-entrada-mis-proyectos', group: 'Entradas', label: 'Mis proyectos: «Importar desde Excel» junto a «Nuevo proyecto»', covers: 'AC1 · entrada en modo crear (D1)', render: () => myProjects() },

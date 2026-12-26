@@ -69,7 +69,7 @@ describe('T337: impresión del cronograma', () => {
   });
 
   it('CR-27: CannotWrite se muestra con el texto aprobado, sin ruta técnica, y nada se pierde', async () => {
-    const text = 'No se pudo guardar el archivo. Si está abierto en Excel, ciérralo y vuelve a intentarlo.';
+    const text = 'No se pudo guardar el archivo. Si está abierto en Excel, ciérrelo y vuelva a intentarlo.';
     const { client } = scheduleClient({ exportPdf: () => err('CannotWrite', text) });
     showSchedule(client, view());
     await userEvent.click(print());
@@ -85,7 +85,7 @@ describe('T337: impresión del cronograma', () => {
     showSchedule(client, view());
     await userEvent.click(print());
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toBe('No se pudo guardar el PDF. Vuelve a intentarlo.');
+    expect(alert.textContent).toBe('No se pudo guardar el PDF. Vuelva a intentarlo.');
   });
 
   it('aria-disabled mientras trabaja: sigue enfocable y no hace una segunda petición', async () => {

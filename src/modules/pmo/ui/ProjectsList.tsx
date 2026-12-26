@@ -92,7 +92,7 @@ export function ProjectsList({
       const blocked = conflicts.filter((id) => clashes.filter((c) => c === id).length === 1);
       return { status: 'ready', projects: list.value, conflicts, blocked };
     } catch {
-      return { status: 'error', message: 'No se pudo leer la lista de proyectos. Vuelve a intentarlo.' };
+      return { status: 'error', message: 'No se pudo leer la lista de proyectos. Vuelva a intentarlo.' };
     }
   }, [client]);
 
@@ -118,7 +118,7 @@ export function ProjectsList({
   if (broken) {
     return (
       <Frame
-        sub="Tus proyectos no se pueden mostrar ahora."
+        sub="Sus proyectos no se pueden mostrar ahora."
         count={null}
         canCreate={false}
         canImport={false}
@@ -126,14 +126,14 @@ export function ProjectsList({
       >
         <section className="panel section-gap" aria-labelledby="h-lista">
           <div className="panel-h">
-            <h2 id="h-lista">Proyectos en tu app</h2>
+            <h2 id="h-lista">Proyectos en su app</h2>
           </div>
           {state.dbCause === 'corrupt' ? (
             <div className="notice">
               <Pill tone="crit">Base no disponible</Pill>
               <p>
-                {state.dbError ?? 'No se pudo abrir la base de datos.'} Tus datos no se tocaron. Puedes
-                reconstruir la base desde tus copias publicadas.
+                {state.dbError ?? 'No se pudo abrir la base de datos.'} Sus datos no se tocaron; puede
+                reconstruir la base desde sus copias publicadas.
               </p>
               <div className="act">
                 <a className="btn" href={hrefOf.recover}>
@@ -143,10 +143,10 @@ export function ProjectsList({
             </div>
           ) : state.dbCause === 'newerVersion' ? (
             <div className="notice">
-              <Pill tone="warn">Actualiza la app</Pill>
+              <Pill tone="warn">Actualice la app</Pill>
               <p>
-                {state.dbError ?? 'La base de datos es de una versión más nueva.'} Instala la versión más
-                reciente de PULSE PMO y vuelve a abrirla. No se movió ni se borró nada.
+                {state.dbError ?? 'La base de datos es de una versión más nueva.'} Instale la versión más
+                reciente de PULSE PMO y ábrala de nuevo; no se movió ni se borró nada.
               </p>
             </div>
           ) : (
@@ -154,7 +154,7 @@ export function ProjectsList({
               <Pill tone="warn">Problema pasajero</Pill>
               <p>
                 {state.dbError ?? 'No se pudo abrir la base de datos.'} Puede que otro programa la esté
-                usando. No se movió ni se borró nada.
+                usando; no se movió ni se borró nada.
               </p>
               {onChanged === undefined ? null : (
                 <div className="act">
@@ -177,8 +177,8 @@ export function ProjectsList({
 
   let sub: React.ReactNode;
   if (load.status === 'loading') sub = <span className="sk" style={{ width: 340 }} />;
-  else if (load.status === 'error') sub = 'Tus proyectos no se pueden mostrar ahora.';
-  else if (projects.length === 0) sub = 'Aún no tienes proyectos en esta app.';
+  else if (load.status === 'error') sub = 'Sus proyectos no se pueden mostrar ahora.';
+  else if (projects.length === 0) sub = 'Aún no tiene proyectos en esta app.';
   else if (first !== undefined && first.health !== 'Saludable')
     sub = (
       <>
@@ -192,7 +192,7 @@ export function ProjectsList({
           : ''}
       </>
     );
-  else sub = 'Todos tus proyectos están Saludables.';
+  else sub = 'Todos sus proyectos están Saludables.';
 
   return (
     <Frame
@@ -208,13 +208,13 @@ export function ProjectsList({
               <Pill tone="crit">ID repetido</Pill>
               {load.blocked.includes(id) ? (
                 <p>
-                  <span className="mono">{id}</span> ya lo usa una copia publicada de otra persona. Tu
-                  proyecto queda pendiente de publicar hasta que reasignes su ID.
+                  <span className="mono">{id}</span> ya lo usa una copia publicada de otra persona. Su
+                  proyecto queda pendiente de publicar hasta que reasigne su ID.
                 </p>
               ) : (
                 <p>
                   <span className="mono">{id}</span> está publicado más de una vez en la carpeta del equipo.
-                  Hasta que lo cambies, el portafolio no sabe cuál es cuál.
+                  Hasta que lo cambie, el portafolio no sabe cuál es cuál.
                 </p>
               )}
               <div className="act">
@@ -241,7 +241,7 @@ export function ProjectsList({
       ) : null}
       <section className="panel section-gap" aria-labelledby="h-lista">
         <div className="panel-h">
-          <h2 id="h-lista">Proyectos en tu app</h2>
+          <h2 id="h-lista">Proyectos en su app</h2>
           <span className="meta">
             {load.status === 'ready'
               ? `${String(projects.length)} ${projects.length === 1 ? 'proyecto' : 'proyectos'} · ${String(pending)} pendiente${pending === 1 ? '' : 's'} de publicar`
@@ -270,7 +270,7 @@ export function ProjectsList({
         ) : projects.length === 0 ? (
           <div className="empty">
             <p>
-              Crea tu primer proyecto. Si ya tenías proyectos en otro equipo, recupéralos desde la carpeta del
+              Cree su primer proyecto. Si ya tenía proyectos en otro equipo, recupérelos desde la carpeta del
               equipo.
             </p>
             <a className="link" href={hrefOf.recover}>
@@ -639,7 +639,7 @@ function NewProjectDialog({
             />
             {idError === null ? (
               <span className="hint" id="h-id">
-                Siguiente libre entre la carpeta del equipo y tu app. Puedes escribir otro con el formato
+                Siguiente libre entre la carpeta del equipo y su app. Puede escribir otro con el formato
                 P-000.
               </span>
             ) : (
@@ -782,7 +782,7 @@ function ReassignDialog({
     <Dialog
       title={
         <>
-          Reasignar el ID de tu proyecto <span className="mono">{id}</span>
+          Reasignar el ID de su proyecto <span className="mono">{id}</span>
         </>
       }
       onClose={onClose}
@@ -798,7 +798,7 @@ function ReassignDialog({
       }
     >
       <p className="sub">
-        Tu proyecto «{name}» comparte ID con otra copia publicada. Cambia el tuyo; la copia vieja se borra de
+        Su proyecto «{name}» comparte ID con otra copia publicada. Cambie el suyo; la copia vieja se borra de
         la carpeta del equipo y se publica con el ID nuevo.
       </p>
       <form id="form-reasignar" className="field" onSubmit={(e) => void submit(e)} noValidate>

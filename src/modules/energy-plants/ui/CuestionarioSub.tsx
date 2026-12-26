@@ -152,7 +152,7 @@ export function CuestionarioSub({ editor }: SubProps) {
           <div className="notice plant-notice">
             <Pill tone="neutral">Requerimientos</Pill>
             <p>
-              {changed} {changed === 1 ? 'requerimiento cambió' : 'requerimientos cambiaron'} según tu
+              {changed} {changed === 1 ? 'requerimiento cambió' : 'requerimientos cambiaron'} según su
               respuesta (entre «Por confirmar» y «No»). Lo marcado a mano no se tocó.
             </p>
           </div>

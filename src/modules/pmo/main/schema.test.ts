@@ -451,7 +451,7 @@ describe('migración 4 — transferencia y cierre (CT-19)', () => {
     expect(migrate(db, UP_TO_V4)).toEqual({ ok: true, from: 3, to: 4 });
   });
 
-  it('CT-19: una base de la versión 5 (de una app más nueva) se rechaza con «Actualiza la app» y no se toca', () => {
+  it('CT-19: una base de la versión 5 (de una app más nueva) se rechaza con «Actualice la app» y no se toca', () => {
     const db = baseV3();
     expect(migrate(db, UP_TO_V4).ok).toBe(true);
     db.exec('UPDATE schema_version SET version = 5 WHERE id = 1');
@@ -462,7 +462,7 @@ describe('migración 4 — transferencia y cierre (CT-19)', () => {
       code: 'MigrationFailed',
       version: 5,
       message:
-        'La base de datos es de una versión más nueva (5) que la que entiende esta app (4). Actualiza la app.',
+        'La base de datos es de una versión más nueva (5) que la que entiende esta app (4). Actualice la app.',
       cause: 'newerVersion',
     });
     expect(dumpAll(db)).toEqual(before);

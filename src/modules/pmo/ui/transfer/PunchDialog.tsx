@@ -69,7 +69,7 @@ export function PunchDialog({
       const m = /^punchList\[0\]\.(\w+)$/.exec(issue.path);
       if (m?.[1] !== undefined) found[m[1]] ??= issue.message;
     }
-    if (candidate.description === '') found.description = 'Escribe la descripción del pendiente.';
+    if (candidate.description === '') found.description = 'Escriba la descripción del pendiente.';
     setErrors(found);
     if (Object.keys(found).length === 0) onApply(candidate);
   };

@@ -75,7 +75,7 @@ describe('T338 Datos generales sin % capturable', () => {
     const user = userEvent.setup();
     const { update } = mount(scadaView(), { name: 'SCADA Umaña II', scheduleProgressPct: '45' });
     const notice = (
-      await screen.findByText(/Quedó un borrador de Datos generales de antes del cronograma/)
+      await screen.findByText(/Quedó un borrador de Datos generales anterior al cronograma/)
     ).closest('.notice') as HTMLElement;
     expect(screen.queryByLabelText('Nombre del proyecto')).toBeNull();
     await user.click(within(notice).getByRole('button', { name: 'Guardar como referencia' }));
@@ -161,6 +161,6 @@ describe('CA-19 modo sin cronograma: el avance sale de las fechas', () => {
     mount(sinView({ startDate: null }));
     await screen.findByLabelText('Nombre del proyecto');
     expect(screen.getByText(/Sin dato/)).toBeTruthy();
-    expect(screen.getByText(/Captura el inicio y el fin planificado/)).toBeTruthy();
+    expect(screen.getByText(/Capture el inicio y el fin planificado/)).toBeTruthy();
   });
 });

@@ -718,7 +718,10 @@ describe('ejemplo de fixtures (CA-19, CR-47)', () => {
     SHEET_HEADERS[name as keyof typeof SHEET_HEADERS]
       .filter((h) => V2_NEW_COLUMNS[name] !== h)
       .map((h) => (h === 'Inicio planificado del proyecto' ? 'Fecha de inicio' : h))
-      .map((h) => (h === 'Fin planificado del proyecto' ? 'Fecha fin planificada' : h));
+      .map((h) => (h === 'Fin planificado del proyecto' ? 'Fecha fin planificada' : h))
+      .map((h) => (h === 'Dueño del negocio' ? 'Dueño del Negocio' : h))
+      .map((h) => (h === 'Socio de negocio de TI' ? 'Socio de Negocio de TI' : h))
+      .map((h) => (h === 'Comentario de estado' ? 'Comentario de estatus' : h));
 
   it('CA-19: el Excel v1 de fixtures se lee sin errores y tiene el formato v1 de la página', async () => {
     const wb = new ExcelJS.Workbook();

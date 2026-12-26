@@ -384,7 +384,7 @@
         },
         {
           "id": "E2",
-          "q": "Si existen: ¿se necesitará un enlace dedicado solo para ellos?",
+          "q": "Si existen: ¿se necesitará un enlace dedicado solo para ellas?",
           "pasos": "6, 7, 8, 9",
           "kind": "list",
           "opts": ["Sí", "No", "Por definir"]
@@ -502,7 +502,7 @@
         },
         {
           "id": "1.5",
-          "t": "Confirmar al Gerente de Proyecto de Tecnología, al Sponsor Ejecutivo y los contactos de Construcción, EPC y Tecnología.",
+          "t": "Confirmar al Gerente de Proyecto de Tecnología, al Sponsor Ejecutivo y a los contactos de Construcción, EPC y Tecnología.",
           "tipo": "Acción",
           "rol": "Equipo de construcción"
         },
@@ -1138,7 +1138,7 @@
         },
         {
           "id": "9.4",
-          "t": "Si hay PMU y RTU: integrarlos, con enlace dedicado si se definió, y activarlos en las fechas y con los acuerdos reglamentarios acordados con el ente regulatorio.",
+          "t": "Si hay PMU y RTU: integrarlas, con enlace dedicado si se definió, y activarlas en las fechas y con los acuerdos reglamentarios acordados con el ente regulatorio.",
           "tipo": "Acción",
           "rol": "Líder de Integración OT/IT"
         },
@@ -1180,7 +1180,7 @@
         },
         {
           "id": "9.11",
-          "t": "PMU y RTU operativos según los acuerdos con el ente regulatorio (si aplica).",
+          "t": "PMU y RTU operativas según los acuerdos con el ente regulatorio (si aplica).",
           "tipo": "Compuerta",
           "rol": "Gerente de Proyecto de Tecnología"
         },

@@ -176,10 +176,10 @@ describe('PortfolioTab: tabla «Estatus por proyecto»', () => {
     show(props({ projects: [...projects, dup] }));
     const row4 = tableRows().find((r) => r.textContent?.includes('P-004'));
     expect(row4?.textContent).toContain('Sin clasificar');
-    expect(row4?.textContent).toMatch(/Sin fechas de inicio o de fin/);
+    expect(row4?.textContent).toMatch(/Sin inicio planificado o fin planificado del proyecto/);
     expect(
       within(row4 as HTMLElement)
-        .getByText(/Sin fechas/)
+        .getByText(/Sin inicio planificado o fin planificado del proyecto/)
         .closest('.warnline')
         ?.querySelector('svg'),
     ).not.toBeNull();

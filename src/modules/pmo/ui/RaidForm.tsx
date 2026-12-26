@@ -127,7 +127,7 @@ export function RaidForm({
         </div>
         {view.raid.length === 0 ? (
           <EmptyList
-            text="Sin filas RAID todavía. Registra riesgos, incidencias, dependencias y supuestos: un riesgo Medio sin cerrar pone la salud en Atención y uno Alto, en Crítico."
+            text="Sin filas RAID todavía. Registre riesgos, incidencias, dependencias y supuestos: un riesgo Medio sin cerrar pone la salud en Atención y uno Alto, en Crítico."
             label="Agregar fila"
             onAdd={() => editor.openRow('new')}
           />
@@ -237,7 +237,7 @@ export function RaidForm({
             <TextField id="r-resp" kind="name" label="Responsable" {...set('owner')} />
             <Live>
               {live.level === null ? (
-                'Califica probabilidad e impacto, o marca un ancla afectada, para ver el nivel.'
+                'Califique probabilidad e impacto, o marque un ancla afectada, para ver el nivel.'
               ) : (
                 <>
                   {live.score === null ? null : (
@@ -252,7 +252,7 @@ export function RaidForm({
                     <>
                       {live.escalation.join('. ')}.{' '}
                       {anchor === null
-                        ? 'Si marcas un ancla afectada, pasa a Alto.'
+                        ? 'Si marca un ancla afectada, pasa a Alto.'
                         : `Lo eleva el ancla ${ANCHOR_LABELS[anchor]}.`}
                     </>
                   )}

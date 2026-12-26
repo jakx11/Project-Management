@@ -163,7 +163,7 @@ export function ScheduleTab({
     setFailure(null);
     if (stale) {
       setFailure(
-        'El cronograma cambió con la importación y esta pantalla no se actualizó. Cambia de pestaña y vuelve antes de guardar.',
+        'El cronograma cambió con la importación y esta pantalla no se actualizó. Cambie de pestaña y vuelva antes de guardar.',
       );
       return;
     }
@@ -255,7 +255,7 @@ export function ScheduleTab({
     else
       setDateNote(
         view.general.startDate === null
-          ? 'Escribe la fecha de inicio en «Editar datos» para calcular las fechas.'
+          ? 'Escriba el inicio planificado del proyecto en «Editar datos» para calcular las fechas.'
           : 'No hay fechas vacías que se puedan calcular.',
       );
   };
@@ -302,7 +302,7 @@ export function ScheduleTab({
           <div className="notice" style={{ marginBottom: 16 }}>
             <Pill tone="neutral">Borrador</Pill>
             <p>
-              Lo que escribías quedó guardado como borrador y se recuperó. Revísalo y guarda, o descártalo.
+              Lo que escribía quedó guardado como borrador y se recuperó. Revíselo y guárdelo, o descártelo.
             </p>
           </div>
         ) : null}
@@ -310,8 +310,8 @@ export function ScheduleTab({
           <div className="notice" style={{ marginBottom: 16 }}>
             <Pill tone="neutral">Borrador</Pill>
             <p>
-              La app se cerró mientras editabas <span className="mono">{pendingLabel(pendingRow)}</span>. Lo
-              que escribiste quedó guardado como borrador y se recuperó.
+              La app se cerró mientras editaba <span className="mono">{pendingLabel(pendingRow)}</span>. Lo
+              que escribió quedó guardado como borrador y se recuperó.
             </p>
             <div className="act">
               <button
@@ -336,7 +336,7 @@ export function ScheduleTab({
               {errorList.length === 1 ? '1 dato no válido' : `${String(errorList.length)} datos no válidos`}
             </Pill>
             <p>
-              No se guardó nada. Corrige lo marcado.
+              No se guardó nada. Corrija lo marcado.
               {errorList.slice(0, 8).map((message) => (
                 <span key={message} style={{ display: 'block' }}>
                   {message}

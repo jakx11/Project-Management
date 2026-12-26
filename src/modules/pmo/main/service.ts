@@ -29,7 +29,7 @@ import { isSection, validateSection, type ValidationIssue } from './validation';
 // conservan los guardados.
 
 const MILESTONES_READ_ONLY =
-  'Los hitos se calculan con base en el cronograma. Los capturados a mano se conservan como referencia.';
+  'Los hitos se calculan con base en el cronograma; los capturados a mano quedan como referencia.';
 
 export type ServiceErrorCode =
   | 'InvalidId'
@@ -160,12 +160,12 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
     const unfitted = digest === null ? [] : syncWithPlant(project.general, project.schedule, digest).unfitted;
     if (unfitted.length > 0)
       notices.push(
-        `No caben en las Fechas clave del cronograma (máximo 12): ${unfitted.join(', ')}. Quita alguna fecha clave propia.`,
+        `No caben en las Fechas clave del cronograma (máximo 12): ${unfitted.join(', ')}. Quite alguna fecha clave propia.`,
       );
     const cod = digest?.cod ?? null;
     if (cod !== null && project.general.startDate !== null && cod < project.general.startDate)
       notices.push(
-        `La fecha de COD del Levantamiento (${esDay(cod)}) es anterior a la fecha de inicio del proyecto y no se usa como fin planificado. Corrige una de las dos.`,
+        `La fecha de COD del Levantamiento (${esDay(cod)}) es anterior al inicio planificado del proyecto y no se usa como fin planificado. Corrija una de las dos.`,
       );
     return { ...project, computed: computeProject(project, read.params, today(), plantPort), notices };
   };
@@ -332,7 +332,7 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
             issues: [
               {
                 field: 'general.startDate',
-                message: `La fecha de inicio no puede ser posterior a la fecha de COD del Levantamiento (${esDay(cod)}). Cambia primero el COD en Levantamiento > Fechas.`,
+                message: `El inicio planificado del proyecto no puede ser posterior al COD del Levantamiento (${esDay(cod)}). Cambie primero el COD en Levantamiento > Fechas.`,
               },
             ],
           };

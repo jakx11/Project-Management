@@ -57,15 +57,15 @@ export const SCHEDULE_ERROR_TEXTS: Record<ScheduleErrorCode, string> = {
   FileTooBig: ERROR_TEXTS.FileTooBig,
   Unreadable: ERROR_TEXTS.Unreadable,
   ProjectsBook:
-    'Este es un libro de proyectos, no de cronograma. Impórtalo desde Mis proyectos con «Importar desde Excel».',
+    'Este es un libro de proyectos, no de cronograma. Impórtelo desde Mis proyectos con «Importar desde Excel».',
   NewerScheduleBook:
-    'Este libro de cronograma es de una versión más nueva de PULSE PMO. Actualiza la app para importarlo.',
+    'Este libro de cronograma es de una versión más nueva de PULSE PMO. Actualice la app para importarlo.',
   TooManyTasks: `No se puede importar: el proyecto tiene {n} tareas y el libro trae {m} nuevas; el tope es ${String(MAX_TASKS)} por cronograma. No cambió nada.`,
   TooManyKeyDates: `No se puede importar: el proyecto tiene {n} fechas clave y el libro trae {m} nuevas; el tope es ${String(MAX_KEY_DATES)} por cronograma. No cambió nada.`,
   TargetNotInApp: ERROR_TEXTS.TargetNotInApp,
   // D-10 (2026-12-07).
-  DraftPending: 'Tienes cambios sin guardar en el cronograma. Guárdalos o descártalos y vuelve a importar.',
-  ConfirmationRequired: 'Confirma la importación para continuar.',
+  DraftPending: 'Guarde o descarte los cambios del cronograma y vuelva a importar.',
+  ConfirmationRequired: 'Confirme la importación para continuar.',
   PreviewExpired: ERROR_TEXTS.PreviewExpired,
   PreviewStale: ERROR_TEXTS.PreviewStale,
   Unexpected: ERROR_TEXTS.Unexpected,
@@ -211,7 +211,7 @@ export const noticeDependencyOtherActivity = (
   appActivity: string,
   bookActivity: string,
 ): string =>
-  `Tarea ${bookText(id)}: depende de ${bookText(dep)}, que en el proyecto es «${bookText(appActivity)}» y en el libro es «${bookText(bookActivity)}». Revisa la dependencia.`;
+  `Tarea ${bookText(id)}: depende de ${bookText(dep)}, que en el proyecto es «${bookText(appActivity)}» y en el libro es «${bookText(bookActivity)}». Revise la dependencia.`;
 
 export const noticeKeyDateLinkMissing = (name: string, id: string): string =>
   `Fecha clave «${bookText(name)}»: la actividad ligada ${bookText(id)} no existe; queda «Sin actividad ligada».`;
@@ -231,7 +231,7 @@ export const noticeProjectDatumDiffers = (label: string): string =>
   `El dato «${bookText(label)}» del proyecto es distinto en el libro y no se importa.`;
 
 export const noticeBookProjectMismatch = (bookId: string, appId: string): string =>
-  `Este libro es del proyecto ${bookText(bookId)} y lo vas a importar en ${bookText(appId)}.`;
+  `Este libro es del proyecto ${bookText(bookId)} y lo va a importar en ${bookText(appId)}.`;
 
 export const noticeMetaMismatch = (id: string): string =>
   `La hoja «_meta» indica el proyecto ${bookText(id)}, pero la hoja «Proyecto» trae otro; se usa el de la hoja.`;
@@ -273,14 +273,14 @@ const CANCEL = 'Cancelar';
 
 /** CR-40: el libro es de otro proyecto. */
 export const confirmProjectIdMismatch = (bookId: string, appId: string, name: string): ConfirmationTexts => ({
-  text: `Este libro es del proyecto ${bookText(bookId)} y lo vas a importar en ${bookText(appId)} · ${bookText(name)}. ¿Importarlo de todos modos? Los datos del proyecto no cambian.`,
+  text: `Este libro es del proyecto ${bookText(bookId)} y lo va a importar en ${bookText(appId)} · ${bookText(name)}; los datos del proyecto no cambian. ¿Importarlo de todos modos?`,
   confirm: `Importar en ${bookText(appId)}`,
   cancel: CANCEL,
 });
 
 /** CR-19: la primera tarea con hitos o % de avance capturados a mano. */
 export const confirmFirstTaskWithReference = (): ConfirmationTexts => ({
-  text: 'Este proyecto tiene hitos o % de avance capturados a mano. Al importar el cronograma, los hitos y el avance pasarán a calcularse del cronograma. Lo capturado se conserva como «Referencia (capturado a mano)» y deja de contar.',
+  text: 'Este proyecto tiene hitos o % de avance capturados a mano; al importar, se calcularán del cronograma. Lo capturado queda solo como «Referencia (capturado a mano)».',
   confirm: 'Importar el cronograma',
   cancel: CANCEL,
 });

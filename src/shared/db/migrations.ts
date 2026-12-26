@@ -102,7 +102,7 @@ export function migrate(db: DatabaseSync, migrations: readonly Migration[]): Mig
     return failed(
       'newerVersion',
       from,
-      `La base de datos es de una versión más nueva (${from}) que la que entiende esta app (${latest}). Actualiza la app.`,
+      `La base de datos es de una versión más nueva (${from}) que la que entiende esta app (${latest}). Actualice la app.`,
     );
   }
   if (from === latest) return { ok: true, from, to: latest };

@@ -74,10 +74,10 @@ export interface Extent {
 }
 
 export function addPhaseRules(ws: ExcelJS.Worksheet, e: Extent): void {
-  list(ws, col('F', e.phases), inline(PHASE_STATUSES), 'Elige un estado de la lista.');
-  list(ws, col('G', e.phases), inline(CHECK_VALUES), 'Elige ☐ o ☑.');
-  list(ws, col('I', e.phases), inline(ACCEPTANCES), 'Elige una opción de la lista.');
-  list(ws, col('J', e.phases), inline(CHECK_VALUES), 'Elige ☐ o ☑.');
+  list(ws, col('F', e.phases), inline(PHASE_STATUSES), 'Elija un estado de la lista.');
+  list(ws, col('G', e.phases), inline(CHECK_VALUES), 'Elija ☐ o ☑.');
+  list(ws, col('I', e.phases), inline(ACCEPTANCES), 'Elija una opción de la lista.');
+  list(ws, col('J', e.phases), inline(CHECK_VALUES), 'Elija ☐ o ☑.');
   dates(ws, ['D', 'E', 'H', 'K'], e.phases);
 }
 
@@ -87,11 +87,11 @@ export function addPackageRules(ws: ExcelJS.Worksheet, e: Extent): void {
     ws,
     col('B', last),
     `Listas!$A$${String(FIRST)}:$A$${String(e.groups)}`,
-    'Elige un grupo de la lista.',
+    'Elija un grupo de la lista.',
   );
-  list(ws, col('D', last), inline(YES_NO), 'Elige Sí o No.');
-  list(ws, col('F', last), `Fases!$B$${String(FIRST)}:$B$${String(e.phases)}`, 'Elige una fase de la lista.');
-  list(ws, col('G', last), inline(POINT_VALUES), 'Elige ☐, ☑ o N/A.');
+  list(ws, col('D', last), inline(YES_NO), 'Elija Sí o No.');
+  list(ws, col('F', last), `Fases!$B$${String(FIRST)}:$B$${String(e.phases)}`, 'Elija una fase de la lista.');
+  list(ws, col('G', last), inline(POINT_VALUES), 'Elija ☐, ☑ o N/A.');
   dates(ws, ['H'], last);
   ws.addConditionalFormatting({
     ref: `A${String(FIRST)}:K${String(last)}`,
@@ -112,9 +112,9 @@ export function addPackageRules(ws: ExcelJS.Worksheet, e: Extent): void {
 
 export function addPunchRules(ws: ExcelJS.Worksheet, e: Extent): void {
   const last = e.punch;
-  list(ws, col('C', last), inline(SEVERITIES), 'Elige Alta, Media o Baja.');
-  list(ws, col('D', last), `Fases!$B$${String(FIRST)}:$B$${String(e.phases)}`, 'Elige una fase de la lista.');
-  list(ws, col('H', last), inline(PUNCH_STATUSES), 'Elige un estado de la lista.');
+  list(ws, col('C', last), inline(SEVERITIES), 'Elija Alta, Media o Baja.');
+  list(ws, col('D', last), `Fases!$B$${String(FIRST)}:$B$${String(e.phases)}`, 'Elija una fase de la lista.');
+  list(ws, col('H', last), inline(PUNCH_STATUSES), 'Elija un estado de la lista.');
   dates(ws, ['F', 'I'], last);
   ws.addConditionalFormatting({
     ref: `A${String(FIRST)}:J${String(last)}`,
@@ -128,9 +128,9 @@ export function addPunchRules(ws: ExcelJS.Worksheet, e: Extent): void {
 
 export function addContractRules(ws: ExcelJS.Worksheet, e: Extent): void {
   const last = e.contracts;
-  list(ws, col('B', last), inline(CONTRACT_TYPES), 'Elige un tipo de la lista.');
-  list(ws, col('I', last), inline(SERVICE_CLASSES), 'Elige una clase de la lista.');
-  list(ws, col('L', last), inline(MONITORED_VALUES), 'Elige Sí, No o N/A.');
+  list(ws, col('B', last), inline(CONTRACT_TYPES), 'Elija un tipo de la lista.');
+  list(ws, col('I', last), inline(SERVICE_CLASSES), 'Elija una clase de la lista.');
+  list(ws, col('L', last), inline(MONITORED_VALUES), 'Elija Sí, No o N/A.');
   dates(ws, ['E', 'F', 'K', 'M'], last);
   ws.addConditionalFormatting({
     ref: col('L', last),
@@ -145,8 +145,8 @@ export function addContractRules(ws: ExcelJS.Worksheet, e: Extent): void {
 }
 
 export function addDeliveryRules(ws: ExcelJS.Worksheet): void {
-  list(ws, 'B8', 'Listas!$B$6:$B$17', 'Elige un tipo de proyecto de la lista.');
-  list(ws, 'B10', inline(['Parcial (por fases o módulos)', 'Definitiva (one-shot)']), 'Elige una modalidad.');
+  list(ws, 'B8', 'Listas!$B$6:$B$17', 'Elija un tipo de proyecto de la lista.');
+  list(ws, 'B10', inline(['Parcial (por fases o módulos)', 'Definitiva (one-shot)']), 'Elija una modalidad.');
   extras(ws).dataValidations.add('B11', {
     ...common,
     type: 'date',
@@ -163,16 +163,16 @@ export function addCloseRules(ws: ExcelJS.Worksheet, e: Extent): void {
       type: 'decimal',
       operator: 'between',
       formulae: [0, 1],
-      error: 'Escribe un porcentaje entre 0% y 100%.',
+      error: 'Escriba un porcentaje entre 0% y 100%.',
     });
   extras(ws).dataValidations.add('B7', {
     ...common,
     type: 'whole',
     operator: 'greaterThanOrEqual',
     formulae: [0],
-    error: 'Escribe un número entero, 0 o más.',
+    error: 'Escriba un número entero, 0 o más.',
   });
-  list(ws, 'D16:D21', inline(CHECK_VALUES), 'Elige ☐ o ☑.');
+  list(ws, 'D16:D21', inline(CHECK_VALUES), 'Elija ☐ o ☑.');
   extras(ws).dataValidations.add('C16:C21', {
     ...common,
     type: 'date',

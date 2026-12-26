@@ -121,11 +121,11 @@ describe('readTeamFolder', () => {
     expect(readTeamFolder(root, options).problems).toEqual([
       {
         file,
-        reason: 'Versión de formato desconocida (2). Esta app entiende la versión 1. Actualiza la app.',
+        reason: 'Versión de formato desconocida (2). Esta app entiende la versión 1. Actualice la app.',
       },
       {
         file: text,
-        reason: 'Versión de formato desconocida (uno). Esta app entiende la versión 1. Actualiza la app.',
+        reason: 'Versión de formato desconocida (uno). Esta app entiende la versión 1. Actualice la app.',
       },
     ]);
   });
@@ -161,7 +161,7 @@ describe('readTeamFolder', () => {
       {
         file,
         reason:
-          'El archivo no está descargado en este equipo o no se pudo leer. Ábrelo en el Explorador para que OneDrive lo descargue.',
+          'El archivo no está descargado en este equipo o no se pudo leer. Ábralo en el Explorador para que OneDrive lo descargue.',
       },
     ]);
   });
@@ -237,7 +237,7 @@ describe('readTeamFolder', () => {
       expect(result.problems).toEqual([
         {
           file: link,
-          reason: 'Es un acceso directo o enlace; no se sigue. Copia los archivos a una carpeta real.',
+          reason: 'Es un acceso directo o enlace; no se sigue. Copie los archivos a una carpeta real.',
         },
       ]);
     } finally {

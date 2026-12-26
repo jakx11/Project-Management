@@ -46,7 +46,7 @@ export function generalToForm(general: GeneralData): GeneralForm {
 export type GeneralResult =
   { ok: true; value: GeneralData } | { ok: false; errors: Partial<Record<GeneralField, string>> };
 
-export const NUMBER_HINT = 'Escribe un número con coma decimal, por ejemplo 420.000 o 31,5.';
+export const NUMBER_HINT = 'Escriba un número con coma decimal, por ejemplo 420.000 o 31,5.';
 
 /**
  * `progressPct`: el valor de referencia guardado; el formulario no lo toca (D-6). `scheduleMode`: el modo del
@@ -71,9 +71,9 @@ export function formToGeneral(
   if (text('name') === null) errors.name = 'El nombre del proyecto es obligatorio.';
   value.name = (form.name ?? '').trim();
   if (value.phase !== null && !(PHASES as readonly string[]).includes(value.phase as string))
-    errors.phase = 'Elige una de las 7 fases PULSE.';
+    errors.phase = 'Elija una de las 7 fases PULSE.';
   if (value.status !== null && !(STATUSES as readonly string[]).includes(value.status as string))
-    errors.status = 'Elige Activo, En pausa o Cerrado.';
+    errors.status = 'Elija Activo, En pausa o Cerrado.';
   return Object.keys(errors).length > 0
     ? { ok: false, errors }
     : { ok: true, value: value as unknown as GeneralData };

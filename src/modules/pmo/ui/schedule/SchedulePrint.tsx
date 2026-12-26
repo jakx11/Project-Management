@@ -13,7 +13,7 @@ import { stepMeta, TaskPill } from './parts';
 // proceso principal imprime la ventana con la maquetación `@media print` (`schedule.css`). Aquí viven el estado del
 // botón, el encabezado propio de la hoja (solo en papel) y la tabla completa de la vista Tabla (solo en papel).
 
-export const PRINT_FAILED = 'No se pudo guardar el PDF. Vuelve a intentarlo.';
+export const PRINT_FAILED = 'No se pudo guardar el PDF. Vuelva a intentarlo.';
 
 const safePdfMessage = (message: string): string => {
   const text = message.trim();

@@ -61,7 +61,7 @@ export function formToTask(form: TaskForm, base: Task): TaskFormResult {
   const read = (field: 'durationDays' | 'progressPct'): number | null => {
     const value = parseNumber(form[field]);
     if (value !== null && Number.isNaN(value)) {
-      parseErrors[field] = 'escribe un número, por ejemplo 12 o 31,5.';
+      parseErrors[field] = 'escriba un número, por ejemplo 12 o 31,5.';
       return null;
     }
     return value;

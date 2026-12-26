@@ -146,7 +146,7 @@ describe('T429: datos de la entrega y modalidad (CT-09)', () => {
   it('el error del guardado sale junto al campo', () => {
     show({
       initial: newTransfer(),
-      errors: { 'delivery.goLive': 'La fecha 2027-13-40 no es válida. Usa el formato AAAA-MM-DD.' },
+      errors: { 'delivery.goLive': 'La fecha 2027-13-40 no es válida. Use el formato AAAA-MM-DD.' },
     });
     const field = screen.getByLabelText('Fecha de entrada en operación (Go-Live)');
     expect(field.getAttribute('aria-invalid')).toBe('true');
@@ -172,7 +172,7 @@ describe('T429: fases', () => {
     expect(
       (screen.getAllByRole('button', { name: TEXTS.t063 })[0] as HTMLElement).getAttribute('aria-disabled'),
     ).toBe('true');
-    expect(screen.getByText(/Define la modalidad para agregar fases/)).toBeTruthy();
+    expect(screen.getByText(/Defina la modalidad para agregar fases/)).toBeTruthy();
   });
 
   it('con Parcial se agrega una fase con su diálogo, validada antes de aplicar', async () => {

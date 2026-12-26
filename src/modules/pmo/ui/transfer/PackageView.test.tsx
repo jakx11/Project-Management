@@ -179,7 +179,7 @@ describe('T430: grupos del paquete', () => {
     await userEvent.click(dlg.getAllByRole('button', { name: TEXTS.t089 })[0] as HTMLElement);
     const notice = within(screen.getAllByRole('dialog').at(-1) as HTMLElement);
     expect(notice.getByText(TEXTS.t194)).toBeTruthy();
-    expect(notice.getByText(/«Documentación técnica» tiene \d+ puntos\. Mueve esos puntos/)).toBeTruthy();
+    expect(notice.getByText(/«Documentación técnica» tiene \d+ puntos\. Mueva esos puntos/)).toBeTruthy();
     await userEvent.click(notice.getByRole('button', { name: TEXTS.t196 }));
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     await userEvent.click(within(dialog()).getByRole('button', { name: TEXTS.t091 }));

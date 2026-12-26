@@ -33,11 +33,11 @@ describe('precheck', () => {
   it('rechaza por nombre, vacío y contraseña con los motivos aprobados; un libro válido pasa', async () => {
     const valid = await buildWorkbook({ layout: 'app', projects: [sampleProject()] });
     expect(await precheck(valid, 'libro.xlsm')).toBe(
-      'Este formato (.xlsm, con macros) no se admite. Guarda el libro como .xlsx.',
+      'Este formato (.xlsm, con macros) no se admite. Guarde el libro como .xlsx.',
     );
     expect(await precheck(new Uint8Array(), 'libro.xlsx')).toBe('El archivo está vacío.');
     expect(await precheck(encryptedWorkbook(), 'libro.xlsx')).toBe(
-      'El archivo está protegido con contraseña y no se puede leer. Guárdalo sin contraseña.',
+      'El archivo está protegido con contraseña y no se puede leer. Guárdelo sin contraseña.',
     );
     expect(await precheck(valid, 'libro.xlsx')).toBeNull();
   });

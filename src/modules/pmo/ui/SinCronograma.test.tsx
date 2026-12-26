@@ -22,9 +22,13 @@ const sinView = () =>
 describe('CA-12 pestaña Cronograma de un proyecto «sin cronograma»', () => {
   it('avisa que no usa cronograma, sin tabla de tareas', async () => {
     showSection(sectionClient().client, 'cronograma', sinView());
-    expect(screen.getByText(/Este proyecto no usa cronograma/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /Este proyecto no usa cronograma: fechas e hitos se capturan en Datos generales y en Hitos/,
+      ),
+    ).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
-    expect(screen.getByText(/alimentan la salud y el Portafolio/)).toBeTruthy();
+    expect(screen.getByText(/Al activarlo, se conserva lo capturado/)).toBeTruthy();
     await expectNoViolations();
   });
 

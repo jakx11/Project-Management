@@ -56,7 +56,7 @@ describe('mergeProjects', () => {
     expect(r.projects.map((p) => p.sourceId)).toEqual(['P-001', 'P-001']);
     expect(r.warnings).toHaveLength(1);
     expect(r.warnings[0]).toBe(
-      'El ID P-001 está en «Ana» y en «Luis». Aparecen como P-001·A y P-001·B para no mezclarlos; corrígelo en el archivo.',
+      'El ID P-001 está en «Ana» y en «Luis». Aparecen como P-001·A y P-001·B para no mezclarlos; corríjalo en el archivo.',
     );
     expect(r.projects[0]?.warnings).toContain(r.warnings[0]);
     expect(r.projects[1]?.warnings).toContain(r.warnings[0]);

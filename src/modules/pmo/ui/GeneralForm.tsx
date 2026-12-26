@@ -90,7 +90,9 @@ export function GeneralForm({
       {draft.restored ? (
         <div className="notice" style={{ marginBottom: 16 }}>
           <Pill tone="neutral">Borrador</Pill>
-          <p>Lo que escribías quedó guardado como borrador y se recuperó. Revísalo y guarda, o descártalo.</p>
+          <p>
+            Lo que escribía quedó guardado como borrador y se recuperó. Revíselo y guárdelo, o descártelo.
+          </p>
         </div>
       ) : null}
       {errorCount > 0 ? (
@@ -98,7 +100,7 @@ export function GeneralForm({
           <Pill tone="crit">
             {errorCount === 1 ? '1 dato no válido' : `${String(errorCount)} datos no válidos`}
           </Pill>
-          <p>No se guardó nada. Corrige los campos marcados.</p>
+          <p>No se guardó nada. Corrija los campos marcados.</p>
         </div>
       ) : null}
 
@@ -133,7 +135,7 @@ export function GeneralForm({
               {view.general.scheduleMode !== 'sin'
                 ? 'Se calcula del cronograma; no se captura.'
                 : progress === null
-                  ? 'No se captura. Captura el inicio y el fin planificado para estimarlo.'
+                  ? 'No se captura. Capture el inicio y el fin planificado para estimarlo.'
                   : 'Se estima con el plazo planificado transcurrido (inicio y fin planificado); con el fin real vale 100 %. No se captura.'}
               {view.computed.vigentes.progressSource === 'cronograma' &&
               view.general.scheduleProgressPct !== null

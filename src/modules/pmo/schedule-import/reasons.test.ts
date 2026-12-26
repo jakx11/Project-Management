@@ -130,14 +130,14 @@ describe('§8.1 rechazos: un texto literal por código', () => {
 
   it('ProjectsBook', () => {
     expect(scheduleErrorText('ProjectsBook')).toBe(
-      'Este es un libro de proyectos, no de cronograma. Impórtalo desde Mis proyectos con «Importar desde Excel».',
+      'Este es un libro de proyectos, no de cronograma. Impórtelo desde Mis proyectos con «Importar desde Excel».',
     );
     expectInPage(scheduleErrorText('ProjectsBook'));
   });
 
   it('NewerScheduleBook', () => {
     expect(scheduleErrorText('NewerScheduleBook')).toBe(
-      'Este libro de cronograma es de una versión más nueva de PULSE PMO. Actualiza la app para importarlo.',
+      'Este libro de cronograma es de una versión más nueva de PULSE PMO. Actualice la app para importarlo.',
     );
     expectInPage(scheduleErrorText('NewerScheduleBook'));
   });
@@ -166,27 +166,27 @@ describe('§8.1 rechazos: un texto literal por código', () => {
 
   it('DraftPending (D-10)', () => {
     expect(scheduleErrorText('DraftPending')).toBe(
-      'Tienes cambios sin guardar en el cronograma. Guárdalos o descártalos y vuelve a importar.',
+      'Guarde o descarte los cambios del cronograma y vuelva a importar.',
     );
     expectInPage(scheduleErrorText('DraftPending'));
   });
 
   it('ConfirmationRequired (D-10)', () => {
-    expect(scheduleErrorText('ConfirmationRequired')).toBe('Confirma la importación para continuar.');
+    expect(scheduleErrorText('ConfirmationRequired')).toBe('Confirme la importación para continuar.');
     expectInPage(scheduleErrorText('ConfirmationRequired'));
   });
 
   it('PreviewExpired y PreviewStale', () => {
-    expect(scheduleErrorText('PreviewExpired')).toBe('La vista previa caducó. Vuelve a elegir el archivo.');
+    expect(scheduleErrorText('PreviewExpired')).toBe('La vista previa caducó. Vuelva a elegir el archivo.');
     expect(scheduleErrorText('PreviewStale')).toBe(
-      'Los datos cambiaron desde la vista previa. Vuelve a elegir el archivo para verla actualizada.',
+      'Los datos cambiaron desde la vista previa. Vuelva a elegir el archivo para verla actualizada.',
     );
     expectInPage(scheduleErrorText('PreviewExpired'));
     expectInPage(scheduleErrorText('PreviewStale'));
   });
 
   it('Unexpected, NothingToUndo y UndoStale', () => {
-    expect(scheduleErrorText('Unexpected')).toBe('Algo falló y no se guardó nada. Vuelve a intentarlo.');
+    expect(scheduleErrorText('Unexpected')).toBe('Algo falló y no se guardó nada. Vuelva a intentarlo.');
     expect(scheduleErrorText('NothingToUndo')).toBe('No hay ninguna importación que deshacer.');
     expect(scheduleErrorText('UndoStale')).toBe(
       'Ya no se puede deshacer: hubo otro cambio de datos después de importar.',
@@ -389,7 +389,7 @@ describe('§8.3 avisos', () => {
     );
     expectInPage(noticeCycle('12', '12', '13'), { id: '12', a: '12', b: '13' });
     expect(noticeDependencyOtherActivity('12', '5', 'Diseño', 'Pruebas')).toBe(
-      'Tarea 12: depende de 5, que en el proyecto es «Diseño» y en el libro es «Pruebas». Revisa la dependencia.',
+      'Tarea 12: depende de 5, que en el proyecto es «Diseño» y en el libro es «Pruebas». Revise la dependencia.',
     );
     expectInPage(noticeDependencyOtherActivity('12', '5', 'Diseño', 'Pruebas'), {
       id: '12',
@@ -430,7 +430,7 @@ describe('§8.3 avisos', () => {
     );
     expectInPage(noticeProjectDatumDiffers('Nombre del proyecto'), { rótulo: 'Nombre del proyecto' });
     expect(noticeBookProjectMismatch('P-002', 'P-001')).toBe(
-      'Este libro es del proyecto P-002 y lo vas a importar en P-001.',
+      'Este libro es del proyecto P-002 y lo va a importar en P-001.',
     );
     expectInPage(noticeBookProjectMismatch('P-002', 'P-001'), { 'id libro': 'P-002', 'id app': 'P-001' });
   });
@@ -476,7 +476,7 @@ describe('§8.4 confirmaciones antes de aplicar', () => {
   it('ID del libro distinto', () => {
     const c = confirmProjectIdMismatch('P-002', 'P-001', 'Migración ERP');
     expect(c.text).toBe(
-      'Este libro es del proyecto P-002 y lo vas a importar en P-001 · Migración ERP. ¿Importarlo de todos modos? Los datos del proyecto no cambian.',
+      'Este libro es del proyecto P-002 y lo va a importar en P-001 · Migración ERP; los datos del proyecto no cambian. ¿Importarlo de todos modos?',
     );
     expectInPage(c.text, { 'id libro': 'P-002', 'id app': 'P-001', nombre: 'Migración ERP' });
     expect(c.confirm).toBe('Importar en P-001');
@@ -488,7 +488,7 @@ describe('§8.4 confirmaciones antes de aplicar', () => {
   it('primera tarea con valores de referencia (CR-19)', () => {
     const c = confirmFirstTaskWithReference();
     expect(c.text).toBe(
-      'Este proyecto tiene hitos o % de avance capturados a mano. Al importar el cronograma, los hitos y el avance pasarán a calcularse del cronograma. Lo capturado se conserva como «Referencia (capturado a mano)» y deja de contar.',
+      'Este proyecto tiene hitos o % de avance capturados a mano; al importar, se calcularán del cronograma. Lo capturado queda solo como «Referencia (capturado a mano)».',
     );
     expectInPage(c.text);
     expect(c.confirm).toBe('Importar el cronograma');

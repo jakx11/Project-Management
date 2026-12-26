@@ -158,7 +158,7 @@ export function KeyDates({
         <div className="notice" style={{ marginBottom: 16 }} role="status">
           <Pill tone="warn">Tope</Pill>
           <p>
-            El cronograma tiene {String(MAX_KEY_DATES)} fechas clave, el tope. Para agregar otra, quita una.
+            El cronograma tiene {String(MAX_KEY_DATES)} fechas clave, el tope. Para agregar otra, quite una.
           </p>
         </div>
       ) : null}
@@ -273,7 +273,7 @@ export function KeyDates({
               <Pill tone="crit">
                 {errorCount === 1 ? '1 dato no válido' : `${String(errorCount)} datos no válidos`}
               </Pill>
-              <p>No se aplicó nada. Corrige los campos marcados.</p>
+              <p>No se aplicó nada. Corrija los campos marcados.</p>
             </div>
           ) : null}
           <div className="form">
@@ -283,7 +283,7 @@ export function KeyDates({
                   <span className="label-l">Fecha clave</span>
                   <span className="ro">{current.form.name}</span>
                   <span className="hint">
-                    Viene del Levantamiento: el nombre y la fecha plan se corrigen en el{' '}
+                    Viene del Levantamiento: el nombre y la fecha planificada se corrigen en el{' '}
                     <a href={`#/p/${view.id}/levantamiento/fechas`}>Levantamiento</a>.
                   </span>
                 </div>

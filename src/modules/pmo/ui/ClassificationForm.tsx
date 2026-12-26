@@ -335,7 +335,7 @@ export function ClassificationForm({
         <section className="panel" aria-labelledby="h-fac">
           <div className="panel-h">
             <h2 id="h-fac">Factores</h2>
-            <span className="meta">Califica de 1 (bajo) a 5 (alto) · {ratedCount} de 10</span>
+            <span className="meta">Califique de 1 (bajo) a 5 (alto) · {ratedCount} de 10</span>
           </div>
           <ul className="factors">{WEIGHTED_FACTORS.map(factorRow)}</ul>
         </section>

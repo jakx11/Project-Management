@@ -347,7 +347,7 @@ describe('AC4 — solo se llenan vacíos (tabla de casos fijos)', () => {
     book.general.statusComment = 'x'.repeat(250);
     const p = only(plan([book], view([blankProject('P-001')])));
     expect(line(p.preview.fills, 'Presupuesto aprobado (USD)')?.value).toBe('420.000');
-    const comment = line(p.preview.fills, 'Comentario de estatus')?.value ?? '';
+    const comment = line(p.preview.fills, 'Comentario de estado')?.value ?? '';
     expect([...comment]).toHaveLength(200);
     expect(comment.endsWith('…')).toBe(true);
     // Lo que se escribe es el valor entero, no el recortado.
@@ -431,7 +431,7 @@ describe('AC4 — solo se llenan vacíos (tabla de casos fijos)', () => {
     expect(k.techChecklist).toEqual([false, false, false, false, false, false]);
     expect(k.techForced).toBe(false);
     expect(k.factors.techComplexity).toBeNull();
-    expect(labels(kept.preview.differs)).toContain('Lista de verificación de Complejidad tecnológica');
+    expect(labels(kept.preview.differs)).toContain('Lista de verificación de complejidad tecnológica');
   });
 
   it('una fecha fin anterior al inicio de la app no se llena: se descarta con aviso', () => {
@@ -664,7 +664,7 @@ describe('AC10, AC12 — avisos, borradores y tope de líneas', () => {
     expect(drafted.preview.notices).toEqual([
       {
         kind: 'draft',
-        text: 'Tienes cambios sin guardar en Datos generales; guárdalos o descártalos y vuelve a importar.',
+        text: 'Tiene cambios sin guardar en Datos generales; guárdelos o descártelos y vuelva a importar.',
       },
     ]);
   });
@@ -694,7 +694,7 @@ describe('AC10, AC12 — avisos, borradores y tope de líneas', () => {
     expect(p.preview.adds.some((l) => l.section === 'milestones')).toBe(false);
     expect(p.preview.notices).toContainEqual({
       kind: 'draft',
-      text: 'Tienes cambios sin guardar en Hitos; guárdalos o descártalos y vuelve a importar.',
+      text: 'Tiene cambios sin guardar en Hitos; guárdelos o descártelos y vuelva a importar.',
     });
   });
 

@@ -21,8 +21,8 @@ export const SECTION_LABELS: Record<Section, string> = {
 /** Etiquetas de los campos en pantalla (las mismas de los formularios y de la validación). */
 export const FIELD_LABELS: Record<string, string> = {
   name: 'Nombre',
-  businessOwner: 'Dueño del Negocio',
-  itBusinessPartner: 'Socio de Negocio de TI',
+  businessOwner: 'Dueño del negocio',
+  itBusinessPartner: 'Socio de negocio de TI',
   projectManager: 'Gerente de proyecto',
   sponsor: 'Patrocinador',
   location: 'Ubicación',
@@ -34,11 +34,11 @@ export const FIELD_LABELS: Record<string, string> = {
   executedBudgetUsd: 'Presupuesto ejecutado (USD)',
   scheduleProgressPct: '% avance del cronograma',
   pendingDecision: 'Decisión pendiente',
-  statusComment: 'Comentario de estatus',
+  statusComment: 'Comentario de estado',
   projectType: 'Tipo de proyecto',
   ...FACTOR_LABELS,
   ...ANCHOR_LABELS,
-  techChecklist: 'Lista de verificación de Complejidad tecnológica',
+  techChecklist: 'Lista de verificación de complejidad tecnológica',
   techForced: 'Puntaje forzado a mano',
   plannedDate: 'Fecha planificada',
   actualDate: 'Fecha real',
@@ -103,8 +103,8 @@ export const FAILED_WRITE = 'No se pudo guardar este proyecto; no se escribió n
 /** Resumen de `ImportResult.notApplied`: los válidos que no se escribieron porque otro del lote falló. */
 export const notAppliedSummary = (n: number): string =>
   n === 1
-    ? '1 proyecto válido quedó sin importar: con un fallo no se escribe nada. Puedes importar los demás.'
-    : `${String(n)} proyectos válidos quedaron sin importar: con un fallo no se escribe nada. Puedes importar los demás.`;
+    ? '1 proyecto válido quedó sin importar: con un fallo no se escribe nada. Puede importar los demás.'
+    : `${String(n)} proyectos válidos quedaron sin importar: con un fallo no se escribe nada. Puede importar los demás.`;
 
 export const NOTHING_TO_IMPORT = 'Nada que importar: la app ya tiene todo lo que trae este libro.';
 
@@ -116,27 +116,27 @@ export const diffText = (app: string, book: string): string => `En la app: ${app
 
 /** Errores de la operación, literales de la página (§6). `{id}` y `{motivo del lector}` se sustituyen. */
 export const ERROR_TEXTS: Record<ImportErrorCode, string> = {
-  NoTeamFolder: 'Elige la carpeta del equipo o comprueba que esté accesible.',
+  NoTeamFolder: 'Elija la carpeta del equipo o compruebe que esté accesible.',
   NotXlsx: 'Solo se pueden importar libros .xlsx. Los archivos .xlsm y .xls no se aceptan.',
   FileTooBig: 'El archivo pesa más de 10 MB, el máximo que se acepta.',
   Unreadable: 'No se pudo leer el libro: {motivo del lector}.',
   NoProjects: 'El libro no trae proyectos que se puedan importar.',
   ScheduleBook:
-    'Este es un libro de cronograma, no de proyectos. Impórtalo desde la pestaña Cronograma del proyecto con «Importar cronograma desde Excel».',
+    'Este es un libro de cronograma, no de proyectos. Impórtelo desde la pestaña Cronograma del proyecto con «Importar cronograma desde Excel».',
   TransferBook:
     'Este es un libro de transferencia, no de proyectos. La transferencia se captura en la app y no se importa.',
   TargetNotInBook: 'El libro no trae el proyecto {id}.',
   // Añadido a la página G1 con la aprobación de G2 (T229); viene de la ronda de corrección 1 del bloque C.
   TargetNotInApp: 'El proyecto {id} no está en la app.',
-  PreviewExpired: 'La vista previa caducó. Vuelve a elegir el archivo.',
+  PreviewExpired: 'La vista previa caducó. Vuelva a elegir el archivo.',
   PreviewStale:
-    'Los datos cambiaron desde la vista previa. Vuelve a elegir el archivo para verla actualizada.',
-  InvalidSelection: 'La selección no es válida. Vuelve a marcar los proyectos.',
+    'Los datos cambiaron desde la vista previa. Vuelva a elegir el archivo para verla actualizada.',
+  InvalidSelection: 'La selección no es válida. Vuelva a marcar los proyectos.',
   NothingToUndo: 'No hay ninguna importación que deshacer.',
   UndoStale: 'Ya no se puede deshacer: hubo otro cambio de datos después de importar.',
   CannotUnpublish:
-    'No se pudo retirar la copia publicada de {id} de la carpeta del equipo. No se deshizo nada; vuelve a intentarlo con la carpeta disponible.',
-  Unexpected: 'Algo falló y no se guardó nada. Vuelve a intentarlo.',
+    'No se pudo retirar la copia publicada de {id} de la carpeta del equipo. No se deshizo nada; vuelva a intentarlo con la carpeta disponible.',
+  Unexpected: 'Algo falló y no se guardó nada. Vuelva a intentarlo.',
 };
 
 const withoutFinalPeriod = (text: string): string => text.trim().replace(/\.+$/, '');
@@ -201,7 +201,7 @@ export const noticeDroppedSection = (section: Section, reason: string): string =
   `No se importó la sección ${SECTION_LABELS[section]}: ${withoutFinalPeriod(reason)}.`;
 
 export const noticeDraft = (section: Section): string =>
-  `Tienes cambios sin guardar en ${SECTION_LABELS[section]}; guárdalos o descártalos y vuelve a importar.`;
+  `Tiene cambios sin guardar en ${SECTION_LABELS[section]}; guárdelos o descártelos y vuelva a importar.`;
 
 export const noticeWeights = (): string =>
   'Los pesos de clasificación del libro son distintos de los del equipo. Se usan los del equipo; los Parámetros no cambian.';
@@ -278,22 +278,22 @@ export const UI_TEXTS = {
   eyebrowCreate: 'Mis proyectos · Importación',
   eyebrowComplete: 'Proyecto · Importación',
   fromExcelPill: 'Desde Excel',
-  alreadyInBook: '¿Ya lo tienes en un libro PULSE?',
+  alreadyInBook: '¿Ya lo tiene en un libro PULSE?',
   file: 'Archivo',
   projectsInBook: (n: number): string =>
     n === 1 ? '1 proyecto en el libro' : `${String(n)} proyectos en el libro`,
 
   // Inicio (D4).
   chooseBook: 'Elegir el libro',
-  step1Title: 'Elige el archivo',
+  step1Title: 'Elija el archivo',
   step1Create:
-    'Un libro PULSE .xlsx: el original de un colaborador o uno exportado por la app. Si trae varios proyectos, eliges cuáles.',
+    'Un libro PULSE .xlsx: el original de un colaborador o uno exportado por la app. Si trae varios proyectos, elija cuáles.',
   step1Complete: (id: string): string =>
     `Se usa solo el proyecto del libro con el ID ${id}. Se llenan los campos vacíos y se agregan los elementos nuevos.`,
-  step2Title: 'Revisa la vista previa',
-  step2Text: 'Ves qué se crea, qué se llena y qué es distinto. Todavía no se guarda nada.',
-  step3Title: 'Importa',
-  step3Text: 'Lo que la app ya tiene no se pisa. Puedes deshacer la última importación.',
+  step2Title: 'Revise la vista previa',
+  step2Text: 'Vea qué se crea, qué se llena y qué es distinto. Todavía no se guarda nada.',
+  step3Title: 'Importe',
+  step3Text: 'Lo que la app ya tiene no se pisa. Puede deshacer la última importación.',
   chooseFile: 'Elegir archivo .xlsx',
   windowsDialog: 'Se abre el cuadro de archivos de Windows. El Excel no se modifica.',
   chooseOtherFile: 'Elegir otro archivo',
@@ -301,7 +301,7 @@ export const UI_TEXTS = {
   loading: 'Leyendo el libro…',
 
   // Vista previa, lista y detalle (D5–D9, D16).
-  previewNote: 'Nada se guarda hasta que importes. Lo que la app ya tiene no se pisa y el Excel no cambia.',
+  previewNote: 'Nada se guarda hasta que importe. Lo que la app ya tiene no se pisa y el Excel no cambia.',
   bookProjects: 'Proyectos del libro',
   inBookCount: (n: number): string => `${String(n)} en el libro`,
   filterLabel: 'Filtrar por estado',
@@ -354,7 +354,7 @@ export const UI_TEXTS = {
   importTheRest: 'Importar los demás',
   backToPreview: 'Volver a la vista previa',
   goToMyProjects: 'Ir a Mis proyectos',
-  undoHint: 'Puedes deshacerla mientras no cambies otro dato ni cierres la app.',
+  undoHint: 'Puede deshacerla mientras no cambie otro dato ni cierre la app.',
 
   // Deshacer (D12, D13).
   undoImport: 'Deshacer importación',
@@ -364,7 +364,7 @@ export const UI_TEXTS = {
   createdOnImport: '(creados al importar)',
   /** Al quitar lo creado también se van sus borradores (reservas T238): aprobado en plural; con uno, «en él». */
   createdDraftsToo: (n: number): string =>
-    `y los borradores que hayas empezado en ${n === 1 ? 'él' : 'ellos'}`,
+    `y los borradores que haya empezado en ${n === 1 ? 'él' : 'ellos'}`,
   toRestore: 'Vuelve a su estado anterior',
   removed: 'Se quitaron',
   restored: 'Volvió a su estado anterior',
@@ -375,8 +375,8 @@ export const UI_TEXTS = {
       ...(completed.length > 0 ? [`completó ${listText(completed)}`] : []),
     ];
     return parts.length === 0
-      ? 'Se puede deshacer la última importación hasta que cambies otro dato o cierres la app.'
-      : `La última importación ${parts.join(' y ')}. Se puede deshacer hasta que cambies otro dato o cierres la app.`;
+      ? 'Se puede deshacer la última importación hasta que cambie otro dato o cierre la app.'
+      : `La última importación ${parts.join(' y ')}. Se puede deshacer hasta que cambie otro dato o cierre la app.`;
   },
   notUndone: 'No se deshizo',
   undone: 'Importación deshecha',

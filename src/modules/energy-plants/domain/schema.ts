@@ -238,15 +238,15 @@ function messageOf(issue: z.core.$ZodIssue): string {
   const place = placeOf(path);
   if (issue.code === 'unrecognized_keys') return `${place}: campos desconocidos (${issue.keys.join(', ')}).`;
   if (issue.code === 'too_big' && issue.origin === 'array')
-    return `${place}: el máximo ${String(issue.maximum)} de filas está superado.`;
+    return `${place}: deje ${String(issue.maximum)} filas como máximo.`;
   if (issue.code === 'too_big' && issue.origin === 'string')
     return `${place}: admite como máximo ${String(MAX_TEXT)} caracteres.`;
   if (typeof last === 'string' && path[0] !== 'checklist' && DECIMAL_FIELDS.has(last))
-    return `${place}: escribe un número, 0 o más.`;
+    return `${place}: escriba un número, 0 o más.`;
   if (typeof last === 'string' && INTEGER_FIELDS.has(last))
-    return `${place}: escribe un número entero, 0 o más.`;
+    return `${place}: escriba un número entero, 0 o más.`;
   if (typeof last === 'string' && DATE_FIELDS.has(last) && !(path[0] === 'checklist' && last === 'mark'))
-    return `${place}: no es una fecha válida (AAAA-MM-DD).`;
+    return `${place}: escriba una fecha válida (AAAA-MM-DD).`;
   return `${place}: el valor no es válido.`;
 }
 
@@ -265,7 +265,7 @@ export function parsePlant(raw: unknown): PlantParse {
       issues: [
         {
           field: 'plant',
-          message: `El Levantamiento es demasiado grande para guardarse (${String(Math.ceil(size / 1024))} KB; el máximo es ${String(MAX_PLANT_CHARS / 1024)} KB). Acorta los textos más largos.`,
+          message: `El Levantamiento es demasiado grande para guardarse (${String(Math.ceil(size / 1024))} KB; el máximo es ${String(MAX_PLANT_CHARS / 1024)} KB). Acorte los textos más largos.`,
         },
       ],
     };

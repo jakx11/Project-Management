@@ -300,7 +300,7 @@ describe('inicio, COD y fin planificado', () => {
   const startIssue = {
     field: 'general.startDate',
     message:
-      'La fecha de inicio no puede ser posterior a la fecha de COD del Levantamiento (01/12/2027). Cambia primero el COD en Levantamiento > Fechas.',
+      'El inicio planificado del proyecto no puede ser posterior al COD del Levantamiento (01/12/2027). Cambie primero el COD en Levantamiento > Fechas.',
   };
 
   it.each([
@@ -352,7 +352,7 @@ describe('inicio, COD y fin planificado', () => {
     ]);
     const refreshed = service.refresh('P-001');
     expect(repo.get('P-001')?.general.plannedEndDate).toBeNull();
-    expect(refreshed.ok && refreshed.value.notices.join(' ')).toContain('anterior a la fecha de inicio');
+    expect(refreshed.ok && refreshed.value.notices.join(' ')).toContain('anterior al inicio planificado');
   });
 
   it('borrar el COD borra el fin planificado que venía de él', () => {

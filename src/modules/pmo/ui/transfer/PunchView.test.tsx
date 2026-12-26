@@ -177,7 +177,7 @@ describe('T431: «Aplicar» valida el pendiente antes de cerrar (hallazgo del re
     const dlg = screen.getByRole('dialog', { name: 'Agregar pendiente' });
     await user.click(within(dlg).getByRole('button', { name: /^Aplicar al pendiente/ }));
     expect(screen.getByRole('dialog', { name: 'Agregar pendiente' })).toBeTruthy();
-    expect(within(dlg).getByText('Escribe la descripción del pendiente.')).toBeTruthy();
+    expect(within(dlg).getByText('Escriba la descripción del pendiente.')).toBeTruthy();
     expect(within(dlg).getByLabelText('Descripción del pendiente').getAttribute('aria-invalid')).toBe('true');
     expect(last.punchList).toHaveLength(4);
   });

@@ -5,7 +5,7 @@ import { daysBetween, longDate } from '../../../../renderer/ui/format';
 
 /** Lo que se muestra cuando el motivo del lector trae algo técnico (ruta, pila de llamadas, código de error). */
 export const GENERIC_REASON =
-  'No se pudo leer este archivo. Comprueba que se abre en Excel y vuelve a guardarlo como .xlsx.';
+  'No se pudo leer este archivo. Compruebe que se abre en Excel y vuelva a guardarlo como .xlsx.';
 
 const TECHNICAL = new RegExp(
   [

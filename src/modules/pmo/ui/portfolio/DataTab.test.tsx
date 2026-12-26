@@ -86,12 +86,12 @@ function twoFiles(): LoadResult {
   });
 }
 
-const MACRO_REASON = 'Este formato (.xlsm, con macros) no se admite. Guarda el libro como .xlsx.';
+const MACRO_REASON = 'Este formato (.xlsm, con macros) no se admite. Guarde el libro como .xlsx.';
 
 /** Proyectos de dos autores con el mismo ID: el lector les puso sufijo y avisó (en cada proyecto, no en la lectura). */
 function duplicated(): LoadResult {
   const warning =
-    'El ID P-031 está en «Ortega» y en «Pardo». Aparecen como P-031·A y P-031·B para no mezclarlos; corrígelo en el archivo.';
+    'El ID P-031 está en «Ortega» y en «Pardo». Aparecen como P-031·A y P-031·B para no mezclarlos; corríjalo en el archivo.';
   const a = portfolioProject('P-031', {
     key: 'P-031·A',
     general: { name: 'Portal de autogestión' },
@@ -202,7 +202,7 @@ describe('T118: archivo que no se pudo leer (AC3)', () => {
   });
 
   it('muestra tal cual el motivo de un libro a más de 4 carpetas, con su ruta relativa', () => {
-    const reason = 'Está a más de 4 carpetas de profundidad: muévelo más arriba.';
+    const reason = 'Está a más de 4 carpetas de profundidad: muévalo más arriba.';
     show(withProblem(reason, 'a/b/c/d/e/n5.xlsx'));
     const row = within(screen.getByRole('region', { name: 'No se pudo leer' })).getAllByRole('row')[1];
     expect(row?.textContent).toContain('a/b/c/d/e/n5.xlsx');
@@ -321,7 +321,7 @@ describe('T118: avisos de calidad y contador de la pestaña', () => {
         { file: 'a.xlsm', reason: MACRO_REASON },
         {
           file: 'b.xls',
-          reason: 'Este formato (.xls, Excel antiguo) no se admite. Guarda el libro como .xlsx.',
+          reason: 'Este formato (.xls, Excel antiguo) no se admite. Guarde el libro como .xlsx.',
         },
       ],
     };

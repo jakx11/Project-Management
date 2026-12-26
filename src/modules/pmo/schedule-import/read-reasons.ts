@@ -11,10 +11,10 @@ export const BOOK_REJECTIONS = {
     'No es un libro de cronograma: en la hoja «Cronograma» falta la fila de encabezados (debe tener las columnas «ID» y «Actividad»).',
   /** `ProjectsBook`. */
   projectsBook:
-    'Este es un libro de proyectos, no de cronograma. Impórtalo desde Mis proyectos con «Importar desde Excel».',
+    'Este es un libro de proyectos, no de cronograma. Impórtelo desde Mis proyectos con «Importar desde Excel».',
   /** `NewerScheduleBook`. */
   newerScheduleBook:
-    'Este libro de cronograma es de una versión más nueva de PULSE PMO. Actualiza la app para importarlo.',
+    'Este libro de cronograma es de una versión más nueva de PULSE PMO. Actualice la app para importarlo.',
 } as const;
 
 /** Falta una columna obligatoria de Cronograma (§8.1). */

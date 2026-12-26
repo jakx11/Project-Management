@@ -8,7 +8,7 @@ import { looksTechnical } from '../portfolio/DataTabModel';
 // enfocable (`aria-disabled`) y una sola llamada a la vez. Exportar no cambia nada en la app.
 
 export const EXCEL_EXPORTED = 'Cronograma exportado exitosamente';
-export const EXCEL_EXPORT_FAILED = 'No se pudo exportar el cronograma. Vuelve a intentarlo.';
+export const EXCEL_EXPORT_FAILED = 'No se pudo exportar el cronograma. Vuelva a intentarlo.';
 
 const safeMessage = (message: string): string => {
   const text = message.trim();

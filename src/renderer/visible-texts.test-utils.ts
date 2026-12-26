@@ -23,7 +23,7 @@ function isAlias(node: ts.Node): boolean {
   return ts.isCallExpression(owner) && owner.expression.getText() === 'def' && owner.arguments[2] === list;
 }
 
-function fromSource(file: string): VisibleText[] {
+function fromSource(file: string, root: string): VisibleText[] {
   const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
   const found: VisibleText[] = [];
   const visit = (node: ts.Node): void => {
@@ -37,7 +37,7 @@ function fromSource(file: string): VisibleText[] {
       const text = node.text.replace(/\s+/g, ' ').trim();
       if (text !== '') {
         const { line } = source.getLineAndCharacterOfPosition(node.getStart());
-        found.push({ file: path.relative(SRC, file).replaceAll('\\', '/'), line: line + 1, text });
+        found.push({ file: path.relative(root, file).replaceAll('\\', '/'), line: line + 1, text });
       }
     }
     ts.forEachChild(node, visit);
@@ -46,8 +46,8 @@ function fromSource(file: string): VisibleText[] {
   return found;
 }
 
-function fromJson(file: string): VisibleText[] {
-  const relative = path.relative(SRC, file).replaceAll('\\', '/');
+function fromJson(file: string, root: string): VisibleText[] {
+  const relative = path.relative(root, file).replaceAll('\\', '/');
   const found: VisibleText[] = [];
   const visit = (value: unknown): void => {
     if (typeof value === 'string') found.push({ file: relative, line: 0, text: value });
@@ -57,10 +57,10 @@ function fromJson(file: string): VisibleText[] {
   return found;
 }
 
-export function visibleTexts(): VisibleText[] {
-  const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).map((f) => path.join(SRC, f));
+export function visibleTexts(root: string = SRC): VisibleText[] {
+  const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).map((f) => path.join(root, f));
   return [
-    ...files.filter((f) => /\.tsx?$/.test(f) && !SKIP.test(f)).flatMap(fromSource),
-    ...fromJson(path.join(SRC, 'modules/energy-plants/catalog/catalog.json')),
+    ...files.filter((f) => /\.tsx?$/.test(f) && !SKIP.test(f)).flatMap((f) => fromSource(f, root)),
+    ...fromJson(path.join(root, 'modules/energy-plants/catalog/catalog.json'), root),
   ];
 }

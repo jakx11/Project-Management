@@ -480,7 +480,7 @@ describe('T026: recuperar con la base rota', () => {
     const result = await app.handle('recovery.rebuild', []);
 
     expect(result).toMatchObject({ ok: false, code: 'ArchiveFailed' });
-    expect((result as { message: string }).message).toMatch(/No se movió ni se borró nada/);
+    expect((result as { message: string }).message).toMatch(/no se movió ni se borró nada/i);
     expect(bytes('pulse.db').equals(before)).toBe(true);
     expect(bytes('pulse.db-wal').toString()).toBe('wal de la base rota');
     expect(bytes('pulse.db-shm').toString()).toBe('shm de la base rota');
@@ -838,7 +838,7 @@ describe('T031: «Recuperar» solo con una base realmente rota', () => {
     expect(await app.handle('recovery.rebuild', [])).toMatchObject({ ok: true });
   });
 
-  it('base de una versión más nueva: dice «Actualiza la app», no pide carpeta y no aparta nada', async () => {
+  it('base de una versión más nueva: dice «Actualice la app», no pide carpeta y no aparta nada', async () => {
     app.close();
     const holder = new DatabaseSync(dbPath());
     holder.exec('UPDATE schema_version SET version = 99 WHERE id = 1');
@@ -848,12 +848,12 @@ describe('T031: «Recuperar» solo con una base realmente rota', () => {
 
     const state = await ok<{ dbState: string; dbCause: string; dbError: string }>('setup.getState');
     expect(state).toMatchObject({ dbState: 'MigrationFailed', dbCause: 'newerVersion' });
-    expect(state.dbError).toMatch(/Actualiza la app/);
+    expect(state.dbError).toMatch(/Actualice la app/);
 
     const result = await app.handle('recovery.rebuild', []);
     expect(result).toMatchObject({ ok: false, code: 'NewerDatabase' });
-    expect((result as { message: string }).message).toMatch(/Actualiza/);
-    expect((result as { message: string }).message).toMatch(/No se movió ni se borró nada/);
+    expect((result as { message: string }).message).toMatch(/Actualice/);
+    expect((result as { message: string }).message).toMatch(/no se movió ni se borró nada/i);
     expect(asked).toBe(0);
     expect(archived()).toEqual([]);
     expect(readFileSync(dbPath()).equals(before)).toBe(true);
@@ -873,7 +873,7 @@ describe('T031: «Recuperar» solo con una base realmente rota', () => {
     expect(await ok('setup.getState')).toMatchObject({ dbState: 'MigrationFailed', dbCause: 'transient' });
     const result = await app.handle('recovery.rebuild', []);
     expect(result).toMatchObject({ ok: false, code: 'TransientDatabase' });
-    expect((result as { message: string }).message).toMatch(/No se movió ni se borró nada/);
+    expect((result as { message: string }).message).toMatch(/no se movió ni se borró nada/i);
     expect(asked).toBe(0);
     expect(archived()).toEqual([]);
     // Sigue bloqueada: reintentar (volver a leer el estado) aún no la abre, y tampoco aparta nada.
@@ -1028,7 +1028,7 @@ describe('recorrido completo por window.pulse', () => {
     expect(await app.handle('projects.create', ['P-001', COPY.data.general])).toMatchObject({
       ok: false,
       code: 'NoTeamFolder',
-      message: 'La carpeta del equipo no está disponible. Elígela o vuelve a conectar OneDrive.',
+      message: 'La carpeta del equipo no está disponible. Elíjala o vuelva a conectar OneDrive.',
     });
     await ok('setup.chooseTeamFolder');
     const invalid = await app.handle('projects.create', [
@@ -1038,7 +1038,7 @@ describe('recorrido completo por window.pulse', () => {
     expect(invalid).toEqual({
       ok: false,
       code: 'Validation',
-      message: 'Hay datos que corregir antes de guardar.',
+      message: 'Corrija los datos para guardar.',
       issues: [
         { field: 'general.approvedBudgetUsd', message: 'Presupuesto aprobado (USD): no puede ser negativo.' },
       ],
@@ -1165,7 +1165,7 @@ describe('publicación y choques de ID (hallazgos (a) y (b), decisiones del 2026
       {
         file: copyFile([], 'P-001'),
         reason:
-          'El ID P-001 ya lo usa una copia publicada de luis.mora. Tu proyecto P-001 queda pendiente de publicar para no reemplazarla: reasigna su ID.',
+          'El ID P-001 ya lo usa una copia publicada de luis.mora. Su proyecto P-001 queda pendiente de publicar para no reemplazarla: reasigne su ID.',
         duplicateId: 'P-001',
       },
     ]);
@@ -1253,7 +1253,7 @@ describe('portfolio.load (T109; AC1, AC3, AC11)', () => {
     expect(await load()).toEqual({
       ok: false,
       code: 'NoTeamFolder',
-      message: 'La carpeta del equipo no está disponible. Elígela o vuelve a conectar OneDrive.',
+      message: 'La carpeta del equipo no está disponible. Elíjala o vuelva a conectar OneDrive.',
     });
   });
 
@@ -2250,10 +2250,8 @@ describe('T328: tope del borrador del cronograma y operaciones nuevas', () => {
   });
 
   it('los textos nuevos de la importación del cronograma son los de la página G1 y están todos en español', () => {
-    expect(MESSAGES.DraftPending).toBe(
-      'Tienes cambios sin guardar en el cronograma. Guárdalos o descártalos y vuelve a importar.',
-    );
-    expect(MESSAGES.ConfirmationRequired).toBe('Confirma la importación para continuar.');
+    expect(MESSAGES.DraftPending).toBe('Guarde o descarte los cambios del cronograma y vuelva a importar.');
+    expect(MESSAGES.ConfirmationRequired).toBe('Confirme la importación para continuar.');
     for (const code of ['ProjectsBook', 'NewerScheduleBook', 'TooManyTasks', 'TooManyKeyDates'])
       expect(MESSAGES[code], code).toMatch(/[a-záéíóúñ]{4,}/i);
   });
@@ -2581,7 +2579,7 @@ describe('T402: transfer.exportExcel y transfer.exportPdf (provisionales, plan p
   const NOT_STARTED = {
     ok: false,
     code: 'NotStarted',
-    message: 'Esta transferencia aún no está guardada. Guárdala para exportarla o imprimirla.',
+    message: 'Guarde la transferencia para exportarla o imprimirla.',
   };
   let dialogCalls: string[];
 

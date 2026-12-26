@@ -13,9 +13,9 @@ import { looksTechnical } from '../portfolio/DataTabModel';
 export type Act = 'transferencia' | 'final';
 type Job = 'excel' | Act;
 
-export const NOT_SAVED = 'Esta transferencia aún no está guardada. Guárdala para exportarla o imprimirla.';
+export const NOT_SAVED = 'Guarde la transferencia para exportarla o imprimirla.';
 export const EXPORT_FAILED = EXTRA_TEXTS.exportFailed;
-export const PDF_FAILED = 'No se pudo guardar el PDF. Vuelve a intentarlo.';
+export const PDF_FAILED = 'No se pudo guardar el PDF. Vuelva a intentarlo.';
 const PDF_SAVED = EXTRA_TEXTS.pdfSaved;
 
 const safe = (message: string, fallback: string): string => {

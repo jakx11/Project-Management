@@ -103,7 +103,7 @@ describe('readTable', () => {
     const row = readTable(sheetOf(w, 'Proyectos'))?.rows[0];
     expect(row?.['Presupuesto aprobado (USD)']).toBeNull();
     expect(row?.['Inicio planificado del proyecto']).toBeNull();
-    expect(row?.['Comentario de estatus']).toBeNull();
+    expect(row?.['Comentario de estado']).toBeNull();
   });
 
   it('ida y vuelta de RAID: lo exportado se lee con los mismos valores, columna por columna', () => {

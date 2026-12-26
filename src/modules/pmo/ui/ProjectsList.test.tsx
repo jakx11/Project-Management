@@ -137,7 +137,7 @@ describe('T022: Mis proyectos (CA-01)', () => {
     });
     renderApp(client, '#/');
     await screen.findByRole('table');
-    expect(document.querySelector('.sub')?.textContent).toBe('Todos tus proyectos están Saludables.');
+    expect(document.querySelector('.sub')?.textContent).toBe('Todos sus proyectos están Saludables.');
   });
 
   it('vacío: dice qué hacer y enlaza a recuperar', async () => {
@@ -147,7 +147,7 @@ describe('T022: Mis proyectos (CA-01)', () => {
       teamFolder: { problems: () => ok([]) },
     });
     renderApp(client, '#/');
-    expect(await screen.findByText('Aún no tienes proyectos en esta app.')).toBeTruthy();
+    expect(await screen.findByText('Aún no tiene proyectos en esta app.')).toBeTruthy();
     expect(
       within(screen.getByRole('main')).getByRole('link', { name: 'Recuperar mis proyectos' }),
     ).toBeTruthy();
@@ -162,7 +162,7 @@ describe('T022: Mis proyectos (CA-01)', () => {
       teamFolder: { problems: () => ok([]) },
     });
     renderApp(client, '#/');
-    await screen.findByRole('heading', { name: 'Proyectos en tu app' });
+    await screen.findByRole('heading', { name: 'Proyectos en su app' });
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
     expect((screen.getByRole('button', { name: 'Nuevo proyecto' }) as HTMLButtonElement).disabled).toBe(true);
     await expectNoViolations();
@@ -227,11 +227,11 @@ describe('T022: Mis proyectos (CA-01)', () => {
       },
     });
     renderApp(client, '#/');
-    expect(await screen.findByText('Actualiza la app')).toBeTruthy();
+    expect(await screen.findByText('Actualice la app')).toBeTruthy();
     const main = within(screen.getByRole('main'));
     expect(main.queryByRole('link', { name: 'Recuperar mis proyectos' })).toBeNull();
     expect(main.queryByRole('button', { name: 'Reintentar' })).toBeNull();
-    expect(screen.getByText(/No se movió ni se borró nada/)).toBeTruthy();
+    expect(screen.getByText(/no se movió ni se borró nada/)).toBeTruthy();
     await expectNoViolations();
   });
 
@@ -335,7 +335,7 @@ describe('T022: nuevo proyecto (CA-01, CA-25)', () => {
       Promise.resolve({
         ok: false as const,
         code: 'Validation',
-        message: 'Hay datos que corregir antes de guardar.',
+        message: 'Corrija los datos para guardar.',
         issues: [{ field: 'general.name', message: 'El nombre del proyecto es obligatorio.' }],
       }),
     );
@@ -417,7 +417,7 @@ describe('T022: ID repetido en la carpeta del equipo (CA-26)', () => {
     expect(await screen.findByText('ID repetido')).toBeTruthy();
     expect(
       screen.getByText(
-        /ya lo usa una copia publicada de otra persona\. Tu proyecto queda pendiente de publicar/,
+        /ya lo usa una copia publicada de otra persona\. Su proyecto queda pendiente de publicar/,
       ),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Reasignar ID' })).toBeTruthy();
@@ -465,7 +465,7 @@ describe('T233: entradas «Importar desde Excel» en Mis proyectos y en «Nuevo 
     await user.click(screen.getByRole('button', { name: 'Nuevo proyecto' }));
     const dialog = await screen.findByRole('dialog', { name: 'Nuevo proyecto' });
     expect(within(dialog).getByText('Desde Excel')).toBeTruthy();
-    expect(within(dialog).getByText('¿Ya lo tienes en un libro PULSE?')).toBeTruthy();
+    expect(within(dialog).getByText('¿Ya lo tiene en un libro PULSE?')).toBeTruthy();
     await user.click(within(dialog).getByRole('button', { name: 'Importar desde Excel' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(window.location.hash).toBe('#/importar');
@@ -501,7 +501,7 @@ describe('CA-03: eliminar desde «Mis proyectos»', () => {
     expect(screen.getAllByRole('button', { name: /^Eliminar proyecto / })).toHaveLength(2);
   });
 
-  it('«No» no elimina; «Sí» + «Eliminar Por Completo» elimina y recarga la lista', async () => {
+  it('«No» no elimina; «Sí» + «Eliminar por completo» elimina y recarga la lista', async () => {
     const { del, list } = start();
     await userEvent.click(await screen.findByRole('button', { name: 'Eliminar proyecto P-003' }));
     await userEvent.click(screen.getByRole('button', { name: 'No' }));
@@ -511,7 +511,7 @@ describe('CA-03: eliminar desde «Mis proyectos»', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Eliminar proyecto P-003' }));
     await userEvent.click(screen.getByRole('button', { name: 'Sí' }));
     expect(await screen.findByText(/Usted está eliminando el proyecto P-003 · Planta Norte,/)).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'Eliminar Por Completo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Eliminar por completo' }));
     expect(del).toHaveBeenCalledWith('P-003');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(list).toHaveBeenCalledTimes(2));

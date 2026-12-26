@@ -254,7 +254,7 @@ describe('migraciones — fallo (spec *Errores*)', () => {
       code: 'MigrationFailed',
       version: 2,
       message:
-        'La base de datos es de una versión más nueva (2) que la que entiende esta app (1). Actualiza la app.',
+        'La base de datos es de una versión más nueva (2) que la que entiende esta app (1). Actualice la app.',
       cause: 'newerVersion',
     });
     expect(currentVersion(db)).toBe(2);

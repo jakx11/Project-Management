@@ -187,20 +187,20 @@ este libro.»** Si lo que quedaría por traer lo frena un borrador sin guardar (
 
 | Código | Texto |
 |---|---|
-| `NoTeamFolder` | «Elige la carpeta del equipo o comprueba que esté accesible.» |
+| `NoTeamFolder` | «Elija la carpeta del equipo o compruebe que esté accesible.» |
 | `NotXlsx` | «Solo se pueden importar libros .xlsx. Los archivos .xlsm y .xls no se aceptan.» |
 | `FileTooBig` | «El archivo pesa más de 10 MB, el máximo que se acepta.» |
 | `Unreadable` | «No se pudo leer el libro: {motivo del lector}.» |
 | `NoProjects` | «El libro no trae proyectos que se puedan importar.» |
 | `TargetNotInBook` | «El libro no trae el proyecto {id}.» |
 | `TargetNotInApp` | «El proyecto {id} no está en la app.» |
-| `PreviewExpired` | «La vista previa caducó. Vuelve a elegir el archivo.» |
-| `PreviewStale` | «Los datos cambiaron desde la vista previa. Vuelve a elegir el archivo para verla actualizada.» |
-| `InvalidSelection` | «La selección no es válida. Vuelve a marcar los proyectos.» |
+| `PreviewExpired` | «La vista previa caducó. Vuelva a elegir el archivo.» |
+| `PreviewStale` | «Los datos cambiaron desde la vista previa. Vuelva a elegir el archivo para verla actualizada.» |
+| `InvalidSelection` | «La selección no es válida. Vuelva a marcar los proyectos.» |
 | `NothingToUndo` | «No hay ninguna importación que deshacer.» |
 | `UndoStale` | «Ya no se puede deshacer: hubo otro cambio de datos después de importar.» |
-| `CannotUnpublish` | «No se pudo retirar la copia publicada de {id} de la carpeta del equipo. No se deshizo nada; vuelve a intentarlo con la carpeta disponible.» |
-| `Unexpected` | «Algo falló y no se guardó nada. Vuelve a intentarlo.» |
+| `CannotUnpublish` | «No se pudo retirar la copia publicada de {id} de la carpeta del equipo. No se deshizo nada; vuelva a intentarlo con la carpeta disponible.» |
+| `Unexpected` | «Algo falló y no se guardó nada. Vuelva a intentarlo.» |
 
 **Avisos (`Notice.kind`):**
 
@@ -213,7 +213,7 @@ este libro.»** Si lo que quedaría por traer lo frena un borrador sin guardar (
 | `dropped` | «Un beneficio sin nombre no se importó.» (con conteo si son varios) |
 | `dropped` | «No se importó {campo o elemento}: {motivo}.» |
 | `dropped` | «No se importó la sección {sección}: {motivo}.» |
-| `draft` | «Tienes cambios sin guardar en {sección}; guárdalos o descártalos y vuelve a importar.» |
+| `draft` | «Tiene cambios sin guardar en {sección}; guárdelos o descártelos y vuelva a importar.» |
 | `params` | «Los pesos de clasificación del libro son distintos de los del equipo. Se usan los del equipo; los Parámetros no cambian.» |
 | `params` | «Los rangos de presupuesto o duración del libro son distintos de los del equipo. Se usan los del equipo; los Parámetros no cambian.» |
 | `quality` | los avisos del lector, tal cual (los mismos que muestra el Tablero) |
@@ -298,7 +298,7 @@ proyecto, **hitos y % del libro no se importan**; sin él, entran como valores *
 | *1.*, Hitos (elemento entero) | se agrega por ID | **solo** si no tiene cronograma; se agrega como hito de referencia |
 | *2. Identidad*, Hitos | por `milestoneId` | igual, aplicado a los hitos de referencia y solo sin cronograma |
 | *6. Avisos*, `dropped` | — | con cronograma, los textos aprobados: «No se importó la sección Hitos: el proyecto tiene cronograma.» y «No se importó % avance del cronograma: el proyecto tiene cronograma.» |
-| *6. Errores*, `ScheduleBook` | un libro de cronograma daba «No es un libro PULSE: no tiene la hoja «Proyectos».» | «Este es un libro de cronograma, no de proyectos. Impórtalo desde la pestaña Cronograma del proyecto con «Importar cronograma desde Excel».» |
+| *6. Errores*, `ScheduleBook` | un libro de cronograma daba «No es un libro PULSE: no tiene la hoja «Proyectos».» | «Este es un libro de cronograma, no de proyectos. Impórtelo desde la pestaña Cronograma del proyecto con «Importar cronograma desde Excel».» |
 | *7. Casos borde*, EDGE-2 | mismo libro dos veces = nada | igual; con cronograma, los avisos salen cada vez sin cambiar el estado |
 | Modo **crear** | hitos y % se importan | igual: un proyecto nuevo no tiene cronograma, así que entran como referencia |
 | Columnas «Origen» y «Origen del % de avance» | — | se ignoran: todo hito o % importado es de referencia |

@@ -392,7 +392,7 @@ describe('projects.update — rechazos (spec, Casos borde)', () => {
         {
           field: 'classification.techChecklist',
           message:
-            'Clasificación: la lista de verificación de Complejidad tecnológica debe tener las seis casillas, cada una en sí o no.',
+            'Clasificación: la lista de verificación de complejidad tecnológica debe tener las seis casillas, cada una en sí o no.',
         },
       ],
     });
@@ -1045,7 +1045,7 @@ describe('hitos y % de avance vigentes (T323, T324)', () => {
         {
           field: 'milestones',
           message:
-            'Los hitos se calculan con base en el cronograma. Los capturados a mano se conservan como referencia.',
+            'Los hitos se calculan con base en el cronograma; los capturados a mano quedan como referencia.',
         },
       ],
     });
@@ -1171,7 +1171,7 @@ describe('projects.update — transferencia y cierre (T417, CT-27, CT-29)', () =
 
     expect(issues).toContainEqual({
       field: 'transfer.contracts[0].end',
-      message: 'El fin (2027-01-10) es anterior al inicio. Corrige una de las dos fechas.',
+      message: 'El fin (2027-01-10) es anterior al inicio. Corrija una de las dos fechas.',
     });
     expect(rowsOf()).toEqual({ n: 0 });
     expect(repo.getDraft(draftKey('P-001', 'transfer'))).toEqual({ rows: 1 });
@@ -1188,7 +1188,7 @@ describe('projects.update — transferencia y cierre (T417, CT-27, CT-29)', () =
 
     const messages = issuesOf(service.update('P-001', 'transfer', t)).map((i) => i.message);
 
-    expect(messages).toContain('La fecha 2027-02-30 no es válida. Usa el formato AAAA-MM-DD.');
+    expect(messages).toContain('La fecha 2027-02-30 no es válida. Use el formato AAAA-MM-DD.');
     expect(messages.some((m) => m.includes('demasiado largo'))).toBe(true);
     expect(messages).toContain('La disponibilidad debe estar entre 0 y 100.');
     expect(rowsOf()).toEqual({ n: 0 });

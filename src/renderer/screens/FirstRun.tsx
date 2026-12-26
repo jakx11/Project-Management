@@ -79,7 +79,7 @@ export function FirstRun({
   return (
     <>
       <PageHeader eyebrow="Primera vez · Configuración" lead="Mis " accent="proyectos" />
-      <p className="sub">Antes del primer proyecto, indica la carpeta del equipo. Se hace una sola vez.</p>
+      <p className="sub">Antes del primer proyecto, indique la carpeta del equipo. Se hace una sola vez.</p>
       <section className="panel section-gap" aria-labelledby="h-setup">
         <div className="panel-h">
           <h2 id="h-setup">Carpeta del equipo</h2>
@@ -97,13 +97,12 @@ export function FirstRun({
               )}
             </span>
             <div>
-              <h3>Elige la carpeta del equipo</h3>
+              <h3>Elija la carpeta del equipo</h3>
               {!chosen ? (
                 <>
                   <p>
-                    Elige la carpeta de SharePoint que OneDrive sincroniza en este equipo (por ejemplo «PMO TI
-                    Energía - Documentos»). Ahí la app publica una copia de solo lectura de cada proyecto y
-                    busca los ID ya usados. Tus datos se guardan en la app, no en esa carpeta.
+                    Elija la carpeta de SharePoint sincronizada con OneDrive, por ejemplo «PMO TI Energía -
+                    Documentos». Ahí se publican copias; sus datos quedan en la app.
                   </p>
                   <div className="row-actions">
                     <button
@@ -119,8 +118,8 @@ export function FirstRun({
               ) : !available ? (
                 <>
                   <p>
-                    Elige la carpeta de SharePoint que OneDrive sincroniza en este equipo. Ahí la app publica
-                    una copia de solo lectura de cada proyecto y busca los ID ya usados.
+                    Elija la carpeta de SharePoint sincronizada con OneDrive. Ahí la app publica copias de
+                    solo lectura de sus proyectos y busca los ID ya usados.
                   </p>
                   <div className="path">
                     <Pill tone="crit">No disponible</Pill>
@@ -128,7 +127,7 @@ export function FirstRun({
                   </div>
                   <p className="err" style={{ marginTop: 8 }}>
                     <StateIcon glyph="crit" />
-                    La carpeta elegida ya no existe en este equipo. Vuelve a conectar OneDrive o elige otra.
+                    La carpeta elegida ya no existe en este equipo. Vuelva a conectar OneDrive o elija otra.
                   </p>
                   <div className="row-actions">
                     <button
@@ -143,7 +142,7 @@ export function FirstRun({
                 </>
               ) : (
                 <>
-                  <p>Aquí se publican tus proyectos y se buscan los ID ya usados.</p>
+                  <p>Aquí se publican sus proyectos y se buscan los ID ya usados.</p>
                   <div className="path">
                     <FolderIcon />
                     <span title={state.teamFolder}>{state.teamFolder}</span>
@@ -165,7 +164,7 @@ export function FirstRun({
                             ? '1 archivo no sirve'
                             : `${String(problems.length)} archivos no sirven`}
                         </Pill>{' '}
-                        Se ignoran para los ID; no afectan a tus proyectos.
+                        Se ignoran para los ID; no afectan a sus proyectos.
                       </p>
                       <ul className="problems">
                         {problems.map((p) => (
@@ -204,17 +203,17 @@ export function FirstRun({
               2
             </span>
             <div>
-              <h3>Tu subcarpeta</h3>
+              <h3>Su subcarpeta</h3>
               {state.subfolderMissing === true ? (
                 <p className="err">
                   <StateIcon glyph="warn" />
-                  Al reconstruir la base no se pudo saber en qué subcarpeta publicabas. Elígela, o publica en
-                  la raíz, antes de seguir: hasta entonces tus proyectos no se publican.
+                  Al reconstruir la base no se pudo saber en qué subcarpeta publicaba. Elíjala o publique en
+                  la raíz; hasta entonces sus proyectos no se publican.
                 </p>
               ) : (
                 <p>
-                  Opcional. Si el equipo ordena las copias por persona, elige una subcarpeta tuya dentro de la
-                  del equipo. Si no, se publican en la raíz.
+                  Opcional: si el equipo ordena las copias por persona, elija su subcarpeta. Si no, se
+                  publican en la raíz.
                 </p>
               )}
               {available ? (
@@ -249,8 +248,8 @@ export function FirstRun({
       </section>
       <div className="empty section-gap">
         <p>
-          Aquí aparecerán tus proyectos. ¿Tenías proyectos en otro equipo? Cuando la carpeta esté lista,
-          podrás recuperarlos.
+          Aquí aparecerán sus proyectos. Si tenía proyectos en otro equipo, podrá recuperarlos cuando la
+          carpeta esté lista.
         </p>
       </div>
       {askSubfolder ? (
@@ -292,7 +291,7 @@ function SubfolderDialog({
   };
   return (
     <Dialog
-      title="Tu subcarpeta"
+      title="Su subcarpeta"
       onClose={onClose}
       foot={
         <>
@@ -311,7 +310,7 @@ function SubfolderDialog({
       }
     >
       <p className="sub">
-        Escribe el nombre de la subcarpeta, por ejemplo tu usuario. Se crea dentro de la carpeta del equipo.
+        Escriba el nombre de la subcarpeta, por ejemplo su usuario. Se crea dentro de la carpeta del equipo.
       </p>
       <form id="form-subfolder" className="field" onSubmit={submit}>
         <label htmlFor="f-subfolder">Nombre de la subcarpeta</label>

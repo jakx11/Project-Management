@@ -305,10 +305,10 @@ describe('AC11, AC12 — motivos del servicio (T217, T219)', () => {
 
   it('resumen de notApplied: cuántos válidos quedaron sin escribir, en singular y en plural', () => {
     expect(notAppliedSummary(1)).toBe(
-      '1 proyecto válido quedó sin importar: con un fallo no se escribe nada. Puedes importar los demás.',
+      '1 proyecto válido quedó sin importar: con un fallo no se escribe nada. Puede importar los demás.',
     );
     expect(notAppliedSummary(3)).toBe(
-      '3 proyectos válidos quedaron sin importar: con un fallo no se escribe nada. Puedes importar los demás.',
+      '3 proyectos válidos quedaron sin importar: con un fallo no se escribe nada. Puede importar los demás.',
     );
   });
 
@@ -335,22 +335,22 @@ describe('G2 (T229) — textos de la interfaz aprobados con el boceto', () => {
     eyebrowCreate: 'Mis proyectos · Importación',
     eyebrowComplete: 'Proyecto · Importación',
     fromExcelPill: 'Desde Excel',
-    alreadyInBook: '¿Ya lo tienes en un libro PULSE?',
+    alreadyInBook: '¿Ya lo tiene en un libro PULSE?',
     file: 'Archivo',
     chooseBook: 'Elegir el libro',
-    step1Title: 'Elige el archivo',
+    step1Title: 'Elija el archivo',
     step1Create:
-      'Un libro PULSE .xlsx: el original de un colaborador o uno exportado por la app. Si trae varios proyectos, eliges cuáles.',
-    step2Title: 'Revisa la vista previa',
-    step2Text: 'Ves qué se crea, qué se llena y qué es distinto. Todavía no se guarda nada.',
-    step3Title: 'Importa',
-    step3Text: 'Lo que la app ya tiene no se pisa. Puedes deshacer la última importación.',
+      'Un libro PULSE .xlsx: el original de un colaborador o uno exportado por la app. Si trae varios proyectos, elija cuáles.',
+    step2Title: 'Revise la vista previa',
+    step2Text: 'Vea qué se crea, qué se llena y qué es distinto. Todavía no se guarda nada.',
+    step3Title: 'Importe',
+    step3Text: 'Lo que la app ya tiene no se pisa. Puede deshacer la última importación.',
     chooseFile: 'Elegir archivo .xlsx',
     windowsDialog: 'Se abre el cuadro de archivos de Windows. El Excel no se modifica.',
     chooseOtherFile: 'Elegir otro archivo',
     chooseTeamFolder: 'Elegir carpeta del equipo',
     loading: 'Leyendo el libro…',
-    previewNote: 'Nada se guarda hasta que importes. Lo que la app ya tiene no se pisa y el Excel no cambia.',
+    previewNote: 'Nada se guarda hasta que importe. Lo que la app ya tiene no se pisa y el Excel no cambia.',
     bookProjects: 'Proyectos del libro',
     filterLabel: 'Filtrar por estado',
     filterAll: 'Todos',
@@ -380,7 +380,7 @@ describe('G2 (T229) — textos de la interfaz aprobados con el boceto', () => {
     importTheRest: 'Importar los demás',
     backToPreview: 'Volver a la vista previa',
     goToMyProjects: 'Ir a Mis proyectos',
-    undoHint: 'Puedes deshacerla mientras no cambies otro dato ni cierres la app.',
+    undoHint: 'Puede deshacerla mientras no cambie otro dato ni cierre la app.',
     undoImport: 'Deshacer importación',
     undoConfirmTitle: '¿Deshacer la importación?',
     undoConfirmBody: 'La app vuelve a como estaba antes de importar y la carpeta del equipo se actualiza.',
@@ -456,23 +456,23 @@ describe('G2 (T229) — textos de la interfaz aprobados con el boceto', () => {
   });
 
   it('la confirmación de deshacer avisa de los borradores de lo creado (reservas T238), en el boceto', () => {
-    expect(UI_TEXTS.createdDraftsToo(2)).toBe('y los borradores que hayas empezado en ellos');
-    expect(UI_TEXTS.createdDraftsToo(1)).toBe('y los borradores que hayas empezado en él');
+    expect(UI_TEXTS.createdDraftsToo(2)).toBe('y los borradores que haya empezado en ellos');
+    expect(UI_TEXTS.createdDraftsToo(1)).toBe('y los borradores que haya empezado en él');
     expect(SKETCH.includes(UI_TEXTS.createdDraftsToo(2))).toBe(true);
   });
 
   it('la oferta de deshacer nombra lo creado y lo completado', () => {
     expect(UI_TEXTS.undoOffer(['P-018', 'P-019'], ['P-014'])).toBe(
-      'La última importación creó P-018 y P-019 y completó P-014. Se puede deshacer hasta que cambies otro dato o cierres la app.',
+      'La última importación creó P-018 y P-019 y completó P-014. Se puede deshacer hasta que cambie otro dato o cierre la app.',
     );
     expect(UI_TEXTS.undoOffer(['P-018'], [])).toBe(
-      'La última importación creó P-018. Se puede deshacer hasta que cambies otro dato o cierres la app.',
+      'La última importación creó P-018. Se puede deshacer hasta que cambie otro dato o cierre la app.',
     );
     expect(UI_TEXTS.undoOffer([], ['P-014', 'P-015', 'P-016'])).toBe(
-      'La última importación completó P-014, P-015 y P-016. Se puede deshacer hasta que cambies otro dato o cierres la app.',
+      'La última importación completó P-014, P-015 y P-016. Se puede deshacer hasta que cambie otro dato o cierre la app.',
     );
     expect(UI_TEXTS.undoOffer([], [])).toBe(
-      'Se puede deshacer la última importación hasta que cambies otro dato o cierres la app.',
+      'Se puede deshacer la última importación hasta que cambie otro dato o cierre la app.',
     );
   });
 

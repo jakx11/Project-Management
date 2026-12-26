@@ -88,7 +88,7 @@ describe('T354: exportar el cronograma a Excel', () => {
   });
 
   it('un error se dice con su texto y uno técnico sale con el texto general, sin ruta', async () => {
-    const text = 'No se pudo guardar el archivo. Si está abierto en Excel, ciérralo y vuelve a intentarlo.';
+    const text = 'No se pudo guardar el archivo. Si está abierto en Excel, ciérrelo y vuelva a intentarlo.';
     const a = scheduleClient({ exportExcel: () => err('CannotWrite', text) });
     const first = showSchedule(a.client, view());
     await userEvent.click(screen.getByRole('button', { name: 'Exportar cronograma a Excel' }));
@@ -223,7 +223,7 @@ describe('T354: vista previa de la importación', () => {
   });
 
   it('DraftPending al leer: el texto de la spec y nada más cambia', async () => {
-    const text = 'Tienes cambios sin guardar en el cronograma. Guárdalos o descártalos y vuelve a importar.';
+    const text = 'Guarde o descarte los cambios del cronograma y vuelva a importar.';
     const { client, apply } = scheduleClient({ inspect: () => err('DraftPending', text) });
     showSchedule(client, view());
     await userEvent.click(importButton());
@@ -331,7 +331,7 @@ describe('T354: aplicar con sus confirmaciones', () => {
   });
 
   it('DraftPending al aplicar: muestra su texto y la vista previa sigue ahí', async () => {
-    const text = 'Tienes cambios sin guardar en el cronograma. Guárdalos o descártalos y vuelve a importar.';
+    const text = 'Guarde o descarte los cambios del cronograma y vuelva a importar.';
     const { client } = scheduleClient({
       inspect: () => ok(preview()),
       apply: () => err('DraftPending', text),
@@ -346,7 +346,7 @@ describe('T354: aplicar con sus confirmaciones', () => {
     const a = scheduleClient({
       inspect: () => ok(preview()),
       apply: () =>
-        err('PreviewStale', 'El cronograma cambió desde que leíste el libro. Elige el archivo otra vez.'),
+        err('PreviewStale', 'El cronograma cambió desde que leíste el libro. Elija el archivo otra vez.'),
     });
     const first = await openPreview(a.client);
     await userEvent.click(screen.getByRole('button', { name: 'Importar cronograma' }));

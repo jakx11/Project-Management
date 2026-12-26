@@ -184,7 +184,7 @@ function ParamsEditor({
       }
     } catch {
       setFailure(
-        'No se pudo guardar. Lo escrito sigue en pantalla: revisa la carpeta del equipo y vuelve a intentarlo.',
+        'No se pudo guardar. Lo escrito sigue en pantalla: revise la carpeta del equipo y vuelva a intentarlo.',
       );
     } finally {
       setBusy(false);
@@ -222,7 +222,7 @@ function ParamsEditor({
   };
 
   const message = !weightsOk
-    ? `Los pesos suman ${numText(sum.sum)} %. Ajusta ${sum.sum > 100 ? 'a la baja' : 'al alza'} ${numText(Math.abs(100 - sum.sum))} ${Math.abs(100 - sum.sum) === 1 ? 'punto' : 'puntos'} para poder guardar.`
+    ? `Los pesos suman ${numText(sum.sum)} %. Ajuste ${sum.sum > 100 ? 'a la baja' : 'al alza'} ${numText(Math.abs(100 - sum.sum))} ${Math.abs(100 - sum.sum) === 1 ? 'punto' : 'puntos'} para guardar.`
     : null;
 
   return (
@@ -237,8 +237,8 @@ function ParamsEditor({
         <div className="notice section-gap">
           <Pill tone="warn">Solo lectura</Pill>
           <p>
-            La carpeta del equipo no está disponible. Ves los últimos parámetros leídos; para guardar cambios
-            hace falta la carpeta.
+            La carpeta del equipo no está disponible. Ve los últimos parámetros leídos; conecte la carpeta
+            para guardar cambios.
           </p>
         </div>
       ) : null}
@@ -313,7 +313,7 @@ function ParamsEditor({
                     {sum.valid && isHundred(sum.sum) ? (
                       <Pill tone="good">{numText(sum.sum)}</Pill>
                     ) : (
-                      <Pill tone="warn">{sum.valid ? numText(sum.sum) : 'Revisa los pesos'}</Pill>
+                      <Pill tone="warn">{sum.valid ? numText(sum.sum) : 'Revise los pesos'}</Pill>
                     )}
                   </span>
                   <span>%</span>
@@ -326,8 +326,8 @@ function ParamsEditor({
             <div>
               <h2 id="h-rangos">Rangos de Presupuesto y Duración</h2>
               <p className="desc">
-                Convierten montos y fechas en un puntaje de 1 a 5. Un valor justo en el corte cae en el
-                puntaje menor. Cada corte debe ser mayor que el anterior.
+                Convierten montos y fechas en un puntaje de 1 a 5; un valor justo en el corte cae en el menor.
+                Cada corte debe ser mayor que el anterior.
               </p>
             </div>
             <table className="ranges">
@@ -378,7 +378,7 @@ function ParamsEditor({
                   {message}
                 </span>
               ) : readOnly ? (
-                'No se puede guardar sin la carpeta del equipo.'
+                'Conecte la carpeta del equipo para guardar.'
               ) : failure !== null ? (
                 <span className="err">
                   <StateIcon glyph="crit" />
@@ -451,9 +451,8 @@ function ParamsEditor({
           }
         >
           <p className="sub">
-            El cambio afecta a todos los proyectos, no solo a los tuyos. Cada proyecto se recalcula la próxima
-            vez que alguien lo abra, y avisa si su nivel cambió (por ejemplo, «El nivel pasó de Estándar a
-            Estratégico por cambio de parámetros»).
+            El cambio afecta a todos los proyectos, no solo a los suyos. Cada uno se recalcula al abrirlo y
+            avisa si su nivel cambió.
           </p>
           {isDefault ? (
             <p className="sub">
@@ -500,8 +499,8 @@ function Preview({
         </div>
         <p className="lead-sub">
           {result === null
-            ? 'Hay valores por corregir: sin ellos no se puede calcular el nivel.'
-            : 'Con pesos que no suman 100 %, ningún proyecto se clasifica.'}
+            ? 'Corrija los valores marcados para calcular el nivel.'
+            : 'Ajuste los pesos a 100 % para clasificar los proyectos.'}
         </p>
       </div>
     );

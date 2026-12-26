@@ -10,8 +10,8 @@ export const SHEET_HEADERS = {
   Proyectos: [
     'ID proyecto',
     'Proyecto',
-    'Dueño del Negocio',
-    'Socio de Negocio de TI',
+    'Dueño del negocio',
+    'Socio de negocio de TI',
     'Gerente de proyecto',
     'Fase actual',
     'Estado del proyecto',
@@ -23,7 +23,7 @@ export const SHEET_HEADERS = {
     'Próximo Punto de Control',
     'Fecha del Punto de Control',
     'Decisión pendiente',
-    'Comentario de estatus',
+    'Comentario de estado',
     'Tipo de proyecto',
     'Nivel de gobierno',
     'Patrocinador',
@@ -143,7 +143,7 @@ export const SHEET_TEXTS: Record<DataSheet, { title: string; subtitle: string }>
   Proyectos: {
     title: 'PULSE — Proyectos del portafolio',
     subtitle:
-      'Una fila por proyecto. El ID debe ser único (ejemplo: P-001). Las celdas grises se calculan solas. Actualiza avance, presupuesto, decisión y comentario en cada revisión.',
+      'Una fila por proyecto. El ID debe ser único (ejemplo: P-001). Las celdas grises se calculan solas. Actualice avance, presupuesto, decisión y comentario en cada revisión.',
   },
   Clasificación: {
     title: 'PULSE — Clasificación de proyectos',
@@ -153,12 +153,12 @@ export const SHEET_TEXTS: Record<DataSheet, { title: string; subtitle: string }>
   'Puntos de Control': {
     title: 'PULSE — Puntos de Control',
     subtitle:
-      'Un Punto de Control por fase (siete en total). Registra la fecha planificada, el modo de aprobación, la decisión y, si hay ancla de Ciberseguridad u OT activa, la conformidad de esos equipos en PC2 a PC5.',
+      'Un Punto de Control por fase (siete en total). Registre la fecha planificada, el modo de aprobación, la decisión y, si hay ancla de Ciberseguridad u OT activa, la conformidad de esos equipos en PC2 a PC5.',
   },
   Hitos: {
     title: 'PULSE — Hitos y Puntos de Control',
     subtitle:
-      'Cronograma estructurado de todos los proyectos. Elige el ID del proyecto de la lista. Una fila por hito.',
+      'Cronograma estructurado de todos los proyectos. Elija el ID del proyecto de la lista. Una fila por hito.',
   },
   RAID: {
     title: 'PULSE — RAID vivo del portafolio',
@@ -173,7 +173,7 @@ export const SHEET_TEXTS: Record<DataSheet, { title: string; subtitle: string }>
   Beneficios: {
     title: 'PULSE — Registro de beneficios',
     subtitle:
-      'Beneficios esperados de cada proyecto. Elige el tipo de la lista. Solo se actualiza el valor real medido; el avance hacia la meta se calcula solo.',
+      'Beneficios esperados de cada proyecto. Elija el tipo de la lista. Solo se actualiza el valor real medido; el avance hacia la meta se calcula solo.',
   },
 };
 

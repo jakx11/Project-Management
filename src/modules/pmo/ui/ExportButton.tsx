@@ -40,7 +40,7 @@ export function ExportButton({
       // Cancelar el diálogo de guardar no es un error: no se muestra nada.
       else if (result.code !== 'Cancelled') onOutcome({ kind: 'error', message: result.message });
     } catch {
-      onOutcome({ kind: 'error', message: 'Vuelve a intentarlo.' });
+      onOutcome({ kind: 'error', message: 'Vuelva a intentarlo.' });
     } finally {
       setBusy(false);
     }

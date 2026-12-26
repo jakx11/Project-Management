@@ -64,7 +64,7 @@ function Matrix({ view }: { view: ProjectView }) {
     return (
       <div className="empty-matrix">
         La matriz aparece cuando el proyecto tenga nivel de gobierno.{' '}
-        {c.kind === 'unclassified' ? `Completa la clasificación. ${c.reason}.` : ''}
+        {c.kind === 'unclassified' ? `Complete la clasificación. ${c.reason}.` : ''}
       </div>
     );
   }

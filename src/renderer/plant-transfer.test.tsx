@@ -127,11 +127,11 @@ describe('T703: planta con la lista genérica sin puntos tocados (LE-04)', () =>
 
   it('si el guardado falla, conserva la lista guardada y muestra el error', async () => {
     const s = setup(genericStored(), {
-      update: () => err('Unexpected', 'No se pudo guardar. Vuelve a intentarlo.'),
+      update: () => err('Unexpected', 'No se pudo guardar. Vuelva a intentarlo.'),
     });
     renderApp(s.client, openTab());
     expect(await screen.findByText('0 de 44 puntos activos')).toBeTruthy();
-    expect(screen.getByRole('alert').textContent).toContain('No se pudo guardar. Vuelve a intentarlo.');
+    expect(screen.getByRole('alert').textContent).toContain('No se pudo guardar. Vuelva a intentarlo.');
     expect(screen.queryByText(/Se cambió a la lista de plantas/)).toBeNull();
   });
 

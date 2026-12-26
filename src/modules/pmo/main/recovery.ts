@@ -170,7 +170,7 @@ export function createRecovery({ repo, author, teamFolder, plant }: RecoveryDeps
             plantIssues.push({
               id,
               reason: keepsPlant
-                ? `${own.copy.plantIssue} Se conservó el Levantamiento que ya tenías en la app.`
+                ? `${own.copy.plantIssue} Se conservó el Levantamiento que ya tenía en la app.`
                 : own.copy.plantIssue,
             });
         } else failed.push({ id, reason: notSaved(id) });
@@ -184,10 +184,10 @@ export function createRecovery({ repo, author, teamFolder, plant }: RecoveryDeps
 }
 
 const notFound = (id: string): string =>
-  `No se encontró una copia tuya de ${id} en la carpeta del equipo. Pulsa «Buscar otra vez»: puede que OneDrive aún no la haya descargado o que se haya movido.`;
+  `No se encontró una copia suya de ${id} en la carpeta del equipo. Pulse «Buscar otra vez»: quizá OneDrive aún no la descargó o se movió.`;
 
 const notSaved = (id: string): string =>
-  `No se pudo guardar ${id} en la base de datos de la app. Lo que ya estaba en tu app no cambió. Vuelve a intentarlo.`;
+  `No se pudo guardar ${id} en la base de datos; lo que ya estaba en su app no cambió. Vuelva a intentarlo.`;
 
 /**
  * Reglas de negocio de un guardado (fechas reales, fin ≥ inicio, montos ≥ 0, % de 0 a 100, nombre no vacío),

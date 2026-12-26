@@ -122,7 +122,7 @@ describe('«Calcular fechas» (CP-03)', () => {
   it('sin fecha de inicio lo dice y no cambia nada', async () => {
     show(plantView(tasks(), { startDate: null, currentStep: 1 }));
     await userEvent.click(screen.getByRole('button', { name: 'Calcular fechas' }));
-    expect(screen.getByText(/Escribe la fecha de inicio en «Editar datos»/)).toBeTruthy();
+    expect(screen.getByText(/Escriba el inicio planificado del proyecto en «Editar datos»/)).toBeTruthy();
     expect(screen.getByText('Sin cambios.')).toBeTruthy();
   });
 

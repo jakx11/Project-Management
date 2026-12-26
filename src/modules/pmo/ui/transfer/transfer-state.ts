@@ -41,7 +41,7 @@ export type TransferViewState =
   | { state: 'error'; view: null; message: string }
   | { state: 'ready'; view: ProjectView; message: null };
 
-export const OPEN_FAILED = 'No se pudo abrir la transferencia. Vuelve a intentarlo.';
+export const OPEN_FAILED = 'No se pudo abrir la transferencia. Vuelva a intentarlo.';
 
 export function useTransferView(
   client: Client,

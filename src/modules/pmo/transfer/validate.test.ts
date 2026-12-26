@@ -22,7 +22,7 @@ describe('transferIssues', () => {
     expect(transferIssues(t)).toEqual([
       {
         path: 'contracts[0].end',
-        message: 'El fin (2027-01-10) es anterior al inicio. Corrige una de las dos fechas.',
+        message: 'El fin (2027-01-10) es anterior al inicio. Corrija una de las dos fechas.',
       },
     ]);
   });
@@ -42,7 +42,7 @@ describe('transferIssues', () => {
       lessons: [{ topic: 'a', lesson: 'b', owner: null, date: '01/02/2027' }],
     };
     expect(paths(t)).toEqual(['delivery.goLive', 'lessons[0].date']);
-    expect(messages(t)[0]).toBe('La fecha 2027-02-30 no es válida. Usa el formato AAAA-MM-DD.');
+    expect(messages(t)[0]).toBe('La fecha 2027-02-30 no es válida. Use el formato AAAA-MM-DD.');
   });
 
   it('porcentajes fuera de 0–100 e incidentes negativos o no enteros', () => {

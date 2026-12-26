@@ -93,9 +93,9 @@ describe('T026: Recuperar mis proyectos (CA-18)', () => {
     expect(screen.getByRole('checkbox', { name: 'Recuperar P-011' })).toHaveProperty('checked', false);
     expect(screen.getByText(/Ya existe/)).toBeTruthy();
     expect(screen.getByText(/Se pregunta antes de reemplazarlo/)).toBeTruthy();
-    expect(screen.getByText(/3 encontradas · 1 ya está en tu app/)).toBeTruthy();
+    expect(screen.getByText(/3 encontradas · 1 ya está en su app/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Recuperar 2 proyectos' })).toBeTruthy();
-    expect(screen.getByText(/2 elegidas\. P-011 no está marcada porque ya existe en tu app\./)).toBeTruthy();
+    expect(screen.getByText(/2 elegidas\. P-011 no está marcada porque ya existe en su app\./)).toBeTruthy();
     await expectNoViolations();
   });
 
@@ -109,7 +109,7 @@ describe('T026: Recuperar mis proyectos (CA-18)', () => {
     expect(apply).toHaveBeenCalledWith(['P-005', 'P-014'], []);
     const done = await screen.findByRole('status');
     expect(within(done).getByText('Recuperados')).toBeTruthy();
-    expect(done.textContent).toContain('2 proyectos están otra vez en tu app: P-005 y P-014.');
+    expect(done.textContent).toContain('2 proyectos están otra vez en su app: P-005 y P-014.');
     expect(done.textContent).toContain('P-011 se mantuvo como estaba.');
     expect(within(done).getByRole('link', { name: 'Ir a Mis proyectos' }).getAttribute('href')).toBe('#/');
     expect(screen.queryByRole('button', { name: /^Recuperar \d/ })).toBeNull();
@@ -118,7 +118,7 @@ describe('T026: Recuperar mis proyectos (CA-18)', () => {
 
   it('hallazgo (c): los que fallan salen aparte, con su motivo, y no se cuentan como recuperados', async () => {
     const reason =
-      'No se pudo guardar P-014 en la base de datos de la app. Lo que ya estaba en tu app no cambió. Vuelve a intentarlo.';
+      'No se pudo guardar P-014 en la base de datos; lo que ya estaba en su app no cambió. Vuelva a intentarlo.';
     await open(
       scanning(
         SCAN,
@@ -130,7 +130,7 @@ describe('T026: Recuperar mis proyectos (CA-18)', () => {
     await user.click(screen.getByRole('button', { name: 'Recuperar 2 proyectos' }));
 
     const done = await screen.findByRole('status');
-    expect(done.textContent).toContain('1 proyecto está otra vez en tu app: P-005.');
+    expect(done.textContent).toContain('1 proyecto está otra vez en su app: P-005.');
     expect(done.textContent).not.toContain('P-014');
     const failed = screen.getByRole('region', { name: 'No se recuperaron' });
     expect(within(failed).getByText('P-014')).toBeTruthy();
@@ -168,7 +168,7 @@ describe('T026: Recuperar mis proyectos (CA-18)', () => {
 
     await user.click(screen.getByRole('checkbox', { name: 'Recuperar P-011' }));
 
-    const dialog = screen.getByRole('dialog', { name: '¿Reemplazar P-011 en tu app?' });
+    const dialog = screen.getByRole('dialog', { name: '¿Reemplazar P-011 en su app?' });
     expect(dialog.textContent).toContain('Historiador de datos de generación');
     expect(within(dialog).getByText('Pendiente de publicar')).toBeTruthy();
     expect(document.activeElement).toBe(
@@ -203,7 +203,7 @@ describe('T026: Recuperar mis proyectos (CA-18)', () => {
     await user.click(screen.getByRole('button', { name: 'Recuperar 3 proyectos' }));
 
     expect(apply).toHaveBeenCalledWith(['P-005', 'P-011', 'P-014'], ['P-011']);
-    expect((await screen.findByRole('status')).textContent).toContain('3 proyectos están otra vez en tu app');
+    expect((await screen.findByRole('status')).textContent).toContain('3 proyectos están otra vez en su app');
   });
 
   it('desmarcar un reemplazo lo quita de la lista de reemplazos', async () => {
@@ -277,7 +277,7 @@ describe('T026: Recuperar mis proyectos (CA-18)', () => {
     );
 
     const notice = await screen.findByText(
-      /La carpeta del equipo no está disponible: no se pueden buscar copias/,
+      /La carpeta del equipo no está disponible\. Vuelva a conectar OneDrive o elija la carpeta otra vez para buscar copias\./,
     );
     expect(notice).toBeTruthy();
     expect(screen.getByText('Sin carpeta')).toBeTruthy();
@@ -342,7 +342,7 @@ describe('T026: Recuperar mis proyectos (CA-18)', () => {
 
   it('si recuperar falla, muestra el motivo y conserva la selección', async () => {
     const apply = vi.fn(() =>
-      err('NoTeamFolder', 'La carpeta del equipo no está disponible. Elígela o vuelve a conectar OneDrive.'),
+      err('NoTeamFolder', 'La carpeta del equipo no está disponible. Elíjala o vuelva a conectar OneDrive.'),
     );
     await open(scanning(SCAN, apply as never));
     const user = userEvent.setup();
@@ -386,7 +386,7 @@ describe('T026: migración fallida → «Recuperar mis proyectos»', () => {
 
     expect(await screen.findByText('Base no disponible')).toBeTruthy();
     expect(screen.getByText(/No se pudo actualizar la base de datos a la versión 2/)).toBeTruthy();
-    expect(screen.getByText(/la base dañada se guarda aparte con la fecha, no se borra/i)).toBeTruthy();
+    expect(screen.getByText(/la base dañada se guarda aparte; la app crea una nueva/i)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Recuperar mis proyectos' })).toBeTruthy();
     await expectNoViolations();
   });
@@ -472,7 +472,7 @@ describe('T031: solo una base rota ofrece «Recuperar mis proyectos»', () => {
     dbState: 'MigrationFailed',
     dbCause: 'newerVersion',
     dbError:
-      'La base de datos es de una versión más nueva (3) que la que entiende esta app (1). Actualiza la app.',
+      'La base de datos es de una versión más nueva (3) que la que entiende esta app (1). Actualice la app.',
   });
   const TRANSIENT: SetupState = setupState({
     dbState: 'MigrationFailed',
@@ -485,12 +485,12 @@ describe('T031: solo una base rota ofrece «Recuperar mis proyectos»', () => {
     const rebuild = vi.fn();
     renderApp(fakeClient({ setup: { getState: () => ok(NEWER) }, recovery: { rebuild } }), '#/recuperar');
 
-    expect(await screen.findByText('Actualiza la app')).toBeTruthy();
+    expect(await screen.findByText('Actualice la app')).toBeTruthy();
     expect(screen.getByText(/versión más nueva \(3\)/)).toBeTruthy();
-    expect(screen.getByText(/No se movió ni se borró nada/)).toBeTruthy();
+    expect(screen.getByText(/sus proyectos siguen intactos en su base/)).toBeTruthy();
     expect(main().queryByRole('button', { name: 'Recuperar mis proyectos' })).toBeNull();
     expect(main().queryByRole('button', { name: 'Reintentar' })).toBeNull();
-    expect(screen.queryByText(/se guarda aparte con la fecha/)).toBeNull();
+    expect(screen.queryByText(/la base dañada se guarda aparte/)).toBeNull();
     expect(rebuild).not.toHaveBeenCalled();
     await expectNoViolations();
   });
@@ -509,7 +509,7 @@ describe('T031: solo una base rota ofrece «Recuperar mis proyectos»', () => {
     );
 
     expect(await screen.findByText('Problema pasajero')).toBeTruthy();
-    expect(screen.getByText(/No se movió ni se borró nada/)).toBeTruthy();
+    expect(screen.getByText(/no se movió ni se borró nada/)).toBeTruthy();
     expect(main().queryByRole('button', { name: 'Recuperar mis proyectos' })).toBeNull();
     await expectNoViolations();
     await userEvent.setup().click(main().getByRole('button', { name: 'Reintentar' }));
@@ -525,7 +525,9 @@ describe('T031: solo una base rota ofrece «Recuperar mis proyectos»', () => {
 
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Reintentar' }));
 
-    expect((await screen.findByRole('status')).textContent).toContain('sigue sin poder abrirse');
+    expect((await screen.findByRole('status')).textContent).toContain(
+      'La base sigue sin abrirse. Cierre los programas que puedan usarla y vuelva a intentarlo.',
+    );
     expect(getState).toHaveBeenCalledTimes(2);
   });
 

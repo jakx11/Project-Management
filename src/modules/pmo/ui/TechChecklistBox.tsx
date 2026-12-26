@@ -81,7 +81,7 @@ export function TechChecklistBox({
         </div>
         {forced ? (
           <p className="tech-forced-note">
-            Puntaje forzado a mano. Pulsa “Volver a automático” para usar la lista de verificación.
+            Puntaje forzado a mano. Pulse “Volver a automático” para usar la lista de verificación.
           </p>
         ) : null}
         <div className="tech-list">

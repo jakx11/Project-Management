@@ -31,7 +31,7 @@ const PHASE_ICON: Record<TransferPhaseStatus, Glyph> = {
 const text = (s: string | null): string => s ?? '';
 const orNull = (s: string): string | null => (s.trim() === '' ? null : s);
 const dash = (label: string): ReactNode => <span className="muted">{label}</span>;
-const NOT_DEFINED = 'Define la modalidad para agregar fases. Con Definitiva solo existe «Proyecto completo».';
+const NOT_DEFINED = 'Defina la modalidad para agregar fases. Con Definitiva solo existe «Proyecto completo».';
 
 type Dialogs =
   | { kind: 'edit'; phaseId: string }

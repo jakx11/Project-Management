@@ -52,8 +52,8 @@ function EmptyProject({ projectKey }: { projectKey: string | null }) {
       </div>
       <p className="mini-empty">
         {projectKey === null
-          ? 'Elige un proyecto en el selector de la barra de filtros para ver su detalle.'
-          : `El proyecto ${projectKey} no está en la última lectura. Elige otro en el selector de la barra de filtros.`}
+          ? 'Elija un proyecto en el selector de la barra de filtros para ver su detalle.'
+          : `El proyecto ${projectKey} no está en la última lectura. Elija otro en el selector de la barra de filtros.`}
       </p>
     </section>
   );

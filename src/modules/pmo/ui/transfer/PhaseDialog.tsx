@@ -225,7 +225,7 @@ export function removeText(orphaned: { points: number; punch: number }): string 
         : points === 1
           ? 'ese punto queda sin fase'
           : 'esos puntos quedan sin fase';
-  return `Tiene ${parts.join(' y ')}. Si la quitas, ${who}.`;
+  return `Tiene ${parts.join(' y ')}. Si la quita, ${who}.`;
 }
 
 export function RemovePhaseDialog({

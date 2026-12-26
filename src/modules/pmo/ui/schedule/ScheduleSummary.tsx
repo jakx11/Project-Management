@@ -86,7 +86,7 @@ export function ScheduleSummary({ schedule, computed, cutoff, goToTask, showView
       {empty ? (
         <div className="empty" role="status">
           <p>
-            Sin tareas todavía. Captura la primera tarea o importa el libro de cronograma (.xlsx) del
+            Sin tareas todavía. Capture la primera tarea o importe el libro de cronograma (.xlsx) del
             proyecto.
           </p>
           <div className="actions">

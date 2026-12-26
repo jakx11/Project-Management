@@ -93,17 +93,17 @@ describe('T025: parámetros del equipo (CA-27, CA-28)', () => {
     await screen.findByRole('heading', { level: 1 });
     await setValue(user, 'w-businessImpact', '13');
     const message = screen.getByText(/Los pesos suman 98 %/);
-    expect(message.textContent).toContain('Ajusta al alza 2 puntos para poder guardar.');
+    expect(message.textContent).toContain('Ajuste al alza 2 puntos para guardar.');
     expect(within(document.getElementById('suma') as HTMLElement).getByText('98')).toBeTruthy();
     expect(saveButton().hasAttribute('disabled')).toBe(true);
     const preview = document.getElementById('prev') as HTMLElement;
     expect(within(preview).getByText('Sin nivel')).toBeTruthy();
-    expect(preview.textContent).toContain('ningún proyecto se clasifica');
+    expect(preview.textContent).toContain('Ajuste los pesos a 100 % para clasificar los proyectos.');
     await user.click(saveButton());
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(save).not.toHaveBeenCalled();
     await setValue(user, 'w-businessImpact', '17');
-    expect(screen.getByText(/Ajusta a la baja 2 puntos/)).toBeTruthy();
+    expect(screen.getByText(/Ajuste a la baja 2 puntos/)).toBeTruthy();
     await expectNoViolations();
   });
 
@@ -183,7 +183,7 @@ describe('T025: parámetros del equipo (CA-27, CA-28)', () => {
       Promise.resolve({
         ok: false as const,
         code: 'Validation',
-        message: 'Hay datos que corregir antes de guardar.',
+        message: 'Corrija los datos para guardar.',
         issues: [
           { field: 'weights.businessImpact', message: 'El peso no puede pasar de 18 en esta carpeta.' },
         ],
@@ -220,7 +220,7 @@ describe('T025: parámetros del equipo (CA-27, CA-28)', () => {
     await user.click(saveButton());
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(save).not.toHaveBeenCalled();
-    expect(await screen.findByText(/Escribe un número con coma decimal/)).toBeTruthy();
+    expect(await screen.findByText(/Escriba un número con coma decimal/)).toBeTruthy();
     expect(screen.getByText('Debe ser mayor que el corte anterior.')).toBeTruthy();
     // El foco lo pone un efecto tras pintar el error: se espera, no se supone que ya ocurrió.
     await waitFor(() => {
@@ -229,7 +229,7 @@ describe('T025: parámetros del equipo (CA-27, CA-28)', () => {
     expect(document.getElementById('prev')?.textContent).toContain('Sin nivel');
     await expectNoViolations();
     await setValue(user, 'b-2', '500.000');
-    expect(screen.queryByText(/Escribe un número con coma decimal/)).toBeNull();
+    expect(screen.queryByText(/Escriba un número con coma decimal/)).toBeNull();
     expect(screen.getByText('Debe ser mayor que el corte anterior.')).toBeTruthy();
   });
 
@@ -237,7 +237,7 @@ describe('T025: parámetros del equipo (CA-27, CA-28)', () => {
     const save = vi.fn(() =>
       err(
         'CannotWrite',
-        'No se pudo guardar el archivo. Si está abierto en Excel, ciérralo y vuelve a intentarlo.',
+        'No se pudo guardar el archivo. Si está abierto en Excel, ciérrelo y vuelva a intentarlo.',
       ),
     );
     const user = userEvent.setup();
@@ -246,7 +246,7 @@ describe('T025: parámetros del equipo (CA-27, CA-28)', () => {
     await editToValid(user);
     await user.click(saveButton());
     await user.click(screen.getByRole('button', { name: 'Guardar para todo el equipo' }));
-    expect(await screen.findByText(/ciérralo y vuelve a intentarlo/)).toBeTruthy();
+    expect(await screen.findByText(/ciérrelo y vuelva a intentarlo/)).toBeTruthy();
     expect(input('w-businessImpact').value).toBe('20');
     expect(saveButton().hasAttribute('disabled')).toBe(false);
   });
@@ -271,7 +271,7 @@ describe('T025: parámetros del equipo (CA-27, CA-28)', () => {
     await screen.findByRole('heading', { level: 1 });
     expect(screen.getByText('Solo lectura')).toBeTruthy();
     expect(screen.getByText(/La carpeta del equipo no está disponible/)).toBeTruthy();
-    expect(screen.getByText('No se puede guardar sin la carpeta del equipo.')).toBeTruthy();
+    expect(screen.getByText('Conecte la carpeta del equipo para guardar.')).toBeTruthy();
     expect(input('w-businessImpact').readOnly).toBe(true);
     expect(input('b-0').readOnly).toBe(true);
     expect(saveButton().hasAttribute('disabled')).toBe(true);

@@ -161,8 +161,7 @@ function DuplicateNotice({
       <div>
         <p>
           <b>{id}</b> aparece en {keys.length === 2 ? 'dos' : String(keys.length)} archivos de autores
-          distintos. Se conservan con sufijo para no perder ninguno; si el autor no se puede determinar, se
-          trata como distinto. Confirma con las personas cuál mantiene el ID.
+          distintos, que se conservan con sufijo. Confirme con las personas cuál mantiene el ID.
         </p>
         <ul className="dtab-dupmap">
           {owners.map((p) => (

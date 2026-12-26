@@ -267,8 +267,8 @@ function writeOriginal(spec: WorkbookSpec, wb: ExcelJS.Workbook): void {
       const byName: Record<string, Raw> = {
         'ID proyecto': p.id,
         Proyecto: g.name,
-        'Dueño del Negocio': g.businessOwner,
-        'Socio de Negocio de TI': g.itBusinessPartner,
+        'Dueño del negocio': g.businessOwner,
+        'Socio de negocio de TI': g.itBusinessPartner,
         'Gerente de proyecto': g.projectManager,
         'Fase actual': g.phase,
         'Estado del proyecto': g.status,
@@ -278,7 +278,7 @@ function writeOriginal(spec: WorkbookSpec, wb: ExcelJS.Workbook): void {
         'Presupuesto ejecutado (USD)': g.executedBudgetUsd,
         '% avance del cronograma': g.scheduleProgressPct === null ? null : g.scheduleProgressPct / 100,
         'Decisión pendiente': g.pendingDecision,
-        'Comentario de estatus': g.statusComment,
+        'Comentario de estado': g.statusComment,
         'Tipo de proyecto': g.projectType,
       };
       putRow(

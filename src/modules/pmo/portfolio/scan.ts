@@ -43,13 +43,13 @@ const COPY_FOLDER = 'pmo-proyecto';
 
 const REASONS = {
   notDownloaded:
-    'El archivo no está descargado en este equipo o no se pudo leer. Ábrelo en el Explorador para que OneDrive lo descargue.',
+    'El archivo no está descargado en este equipo o no se pudo leer. Ábralo en el Explorador para que OneDrive lo descargue.',
   noPermission: 'No hay permiso para leer el archivo.',
   folderUnreadable: 'No se pudo leer esta carpeta.',
-  link: 'Es un acceso directo o enlace; no se sigue. Copia los archivos a una carpeta real.',
-  tooDeep: `Está a más de ${String(MAX_DEPTH)} carpetas de profundidad: muévelo más arriba.`,
-  xlsm: 'Este formato (.xlsm, con macros) no se admite. Guarda el libro como .xlsx.',
-  xls: 'Este formato (.xls, Excel antiguo) no se admite. Guarda el libro como .xlsx.',
+  link: 'Es un acceso directo o enlace; no se sigue. Copie los archivos a una carpeta real.',
+  tooDeep: `Está a más de ${String(MAX_DEPTH)} carpetas de profundidad: muévalo más arriba.`,
+  xlsm: 'Este formato (.xlsm, con macros) no se admite. Guarde el libro como .xlsx.',
+  xls: 'Este formato (.xls, Excel antiguo) no se admite. Guarde el libro como .xlsx.',
 } as const;
 
 interface Found {

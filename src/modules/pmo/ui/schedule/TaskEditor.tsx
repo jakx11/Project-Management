@@ -160,8 +160,8 @@ export function TaskEditor({
     original?.baselineStart != null && original.baselineEnd != null
       ? `${baselineVersion ?? 'Línea base'}: ${original.baselineStart} → ${original.baselineEnd}`
       : isNew
-        ? 'Sin fechas base: la tarea se agrega después de fijar la línea base.'
-        : 'Sin fechas base.';
+        ? 'Sin fechas de línea base: la tarea se agrega después de fijar la línea base.'
+        : 'Sin fechas de línea base.';
 
   return (
     <Dialog
@@ -192,7 +192,7 @@ export function TaskEditor({
           <Pill tone="crit">
             {errorCount === 1 ? '1 dato no válido' : `${String(errorCount)} datos no válidos`}
           </Pill>
-          <p>No se aplicó nada. Corrige los campos marcados.</p>
+          <p>No se aplicó nada. Corrija los campos marcados.</p>
         </div>
       ) : null}
       <div className="form">
@@ -200,7 +200,7 @@ export function TaskEditor({
         <TextField
           {...text('id', 'e-id')}
           label="ID"
-          {...(isNew ? { hint: 'Siguiente libre. Puedes escribir otro, sin repetir.' } : {})}
+          {...(isNew ? { hint: 'Siguiente libre. Puede escribir otro, sin repetir.' } : {})}
         />
         <SelectField
           {...text('phase', 'e-fase')}
@@ -306,7 +306,7 @@ function OwnerField(props: {
         </span>
       ) : (
         <span className="hint" id={`h-${props.id}`}>
-          Elige uno de la lista o escribe otro.
+          Elija uno de la lista o escriba otro.
         </span>
       )}
     </div>

@@ -117,7 +117,7 @@ describe('T607: «Proyecto»', () => {
     await user.type(await screen.findByLabelText('Capacidad (MW)'), '1.5');
     await user.click(saveButton());
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'Capacidad (MW): escribe un número, 0 o más.',
+      'Capacidad (MW): escriba un número, 0 o más.',
     );
     expect(field('Capacidad (MW)').getAttribute('aria-invalid')).toBe('true');
     expect(update).not.toHaveBeenCalled();
@@ -138,7 +138,7 @@ describe('T607: «Proyecto»', () => {
     const info = { ...(view.plant as PlantData).info, plantName: 'Del borrador' };
     open('proyecto', view, { drafts: { get: () => ok({ info }) } });
     await waitFor(() => expect(field('Planta').value).toBe('Del borrador'));
-    expect(screen.getByText(/se recuperó/)).toBeTruthy();
+    expect(screen.getByText(/se recuperó/i)).toBeTruthy();
   });
 
   it('«Descartar cambios» vuelve a lo guardado', async () => {

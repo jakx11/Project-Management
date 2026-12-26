@@ -2063,3 +2063,35 @@ p.finding.pending > svg {
 .label-row .tip {
   margin-left: 8px;
 }
+
+/* Los párrafos de instrucción van justificados, en pantalla, impresión y PDF (CR-16). Las tablas, las etiquetas
+   (rótulos de tarjetas, títulos) y los botones no. */
+p:not([class]),
+p.sub,
+p.note,
+p.hint,
+p.desc,
+p.lead-sub,
+p.muted,
+p.mini-empty,
+p.fnote,
+p.imp-intro,
+p.tc-sub,
+p.tc-confirm-text,
+p.tech-forced-note,
+p.cr-ghint,
+span.hint,
+.steps2 li > span,
+.empty-matrix,
+.tip-pop {
+  text-align: justify;
+  hyphens: auto;
+}
+th p,
+td p,
+label p,
+button p,
+td .hint,
+th .hint {
+  text-align: inherit;
+}

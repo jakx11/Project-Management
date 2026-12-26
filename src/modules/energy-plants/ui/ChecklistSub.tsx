@@ -85,7 +85,7 @@ export function ChecklistSub({ editor, arg }: SubProps) {
       {behind === undefined ? null : (
         <div className="notice plant-notice" role="status">
           <Pill tone="warn">Aviso</Pill>
-          <p>La compuerta del paso {behind.n} aún está pendiente. Puedes avanzar en este, pero revísala.</p>
+          <p>La compuerta del paso {behind.n} aún está pendiente. Puede avanzar en este, pero revísela.</p>
           <div className="act">
             <a className="btn" href={stepHref(behind.n)}>
               Ver paso {behind.n}

@@ -99,7 +99,7 @@ export const REASONS = {
   damaged: 'El archivo está dañado y no se puede abrir como libro de Excel (.xlsx).',
   empty: 'El archivo está vacío.',
   otherContent: 'El archivo no es un libro de Excel: su contenido es de otro tipo.',
-  encrypted: 'El archivo está protegido con contraseña y no se puede leer. Guárdalo sin contraseña.',
+  encrypted: 'El archivo está protegido con contraseña y no se puede leer. Guárdelo sin contraseña.',
   tooBig: 'El archivo es demasiado grande para ser un libro PULSE (más de 10 MB).',
   tooManyRows: 'Una hoja tiene demasiadas filas para ser un libro PULSE (más de 2 000).',
   tooManyProjects: 'El libro trae demasiados proyectos para ser un libro PULSE (más de 200).',
@@ -107,13 +107,13 @@ export const REASONS = {
   tooBigOpen: 'El libro es demasiado grande una vez abierto para ser un libro PULSE.',
   tooManyParts: 'El libro tiene demasiadas partes internas para ser un libro PULSE (más de 500).',
   foreignParts:
-    'El libro contiene elementos que un libro PULSE no lleva (imágenes, macros u otros archivos incrustados). Guárdalo sin ellos.',
+    'El libro contiene elementos que un libro PULSE no lleva (imágenes, macros u otros archivos incrustados). Guárdelo sin ellos.',
   noProjectsSheet: 'No es un libro PULSE: no tiene la hoja «Proyectos».',
   plantBook: 'Es un Levantamiento de Plantas Nuevas; el Tablero usa la copia publicada.',
   noHeader:
     'No es un libro PULSE: en la hoja «Proyectos» falta la fila de encabezados (la primera columna debe llamarse «ID proyecto»).',
-  xlsm: 'Este formato (.xlsm, con macros) no se admite. Guarda el libro como .xlsx.',
-  xls: 'Este formato (.xls, Excel antiguo) no se admite. Guarda el libro como .xlsx.',
+  xlsm: 'Este formato (.xlsm, con macros) no se admite. Guarde el libro como .xlsx.',
+  xls: 'Este formato (.xls, Excel antiguo) no se admite. Guarde el libro como .xlsx.',
   notXlsx: 'Solo se leen libros .xlsx; este archivo no es un .xlsx.',
 } as const;
 
@@ -210,8 +210,8 @@ const ID_COLUMN = col('id', 'ID proyecto', { silent: true });
 const PROJECT_COLUMNS: readonly ColumnDef[] = [
   ID_COLUMN,
   col('name', 'Proyecto'),
-  col('businessOwner', 'Dueño del Negocio'),
-  col('itBusinessPartner', 'Socio de Negocio de TI'),
+  col('businessOwner', 'Dueño del negocio'),
+  col('itBusinessPartner', 'Socio de negocio de TI'),
   col('projectManager', 'Gerente de proyecto'),
   col('phase', 'Fase actual'),
   col('status', 'Estado del proyecto'),
@@ -221,7 +221,7 @@ const PROJECT_COLUMNS: readonly ColumnDef[] = [
   col('executedBudgetUsd', 'Presupuesto ejecutado (USD)'),
   col('scheduleProgressPct', '% avance del cronograma'),
   col('pendingDecision', 'Decisión pendiente', { silent: true }),
-  col('statusComment', 'Comentario de estatus', { silent: true }),
+  col('statusComment', 'Comentario de estado', { silent: true, aliases: ['Comentario de estatus'] }),
   col('projectType', 'Tipo de proyecto'),
   col('sponsor', 'Patrocinador', { silent: true }),
   col('location', 'Ubicación', { silent: true }),
@@ -1176,7 +1176,7 @@ function projectWarnings(p: RawProject): string[] {
   if (p.general.name === '') out.push(`El proyecto ${p.sourceId} no tiene nombre.`);
   if (p.general.startDate === null || p.general.plannedEndDate === null) {
     out.push(
-      `El proyecto ${p.sourceId} no tiene fecha de inicio o fin válida; no aparecerá en el calendario.`,
+      `El proyecto ${p.sourceId} no tiene inicio planificado o fin planificado válidos; no aparecerá en el calendario.`,
     );
   }
   const type = p.general.projectType;

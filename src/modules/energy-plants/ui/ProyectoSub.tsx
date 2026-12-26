@@ -86,7 +86,7 @@ export function ProyectoSub({ editor }: SubProps) {
               </label>
             ))}
           </div>
-          <span className="hint">Marca todos los que apliquen si la planta es una combinación.</span>
+          <span className="hint">Marque todos los que apliquen si la planta es una combinación.</span>
         </fieldset>
         <SelectField
           id="p-mod"

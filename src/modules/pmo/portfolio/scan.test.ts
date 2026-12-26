@@ -62,11 +62,11 @@ describe('scanTeamFolder', () => {
     expect(problems).toEqual([
       {
         file: 'a/b/c/d/e/n5.xlsx',
-        reason: 'Está a más de 4 carpetas de profundidad: muévelo más arriba.',
+        reason: 'Está a más de 4 carpetas de profundidad: muévalo más arriba.',
       },
       {
         file: 'a/b/c/d/pmo-proyecto/P-1.json',
-        reason: 'Está a más de 4 carpetas de profundidad: muévelo más arriba.',
+        reason: 'Está a más de 4 carpetas de profundidad: muévalo más arriba.',
       },
     ]);
   });
@@ -103,11 +103,11 @@ describe('scanTeamFolder', () => {
     expect(problems).toEqual([
       {
         file: 'ana/antiguo.XLS',
-        reason: 'Este formato (.xls, Excel antiguo) no se admite. Guarda el libro como .xlsx.',
+        reason: 'Este formato (.xls, Excel antiguo) no se admite. Guarde el libro como .xlsx.',
       },
       {
         file: 'ana/macros.xlsm',
-        reason: 'Este formato (.xlsm, con macros) no se admite. Guarda el libro como .xlsx.',
+        reason: 'Este formato (.xlsm, con macros) no se admite. Guarde el libro como .xlsx.',
       },
     ]);
     for (const p of problems) expect(p.reason).not.toContain(root);
@@ -174,7 +174,7 @@ describe('scanTeamFolder', () => {
     expect(problems.map((p) => p.file).sort()).toEqual(['atajo.xlsx', 'enlace']);
     for (const p of problems) {
       expect(p.reason).toBe(
-        'Es un acceso directo o enlace; no se sigue. Copia los archivos a una carpeta real.',
+        'Es un acceso directo o enlace; no se sigue. Copie los archivos a una carpeta real.',
       );
     }
   });
@@ -197,7 +197,7 @@ describe('scanTeamFolder', () => {
       {
         file: 'ana/onedrive.xlsx',
         reason:
-          'El archivo no está descargado en este equipo o no se pudo leer. Ábrelo en el Explorador para que OneDrive lo descargue.',
+          'El archivo no está descargado en este equipo o no se pudo leer. Ábralo en el Explorador para que OneDrive lo descargue.',
       },
       { file: 'ana/permiso.xlsx', reason: 'No hay permiso para leer el archivo.' },
     ]);

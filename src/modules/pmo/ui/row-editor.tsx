@@ -214,9 +214,9 @@ export function DraftNotice<F extends Fields>({ editor }: { editor: RowEditor<F>
     <div className="notice" style={{ marginBottom: 16 }}>
       <Pill tone="neutral">Borrador</Pill>
       <p role={editor.blocked ? 'status' : undefined}>
-        {editor.blocked ? 'Primero sigue editando o descarta este borrador. ' : null}
-        {editor.restored ? 'La app se cerró mientras editabas ' : 'Dejaste sin guardar '}
-        {what}. Lo que escribiste quedó guardado como borrador
+        {editor.blocked ? 'Primero siga editando o descarte este borrador. ' : null}
+        {editor.restored ? 'La app se cerró mientras editaba ' : 'Dejó sin guardar '}
+        {what}. Lo que escribió quedó guardado como borrador
         {editor.changedLabels.length > 0 ? `: ${listEs(editor.changedLabels)}.` : '.'}
       </p>
       <div className="act">
@@ -307,7 +307,7 @@ export function EditorDialog<F extends Fields>({
         {count > 0 ? (
           <div className="notice" style={{ marginBottom: 16 }} role="alert">
             <Pill tone="crit">{count === 1 ? '1 dato no válido' : `${String(count)} datos no válidos`}</Pill>
-            <p>No se guardó nada. Corrige los campos marcados.</p>
+            <p>No se guardó nada. Corrija los campos marcados.</p>
           </div>
         ) : null}
         {failure !== null ? (

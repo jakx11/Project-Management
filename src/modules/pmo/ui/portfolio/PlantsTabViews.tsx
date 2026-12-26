@@ -312,8 +312,8 @@ export function Criteria() {
         </table>
       </div>
       <p className="note">
-        Atrasado: punto del Checklist en ☐ con fecha compromiso anterior al corte. El avance de una planta es
-        hechos entre aplicables; el promedio es la media simple de las plantas.
+        Atrasado: punto del Checklist en ☐ con compromiso anterior al corte. Avance de planta: hechos entre
+        aplicables; el promedio es la media simple.
       </p>
     </section>
   );

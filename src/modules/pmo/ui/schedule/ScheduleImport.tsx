@@ -22,11 +22,11 @@ import '../import/import.css';
 // aplica (CR-32): solo `Importar cronograma` llama a `apply`, tras las confirmaciones que pida la vista previa.
 // El renderer solo recibe el DTO de texto (`ScheduleImportPreview`); aquí todo entra como texto, nunca como marcado.
 
-export const IMPORT_FAILED = 'No se pudo importar el cronograma. Vuelve a intentarlo.';
-export const OPEN_FAILED = 'No se pudo leer el libro. Vuelve a intentarlo.';
-const UNDO_FAILED = 'No se pudo deshacer la importación. Vuelve a intentarlo.';
+export const IMPORT_FAILED = 'No se pudo importar el cronograma. Vuelva a intentarlo.';
+export const OPEN_FAILED = 'No se pudo leer el libro. Vuelva a intentarlo.';
+const UNDO_FAILED = 'No se pudo deshacer la importación. Vuelva a intentarlo.';
 const RELOAD_FAILED =
-  'Se importó, pero no se pudo actualizar la pantalla. Cambia de pestaña y vuelve para verlo.';
+  'Se importó, pero no se pudo actualizar la pantalla. Cambie de pestaña y vuelva para verlo.';
 
 const safe = (message: string, generic: string): string => {
   const text = message.trim();
@@ -531,7 +531,7 @@ function PreviewScreen({
           kind="skipped"
           count={skipped}
           more={t.skipped}
-          hint="Corrige estas filas en el Excel si las necesitas."
+          hint="Corrija estas filas en el Excel si las necesita."
         >
           <ul className="imp-notes">
             {preview.skipped.map((l, i) => (

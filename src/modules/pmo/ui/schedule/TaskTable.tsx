@@ -448,8 +448,8 @@ export function TaskTable({
         <div className="empty" role="status">
           <p>
             {loadActivities === null
-              ? 'Sin tareas todavía. Agrega la primera tarea o importa el libro de cronograma (.xlsx) del proyecto.'
-              : 'Sin tareas todavía. Carga las actividades del protocolo, agrega una tarea o importa el libro de cronograma (.xlsx).'}
+              ? 'Sin tareas todavía. Agregue la primera tarea o importe el libro de cronograma (.xlsx) del proyecto.'
+              : 'Sin tareas todavía. Cargue las actividades del protocolo, agregue una tarea o importe el libro de cronograma (.xlsx).'}
           </p>
           {loadActivities === null ? null : (
             <button className="btn primary" type="button" onClick={loadActivities.run}>
@@ -529,9 +529,8 @@ export function TaskTable({
         >
           <div id="dlg-c-d">
             <p className="sub" style={{ marginTop: 8 }}>
-              Este proyecto tiene hitos o % de avance capturados a mano. Al agregar la primera tarea, los
-              hitos y el avance pasarán a calcularse del cronograma. Lo capturado se conserva como «Referencia
-              (capturado a mano)» y deja de contar.
+              Al agregar la primera tarea, los hitos y el avance se calcularán del cronograma. Lo capturado a
+              mano queda como referencia y deja de contar.
             </p>
             <dl className="res-list">
               <dt>Se conserva como referencia</dt>

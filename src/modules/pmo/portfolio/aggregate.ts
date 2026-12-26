@@ -198,7 +198,9 @@ function computeProject(project: PortfolioProject, cutoff: string): Computed {
   const warnings = [...project.warnings];
   if (!isPlant && classification.kind === 'unclassified') warnings.push(classification.reason);
   if (general.startDate === null || general.plannedEndDate === null) {
-    warnings.push('Sin fechas de inicio o de fin: no entra en el calendario del portafolio');
+    warnings.push(
+      'Sin inicio planificado o fin planificado del proyecto: no entra en el calendario del portafolio',
+    );
   }
 
   const progresses = project.benefits
@@ -367,7 +369,7 @@ function buildHeadline(all: ProjectRow[], filters: Filters, cutoff: string): Hea
   if (active.length === 0) {
     return {
       ...base,
-      text: 'Aún no hay proyectos. Carga la carpeta del equipo para ver el estatus del portafolio.',
+      text: 'Aún no hay proyectos. Cargue la carpeta del equipo para ver el estado del portafolio.',
     };
   }
   const parts = [

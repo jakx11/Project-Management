@@ -89,7 +89,7 @@ describe('T024 RAID (CA-09, CA-10)', () => {
     await user.click(screen.getAllByRole('button', { name: 'Agregar fila' })[0] as HTMLElement);
     expect(screen.getByRole('dialog', { name: 'Agregar fila' })).toBeTruthy();
     expect(field('ID').value).toBe('R-06');
-    expect(within(dialog()).getByRole('status').textContent).toContain('Califica probabilidad e impacto');
+    expect(within(dialog()).getByRole('status').textContent).toContain('Califique probabilidad e impacto');
     await user.click(within(dialog()).getByRole('button', { name: 'Guardar R-06' }));
     expect(within(dialog()).getByText(/La descripción es obligatoria/)).toBeTruthy();
     expect(document.activeElement).toBe(field('Descripción'));
@@ -154,7 +154,7 @@ describe('T024 RAID (CA-09, CA-10)', () => {
       },
     });
     showSection(client, 'raid');
-    const notice = (await screen.findByText(/Lo que escribiste quedó guardado como borrador/)).closest(
+    const notice = (await screen.findByText(/Lo que escribió quedó guardado como borrador/)).closest(
       '.notice',
     ) as HTMLElement;
     expect(notice.textContent).toContain('R-03');
@@ -328,7 +328,7 @@ describe('T024 beneficios (CA-15)', () => {
     await user.type(field('Meta'), '1.2');
     await user.click(within(dialog()).getByRole('button', { name: /^Guardar/ }));
     expect(update).not.toHaveBeenCalled();
-    expect(within(dialog()).getByText(/Escribe un número con coma decimal/)).toBeTruthy();
+    expect(within(dialog()).getByText(/Escriba un número con coma decimal/)).toBeTruthy();
     expect(document.activeElement).toBe(field('Meta'));
     await user.clear(field('Meta'));
     await user.type(field('Meta'), '85.000,5');
@@ -354,7 +354,7 @@ describe('T024 beneficios (CA-15)', () => {
     const row = benefits()[0] as BenefitRecord;
     const { client } = sectionClient({ draft: { ...benefitToForm(row), editing: '0', actual: '30.000' } });
     showSection(client, 'beneficios', withBenefits());
-    const notice = (await screen.findByText(/Lo que escribiste quedó guardado como borrador/)).closest(
+    const notice = (await screen.findByText(/Lo que escribió quedó guardado como borrador/)).closest(
       '.notice',
     ) as HTMLElement;
     expect(notice.textContent).toContain('Valor real medido');

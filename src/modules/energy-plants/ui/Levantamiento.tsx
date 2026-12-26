@@ -78,9 +78,7 @@ export function Levantamiento({
         {state.restored ? (
           <div className="notice plant-notice">
             <Pill tone="neutral">Borrador</Pill>
-            <p>
-              Lo que escribías quedó guardado como borrador y se recuperó. Revísalo y guarda, o descártalo.
-            </p>
+            <p>Se recuperó el borrador de lo que escribió. Revíselo y guárdelo, o descártelo.</p>
           </div>
         ) : null}
         {errors.length > 0 ? (
@@ -89,7 +87,7 @@ export function Levantamiento({
               {errors.length === 1 ? '1 dato no válido' : `${String(errors.length)} datos no válidos`}
             </Pill>
             <p>
-              No se guardó nada. Corrige los campos marcados.
+              No se guardó nada. Corrija los campos marcados.
               {errors.map(([field, message]) => (
                 <span key={field} className="plant-line">
                   {message}

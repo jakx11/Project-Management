@@ -25,7 +25,7 @@ export function transferIssues(t: TransferData): Issue[] {
 
   const day = (path: string, value: IsoDay | null) => {
     if (value !== null && !isValidDay(value))
-      add(path, `La fecha ${value} no es válida. Usa el formato AAAA-MM-DD.`);
+      add(path, `La fecha ${value} no es válida. Use el formato AAAA-MM-DD.`);
   };
   const text = (path: string, value: string | null) => {
     if (value !== null && value.length > MAX_TEXT)
@@ -128,7 +128,7 @@ export function transferIssues(t: TransferData): Issue[] {
     day(`${p}.start`, c.start);
     day(`${p}.end`, c.end);
     if (c.start !== null && c.end !== null && isValidDay(c.start) && isValidDay(c.end) && c.end < c.start)
-      add(`${p}.end`, `El fin (${c.end}) es anterior al inicio. Corrige una de las dos fechas.`);
+      add(`${p}.end`, `El fin (${c.end}) es anterior al inicio. Corrija una de las dos fechas.`);
     text(`${p}.sla`, c.sla);
     text(`${p}.contact247`, c.contact247);
     text(`${p}.capacity`, c.capacity);

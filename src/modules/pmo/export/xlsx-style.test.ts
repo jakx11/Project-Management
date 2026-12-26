@@ -58,8 +58,33 @@ interface OrigSheet {
   celdas?: Record<string, OrigStyle & { value: unknown }>;
   cell?: OrigStyle;
 }
+// La 2.3 trata de usted y corrige mayúsculas: el original se compara con esas frases ya revisadas.
+const REWORDED: [string, string][] = [
+  [
+    'Actualiza avance, presupuesto, decisión y comentario en cada revisión.',
+    'Actualice avance, presupuesto, decisión y comentario en cada revisión.',
+  ],
+  ['Registra la fecha planificada, el modo', 'Registre la fecha planificada, el modo'],
+  ['Elige el ID del proyecto de la lista.', 'Elija el ID del proyecto de la lista.'],
+  ['Elige el tipo de la lista.', 'Elija el tipo de la lista.'],
+  ['Usa un valor de la lista o el rango indicado.', 'Use un valor de la lista o el rango indicado.'],
+  [
+    'Elige un tipo de la lista. Solo ordena el portafolio: no cambia el nivel de gobierno.',
+    'Elija un tipo de la lista. Solo ordena el portafolio: no cambia el nivel de gobierno.',
+  ],
+  ['Escribe un número entero del 1 al 5.', 'Escriba un número entero del 1 al 5.'],
+  ['Elige un Punto de Control de la lista.', 'Elija un Punto de Control de la lista.'],
+  ['Elige un modo de la lista.', 'Elija un modo de la lista.'],
+  ['Elige una decisión de la lista.', 'Elija una decisión de la lista.'],
+  ['Elige un valor de la lista.', 'Elija un valor de la lista.'],
+  ['Escribe un entero del 1 al 5.', 'Escriba un entero del 1 al 5.'],
+  ['Elige un tipo de la lista.', 'Elija un tipo de la lista.'],
+];
 const ORIGINAL = JSON.parse(
-  readFileSync(path.join(ROOT, 'fixtures/excel-original-estilo/estilo-original.json'), 'utf8'),
+  REWORDED.reduce(
+    (text, [before, after]) => text.replaceAll(before, after),
+    readFileSync(path.join(ROOT, 'fixtures/excel-original-estilo/estilo-original.json'), 'utf8'),
+  ),
 ) as { hojas: Record<string, OrigSheet> };
 
 const DATA_SHEETS = Object.keys(SHEET_HEADERS);
@@ -72,6 +97,10 @@ const ORIGINAL_NAME: Record<string, string> = {
   // Nombres de fecha de la 2.3: el estilo original se busca por el nombre anterior.
   'Inicio planificado del proyecto': 'Fecha de inicio',
   'Fin planificado del proyecto': 'Fecha fin planificada',
+  // Mayúsculas y «estado» de la 2.3.
+  'Dueño del negocio': 'Dueño del Negocio',
+  'Socio de negocio de TI': 'Socio de Negocio de TI',
+  'Comentario de estado': 'Comentario de estatus',
 };
 const NEW_COLUMNS = new Set([
   'Patrocinador',
@@ -387,7 +416,7 @@ describe('estilo — listas desplegables y validaciones', () => {
         expect(mine.showErrorMessage).toBe(true);
         expect(mine.errorTitle).toBe(dv.errorTitle);
         expect(mine.error).toBe(
-          dv.error.includes('Tipos de beneficio') ? 'Elige un tipo de la lista.' : dv.error,
+          dv.error.includes('Tipos de beneficio') ? 'Elija un tipo de la lista.' : dv.error,
         );
         expect(mine.formulae).toEqual(dv.formula === undefined ? dv.formulae : [dv.formula]);
         if (dv.operator !== undefined) expect(mine.operator).toBe(dv.operator);

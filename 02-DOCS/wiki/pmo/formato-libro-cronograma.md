@@ -181,8 +181,8 @@ libro real**; no hacen falta para leer (§3).
 - **Depende de con varios ID** («3, 4»): no es un ID que exista, así que se trata como dependencia inexistente
   (§5.2): la tarea se importa sin dependencia y con aviso. Una tarea depende de una sola (suposición de la spec).
 - **Responsables sugeridos** (paquete §3.2, ampliables): Arquitecto de Ciberseguridad, Arquitectura, Calidad y
-  pruebas, Comité Directivo, Compras, Dueño del Negocio, Equipo del proyecto, Finanzas, Gerente de proyecto, Legal,
-  Líder de OT, Operaciones, Patrocinador, PMO, Proveedor, Socio de Negocio de TI, Soporte y mesa de ayuda. Un
+  pruebas, Comité Directivo, Compras, Dueño del negocio, Equipo del proyecto, Finanzas, Gerente de proyecto, Legal,
+  Líder de OT, Operaciones, Patrocinador, PMO, Proveedor, Socio de negocio de TI, Soporte y mesa de ayuda. Un
   responsable fuera de la lista se importa tal cual, sin aviso.
 
 ### 4.2 Hoja Fechas clave
@@ -212,8 +212,8 @@ primeras columnas; el valor es la primera celda no vacía **a su derecha** en la
 |---|---|---|---|
 | Proyecto | — | Texto | solo comparar con `general.name` → aviso si difiere |
 | ID en el portafolio | «ID en el portafolio (opcional)» | Texto | comparar con el ID del proyecto → **aviso y confirmación** si difiere (§8.3); vacío = sin aviso |
-| Dueño del Negocio | — | Texto | comparar con `general.businessOwner` → aviso |
-| Socio de Negocio de TI | — | Texto | comparar con `general.itBusinessPartner` → aviso |
+| Dueño del negocio | — | Texto | comparar con `general.businessOwner` → aviso |
+| Socio de negocio de TI | — | Texto | comparar con `general.itBusinessPartner` → aviso |
 | Gerente de proyecto | — | Texto | comparar con `general.projectManager` → aviso |
 | Patrocinador | — | Texto | comparar con `general.sponsor` → aviso |
 | Nivel de gobierno | — | Texto (Simple, Estándar, Estratégico o «Sin clasificar») | comparar con el nivel calculado → aviso |
@@ -352,16 +352,16 @@ coma; fechas `AAAA-MM-DD`; porcentajes con `%`. `{…}` marca un valor que se su
 | `FileTooBig` | «El archivo pesa más de 10 MB, el máximo que se acepta.» | (aprobado) `ERROR_TEXTS` |
 | `Unreadable` | «No se pudo leer el libro: {motivo del lector}.» | (aprobado) `ERROR_TEXTS`; el motivo es uno de la tabla siguiente o de `REASONS` del lector |
 | `Unreadable` (archivo que desapareció o sin permiso) | «No se pudo leer el libro: El archivo no se pudo abrir.» | (aprobado) `FILE_UNREADABLE` |
-| `ProjectsBook` *(nuevo)* | «Este es un libro de proyectos, no de cronograma. Impórtalo desde Mis proyectos con «Importar desde Excel».» | propuesta |
-| `NewerScheduleBook` *(nuevo)* | «Este libro de cronograma es de una versión más nueva de PULSE PMO. Actualiza la app para importarlo.» | propuesta; redacción tomada de `NewerDatabase` (aprobado) |
+| `ProjectsBook` *(nuevo)* | «Este es un libro de proyectos, no de cronograma. Impórtelo desde Mis proyectos con «Importar desde Excel».» | propuesta |
+| `NewerScheduleBook` *(nuevo)* | «Este libro de cronograma es de una versión más nueva de PULSE PMO. Actualice la app para importarlo.» | propuesta; redacción tomada de `NewerDatabase` (aprobado) |
 | `TooManyTasks` *(nuevo)* | «No se puede importar: el proyecto tiene {n} tareas y el libro trae {m} nuevas; el tope es 250 por cronograma. No cambió nada.» | propuesta (CR-36) |
 | `TooManyKeyDates` *(nuevo)* | «No se puede importar: el proyecto tiene {n} fechas clave y el libro trae {m} nuevas; el tope es 12 por cronograma. No cambió nada.» | propuesta (CR-36) |
 | `TargetNotInApp` | «El proyecto {id} no está en la app.» | (aprobado) `ERROR_TEXTS` |
-| `DraftPending` *(nuevo)* | «Tienes cambios sin guardar en el cronograma. Guárdalos o descártalos y vuelve a importar.» | (aprobado, D-10 del 2026-12-07) |
-| `ConfirmationRequired` *(nuevo)* | «Confirma la importación para continuar.» (solo lo ve quien salta la confirmación de §8.4) | (aprobado, D-10 del 2026-12-07) |
-| `PreviewExpired` | «La vista previa caducó. Vuelve a elegir el archivo.» | (aprobado) |
-| `PreviewStale` | «Los datos cambiaron desde la vista previa. Vuelve a elegir el archivo para verla actualizada.» | (aprobado) |
-| `Unexpected` | «Algo falló y no se guardó nada. Vuelve a intentarlo.» (la vista previa sigue disponible, CR-44) | (aprobado) |
+| `DraftPending` *(nuevo)* | «Guarde o descarte los cambios del cronograma y vuelva a importar.» | (aprobado, D-10 del 2026-12-07) |
+| `ConfirmationRequired` *(nuevo)* | «Confirme la importación para continuar.» (solo lo ve quien salta la confirmación de §8.4) | (aprobado, D-10 del 2026-12-07) |
+| `PreviewExpired` | «La vista previa caducó. Vuelva a elegir el archivo.» | (aprobado) |
+| `PreviewStale` | «Los datos cambiaron desde la vista previa. Vuelva a elegir el archivo para verla actualizada.» | (aprobado) |
+| `Unexpected` | «Algo falló y no se guardó nada. Vuelva a intentarlo.» (la vista previa sigue disponible, CR-44) | (aprobado) |
 | `NothingToUndo` | «No hay ninguna importación que deshacer.» | (aprobado; deshacer compartido) |
 | `UndoStale` | «Ya no se puede deshacer: hubo otro cambio de datos después de importar.» | (aprobado; deshacer compartido) |
 
@@ -418,13 +418,13 @@ importación) y «Avisos». Las cuatro etiquetas existentes son las aprobadas (`
 | Dependencia inexistente | «Tarea {id}: depende de {dep}, que no existe; se importa sin dependencia.» |
 | Dependencia a sí misma | «Tarea {id}: depende de sí misma; se importa sin dependencia.» |
 | Ciclo | «Tarea {id}: su dependencia forma un ciclo ({a} → {b} → {a}); se importa sin dependencia.» |
-| Dependencia a otra actividad (CR-38) | «Tarea {id}: depende de {dep}, que en el proyecto es «{actividad en la app}» y en el libro es «{actividad en el libro}». Revisa la dependencia.» |
+| Dependencia a otra actividad (CR-38) | «Tarea {id}: depende de {dep}, que en el proyecto es «{actividad en la app}» y en el libro es «{actividad en el libro}». Revise la dependencia.» |
 | Actividad ligada inexistente | «Fecha clave «{nombre}»: la actividad ligada {id} no existe; queda «Sin actividad ligada».» |
 | Fecha clave repetida | «Fecha clave «{nombre}» repetida en el libro: se usa la primera.» |
 | Línea base de otra versión (CR-39) | «El libro trae la línea base «{versión libro}» y el proyecto tiene «{versión app}»: no se importa ninguna fecha base.» |
 | Línea base sin versión | «El libro trae fechas base sin versión de línea base: se importan y la versión queda vacía.» |
 | Datos del proyecto (CR-40) | «El dato «{rótulo}» del proyecto es distinto en el libro y no se importa.» y debajo «En la app: {valor} · En el Excel: {valor}» (aprobado, `diffText`) |
-| ID del libro distinto (CR-40) | «Este libro es del proyecto {id libro} y lo vas a importar en {id app}.» → pide confirmación (§8.4) |
+| ID del libro distinto (CR-40) | «Este libro es del proyecto {id libro} y lo va a importar en {id app}.» → pide confirmación (§8.4) |
 | `_meta` y hoja Proyecto con ID distinto | «La hoja «_meta» indica el proyecto {id}, pero la hoja «Proyecto» trae otro; se usa el de la hoja.» (forma aprobada del Tablero) |
 | Sin hoja Proyecto | «El libro no trae la hoja «Proyecto»: no se importan la fecha de corte ni la versión de la línea base.» |
 | Sin hoja Fechas clave | «El libro no trae la hoja «Fechas clave»; se importan solo las tareas.» |
@@ -437,8 +437,8 @@ importación) y «Avisos». Las cuatro etiquetas existentes son las aprobadas (`
 
 | Cuándo | Texto *(propuesta)* | Botones |
 |---|---|---|
-| ID del libro distinto (CR-40) | «Este libro es del proyecto {id libro} y lo vas a importar en {id app} · {nombre}. ¿Importarlo de todos modos? Los datos del proyecto no cambian.» | «Importar en {id app}» · «Cancelar» |
-| Primera tarea con valores de referencia (CR-19) | «Este proyecto tiene hitos o % de avance capturados a mano. Al importar el cronograma, los hitos y el avance pasarán a calcularse del cronograma. Lo capturado se conserva como «Referencia (capturado a mano)» y deja de contar.» | «Importar el cronograma» · «Cancelar» |
+| ID del libro distinto (CR-40) | «Este libro es del proyecto {id libro} y lo va a importar en {id app} · {nombre}; los datos del proyecto no cambian. ¿Importarlo de todos modos?» | «Importar en {id app}» · «Cancelar» |
+| Primera tarea con valores de referencia (CR-19) | «Este proyecto tiene hitos o % de avance capturados a mano; al importar, se calcularán del cronograma. Lo capturado queda solo como «Referencia (capturado a mano)».» | «Importar el cronograma» · «Cancelar» |
 
 ## 9. Casos de prueba que debe cubrir el lector
 

@@ -106,45 +106,44 @@ export const MESSAGES: Readonly<Record<string, string>> = {
   InvalidId: 'El ID debe tener la forma P-### (por ejemplo, P-018).',
   DuplicateId: 'Ese ID ya lo usa otro proyecto, en la app o en la carpeta del equipo.',
   NotFound: 'El proyecto no existe.',
-  NoTeamFolder: 'La carpeta del equipo no está disponible. Elígela o vuelve a conectar OneDrive.',
+  NoTeamFolder: 'La carpeta del equipo no está disponible. Elíjala o vuelva a conectar OneDrive.',
   NoConflict: 'Ese ID no tiene un choque que resolver.',
   NotOwnConflict:
-    'El choque es entre copias de otras personas: no se resuelve cambiando el ID de tu proyecto. Avisa a quienes lo publicaron.',
+    'El choque es entre copias de otras personas: no se resuelve cambiando el ID de su proyecto. Avise a quienes lo publicaron.',
   NoIdsLeft: 'No quedan IDs libres: se llegó a P-999.',
-  Validation: 'Hay datos que corregir antes de guardar.',
-  WeightsNot100: 'Los pesos deben sumar 100 %.',
-  OutOfRange:
-    'Hay un valor fuera de rango en los parámetros: los pesos van de 0 a 100 y los rangos deben crecer.',
-  CannotWrite: 'No se pudo guardar el archivo. Si está abierto en Excel, ciérralo y vuelve a intentarlo.',
+  Validation: 'Corrija los datos para guardar.',
+  WeightsNot100: 'Ajuste los pesos para que sumen 100 %.',
+  OutOfRange: 'Corrija los parámetros: los pesos van de 0 a 100 y los rangos deben crecer.',
+  CannotWrite: 'No se pudo guardar el archivo. Si está abierto en Excel, ciérrelo y vuelva a intentarlo.',
   NotAFolder: 'La ruta elegida no es una carpeta.',
   DatabaseOk: 'La base de datos local funciona: no hay nada que reconstruir.',
   RebuildFailed:
-    'Se apartó la base dañada, pero no se pudo crear una nueva. Tus datos no se borraron: la base dañada quedó guardada con la fecha en su nombre.',
+    'Se apartó la base dañada, pero no se pudo crear una nueva. Sus datos no se borraron: la base dañada quedó guardada con la fecha en su nombre.',
   ArchiveFailed:
-    'No se pudo apartar la base dañada: puede que otro programa la tenga abierta. No se movió ni se borró nada. Cierra ese programa y vuelve a intentarlo.',
+    'No se pudo apartar la base dañada; no se movió ni se borró nada. Cierre el programa que la tenga abierta y vuelva a intentarlo.',
   NewerDatabase:
-    'Tu base de datos es de una versión más nueva de PULSE PMO. Actualiza la app para abrirla. No se movió ni se borró nada.',
+    'Su base de datos es de una versión más nueva de PULSE PMO; no se movió ni se borró nada. Actualice la app para abrirla.',
   TransientDatabase:
-    'La base de datos no se pudo abrir por un problema pasajero (puede que otro programa la esté usando). No se movió ni se borró nada. Vuelve a intentarlo.',
+    'La base no se pudo abrir por un problema pasajero; no se movió ni se borró nada. Cierre otros programas que la usen y vuelva a intentarlo.',
   Unavailable:
-    'La carpeta del equipo no está disponible ahora. Revisa que OneDrive esté conectado y vuelve a intentarlo.',
+    'La carpeta del equipo no está disponible ahora. Revise que OneDrive esté conectado y vuelva a intentarlo.',
   Cancelled: 'Cancelado.',
   PdfFailed:
-    'No se pudo guardar el PDF. Comprueba que la carpeta existe y que el archivo no está abierto en otro programa, y vuelve a intentarlo.',
+    'No se pudo guardar el PDF. Compruebe que la carpeta existe y que el archivo no está abierto en otro programa, y vuelva a intentarlo.',
   NotAPlant: 'Este proyecto no es una planta nueva.',
-  NotStarted: 'Esta transferencia aún no está guardada. Guárdala para exportarla o imprimirla.',
+  NotStarted: 'Guarde la transferencia para exportarla o imprimirla.',
   DraftTooLarge: 'El borrador es demasiado grande para guardarse (más de 256 KB).',
   // Importar el cronograma (plan pmo-cronograma §3.2; textos de la página G1 `formato-libro-cronograma` §8.1). Los
   // topes llevan sus cifras cuando las arma el servicio; este es el texto sin cifras.
   ProjectsBook:
-    'Este es un libro de proyectos, no de cronograma. Impórtalo desde Mis proyectos con «Importar desde Excel».',
+    'Este es un libro de proyectos, no de cronograma. Impórtelo desde Mis proyectos con «Importar desde Excel».',
   NewerScheduleBook:
-    'Este libro de cronograma es de una versión más nueva de PULSE PMO. Actualiza la app para importarlo.',
-  TooManyTasks: 'No se puede importar: el libro supera el tope de 250 tareas por cronograma. No cambió nada.',
+    'Este libro de cronograma es de una versión más nueva de PULSE PMO. Actualice la app para importarlo.',
+  TooManyTasks: 'Para importar, deje en el libro 250 tareas como máximo por cronograma. No cambió nada.',
   TooManyKeyDates:
-    'No se puede importar: el libro supera el tope de 12 fechas clave por cronograma. No cambió nada.',
-  DraftPending: 'Tienes cambios sin guardar en el cronograma. Guárdalos o descártalos y vuelve a importar.',
-  ConfirmationRequired: 'Confirma la importación para continuar.',
+    'Para importar, deje en el libro 12 fechas clave como máximo por cronograma. No cambió nada.',
+  DraftPending: 'Guarde o descarte los cambios del cronograma y vuelva a importar.',
+  ConfirmationRequired: 'Confirme la importación para continuar.',
   // Las operaciones `import.*` no usan esta tabla: sus textos son los de la página G1 (`ERROR_TEXTS`, `fromImport`),
   // también el `Unexpected` del `catch` de `handle`.
   Unexpected: 'Ocurrió un error inesperado. Lo ya guardado no se perdió.',
@@ -499,7 +498,7 @@ export function createApp(options: AppOptions): App {
       .flatMap(([id, e]) =>
         e.files.map((file) => ({
           file,
-          reason: `El ID ${id} ya lo usa una copia publicada de ${[...e.authors].join(', ')}. Tu proyecto ${id} queda pendiente de publicar para no reemplazarla: reasigna su ID.`,
+          reason: `El ID ${id} ya lo usa una copia publicada de ${[...e.authors].join(', ')}. Su proyecto ${id} queda pendiente de publicar para no reemplazarla: reasigne su ID.`,
           duplicateId: id,
         })),
       );
@@ -595,7 +594,7 @@ export function createApp(options: AppOptions): App {
       return !result.ok && result.code === 'CannotWrite'
         ? failure(
             'CannotWrite',
-            'No se pudo retirar la copia publicada del proyecto. Revisa que la carpeta del equipo esté disponible y vuelve a intentarlo; no se eliminó nada.',
+            'No se pudo retirar la copia publicada del proyecto. Revise que la carpeta del equipo esté disponible y vuelva a intentarlo; no se eliminó nada.',
           )
         : fromService(result);
     },
@@ -828,7 +827,7 @@ export function createApp(options: AppOptions): App {
             ? failure('ArchiveFailed')
             : failure(
                 'ArchiveFailed',
-                `No se pudo apartar la base dañada por completo y no se pudo deshacer: ${stuck.join(', ')} quedó en la carpeta de datos con la fecha en el nombre. No se borró nada. Cierra los programas que puedan tener la base abierta y vuelve a intentarlo.`,
+                `No se pudo apartar la base dañada por completo y no se pudo deshacer: ${stuck.join(', ')} quedó en la carpeta de datos con la fecha en el nombre. No se borró nada; cierre los programas que puedan tener la base abierta y vuelva a intentarlo.`,
               ),
       };
     }

@@ -24,8 +24,8 @@ const plural = (n: number): string => `${String(n)} ${n === 1 ? 'punto' : 'punto
 /** El aviso de t194/t195 con el nombre y el número de puntos reales. */
 export function blockedText(name: string, n: number): string {
   return n === 1
-    ? `«${name}» tiene 1 punto. Mueve ese punto a otro grupo o quítalo, y luego quita el grupo.`
-    : `«${name}» tiene ${String(n)} puntos. Mueve esos puntos a otro grupo o quítalos, y luego quita el grupo.`;
+    ? `«${name}» tiene 1 punto. Mueva ese punto a otro grupo o quítelo, y luego quite el grupo.`
+    : `«${name}» tiene ${String(n)} puntos. Mueva esos puntos a otro grupo o quítelos, y luego quite el grupo.`;
 }
 
 export function GroupsDialog({
@@ -74,7 +74,7 @@ export function GroupsDialog({
     const seen = new Set<string>();
     for (const r of all) {
       const name = r.name.trim().toLowerCase();
-      if (name === '') bad[r.key] = 'El nombre del grupo no puede quedar vacío.';
+      if (name === '') bad[r.key] = 'Escriba un nombre para el grupo.';
       else if (seen.has(name)) bad[r.key] = 'Ya existe un grupo con ese nombre.';
       seen.add(name);
     }

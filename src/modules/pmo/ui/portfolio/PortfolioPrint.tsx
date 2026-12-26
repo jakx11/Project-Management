@@ -8,7 +8,7 @@ import './PortfolioPrint.css';
 // imprime la ventana con la maquetación `@media print` (`PortfolioPrint.css`). Aquí viven el estado del botón y el
 // encabezado propio de la hoja, que solo se ve en papel.
 
-export const PRINT_FAILED = 'No se pudo guardar el PDF. Vuelve a intentarlo.';
+export const PRINT_FAILED = 'No se pudo guardar el PDF. Vuelva a intentarlo.';
 
 /** El mensaje del principal si es una frase para personas; si trae una ruta o un error crudo, el genérico. */
 const safePdfMessage = (message: string): string => {

@@ -10,7 +10,7 @@ export const ORIGIN_TEXT: Readonly<Record<VigenteSource, string>> = {
 };
 
 export const MILESTONES_FROM_SCHEDULE =
-  'Los hitos se calculan con base en el cronograma. Los capturados a mano se conservan como referencia.';
+  'Los hitos se calculan con base en el cronograma; los capturados a mano quedan como referencia.';
 export const NO_SCHEDULE_YET =
   'Este proyecto aún no tiene cronograma: valen los hitos y el % de avance capturados a mano. Al agregar la primera tarea pasarán a calcularse del cronograma.';
 export const NO_PROGRESS = 'sin cronograma ni valor de referencia';

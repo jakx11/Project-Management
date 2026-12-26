@@ -322,7 +322,7 @@ describe('ImportService.inspect (T217)', () => {
 
   it('CR-31: un libro de cronograma (heredado o exportado) en «Importar desde Excel» → ScheduleBook con su texto', async () => {
     const text =
-      'Este es un libro de cronograma, no de proyectos. Impórtalo desde la pestaña Cronograma del proyecto con «Importar cronograma desde Excel».';
+      'Este es un libro de cronograma, no de proyectos. Impórtelo desde la pestaña Cronograma del proyecto con «Importar cronograma desde Excel».';
     const before = dumpDatabase();
     for (const meta of [undefined, { type: 'pmo-cronograma', schemaVersion: '1' }] as const) {
       choose('cronograma.xlsx', await buildScheduleBook(meta === undefined ? {} : { meta }));
@@ -1138,7 +1138,7 @@ describe('ImportService.undo (T220)', () => {
       ok: false,
       code: 'CannotUnpublish',
       message:
-        'No se pudo retirar la copia publicada de P-011 de la carpeta del equipo. No se deshizo nada; vuelve a intentarlo con la carpeta disponible.',
+        'No se pudo retirar la copia publicada de P-011 de la carpeta del equipo. No se deshizo nada; vuelva a intentarlo con la carpeta disponible.',
     });
     expect(repo.listIds()).toEqual(['P-010', 'P-011']);
     expect(existsSync(copyPath('P-010'))).toBe(true);

@@ -61,7 +61,7 @@ const APPROVERS: Record<Level, readonly string[]> = {
     'Patrocinador + TI',
     'Operaciones + Patrocinador',
     'Patrocinador',
-    'Dueño del Negocio',
+    'Dueño del negocio',
   ],
   Estándar: [
     'Patrocinador + TI',
@@ -69,8 +69,8 @@ const APPROVERS: Record<Level, readonly string[]> = {
     'Patrocinador',
     'Patrocinador + Arquitectura',
     'Operaciones + Patrocinador',
-    'Patrocinador + Dueño del Negocio',
-    'Dueño del Negocio + Finanzas',
+    'Patrocinador + Dueño del negocio',
+    'Dueño del negocio + Finanzas',
   ],
   Estratégico: [
     'Patrocinador + TI; Comité informado',
@@ -78,8 +78,8 @@ const APPROVERS: Record<Level, readonly string[]> = {
     'Comité Directivo',
     'Patrocinador + Arquitectura',
     'Operaciones + Patrocinador + Comité',
-    'Patrocinador + Dueño del Negocio',
-    'Dueño del Negocio + Finanzas; Comité informado',
+    'Patrocinador + Dueño del negocio',
+    'Dueño del negocio + Finanzas; Comité informado',
   ],
 };
 

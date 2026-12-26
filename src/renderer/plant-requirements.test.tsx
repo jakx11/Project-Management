@@ -108,7 +108,7 @@ describe('T610: «Requerimientos»', () => {
     await screen.findByRole('table', { name: 'Requerimientos' });
     const add = screen.getAllByRole('button', { name: 'Agregar requerimiento' })[0] as HTMLElement;
     expect(add.getAttribute('aria-disabled')).toBe('true');
-    expect(screen.getByText('Llegaste al máximo de 200 requerimientos.')).toBeTruthy();
+    expect(screen.getByText('Llegó al máximo de 200 requerimientos.')).toBeTruthy();
     await user.click(add);
     expect(screen.getByText('Sin cambios.')).toBeTruthy();
   }, 60_000);

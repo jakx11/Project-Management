@@ -59,7 +59,7 @@ export function ProjectMilestones({
           </div>
           <div className="notice" style={{ marginBottom: 16 }}>
             <Pill tone="neutral">Aviso</Pill>
-            <p>{MILESTONES_FROM_SCHEDULE} Para cambiarlos, edita las tareas hito del cronograma.</p>
+            <p>{MILESTONES_FROM_SCHEDULE} Para cambiarlos, edite las tareas hito del cronograma.</p>
             {goToSchedule}
           </div>
           {vigentes.milestones.length === 0 ? (
@@ -73,7 +73,7 @@ export function ProjectMilestones({
           <Pill tone="neutral">Aviso</Pill>
           <p>
             {view.milestones.length === 0
-              ? 'Sin hitos todavía. Los hitos se calculan con base en el cronograma. Agregue la primera tarea hito para empezar.'
+              ? 'Sin hitos todavía. Agregue la primera tarea hito: los hitos se calculan con base en el cronograma.'
               : NO_SCHEDULE_YET}
           </p>
           {goToSchedule}

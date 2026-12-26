@@ -233,7 +233,7 @@ describe('recovery.apply (CA-18)', () => {
     const result = recovery.apply(['P-004', 'P-404'], ['P-004']);
     expect(result.ok && result.value.restored).toEqual([]);
     expect(result.ok && result.value.failed.map((f) => f.id)).toEqual(['P-004', 'P-404']);
-    expect(result.ok && result.value.failed[1]?.reason).toContain('No se encontró una copia tuya de P-404');
+    expect(result.ok && result.value.failed[1]?.reason).toContain('No se encontró una copia suya de P-404');
     expect(JSON.stringify(result)).not.toContain(team);
     expect(repo.listIds()).toEqual([]);
   });
@@ -307,7 +307,7 @@ describe('recovery.apply (CA-18)', () => {
           {
             id: 'P-001',
             reason:
-              'No se pudo guardar P-001 en la base de datos de la app. Lo que ya estaba en tu app no cambió. Vuelve a intentarlo.',
+              'No se pudo guardar P-001 en la base de datos; lo que ya estaba en su app no cambió. Vuelva a intentarlo.',
           },
         ],
       },

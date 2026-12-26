@@ -129,7 +129,7 @@ describe('controlPoints — matriz de Puntos de Control', () => {
       'Patrocinador + TI',
       'Operaciones + Patrocinador',
       'Patrocinador',
-      'Dueño del Negocio',
+      'Dueño del negocio',
     ]);
     expect(approvers('Estándar')).toEqual([
       'Patrocinador + TI',
@@ -137,8 +137,8 @@ describe('controlPoints — matriz de Puntos de Control', () => {
       'Patrocinador',
       'Patrocinador + Arquitectura',
       'Operaciones + Patrocinador',
-      'Patrocinador + Dueño del Negocio',
-      'Dueño del Negocio + Finanzas',
+      'Patrocinador + Dueño del negocio',
+      'Dueño del negocio + Finanzas',
     ]);
     expect(approvers('Estratégico')).toEqual([
       'Patrocinador + TI; Comité informado',
@@ -146,8 +146,8 @@ describe('controlPoints — matriz de Puntos de Control', () => {
       'Comité Directivo',
       'Patrocinador + Arquitectura',
       'Operaciones + Patrocinador + Comité',
-      'Patrocinador + Dueño del Negocio',
-      'Dueño del Negocio + Finanzas; Comité informado',
+      'Patrocinador + Dueño del negocio',
+      'Dueño del negocio + Finanzas; Comité informado',
     ]);
   });
 

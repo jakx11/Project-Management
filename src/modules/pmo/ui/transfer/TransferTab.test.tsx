@@ -216,7 +216,7 @@ describe('T427: accesibilidad', () => {
 
 describe('T437 · exportar e imprimir (CT-24, CT-23)', () => {
   const stored = (): TransferData => newTransfer();
-  const NOT_SAVED = 'Esta transferencia aún no está guardada. Guárdala para exportarla o imprimirla.';
+  const NOT_SAVED = 'Guarde la transferencia para exportarla o imprimirla.';
   const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
 
   it('CT-24: sin transferencia guardada los tres botones están deshabilitados y la explicación se ve', async () => {
@@ -286,7 +286,7 @@ describe('T437 · exportar e imprimir (CT-24, CT-23)', () => {
         return calls === 1
           ? err(
               'CannotWrite',
-              'No se pudo guardar el archivo. Si está abierto en Excel, ciérralo y vuelve a intentarlo.',
+              'No se pudo guardar el archivo. Si está abierto en Excel, ciérrelo y vuelva a intentarlo.',
             )
           : ok({ saved: true });
       },
@@ -308,7 +308,7 @@ describe('T437 · exportar e imprimir (CT-24, CT-23)', () => {
     show(c.client);
     await userEvent.click(await screen.findByRole('button', { name: TEXTS.t007 }));
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toContain('No se pudo exportar la transferencia. Vuelve a intentarlo.');
+    expect(alert.textContent).toContain('No se pudo exportar la transferencia. Vuelva a intentarlo.');
     expect(alert.textContent).not.toContain('boom');
   });
 
@@ -338,7 +338,7 @@ describe('T437 · exportar e imprimir (CT-24, CT-23)', () => {
     await userEvent.click(await screen.findByRole('button', { name: TEXTS.t007 }));
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).not.toMatch(/EPERM|C:/);
-    expect(alert.textContent).toContain('No se pudo exportar la transferencia. Vuelve a intentarlo.');
+    expect(alert.textContent).toContain('No se pudo exportar la transferencia. Vuelva a intentarlo.');
   });
 
   it('CT-23: imprimir monta el acta mientras se genera el PDF y la quita después', async () => {
@@ -373,7 +373,7 @@ describe('T437 · exportar e imprimir (CT-24, CT-23)', () => {
   it('CT-23: si el PDF falla, el acta se quita, se dice y se puede reintentar', async () => {
     const c = setup({
       get: () => ok(viewOf({ transfer: stored() })),
-      exportPdf: () => err('PdfFailed', 'No se pudo guardar el PDF. Vuelve a intentarlo.'),
+      exportPdf: () => err('PdfFailed', 'No se pudo guardar el PDF. Vuelva a intentarlo.'),
     });
     show(c.client);
     await userEvent.click(await screen.findByRole('button', { name: TEXTS.t008 }));
@@ -386,7 +386,7 @@ describe('T437 · exportar e imprimir (CT-24, CT-23)', () => {
   it('CT-23: con cambios sin guardar el aviso de error no ofrece «Reintentar» (no se imprime lo no guardado)', () => {
     const note = {
       kind: 'error',
-      text: 'No se pudo guardar el PDF. Vuelve a intentarlo.',
+      text: 'No se pudo guardar el PDF. Vuelva a intentarlo.',
       job: 'final',
     } as const;
     const { container, rerender } = render(

@@ -224,7 +224,7 @@ const must = <T extends Ok>(what: string, result: T): T => {
 
 export const SCADA_ID = 'P-014';
 
-/** Elige la carpeta del equipo (el diálogo está sustituido) y crea el proyecto SCADA con todas sus secciones. */
+/** Elija la carpeta del equipo (el diálogo está sustituido) y crea el proyecto SCADA con todas sus secciones. */
 export async function seedScada(page: Page): Promise<void> {
   must('elegir carpeta', await pulse<Ok>(page, 'setup.chooseTeamFolder'));
   const scada = scadaProject();

@@ -41,7 +41,7 @@ const second = async () => {
 describe('CA-03: eliminar un proyecto, dos confirmaciones', () => {
   it('el primer diálogo pregunta con el texto exacto y el foco queda en «No»', async () => {
     start();
-    expect(screen.getByText('¿Está seguro que desea eliminar el proyecto?')).toBeTruthy();
+    expect(screen.getByText('¿Está seguro de que desea eliminar el proyecto?')).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'No' }));
     await expectNoViolations();
   });
@@ -65,7 +65,7 @@ describe('CA-03: eliminar un proyecto, dos confirmaciones', () => {
   it('«Sí» abre el segundo con el texto exacto (ID · nombre), tres botones y foco en «Cancelar»', async () => {
     start();
     await second();
-    for (const name of ['Guardar en Excel', 'Eliminar Por Completo', 'Cancelar'])
+    for (const name of ['Guardar en Excel', 'Eliminar por completo', 'Cancelar'])
       expect(screen.getByRole('button', { name })).toBeTruthy();
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancelar' })),
@@ -110,10 +110,10 @@ describe('CA-03: eliminar un proyecto, dos confirmaciones', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('No se pudo escribir el archivo.');
   });
 
-  it('«Eliminar Por Completo» llama a projects.delete y avisa que terminó', async () => {
+  it('«Eliminar por completo» llama a projects.delete y avisa que terminó', async () => {
     const { del, onDeleted } = start();
     await second();
-    await userEvent.click(screen.getByRole('button', { name: 'Eliminar Por Completo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Eliminar por completo' }));
     expect(del).toHaveBeenCalledWith('P-003');
     await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
   });
@@ -121,7 +121,7 @@ describe('CA-03: eliminar un proyecto, dos confirmaciones', () => {
   it('si eliminar falla, el error en español se ve y el diálogo sigue abierto', async () => {
     const { onDeleted } = start({ del: () => err('NotFound', 'El proyecto no existe.') });
     await second();
-    await userEvent.click(screen.getByRole('button', { name: 'Eliminar Por Completo' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Eliminar por completo' }));
     const alert = await screen.findByRole('alert');
     expect(within(alert).getByText('El proyecto no existe.')).toBeTruthy();
     expect(onDeleted).not.toHaveBeenCalled();

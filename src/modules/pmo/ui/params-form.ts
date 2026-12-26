@@ -34,7 +34,7 @@ export function paramsToDraft(params: TeamParams): ParamsDraft {
   return draft;
 }
 
-const NUMBER_HINT = 'Escribe un número con coma decimal, por ejemplo 12 o 7,5.';
+const NUMBER_HINT = 'Escriba un número con coma decimal, por ejemplo 12 o 7,5.';
 
 export interface ParsedParams {
   /** Solo si todos los campos son válidos. Pesos que no suman 100 se aceptan aquí: lo avisa la pantalla. */

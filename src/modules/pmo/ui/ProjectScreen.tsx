@@ -120,7 +120,7 @@ export function ProjectScreen({
         ? { status: 'ready', view: result.value }
         : { status: 'error', message: result.message };
     } catch {
-      return { status: 'error', message: 'No se pudo abrir el proyecto. Vuelve a intentarlo.' };
+      return { status: 'error', message: 'No se pudo abrir el proyecto. Vuelva a intentarlo.' };
     }
   }, [client, id]);
 

@@ -47,7 +47,7 @@ describe('T612: «Supuestos»', () => {
     );
     await table('Supuestos');
     expect(addButtons('supuesto')[0]?.getAttribute('aria-disabled')).toBe('true');
-    expect(screen.getByText('Llegaste al máximo de 30 supuestos.')).toBeTruthy();
+    expect(screen.getByText('Llegó al máximo de 30 supuestos.')).toBeTruthy();
   });
 });
 
@@ -61,7 +61,7 @@ describe('T612: «Aprobaciones»', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Firmado por Sponsor Ejecutivo' }));
     expect(rows.getByText('☑ Firmado')).toBeTruthy();
     for (let i = 0; i < 3; i++) await user.click(addButtons('firma')[0] as HTMLElement);
-    expect(screen.getByText('Llegaste al máximo de 10 firmas.')).toBeTruthy();
+    expect(screen.getByText('Llegó al máximo de 10 firmas.')).toBeTruthy();
     await user.click(save());
     await waitFor(() => expect(update).toHaveBeenCalled());
     expect(saved().approvals).toHaveLength(10);

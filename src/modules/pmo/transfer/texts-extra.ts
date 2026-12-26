@@ -1,7 +1,7 @@
 // Textos aprobados por el responsable que no vienen del apéndice del boceto (`texts.ts` está fijado a sus 212 líneas).
 // Un solo lugar de cambio: la interfaz de exportar e imprimir, el acta y la hoja Instrucciones del libro.
 export const EXTRA_TEXTS = {
-  exportFailed: 'No se pudo exportar la transferencia. Vuelve a intentarlo.',
+  exportFailed: 'No se pudo exportar la transferencia. Vuelva a intentarlo.',
   pdfSaved: 'PDF guardado.',
   exportChangesNothing: 'Exportar no cambia nada en la app.',
   noOpenPunch: 'Sin pendientes abiertos.',

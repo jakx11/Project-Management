@@ -179,8 +179,8 @@ describe('importBooks (T204)', () => {
   });
 
   it.each([
-    ['xlsm', 'Este formato (.xlsm, con macros) no se admite. Guarda el libro como .xlsx.'],
-    ['xls', 'Este formato (.xls, Excel antiguo) no se admite. Guarda el libro como .xlsx.'],
+    ['xlsm', 'Este formato (.xlsm, con macros) no se admite. Guarde el libro como .xlsx.'],
+    ['xls', 'Este formato (.xls, Excel antiguo) no se admite. Guarde el libro como .xlsx.'],
     ['damaged', 'El archivo está dañado y no se puede abrir como libro de Excel (.xlsx).'],
     ['tooBig', 'El archivo es demasiado grande para ser un libro PULSE (más de 10 MB).'],
   ] as const)('«%s» no se lee y da su motivo en español', async (name, reason) => {
@@ -202,7 +202,7 @@ describe('importBooks (T204)', () => {
   it('EDGE-4: proyecto sin clasificar y sin fechas, con los avisos del Tablero', async () => {
     const [p] = (await readBook('unclassifiedNoDates')).projects;
     expect(p?.warnings).toEqual([
-      'El proyecto P-030 no tiene fecha de inicio o fin válida; no aparecerá en el calendario.',
+      'El proyecto P-030 no tiene inicio planificado o fin planificado válidos; no aparecerá en el calendario.',
       expect.stringMatching(/^El proyecto P-030 está sin clasificar \(.+\); no tiene nivel de gobierno\.$/),
     ]);
   });

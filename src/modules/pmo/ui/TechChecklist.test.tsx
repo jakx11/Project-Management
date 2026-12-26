@@ -146,7 +146,7 @@ describe('Complejidad tecnológica: lista de verificación (fase A)', () => {
     expect(box().textContent).toContain('Forzado a mano');
     expect(box().textContent).not.toContain('Automático');
     expect(box().textContent).toContain(
-      'Puntaje forzado a mano. Pulsa “Volver a automático” para usar la lista de verificación.',
+      'Puntaje forzado a mano. Pulse “Volver a automático” para usar la lista de verificación.',
     );
     // El puntaje efectivo era 4 (3 casillas): ese es el valor manual de partida, no el 2 guardado.
     expect(rate('Complejidad tecnológica', 4).getAttribute('aria-checked')).toBe('true');
@@ -203,7 +203,7 @@ describe('Complejidad tecnológica: lista de verificación (fase A)', () => {
   it('un error del servicio sobre la lista sale dentro del recuadro, en español', async () => {
     const user = userEvent.setup();
     const message =
-      'Clasificación: la lista de verificación de Complejidad tecnológica debe tener las seis casillas, cada una en sí o no.';
+      'Clasificación: la lista de verificación de complejidad tecnológica debe tener las seis casillas, cada una en sí o no.';
     const { client } = sectionClient({
       update: () =>
         Promise.resolve({

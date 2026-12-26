@@ -162,8 +162,8 @@ function projectRows(project: Project, context: ScheduleExportContext): Rows {
   return tableRows('Proyecto', PROJECT_COLUMNS, [
     ['Proyecto', g.name],
     ['ID en el portafolio', project.id],
-    ['Dueño del Negocio', g.businessOwner],
-    ['Socio de Negocio de TI', g.itBusinessPartner],
+    ['Dueño del negocio', g.businessOwner],
+    ['Socio de negocio de TI', g.itBusinessPartner],
     ['Gerente de proyecto', g.projectManager],
     ['Patrocinador', g.sponsor],
     ['Nivel de gobierno', result.kind === 'classified' ? result.level : UNCLASSIFIED],
@@ -369,20 +369,20 @@ function validations(ws: ExcelJS.Worksheet): void {
     type: 'whole',
     operator: 'between',
     formulae: [1, 7],
-    error: 'Escribe un número entero del 1 al 7.',
+    error: 'Escriba un número entero del 1 al 7.',
   });
   add('Responsable', {
     type: 'list',
     formulae: ['Listas!$C$4:$C$20'],
     errorStyle: 'information',
-    error: 'Elige un responsable de la lista o escribe otro.',
+    error: 'Elija un responsable de la lista o escriba otro.',
   });
-  add('Hito', { type: 'list', formulae: ['Listas!$D$4:$D$5'], error: 'Elige Sí o No.' });
+  add('Hito', { type: 'list', formulae: ['Listas!$D$4:$D$5'], error: 'Elija Sí o No.' });
   add('Duración (días)', {
     type: 'whole',
     operator: 'greaterThanOrEqual',
     formulae: [0],
-    error: 'Escribe un número entero de días, 0 o más.',
+    error: 'Escriba un número entero de días, 0 o más.',
   });
   for (const h of [
     'Inicio planificado',
@@ -392,12 +392,12 @@ function validations(ws: ExcelJS.Worksheet): void {
     'Inicio de línea base',
     'Fin de línea base',
   ])
-    add(h, { type: 'date', operator: 'greaterThan', formulae: [0], error: 'Escribe una fecha.' });
+    add(h, { type: 'date', operator: 'greaterThan', formulae: [0], error: 'Escriba una fecha.' });
   add('% avance', {
     type: 'decimal',
     operator: 'between',
     formulae: [0, 1],
-    error: 'Escribe un porcentaje entre 0% y 100%.',
+    error: 'Escriba un porcentaje entre 0% y 100%.',
   });
 }
 
@@ -502,7 +502,7 @@ function buildWorkbook(project: Project, context: ScheduleExportContext): ExcelJ
       type: 'date',
       operator: 'greaterThan',
       formulae: [0],
-      error: 'Escribe una fecha.',
+      error: 'Escriba una fecha.',
     });
 
   styleSummary(

@@ -173,7 +173,7 @@ export function Gantt({ schedule, computed, cutoff, goToTask, plant }: ViewProps
                   const dates =
                     task?.plannedStart != null && task.plannedEnd != null
                       ? `${task.plannedStart} → ${task.plannedEnd}`
-                      : 'sin fechas plan';
+                      : 'sin fechas planificadas';
                   const baseText =
                     task?.baselineStart != null && task.baselineEnd != null
                       ? `, línea base ${task.baselineStart} a ${task.baselineEnd}`
