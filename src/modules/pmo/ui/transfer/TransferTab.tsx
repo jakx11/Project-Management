@@ -231,6 +231,7 @@ function TransferEditor({
         note={exporter.note}
         run={(job) => void exporter.run(job)}
       />
+      {exporter.preview}
       {shown === 'resumen' ? <SummaryView {...props} /> : null}
       {shown === 'entrega' ? <DeliveryView {...props} /> : null}
       {shown === 'paquete' ? <PackageView {...props} /> : null}

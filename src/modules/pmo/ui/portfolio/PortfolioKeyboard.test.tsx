@@ -5,7 +5,14 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Client, Result } from '../../../../renderer/api';
-import { err, expectNoViolations, fakeClient, ok, setupState } from '../../../../renderer/test-utils';
+import {
+  err,
+  expectNoViolations,
+  fakeClient,
+  ok,
+  setupState,
+  PDF_DOC,
+} from '../../../../renderer/test-utils';
 import type { LoadResult } from '../../portfolio/model';
 import { PortfolioScreen } from './PortfolioScreen';
 import { TABS } from './tabs';
@@ -39,7 +46,7 @@ function show(
 ) {
   document.documentElement.lang = 'es';
   document.title = 'PULSE PMO';
-  const client: Client = fakeClient({ ...extra, portfolio: { load, exportPdf: () => ok({ saved: false }) } });
+  const client: Client = fakeClient({ ...extra, portfolio: { load, exportPdf: () => ok(PDF_DOC) } });
   return render(
     <main>
       <PortfolioScreen client={client} onChanged={() => undefined} />
@@ -277,7 +284,7 @@ describe('T120: acciones con Enter y Espacio', () => {
 
   it('Imprimir con teclado pide el PDF; ocupado sigue enfocable (aria-disabled, no disabled)', async () => {
     const user = userEvent.setup();
-    const exportPdf = vi.fn(() => new Promise<Result<{ saved: boolean }>>(() => undefined));
+    const exportPdf = vi.fn(() => new Promise<Result<typeof PDF_DOC>>(() => undefined));
     document.documentElement.lang = 'es';
     render(
       <main>

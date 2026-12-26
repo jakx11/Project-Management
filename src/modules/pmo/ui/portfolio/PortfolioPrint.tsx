@@ -1,5 +1,6 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import type { Client, PdfRequest } from '../../../../renderer/api';
+import { usePdfPreview } from '../../../../renderer/ui/PdfPreview';
 import logo from '../../../../renderer/assets/somoscmi.png';
 import { looksTechnical } from './DataTabModel';
 import './PortfolioPrint.css';
@@ -22,6 +23,8 @@ export interface PrintState {
   printing: boolean;
   note: PrintNote;
   print: (request: PdfRequest) => Promise<void>;
+  /** El diálogo de vista previa, para ponerlo en la pantalla. */
+  preview: ReactNode;
 }
 
 /** Estado del botón: ocupado mientras trabaja (una sola petición a la vez) y el resultado para mostrarlo. */
@@ -29,6 +32,7 @@ export function usePrintPdf(client: Client): PrintState {
   const [printing, setPrinting] = useState(false);
   const [note, setNote] = useState<PrintNote>(null);
   const busy = useRef(false);
+  const { show, dialog } = usePdfPreview(client, () => setNote({ kind: 'saved', text: 'PDF guardado.' }));
 
   const print = useCallback(
     async (request: PdfRequest) => {
@@ -39,7 +43,7 @@ export function usePrintPdf(client: Client): PrintState {
       try {
         const result = await client.portfolio.exportPdf(request);
         if (!result.ok) setNote({ kind: 'error', text: safePdfMessage(result.message) });
-        else if (result.value.saved) setNote({ kind: 'saved', text: 'PDF guardado.' });
+        else show(result.value);
       } catch {
         setNote({ kind: 'error', text: PRINT_FAILED });
       } finally {
@@ -47,9 +51,9 @@ export function usePrintPdf(client: Client): PrintState {
         setPrinting(false);
       }
     },
-    [client],
+    [client, show],
   );
-  return { printing, note, print };
+  return { printing, note, print, preview: dialog };
 }
 
 /** Resultado de la última impresión: la confirmación en una región de estado y el fallo como aviso visible. */

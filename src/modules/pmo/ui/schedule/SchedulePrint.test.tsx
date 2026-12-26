@@ -2,7 +2,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { err, ok } from '../../../../renderer/test-utils';
+import { err, ok, PDF_DOC } from '../../../../renderer/test-utils';
 import { schedule, task } from '../../schedule/test-fixtures';
 import { scheduleClient, showSchedule, viewWith } from './schedule-test-utils';
 
@@ -56,14 +56,19 @@ describe('T337: impresión del cronograma', () => {
     const saved = scheduleClient();
     showSchedule(saved.client, view());
     await userEvent.click(print());
+    expect(screen.queryByText('PDF guardado.')).toBeNull();
+    await userEvent.click(await screen.findByRole('button', { name: 'Guardar PDF' }));
     expect(await screen.findByText('PDF guardado.')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('cancelar el cuadro de guardar no muestra ni aviso ni error', async () => {
-    const { client, exportPdf } = scheduleClient({ exportPdf: () => ok({ saved: false }) });
+    const { client, exportPdf } = scheduleClient({ savePdf: () => ok({ saved: false }) });
     showSchedule(client, view());
     await userEvent.click(print());
+    await userEvent.click(await screen.findByRole('button', { name: 'Guardar PDF' }));
     expect(exportPdf).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('dialog', { name: 'Vista previa del PDF' })).toBeTruthy();
     expect(screen.queryByText('PDF guardado.')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -90,9 +95,9 @@ describe('T337: impresión del cronograma', () => {
 
   it('aria-disabled mientras trabaja: sigue enfocable y no hace una segunda petición', async () => {
     let release: (
-      value: ReturnType<typeof ok<{ saved: boolean }>> extends Promise<infer R> ? R : never,
+      value: ReturnType<typeof ok<typeof PDF_DOC>> extends Promise<infer R> ? R : never,
     ) => void = () => undefined;
-    const pending = new Promise<Awaited<ReturnType<typeof ok<{ saved: boolean }>>>>((resolve) => {
+    const pending = new Promise<Awaited<ReturnType<typeof ok<typeof PDF_DOC>>>>((resolve) => {
       release = resolve;
     });
     const { client, exportPdf } = scheduleClient({ exportPdf: () => pending });
@@ -103,7 +108,7 @@ describe('T337: impresión del cronograma', () => {
     expect((busy as HTMLButtonElement).disabled).toBe(false);
     await userEvent.click(busy);
     expect(exportPdf).toHaveBeenCalledTimes(1);
-    release({ ok: true, value: { saved: true } });
+    release({ ok: true, value: PDF_DOC });
     expect(await screen.findByRole('button', { name: 'Imprimir o guardar como PDF' })).toBeTruthy();
   });
 

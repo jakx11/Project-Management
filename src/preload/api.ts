@@ -29,6 +29,7 @@ export interface PulseApi {
   schedule: { exportExcel: Call; exportPdf: Call };
   scheduleImport: { inspect: Call; apply: Call };
   transfer: { exportExcel: Call; exportPdf: Call };
+  pdf: { save: Call; discard: Call };
 }
 
 export function createPulseApi(invoke: Invoke): PulseApi {
@@ -73,5 +74,6 @@ export function createPulseApi(invoke: Invoke): PulseApi {
     schedule: { exportExcel: call('schedule.exportExcel'), exportPdf: call('schedule.exportPdf') },
     scheduleImport: { inspect: call('scheduleImport.inspect'), apply: call('scheduleImport.apply') },
     transfer: { exportExcel: call('transfer.exportExcel'), exportPdf: call('transfer.exportPdf') },
+    pdf: { save: call('pdf.save'), discard: call('pdf.discard') },
   };
 }

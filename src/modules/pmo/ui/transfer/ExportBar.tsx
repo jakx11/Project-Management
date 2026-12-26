@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Client } from '../../../../renderer/api';
+import { usePdfPreview } from '../../../../renderer/ui/PdfPreview';
 import { Pill } from '../../../../renderer/ui/Pill';
 import { TEXTS } from '../../transfer/texts';
 import { EXTRA_TEXTS } from '../../transfer/texts-extra';
@@ -44,6 +45,9 @@ export function useTransferExport(client: Client, projectId: string) {
   const [printing, setPrinting] = useState<Act | null>(null);
   const [note, setNote] = useState<Note>(null);
   const busy = useRef(false);
+  const { show, dialog } = usePdfPreview(client, () =>
+    setNote({ kind: 'saved', text: PDF_SAVED, job: 'transferencia' }),
+  );
 
   const run = useCallback(
     async (which: Job) => {
@@ -59,13 +63,15 @@ export function useTransferExport(client: Client, projectId: string) {
           });
           await painted();
         }
-        const result =
-          which === 'excel'
-            ? await client.transfer.exportExcel(projectId)
-            : await client.transfer.exportPdf({ projectId, act: which });
-        if (!result.ok) setNote({ kind: 'error', text: safe(result.message, fallback), job: which });
-        else if (result.value.saved)
-          setNote({ kind: 'saved', text: which === 'excel' ? TEXTS.t200 : PDF_SAVED, job: which });
+        if (which === 'excel') {
+          const result = await client.transfer.exportExcel(projectId);
+          if (!result.ok) setNote({ kind: 'error', text: safe(result.message, fallback), job: which });
+          else if (result.value.saved) setNote({ kind: 'saved', text: TEXTS.t200, job: which });
+        } else {
+          const result = await client.transfer.exportPdf({ projectId, act: which });
+          if (!result.ok) setNote({ kind: 'error', text: safe(result.message, fallback), job: which });
+          else show(result.value);
+        }
       } catch {
         setNote({ kind: 'error', text: fallback, job: which });
       } finally {
@@ -74,9 +80,9 @@ export function useTransferExport(client: Client, projectId: string) {
         setJob(null);
       }
     },
-    [client, projectId],
+    [client, projectId, show],
   );
-  return { job, printing, note, run };
+  return { job, printing, note, run, preview: dialog };
 }
 
 export function ExportBar({

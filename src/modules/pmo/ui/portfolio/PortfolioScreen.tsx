@@ -240,6 +240,7 @@ export function PortfolioScreen({
             plants={tab === 'plantas'}
           />
           <PrintNotice note={printer.note} />
+          {printer.preview}
           <div className="tabs" role="tablist" aria-label="Secciones del Tablero" onKeyDown={onTabKey}>
             {TABS.map((t) => (
               <button

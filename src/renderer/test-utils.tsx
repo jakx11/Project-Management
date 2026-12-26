@@ -36,6 +36,11 @@ export function fakeClient(overrides: Overrides = {}): Client {
     schedule: group('schedule', ['exportExcel', 'exportPdf']),
     scheduleImport: group('scheduleImport', ['inspect', 'apply']),
     transfer: group('transfer', ['exportExcel', 'exportPdf']),
+    pdf: {
+      save: () => ok({ saved: true }),
+      discard: () => ok(null),
+      ...overrides.pdf,
+    } as Client['pdf'],
   };
 }
 
@@ -84,3 +89,6 @@ export function requiredFields(root: Element): string[] {
   expect(marked).toBeLessThanOrEqual(names.length);
   return names;
 }
+
+/** El PDF que devuelven los clientes falsos al exportar (la vista previa lo recibe en memoria). */
+export const PDF_DOC = { id: 'pdf-1', name: 'reporte.pdf', pdf: new Uint8Array([37, 80, 68, 70]) };

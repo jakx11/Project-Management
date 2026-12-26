@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PdfRequest, Result } from '../../../../renderer/api';
-import { err, expectNoViolations, fakeClient, ok } from '../../../../renderer/test-utils';
+import { err, expectNoViolations, fakeClient, ok, PDF_DOC } from '../../../../renderer/test-utils';
 import { NO_FILTERS } from '../../portfolio/aggregate-types';
 import { printFiltersText } from './portfolio-state';
 import { PortfolioScreen } from './PortfolioScreen';
@@ -23,12 +23,18 @@ const projects = [
 
 const PRINT = 'Imprimir o guardar como PDF';
 
-type ExportPdf = (r: PdfRequest) => Promise<Result<{ saved: boolean }>>;
+type ExportPdf = (r: PdfRequest) => Promise<Result<typeof PDF_DOC>>;
 
-function show(exportPdf: ExportPdf) {
+function show(
+  exportPdf: ExportPdf,
+  savePdf: () => Promise<Result<{ saved: boolean }>> = () => ok({ saved: true }),
+) {
   document.documentElement.lang = 'es';
   document.title = 'PULSE PMO';
-  const client = fakeClient({ portfolio: { load: () => ok(loadResult(projects)), exportPdf } });
+  const client = fakeClient({
+    portfolio: { load: () => ok(loadResult(projects)), exportPdf },
+    pdf: { save: savePdf, discard: () => ok(null) },
+  });
   return render(
     <main>
       <PortfolioScreen client={client} onChanged={() => undefined} />
@@ -39,8 +45,8 @@ function show(exportPdf: ExportPdf) {
 const printButton = () => screen.getByRole('button', { name: new RegExp(`^(${PRINT}|Preparando)`) });
 
 function deferred() {
-  let resolve!: (r: Result<{ saved: boolean }>) => void;
-  const promise = new Promise<Result<{ saved: boolean }>>((r) => {
+  let resolve!: (r: Result<typeof PDF_DOC>) => void;
+  const promise = new Promise<Result<typeof PDF_DOC>>((r) => {
     resolve = r;
   });
   return { promise, resolve };
@@ -58,7 +64,7 @@ afterEach(() => {
 
 describe('T119: el botón', () => {
   it('queda habilitado y pide el PDF con la pestaña, los filtros y el corte por omisión', async () => {
-    const exportPdf = vi.fn<ExportPdf>(() => ok({ saved: true }));
+    const exportPdf = vi.fn<ExportPdf>(() => ok(PDF_DOC));
     show(exportPdf);
     await screen.findByRole('tablist');
     expect((printButton() as HTMLButtonElement).disabled).toBe(false);
@@ -84,7 +90,7 @@ describe('T119: el botón', () => {
 
   it('manda la pestaña visible, los filtros activos, «Incluir cerrados» y el corte elegido', async () => {
     const user = userEvent.setup();
-    const exportPdf = vi.fn<ExportPdf>(() => ok({ saved: true }));
+    const exportPdf = vi.fn<ExportPdf>(() => ok(PDF_DOC));
     show(exportPdf);
     await screen.findByRole('tablist');
     await user.click(screen.getByRole('tab', { name: /^Riesgos/ }));
@@ -126,39 +132,48 @@ describe('T119: el botón', () => {
     expect(exportPdf).toHaveBeenCalledTimes(1);
 
     await act(async () => {
-      pending.resolve({ ok: true, value: { saved: true } });
+      pending.resolve({ ok: true, value: PDF_DOC });
       await pending.promise;
     });
     expect(printButton().textContent).toContain(PRINT);
     expect(printButton().getAttribute('aria-disabled')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(printButton());
   });
 
   it('se activa con Enter y con Espacio', async () => {
     const user = userEvent.setup();
-    const exportPdf = vi.fn<ExportPdf>(() => ok({ saved: false }));
+    const exportPdf = vi.fn<ExportPdf>(() => ok(PDF_DOC));
     show(exportPdf);
     await screen.findByRole('tablist');
     printButton().focus();
     await user.keyboard('{Enter}');
     await waitFor(() => expect(printButton().getAttribute('aria-disabled')).toBeNull());
+    // La vista previa queda abierta: Escape la cierra y el foco vuelve al botón.
+    await user.keyboard('{Escape}');
     await user.keyboard(' ');
     expect(exportPdf).toHaveBeenCalledTimes(2);
   });
 
-  it('cancelar el cuadro (saved: false) no muestra ni error ni confirmación', async () => {
-    show(() => ok({ saved: false }));
+  it('CR-10: cancelar el cuadro (saved: false) no muestra ni error ni confirmación', async () => {
+    show(
+      () => ok(PDF_DOC),
+      () => ok({ saved: false }),
+    );
     await screen.findByRole('tablist');
     await userEvent.click(printButton());
-    await waitFor(() => expect(printButton().getAttribute('aria-disabled')).toBeNull());
+    await userEvent.click(await screen.findByRole('button', { name: 'Guardar PDF' }));
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByText(/PDF guardado/)).toBeNull();
   });
 
   it('al guardar confirma en una región de estado', async () => {
-    show(() => ok({ saved: true }));
+    show(() => ok(PDF_DOC));
     await screen.findByRole('tablist');
     await userEvent.click(printButton());
+    await expectNoViolations();
+    await userEvent.click(await screen.findByRole('button', { name: 'Guardar PDF' }));
     const status = await screen.findByText('PDF guardado.');
     expect(status.closest('[role="status"]')).toBeTruthy();
   });
@@ -169,7 +184,7 @@ describe('T119: el botón', () => {
     const exportPdf = vi
       .fn<ExportPdf>()
       .mockImplementationOnce(() => err('PdfFailed', message))
-      .mockImplementation(() => ok({ saved: false }));
+      .mockImplementation(() => ok(PDF_DOC));
     show(exportPdf);
     await screen.findByRole('tablist');
     await user.click(printButton());
@@ -204,7 +219,7 @@ describe('T119: encabezado de la hoja impresa', () => {
 
   it('lleva logo, pestaña, corte y filtros activos; es solo de papel (aria-hidden, sin h1 extra)', async () => {
     const user = userEvent.setup();
-    show(() => ok({ saved: true }));
+    show(() => ok(PDF_DOC));
     await screen.findByRole('tablist');
     await user.selectOptions(screen.getByLabelText('Gerente'), 'Ana');
     await user.selectOptions(screen.getByLabelText('Archivo'), 'ana.xlsx');
@@ -221,7 +236,7 @@ describe('T119: encabezado de la hoja impresa', () => {
 
   it('sigue a la pestaña visible', async () => {
     const user = userEvent.setup();
-    show(() => ok({ saved: true }));
+    show(() => ok(PDF_DOC));
     await screen.findByRole('tablist');
     await user.click(screen.getByRole('tab', { name: /^Hitos y beneficios/ }));
     expect(within(head()).getByText('Hitos y beneficios')).toBeTruthy();
@@ -232,7 +247,7 @@ describe('T119: encabezado de la hoja impresa', () => {
 
   it('en Proyecto indica el proyecto elegido en vez de los filtros', async () => {
     const user = userEvent.setup();
-    show(() => ok({ saved: true }));
+    show(() => ok(PDF_DOC));
     await screen.findByRole('tablist');
     await user.click(screen.getByRole('tab', { name: /^Proyecto/ }));
     expect(head().textContent).toContain('Proyecto: P-001');

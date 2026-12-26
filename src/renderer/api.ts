@@ -105,7 +105,20 @@ export interface PdfRequest {
   cutoff: string;
 }
 
+/** Un PDF ya generado, a la espera de que la persona lo guarde (spec cambios-2-4). `id` sirve una sola vez. */
+export interface PdfDocument {
+  id: string;
+  /** Nombre sugerido del archivo. */
+  name: string;
+  pdf: Uint8Array;
+}
+
 export interface Client {
+  /** Guardar o descartar el PDF que se está viendo. Cancelar el cuadro = `{ saved: false }` y sigue disponible. */
+  pdf: {
+    save(args: { id: string }): Promise<Result<{ saved: boolean }>>;
+    discard(args: { id: string }): Promise<Result<null>>;
+  };
   setup: {
     getState(): Promise<Result<SetupState>>;
     chooseTeamFolder(): Promise<Result<string>>;
@@ -145,10 +158,10 @@ export interface Client {
     /** Lee la carpeta del equipo (solo lectura). Errores: `NoTeamFolder` y `Unavailable`. Sin proyectos = resultado vacío. */
     load(): Promise<Result<LoadResult>>;
     /**
-     * Imprime la pestaña visible a PDF en horizontal y abre «Guardar como». `saved: false` si se cancela el cuadro;
-     * un fallo es un error con mensaje en español sin ruta técnica.
+     * Genera el PDF de la pestaña visible, en horizontal, para verlo antes de guardarlo; un fallo es un error con
+     * mensaje en español sin ruta técnica.
      */
-    exportPdf(request: PdfRequest): Promise<Result<{ saved: boolean }>>;
+    exportPdf(request: PdfRequest): Promise<Result<PdfDocument>>;
   };
   /**
    * Importar desde Excel (plan pmo-importacion §3.1). El cuadro de archivos y la lectura son del proceso principal:
@@ -170,8 +183,8 @@ export interface Client {
   /** Exportar el cronograma de un proyecto (plan pmo-cronograma §3.2). Cancelar el cuadro = `{ saved: false }`. */
   schedule: {
     exportExcel(projectId: string): Promise<Result<{ saved: boolean }>>;
-    /** Imprime la vista visible a PDF en horizontal. Errores: `NotFound`, `CannotWrite` (destino abierto), `PdfFailed`. */
-    exportPdf(args: { projectId: string; view: ScheduleView }): Promise<Result<{ saved: boolean }>>;
+    /** PDF de la vista visible, en horizontal, para la vista previa. Errores: `NotFound`, `PdfFailed`. */
+    exportPdf(args: { projectId: string; view: ScheduleView }): Promise<Result<PdfDocument>>;
   };
   /** Importar el cronograma desde un libro Excel (el cuadro y la lectura son del proceso principal; sin rutas). */
   scheduleImport: {
@@ -184,10 +197,7 @@ export interface Client {
   transfer: {
     exportExcel(projectId: string): Promise<Result<{ saved: boolean }>>;
     /** El acta de transferencia sale horizontal A4; la de aceptación final, vertical A4. */
-    exportPdf(args: {
-      projectId: string;
-      act: 'transferencia' | 'final';
-    }): Promise<Result<{ saved: boolean }>>;
+    exportPdf(args: { projectId: string; act: 'transferencia' | 'final' }): Promise<Result<PdfDocument>>;
   };
 }
 

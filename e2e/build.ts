@@ -12,7 +12,12 @@ import { base64Asset } from '../vite.base64';
 export const ROOT = path.resolve(import.meta.dirname, '..');
 export const APP_DIR = path.join(ROOT, '.vite', 'e2e');
 
-const external = ['electron', ...builtinModules.flatMap((m) => [m, `node:${m}`]), /^node:/];
+const external = [
+  'electron',
+  '@aws-sdk/client-s3',
+  ...builtinModules.flatMap((m) => [m, `node:${m}`]),
+  /^node:/,
+];
 
 /** Main y preload: un solo archivo CommonJS por entrada, como los deja el plugin de Vite de Forge. */
 const nodeBundle = (entry: string, define: Record<string, string>): InlineConfig => ({

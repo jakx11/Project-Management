@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import type { Client } from '../../../../renderer/api';
+import { usePdfPreview } from '../../../../renderer/ui/PdfPreview';
 import logo from '../../../../renderer/assets/somoscmi.png';
 import { PHASE_NAMES, roundPct } from '../../schedule/compute';
 import { levelsOf } from '../../schedule/tree';
@@ -26,6 +27,7 @@ export function useSchedulePdf(client: Client, projectId: string) {
   const [printing, setPrinting] = useState(false);
   const [note, setNote] = useState<PrintNote>(null);
   const busy = useRef(false);
+  const { show, dialog } = usePdfPreview(client, () => setNote({ kind: 'saved', text: 'PDF guardado.' }));
   const print = useCallback(
     async (view: string) => {
       if (busy.current) return;
@@ -35,7 +37,7 @@ export function useSchedulePdf(client: Client, projectId: string) {
       try {
         const result = await client.schedule.exportPdf({ projectId, view: view as never });
         if (!result.ok) setNote({ kind: 'error', text: safePdfMessage(result.message) });
-        else if (result.value.saved) setNote({ kind: 'saved', text: 'PDF guardado.' });
+        else show(result.value);
       } catch {
         setNote({ kind: 'error', text: PRINT_FAILED });
       } finally {
@@ -43,9 +45,9 @@ export function useSchedulePdf(client: Client, projectId: string) {
         setPrinting(false);
       }
     },
-    [client, projectId],
+    [client, projectId, show],
   );
-  return { printing, note, print };
+  return { printing, note, print, preview: dialog };
 }
 
 export function PrintButton({ printing, onPrint }: { printing: boolean; onPrint: () => void }) {

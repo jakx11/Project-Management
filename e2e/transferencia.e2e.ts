@@ -5,7 +5,17 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Page } from 'playwright-core';
 import { createRng, randomTransfer } from '../src/modules/pmo/transfer/test-fixtures';
 import { expectNoContrastViolationsBothThemes } from './contraste';
-import { closeGracefully, go, killHard, launch, pulse, Sandbox, seedScada, SCADA_ID } from './harness';
+import {
+  closeGracefully,
+  go,
+  killHard,
+  launch,
+  pulse,
+  Sandbox,
+  seedScada,
+  SCADA_ID,
+  savePreview,
+} from './harness';
 import {
   expectNoOverflow,
   fakeSaveDialog,
@@ -116,6 +126,7 @@ describe('e2e: transferencia y cierre (T444)', () => {
         const target = path.join(out, file);
         await fakeSaveDialog(session, target);
         await page.getByRole('button', { name: button }).click();
+        await savePreview(page);
         await page.getByText('PDF guardado.').waitFor({ state: 'visible', timeout: 30_000 });
         expect(existsSync(target), file).toBe(true);
         const pdf = readFileSync(target);
@@ -224,6 +235,7 @@ describe('e2e: transferencia y cierre (T444)', () => {
       const target = path.join(out, 'transferencia-80.pdf');
       await fakeSaveDialog(session, target);
       await page.getByRole('button', { name: 'Imprimir Acta de Transferencia' }).click();
+      await savePreview(page);
       await page.getByText('PDF guardado.').waitFor({ state: 'visible', timeout: 30_000 });
       const pages = pageCount(readFileSync(target));
       process.stdout.write(

@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fakeClient, ok } from '../../../../renderer/test-utils';
+import { fakeClient, ok, PDF_DOC } from '../../../../renderer/test-utils';
 import { detailSet } from './plant-detail-fixtures';
 import { PortfolioScreen } from './PortfolioScreen';
 import { loadResult } from './test-fixtures';
@@ -15,7 +15,7 @@ afterEach(() => {
 });
 
 async function open() {
-  const exportPdf = vi.fn(() => ok({ saved: true }));
+  const exportPdf = vi.fn(() => ok(PDF_DOC));
   const client = fakeClient({ portfolio: { load: () => ok(loadResult(detailSet())), exportPdf } });
   render(<PortfolioScreen client={client} onChanged={() => undefined} />);
   await screen.findByRole('tablist');

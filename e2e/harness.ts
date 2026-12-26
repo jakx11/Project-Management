@@ -237,3 +237,10 @@ export async function seedScada(page: Page): Promise<void> {
   await page.reload();
   await waitForFirstScreen(page);
 }
+
+/** En la vista previa (CR-09): espera a ver dibujada la primera página y pulsa «Guardar PDF». */
+export async function savePreview(page: Page): Promise<void> {
+  const dialog = page.getByRole('dialog', { name: 'Vista previa del PDF' });
+  await dialog.locator('canvas').first().waitFor({ state: 'visible', timeout: 60_000 });
+  await dialog.getByRole('button', { name: 'Guardar PDF' }).click();
+}

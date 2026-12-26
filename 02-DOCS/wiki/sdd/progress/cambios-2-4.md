@@ -25,3 +25,6 @@ Spec: `../specs/cambios-2-4.md`. Plan: `../plans/cambios-2-4.md`.
 | 7 | El libro Excel de proyecto conserva `schemaVersion` 2 en `_meta` aunque «Pruebas» suma dos columnas al final. | El lector de la 2.3 avisa si cambia la versión; con 2 abre sin aviso e ignora las columnas. | Subirla a 3. |
 | 8 | El respaldo previo a migrar ahora se hace para toda base anterior a la 7 (`pulse.antes-v7-…`). | El plan pide «el respaldo previo de siempre». | — |
 | 9 | La vista del Tablero no muestra las fechas de las pruebas. | La spec pide verlas en la lista de Pruebas. | Sumarlas en la pestaña Proyecto. |
+| 10 | `@aws-sdk/client-s3` queda fuera de la compilación (`vite.main.config.mts`, `e2e/build.ts`). | `unzipper` 0.12.5 lo pide solo en su lector de S3, que la app no llama; sin esto no compila. | Volver a la versión anterior de `unzipper` y quitar la línea. |
+| 11 | La vista previa usa dos operaciones nuevas, `pdf.save` y `pdf.discard`; el principal guarda en memoria solo el último PDF. | D-2 del plan. | Volver a escribir el archivo dentro de cada `*.exportPdf`. |
+| 12 | Los tres PDF usan el mismo aviso al fallar el guardado («No se pudo guardar el PDF. Compruebe…»); antes el cronograma y las actas mencionaban Excel. | Un PDF no se abre en Excel. | Volver al código `CannotWrite` en `pdf.save`. |

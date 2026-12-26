@@ -285,10 +285,12 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
       [{ projectId: 'P-001', act: 'final', path: 'C:\\salida.pdf' }],
       [{ projectId: 'P-001', act: 'final' }, 'sobra'],
     ],
+    'pdf.save': [[], ['x'], [{}], [{ id: '' }], [{ id: 'a', path: 'C:\\salida.pdf' }]],
+    'pdf.discard': [[], ['x'], [{}], [{ id: '' }]],
   };
 
-  it('la tabla cubre las 35 operaciones del contrato', () => {
-    expect(OPERATIONS).toHaveLength(35);
+  it('la tabla cubre las 37 operaciones del contrato', () => {
+    expect(OPERATIONS).toHaveLength(37);
     expect(Object.keys(BAD).sort()).toEqual([...OPERATIONS].sort());
   });
 
@@ -1331,8 +1333,15 @@ describe('portfolio.load (T109; AC1, AC3, AC11)', () => {
   });
 });
 
+/** Exportar y guardar lo que se ve: genera (`*.exportPdf`) y, si salió bien, escribe (`pdf.save`). */
+const exportAndSave = async (operation: Operation, args: unknown) => {
+  const made = await app.handle(operation, [args]);
+  if (!made.ok) return made;
+  return app.handle('pdf.save', [{ id: (made.value as { id: string }).id }]);
+};
+
 describe('portfolio.exportPdf (T119; AC14)', () => {
-  const exportPdf = (request: unknown = PDF_REQUEST) => app.handle('portfolio.exportPdf', [request]);
+  const exportPdf = (request: unknown = PDF_REQUEST) => exportAndSave('portfolio.exportPdf', request);
 
   it('con la ruta elegida escribe el PDF que genera la ventana y responde saved: true', async () => {
     expect(await exportPdf()).toEqual({ ok: true, value: { saved: true } });
@@ -1355,10 +1364,34 @@ describe('portfolio.exportPdf (T119; AC14)', () => {
     }
   });
 
-  it('cancelar el cuadro responde ok con saved: false, sin generar ni escribir nada', async () => {
+  it('CR-09: exportar solo genera: no pide destino ni escribe hasta «Guardar PDF»', async () => {
+    const made = await ok<{ id: string; name: string; pdf: Uint8Array }>('portfolio.exportPdf', PDF_REQUEST);
+    expect(Buffer.from(made.pdf).toString()).toBe('%PDF-1.4 prueba');
+    expect(made.name).toBe('Tablero-Portafolio-2026-12-06.pdf');
+    expect(pdfNames).toEqual([]);
+    expect(readdirSync(dir).sort()).toEqual(['datos', 'equipo']);
+  });
+
+  it('CR-10: se guardan los bytes que se vieron, sin volver a generar, y el ID sirve una vez', async () => {
+    const { id } = await ok<{ id: string }>('portfolio.exportPdf', PDF_REQUEST);
+    pdfRender = () => Promise.resolve(Buffer.from('otra cosa'));
+    expect(await ok('pdf.save', { id })).toEqual({ saved: true });
+    expect(readFileSync(pdfChoice ?? '', 'utf8')).toBe('%PDF-1.4 prueba');
+    expect(pdfRenders).toBe(1);
+    expect(await app.handle('pdf.save', [{ id }])).toMatchObject({ ok: false, code: 'PdfGone' });
+  });
+
+  it('CR-10: descartar (cerrar) deja de poder guardarse; un ID ajeno no toca el vigente', async () => {
+    const { id } = await ok<{ id: string }>('portfolio.exportPdf', PDF_REQUEST);
+    await ok('pdf.discard', { id: 'otro' });
+    await ok('pdf.discard', { id });
+    expect(await app.handle('pdf.save', [{ id }])).toMatchObject({ ok: false, code: 'PdfGone' });
+    expect(pdfNames).toEqual([]);
+  });
+
+  it('cancelar el cuadro responde ok con saved: false, sin escribir nada', async () => {
     pdfChoice = null;
     expect(await exportPdf()).toEqual({ ok: true, value: { saved: false } });
-    expect(pdfRenders).toBe(0);
     expect(readdirSync(dir).sort()).toEqual(['datos', 'equipo']);
   });
 
@@ -1376,7 +1409,7 @@ describe('portfolio.exportPdf (T119; AC14)', () => {
   it('si no se puede escribir el archivo, error en español sin la ruta', async () => {
     pdfChoice = path.join(dir, 'no-existe', 'tablero.pdf');
     const result = await exportPdf();
-    expect(result).toMatchObject({ ok: false, code: 'PdfFailed' });
+    expect(result).toMatchObject({ ok: false, code: 'PdfNotSaved' });
     expect(JSON.stringify(result)).not.toContain('no-existe');
   });
 
@@ -2166,7 +2199,7 @@ describe('CR-27: schedule.exportPdf', () => {
     await ok('setup.chooseTeamFolder');
     await ok('projects.create', 'P-001', COPY.data.general);
   };
-  const pdf = (view = 'tabla') => app.handle('schedule.exportPdf', [{ projectId: 'P-001', view }]);
+  const pdf = (view = 'tabla') => exportAndSave('schedule.exportPdf', { projectId: 'P-001', view });
 
   it('guarda el PDF con el nombre {ID}-cronograma-{vista}-{corte}; sin fecha de corte usa el día local de hoy', async () => {
     await create();
@@ -2192,12 +2225,11 @@ describe('CR-27: schedule.exportPdf', () => {
     expect(pdfNames).toEqual(['P-001-cronograma-resumen-2027-02-15.pdf']);
   });
 
-  it('cancelar el cuadro → { saved: false } y no imprime ni escribe', async () => {
+  it('cancelar el cuadro → { saved: false } y no escribe', async () => {
     await create();
     pdfChoice = null;
 
     expect(await pdf()).toEqual({ ok: true, value: { saved: false } });
-    expect(pdfRenders).toBe(0);
   });
 
   it('un proyecto que no existe → NotFound y no abre el cuadro', async () => {
@@ -2213,7 +2245,7 @@ describe('CR-27: schedule.exportPdf', () => {
 
     const result = (await pdf()) as { ok: false; code: string; message: string };
 
-    expect(result).toMatchObject({ ok: false, code: 'CannotWrite', message: MESSAGES.CannotWrite });
+    expect(result).toMatchObject({ ok: false, code: 'PdfNotSaved', message: MESSAGES.PdfNotSaved });
     expect(result.message).not.toContain(dir);
   });
 
@@ -2644,7 +2676,7 @@ describe('CT-23, T436: transfer.exportPdf', () => {
     await ok('setup.chooseTeamFolder');
     await ok('projects.create', 'P-001', COPY.data.general);
   });
-  const exportPdf = (act: string) => app.handle('transfer.exportPdf', [{ projectId: 'P-001', act }]);
+  const exportPdf = (act: string) => exportAndSave('transfer.exportPdf', { projectId: 'P-001', act });
   const start1 = () => ok('projects.update', 'P-001', 'transfer', newTransfer());
 
   it('CT-23: sin transferencia guardada responde NotStarted y no pide destino ni imprime', async () => {
@@ -2662,17 +2694,16 @@ describe('CT-23, T436: transfer.exportPdf', () => {
     expect(readFileSync(pdfChoice as string, 'utf8')).toContain('%PDF');
   });
 
-  it('CT-23: cancelar el cuadro responde { saved: false } sin imprimir ni escribir', async () => {
+  it('CT-23: cancelar el cuadro responde { saved: false } sin escribir', async () => {
     await start1();
     pdfChoice = null;
     expect(await exportPdf('final')).toEqual({ ok: true, value: { saved: false } });
-    expect(pdfRenders).toBe(0);
   });
 
   it('CT-23: destino que no se puede escribir → CannotWrite; generación fallida o vacía → PdfFailed', async () => {
     await start1();
     pdfChoice = dir; // una carpeta: no se puede escribir como archivo
-    expect(await exportPdf('final')).toMatchObject({ ok: false, code: 'CannotWrite' });
+    expect(await exportPdf('final')).toMatchObject({ ok: false, code: 'PdfNotSaved' });
     pdfChoice = path.join(dir, 'acta.pdf');
     pdfRender = () => Promise.reject(new Error('C:\\secreto\\pila'));
     const failed = await exportPdf('final');
@@ -2964,16 +2995,17 @@ describe('PDF del reporte de plantas (plantas-reporte, T906)', () => {
   });
 
   it('acepta la pestaña con sus filtros y nombra el archivo con el corte', async () => {
-    expect(await ok('portfolio.exportPdf', request({ type: 'Solar', status: 'Rojo' }))).toEqual({
-      saved: true,
+    expect(await exportAndSave('portfolio.exportPdf', request({ type: 'Solar', status: 'Rojo' }))).toEqual({
+      ok: true,
+      value: { saved: true },
     });
     expect(pdfNames).toEqual(['Tablero-Plantas-2027-03-01.pdf']);
   });
 
   it('acepta un tipo de planta tan largo como los que admite la copia', async () => {
-    expect(await ok('portfolio.exportPdf', request({ type: 'x'.repeat(2000), status: null }))).toEqual({
-      saved: true,
-    });
+    expect(
+      await exportAndSave('portfolio.exportPdf', request({ type: 'x'.repeat(2000), status: null })),
+    ).toEqual({ ok: true, value: { saved: true } });
   });
 
   it('rechaza un estatus desconocido o un campo de más, sin abrir el cuadro', async () => {

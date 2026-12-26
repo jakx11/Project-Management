@@ -3,7 +3,7 @@ import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { Page } from 'playwright-core';
 import { buildWorkbook, sampleProject } from '../src/modules/pmo/portfolio/test-fixtures';
-import { closeGracefully, go, launch, pulse, Sandbox, type Session } from './harness';
+import { closeGracefully, go, launch, pulse, Sandbox, type Session, savePreview } from './harness';
 
 // T119 (AC14) con la app Electron real: «Imprimir o guardar como PDF» del Tablero. El cuadro nativo de «Guardar como»
 // se sustituye igual que en las pruebas de exportar a Excel (`dialog.showSaveDialog`); lo demás es el camino real:
@@ -92,7 +92,28 @@ describe('e2e: Imprimir o guardar como PDF del Tablero (T119, AC14)', () => {
       const target = path.join(out, 'tablero.pdf');
       await fakeSaveDialog(session, target);
 
+      // CR-09 (riesgo del sondeo): las páginas se dibujan con la CSP de producción, antes de escribir nada.
+      const policy: string[] = [];
+      page.on('console', (message) => {
+        if (/Content Security Policy|Refused to/i.test(message.text())) policy.push(message.text());
+      });
       await page.getByRole('button', { name: PRINT }).click();
+      const preview = page.getByRole('dialog', { name: 'Vista previa del PDF' });
+      await preview.locator('canvas').first().waitFor({ state: 'visible', timeout: 60_000 });
+      expect(existsSync(target)).toBe(false);
+      expect(await savedOptions(session)).toHaveLength(0);
+      expect(await preview.getByRole('alert').count()).toBe(0);
+      // Hay tinta: la página no está en blanco.
+      const inked = await preview
+        .locator('canvas')
+        .first()
+        .evaluate((canvas: HTMLCanvasElement) => {
+          const data = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data;
+          return data?.some((v, i) => i % 4 !== 3 && v < 200 && data[i - (i % 4) + 3] === 255) === true;
+        });
+      expect(inked).toBe(true);
+      expect(policy).toEqual([]);
+      await savePreview(page);
       await page.getByText('PDF guardado.').waitFor({ state: 'visible', timeout: 30_000 });
 
       expect(existsSync(target)).toBe(true);
@@ -131,6 +152,7 @@ describe('e2e: Imprimir o guardar como PDF del Tablero (T119, AC14)', () => {
         const target = path.join(out, file);
         await fakeSaveDialog(session, target);
         await page.getByRole('button', { name: PRINT }).click();
+        await savePreview(page);
         await expect.poll(() => existsSync(target), { timeout: 30_000 }).toBe(true);
         await page.getByText('PDF guardado.').waitFor({ state: 'visible' });
         const boxes = mediaBoxes(readFileSync(target));
@@ -162,13 +184,16 @@ describe('e2e: Imprimir o guardar como PDF del Tablero (T119, AC14)', () => {
         },
         cutoff: '2027-02-15',
       };
-      expect(await pulse(page, 'portfolio.exportPdf', request)).toEqual({
+      const made = await pulse<{ value: { id: string } }>(page, 'portfolio.exportPdf', request);
+      expect(await pulse(page, 'pdf.save', { id: made.value.id })).toEqual({
         ok: true,
         value: { saved: false },
       });
 
       await page.getByRole('button', { name: PRINT }).click();
+      await savePreview(page);
       await expect.poll(async () => (await savedOptions(session))?.length).toBe(2);
+      await page.getByRole('button', { name: 'Cerrar' }).click();
       await expect
         .poll(() => page.getByRole('button', { name: PRINT }).getAttribute('aria-disabled'))
         .toBeNull();
@@ -205,6 +230,7 @@ describe('e2e: Imprimir o guardar como PDF del Tablero (T119, AC14)', () => {
       const page = await openBoard(session);
       await fakeSaveDialog(session, path.join(out, 'no-existe', 'tablero.pdf'));
       await page.getByRole('button', { name: PRINT }).click();
+      await savePreview(page);
       const alert = page.getByRole('alert');
       await alert.waitFor({ state: 'visible', timeout: 30_000 });
       const text = (await alert.textContent()) ?? '';

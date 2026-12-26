@@ -15,6 +15,7 @@ import {
   seedScada,
   SCADA_ID,
   type Session,
+  savePreview,
 } from './harness';
 import { addTask, openTab, saveSchedule, showView } from './cronograma-helpers';
 import { expectNoContrastViolationsBothThemes } from './contraste';
@@ -239,6 +240,7 @@ describe('e2e: cronograma del proyecto (T360)', () => {
         const target = path.join(out, `${view}.pdf`);
         await fakeSaveDialog(session, target);
         await page.getByRole('button', { name: 'Imprimir o guardar como PDF' }).click();
+        await savePreview(page);
         await page.getByText('PDF guardado.').waitFor({ state: 'visible', timeout: 30_000 });
         expect(existsSync(target), `PDF de ${view}`).toBe(true);
         const pdf = readFileSync(target);

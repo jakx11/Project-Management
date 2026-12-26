@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { Client, ProjectView } from '../../../../renderer/api';
-import { err, expectNoViolations, fakeClient, ok } from '../../../../renderer/test-utils';
+import { err, expectNoViolations, fakeClient, ok, PDF_DOC } from '../../../../renderer/test-utils';
 import { computeProject } from '../../main/compute';
 import { ANNEX_A_PARAMS } from '../../domain/types';
 import type { Project } from '../../model';
@@ -38,7 +38,7 @@ function setup(
   const saveDraft = vi.fn(() => ok(null));
   const get = vi.fn(opts.get ?? (() => ok(viewOf())));
   const exportExcel = vi.fn(opts.exportExcel ?? (() => ok({ saved: true })));
-  const exportPdf = vi.fn(opts.exportPdf ?? (() => ok({ saved: true })));
+  const exportPdf = vi.fn(opts.exportPdf ?? (() => ok(PDF_DOC)));
   const client: Client = fakeClient({
     transfer: {
       exportExcel: exportExcel as unknown as Client['transfer']['exportExcel'],
@@ -350,7 +350,7 @@ describe('T437 · exportar e imprimir (CT-24, CT-23)', () => {
           act: args.act,
           orientation: document.querySelector('.acta-sheet')?.getAttribute('data-orientation'),
         });
-        return ok({ saved: true });
+        return ok(PDF_DOC);
       },
     });
     show(c.client);
@@ -367,6 +367,7 @@ describe('T437 · exportar e imprimir (CT-24, CT-23)', () => {
       { act: 'final', orientation: 'portrait' },
     ]);
     await waitFor(() => expect(document.querySelector('.acta-sheet')).toBeNull());
+    await userEvent.click(await screen.findByRole('button', { name: 'Guardar PDF' }));
     expect(await screen.findByText('PDF guardado.')).toBeTruthy();
   });
 

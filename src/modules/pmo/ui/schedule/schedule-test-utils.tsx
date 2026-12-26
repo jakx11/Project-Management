@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
 import type { Client, ProjectView, Result } from '../../../../renderer/api';
-import { fakeClient, ok } from '../../../../renderer/test-utils';
+import { fakeClient, ok, PDF_DOC } from '../../../../renderer/test-utils';
 import { computeProject } from '../../main/compute';
 import { ANNEX_A_PARAMS } from '../../domain/types';
 import type { ScheduleData } from '../../schedule/types';
@@ -46,7 +46,8 @@ export function scheduleClient(
   opts: {
     draft?: Record<string, unknown> | null;
     update?: (id: string, section: string, rows: unknown) => Promise<Result<ProjectView>>;
-    exportPdf?: (args: { projectId: string; view: string }) => Promise<Result<{ saved: boolean }>>;
+    exportPdf?: (args: { projectId: string; view: string }) => Promise<Result<typeof PDF_DOC>>;
+    savePdf?: () => Promise<Result<{ saved: boolean }>>;
     exportExcel?: (projectId: string) => Promise<Result<{ saved: boolean }>>;
     inspect?: (args: { projectId: string }) => Promise<Result<ScheduleImportPreview | { canceled: true }>>;
     apply?: (args: { token: string; confirmed: boolean }) => Promise<Result<ScheduleImportResult>>;
@@ -60,7 +61,7 @@ export function scheduleClient(
   );
   const saveDraft = vi.fn(() => ok(null));
   const discardDraft = vi.fn(() => ok(null));
-  const exportPdf = vi.fn(opts.exportPdf ?? (() => ok({ saved: true })));
+  const exportPdf = vi.fn(opts.exportPdf ?? (() => ok(PDF_DOC)));
   const exportExcel = vi.fn(opts.exportExcel ?? (() => ok({ saved: true })));
   const inspect = vi.fn(opts.inspect ?? (() => ok({ canceled: true as const })));
   const apply = vi.fn(opts.apply);
@@ -68,6 +69,7 @@ export function scheduleClient(
   const undo = vi.fn(opts.undo);
   const get = vi.fn(opts.get ?? (() => ok(viewWith())));
   const client = fakeClient({
+    ...(opts.savePdf === undefined ? {} : { pdf: { save: opts.savePdf, discard: () => ok(null) } }),
     projects: { update: update as Client['projects']['update'], get: get as Client['projects']['get'] },
     import: { status: status as Client['import']['status'], undo: undo as Client['import']['undo'] },
     scheduleImport: {

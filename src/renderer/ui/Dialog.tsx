@@ -46,7 +46,9 @@ export function Dialog({
     }
     if (event.key !== 'Tab' || box.current === null) return;
     const items = [
-      ...box.current.querySelectorAll<HTMLElement>('input, select, textarea, button, a[href]'),
+      ...box.current.querySelectorAll<HTMLElement>(
+        'input, select, textarea, button, a[href], [tabindex="0"]',
+      ),
     ].filter((el) => !el.hasAttribute('disabled'));
     const firstEl = items[0];
     const lastEl = items[items.length - 1];

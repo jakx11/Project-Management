@@ -10,6 +10,7 @@ import {
   ok,
   renderApp,
   setupState,
+  PDF_DOC,
 } from '../../../../renderer/test-utils';
 import { NO_FILTERS } from '../../portfolio/aggregate-types';
 import { mergeProjects } from '../../portfolio/merge';
@@ -634,7 +635,7 @@ describe('T115: lo que se recuerda al reabrir', () => {
 
 describe('T904: pestaña Plantas en la pantalla', () => {
   const open = async () => {
-    const exportPdf = vi.fn(() => ok({ saved: true }));
+    const exportPdf = vi.fn(() => ok(PDF_DOC));
     const client = fakeClient({ portfolio: { load: () => ok(loadResult(sampleSet())), exportPdf } });
     show(client);
     await screen.findByRole('tablist');

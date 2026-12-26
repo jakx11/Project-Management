@@ -38,6 +38,8 @@ export const OPERATIONS = [
   'schedule.exportPdf',
   'transfer.exportExcel',
   'transfer.exportPdf',
+  'pdf.save',
+  'pdf.discard',
 ] as const;
 
 export type Operation = (typeof OPERATIONS)[number];

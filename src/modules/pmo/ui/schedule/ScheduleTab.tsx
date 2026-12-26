@@ -392,6 +392,7 @@ export function ScheduleTab({
           </div>
         )}
         <PrintNotice note={pdf.note} />
+        {pdf.preview}
         <ExcelNotice note={excel.note} />
         <PrintHeader
           projectId={view.id}

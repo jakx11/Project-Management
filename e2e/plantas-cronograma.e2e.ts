@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Page } from 'playwright-core';
 import { scadaProject } from '../src/modules/pmo/ui/test-fixtures';
 import { expectNoContrastViolationsBothThemes } from './contraste';
-import { closeGracefully, go, launch, pulse, Sandbox, waitForFirstScreen } from './harness';
+import { closeGracefully, go, launch, pulse, Sandbox, waitForFirstScreen, savePreview } from './harness';
 
 // T807 (spec plantas-cronograma) con la app Electron real: la planta nueva nace con las 73 actividades, se lee por los
 // 12 pasos en Tabla y Gantt, al imprimir salen también los pasos plegados, se guarda el PDF, y una planta sin tareas
@@ -95,6 +95,7 @@ describe('cronograma precargado de una planta', () => {
         Promise.resolve({ canceled: false, filePath: chosen })) as typeof dialog.showSaveDialog;
     }, pdf);
     await page.getByRole('button', { name: 'Imprimir o guardar como PDF' }).click();
+    await savePreview(page);
     await page.getByText('PDF guardado.').waitFor({ state: 'visible', timeout: 30_000 });
     expect(existsSync(pdf)).toBe(true);
     expect(readFileSync(pdf).subarray(0, 5).toString('latin1')).toBe('%PDF-');

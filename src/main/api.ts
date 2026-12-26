@@ -128,8 +128,10 @@ export const MESSAGES: Readonly<Record<string, string>> = {
   Unavailable:
     'La carpeta del equipo no está disponible ahora. Revise que OneDrive esté conectado y vuelva a intentarlo.',
   Cancelled: 'Cancelado.',
-  PdfFailed:
+  PdfFailed: 'No se pudo preparar el PDF. Vuelva a intentarlo.',
+  PdfNotSaved:
     'No se pudo guardar el PDF. Compruebe que la carpeta existe y que el archivo no está abierto en otro programa, y vuelva a intentarlo.',
+  PdfGone: 'Esta vista previa ya no está disponible. Ciérrela y vuelva a generar el PDF.',
   NotAPlant: 'Este proyecto no es una planta nueva.',
   NotStarted: 'Guarde la transferencia para exportarla o imprimirla.',
   DraftTooLarge: 'El borrador es demasiado grande para guardarse (más de 256 KB).',
@@ -278,6 +280,8 @@ const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
   'schedule.exportPdf': z.tuple([z.strictObject({ projectId, view: z.enum(SCHEDULE_VIEWS) })]),
   'transfer.exportExcel': z.tuple([projectId]),
   'transfer.exportPdf': z.tuple([z.strictObject({ projectId, act: z.enum(['transferencia', 'final']) })]),
+  'pdf.save': z.tuple([z.strictObject({ id: z.string().min(1).max(100) })]),
+  'pdf.discard': z.tuple([z.strictObject({ id: z.string().min(1).max(100) })]),
 } as Record<Operation, z.ZodType<unknown[]>>;
 
 /** Tope de un borrador: un formulario de una sección cabe de sobra; evita llenar memoria o disco. */
@@ -541,6 +545,21 @@ export function createApp(options: AppOptions): App {
     return Array.isArray(applied) && applied.length > 0;
   };
 
+  // El PDF que se está viendo (spec cambios-2-4, D-2): solo en memoria y solo el último; su ID sirve una vez.
+  let pendingPdf: { id: string; name: string; pdf: Uint8Array } | null = null;
+
+  const preview = async (name: string, page: { landscape: boolean }): Promise<Result> => {
+    try {
+      const pdf = await options.printPdf(page);
+      if (pdf.byteLength === 0) return failure('PdfFailed');
+      pendingPdf = { id: randomUUID(), name, pdf };
+      return success(pendingPdf);
+    } catch {
+      // Nunca el error crudo: trae rutas y pila de llamadas.
+      return failure('PdfFailed');
+    }
+  };
+
   const handlers: Record<Exclude<Operation, 'setup.getState' | 'recovery.rebuild'>, Handler> = {
     'setup.chooseTeamFolder': async (r) => {
       const chosen = await dialogs.chooseFolder();
@@ -647,20 +666,25 @@ export function createApp(options: AppOptions): App {
       if (!isDirectory(configured)) return failure('Unavailable');
       return success(await loadTeamPortfolio(configured));
     },
-    'portfolio.exportPdf': async (_r, [request]: [PdfRequest]) => {
-      const destination = await dialogs.choosePdfPath(
-        `Tablero-${PDF_TABS[request.tab]}-${request.cutoff}.pdf`,
-      );
+    'portfolio.exportPdf': (_r, [request]: [PdfRequest]) =>
+      preview(`Tablero-${PDF_TABS[request.tab]}-${request.cutoff}.pdf`, { landscape: true }),
+    'pdf.save': async (_r, [{ id }]: [{ id: string }]) => {
+      const held = pendingPdf;
+      if (held === null || held.id !== id) return failure('PdfGone');
+      const destination = await dialogs.choosePdfPath(held.name);
       if (destination === null) return success({ saved: false });
       try {
-        const pdf = await options.printPdf({ landscape: true });
-        if (pdf.byteLength === 0) return failure('PdfFailed');
-        await writeFile(destination, pdf);
-        return success({ saved: true });
+        await writeFile(destination, held.pdf);
       } catch {
-        // Nunca el error crudo: trae rutas y pila de llamadas.
-        return failure('PdfFailed');
+        // Destino abierto en otro programa o sin permiso: sin ruta ni error crudo (CR-27).
+        return failure('PdfNotSaved');
       }
+      if (pendingPdf === held) pendingPdf = null;
+      return success({ saved: true });
+    },
+    'pdf.discard': (_r, [{ id }]: [{ id: string }]) => {
+      if (pendingPdf?.id === id) pendingPdf = null;
+      return success(null);
     },
     'teamFolder.problems': (r) => {
       const folder = teamFolderOf(r);
@@ -675,29 +699,11 @@ export function createApp(options: AppOptions): App {
     'import.undo': (r) => fromImport(r.importer.undo()),
     'import.status': (r) => fromImport(r.importer.status()),
     // Cronograma (plan pmo-cronograma §3.2). `exportPdf` imprime la vista visible; el nombre lleva el corte usado.
-    'schedule.exportPdf': async (r, [args]: [{ projectId: string; view: string }]) => {
+    'schedule.exportPdf': (r, [args]: [{ projectId: string; view: string }]) => {
       const project = r.repo.get(args.projectId);
       if (project === null) return failure('NotFound');
       const cutoff = cutoffOf(project.schedule, today());
-      const destination = await dialogs.choosePdfPath(
-        `${args.projectId}-cronograma-${args.view}-${cutoff}.pdf`,
-      );
-      if (destination === null) return success({ saved: false });
-      let pdf: Uint8Array;
-      try {
-        pdf = await options.printPdf({ landscape: true });
-      } catch {
-        // Nunca el error crudo: trae rutas y pila de llamadas.
-        return failure('PdfFailed');
-      }
-      if (pdf.byteLength === 0) return failure('PdfFailed');
-      try {
-        await writeFile(destination, pdf);
-      } catch {
-        // Destino abierto en otro programa o sin permiso: el texto aprobado, sin ruta (CR-27).
-        return failure('CannotWrite');
-      }
-      return success({ saved: true });
+      return preview(`${args.projectId}-cronograma-${args.view}-${cutoff}.pdf`, { landscape: true });
     },
     // Excel del cronograma (T350): libro aparte `{ID}-cronograma.xlsx`; no cambia la base ni la revisión de datos.
     'schedule.exportExcel': async (r, [id]: [string]) => {
@@ -755,27 +761,12 @@ export function createApp(options: AppOptions): App {
       }
       return success({ saved: true });
     },
-    'transfer.exportPdf': async (r, [args]: [{ projectId: string; act: 'transferencia' | 'final' }]) => {
+    'transfer.exportPdf': (r, [args]: [{ projectId: string; act: 'transferencia' | 'final' }]) => {
       const project = r.repo.get(args.projectId);
       if (project === null) return failure('NotFound');
       if (project.transfer === null) return failure('NotStarted');
       const name = args.act === 'transferencia' ? 'acta-transferencia' : 'acta-aceptacion-final';
-      const destination = await dialogs.choosePdfPath(`${args.projectId}-${name}.pdf`);
-      if (destination === null) return success({ saved: false });
-      let pdf: Uint8Array;
-      try {
-        pdf = await options.printPdf({ landscape: args.act === 'transferencia' });
-      } catch {
-        // Nunca el error crudo: trae rutas y pila de llamadas.
-        return failure('PdfFailed');
-      }
-      if (pdf.byteLength === 0) return failure('PdfFailed');
-      try {
-        await writeFile(destination, pdf);
-      } catch {
-        return failure('CannotWrite');
-      }
-      return success({ saved: true });
+      return preview(`${args.projectId}-${name}.pdf`, { landscape: args.act === 'transferencia' });
     },
     // Importar el cronograma (T348). `apply` es síncrono, como `import.apply`: `handle` sube la revisión solo si
     // `value.applied`. El renderer lleva solo el token; nunca ve la ruta ni el libro.

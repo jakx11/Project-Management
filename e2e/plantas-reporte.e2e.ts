@@ -5,7 +5,16 @@ import type { Page } from 'playwright-core';
 import { plantCopyText } from '../src/main/plant-report-fixtures';
 import { scadaProject } from '../src/modules/pmo/ui/test-fixtures';
 import { expectNoContrastViolationsBothThemes } from './contraste';
-import { closeGracefully, go, launch, pulse, Sandbox, type Session, waitForFirstScreen } from './harness';
+import {
+  closeGracefully,
+  go,
+  launch,
+  pulse,
+  Sandbox,
+  type Session,
+  waitForFirstScreen,
+  savePreview,
+} from './harness';
 
 // T907 (spec plantas-reporte) con la app Electron real: se crean y publican plantas inventadas desde la app, se abre la
 // pestaña «Plantas», se revisa a dos anchos, se filtra, se abre una ficha y se guarda el PDF. CR-01 a CR-13.
@@ -109,6 +118,7 @@ async function savePdf(session: Session, target: string): Promise<void> {
       Promise.resolve({ canceled: false, filePath: chosen })) as typeof dialog.showSaveDialog;
   }, target);
   await session.page.getByRole('button', { name: 'Guardar en PDF' }).click();
+  await savePreview(session.page);
   await session.page.getByText('PDF guardado.').waitFor({ state: 'visible', timeout: 60_000 });
 }
 
