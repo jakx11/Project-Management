@@ -7,6 +7,7 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     environment: 'node',
+    setupFiles: ['./vitest.setup.ts'],
     globals: true,
     // Con toda la suite en paralelo, las pruebas con axe (varias pestañas) superan los 5 s por defecto sin estar rotas.
     testTimeout: 20_000,
