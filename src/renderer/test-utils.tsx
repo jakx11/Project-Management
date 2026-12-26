@@ -86,6 +86,9 @@ export async function expectNoViolations(root: Element = document.documentElemen
 export function requiredFields(root: Element): string[] {
   const names = [...root.querySelectorAll<HTMLInputElement>('[aria-required="true"]')].map((el) => {
     const label = el.labels?.[0];
+    // Con rótulo visible, el asterisco es obligatorio; en las celdas de tabla y los rótulos solo para lectores (`sr`) lo lleva el encabezado.
+    if (label !== undefined && el.getAttribute('aria-label') === null && !label.classList.contains('sr'))
+      expect(label.classList.contains('req'), label.textContent ?? '').toBe(true);
     const name = el.getAttribute('aria-label') ?? label?.textContent ?? '';
     return name.replace(/\s+/g, ' ').trim();
   });

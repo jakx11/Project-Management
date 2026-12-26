@@ -4,6 +4,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { gateItemIds } from '../modules/energy-plants/domain/rules';
 import type { PlantData } from '../modules/energy-plants/domain/types';
 import type { Client, ProjectView } from './api';
 import { plantClient, plantDoc, plantView } from './plant-test-utils';
@@ -23,6 +24,29 @@ function open(sub: string, view: ProjectView = plantView()) {
   );
   return { update, user: userEvent.setup() };
 }
+
+describe('CR-05: lo que falta en cada tarjeta de paso', () => {
+  it('dice «✓ Lista», «Falta 1 punto» o «Faltan N puntos»', async () => {
+    const doc = plantDoc((d) => {
+      const mark = (step: number, pending: number) => {
+        const ids = gateItemIds(step);
+        ids.forEach((id, i) => {
+          d.checklist[id] = { ...d.checklist[id]!, mark: i < pending ? '☐' : '☑' };
+        });
+      };
+      mark(1, 0);
+      mark(2, 1);
+      mark(3, 2);
+    });
+    open('checklist/1', plantView(doc));
+    const steps = within(await screen.findByRole('navigation', { name: 'Pasos' })).getAllByRole('link');
+    expect(steps.slice(0, 3).map((a) => a.querySelector('small')?.textContent)).toEqual([
+      '✓ Lista',
+      'Falta 1 punto',
+      'Faltan 2 puntos',
+    ]);
+  });
+});
 
 describe('CA-08: fechas de un punto', () => {
   it('«Fecha compromiso» y «Fecha real» se guardan cada una en su dato', async () => {

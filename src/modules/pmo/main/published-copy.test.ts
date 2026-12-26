@@ -501,3 +501,33 @@ describe('CR-07 y CR-08: fechas de las pruebas en la copia publicada (v5)', () =
       expect([test.scheduledDate, test.executedDate]).toEqual([null, null]);
   });
 });
+
+describe('copia publicada v5 — no pierde lo demás del proyecto (CR-07)', () => {
+  it('con una prueba fechada lleva también la transferencia y el Levantamiento', () => {
+    const { project } = baseProject();
+    const plant = { marca: 'levantamiento de ejemplo' } as unknown as NonNullable<Project['plant']>;
+    const dated: Project = {
+      ...project,
+      transfer: sampleTransfer(),
+      plant,
+      tests: [
+        {
+          testId: 'T-01',
+          name: 'Prueba de ejemplo',
+          result: null,
+          severity: null,
+          comment: null,
+          scheduledDate: '2027-04-01',
+          executedDate: null,
+        },
+      ],
+    };
+    const built = copyJsonOf(dated) as {
+      meta: { schemaVersion: number };
+      data: { transfer: unknown; plant: unknown };
+    };
+    expect(built.meta.schemaVersion).toBe(5);
+    expect(built.data.transfer).toEqual(sampleTransfer());
+    expect(built.data.plant).toEqual(plant);
+  });
+});
