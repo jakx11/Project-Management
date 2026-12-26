@@ -6,7 +6,7 @@ tags: [sdd, plan]
 timestamp: 2026-12-26T18:00:00Z
 topic: sdd
 slug: cambios-2-4
-status: draft
+status: approved
 ---
 
 # Plan — 2.4.0
