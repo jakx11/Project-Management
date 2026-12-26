@@ -2,7 +2,7 @@
 import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
-import { schedule, task } from '../../schedule/test-fixtures';
+import { keyDate, schedule, task } from '../../schedule/test-fixtures';
 import type { ScheduleData, Task } from '../../schedule/types';
 import { scheduleClient, showSchedule, viewWith } from './schedule-test-utils';
 
@@ -157,5 +157,121 @@ describe('borrar y deshacer', () => {
     await click('Agregar tarea');
     await write('Otra');
     expect(screen.queryByRole('button', { name: 'Deshacer' })).toBeNull();
+  });
+});
+
+describe('revisión de cierre', () => {
+  const removeM1 = async () => {
+    await click('Eliminar tarea M-1');
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Eliminar tarea M-1' }),
+    );
+    expect(screen.getByRole('button', { name: 'Deshacer' })).toBeTruthy();
+  };
+  const undoButton = () => screen.queryByRole('button', { name: 'Deshacer' });
+
+  it('«Deshacer» desaparece al guardar', async () => {
+    const api = open();
+    await removeM1();
+    await saved(api);
+    expect(undoButton()).toBeNull();
+  });
+
+  it('«Deshacer» desaparece al descartar', async () => {
+    open();
+    await removeM1();
+    await click('Descartar cambios');
+    expect(undoButton()).toBeNull();
+    expect(rowIds()).toEqual(['M-1', 'M-5']);
+  });
+
+  it('CR-09: «Deshacer» devuelve el enlace de la fecha clave', async () => {
+    const api = scheduleClient();
+    showSchedule(
+      api.client,
+      viewWith(
+        schedule(macro(), {
+          keyDates: [keyDate({ name: 'Arranque', plannedDate: '2027-03-12', linkedTaskId: 'M-1' })],
+        }),
+      ),
+    );
+    await removeM1();
+    await click('Deshacer');
+    await click('Agregar tarea');
+    await write('Otra');
+    await click('Guardar cronograma');
+    expect((api.update.mock.calls.at(-1)?.[2] as ScheduleData).keyDates[0]?.linkedTaskId).toBe('M-1');
+  });
+
+  it('CR-04: desde el noveno nivel sí se crea el décimo', async () => {
+    open(Array.from({ length: 9 }, (_, i) => task({ id: `1${'.1'.repeat(i)}` })));
+    await select(`1${'.1'.repeat(8)}`);
+    await click('Agregar subtarea');
+    await write('Décima');
+    expect(rowIds()).toContain(`1${'.1'.repeat(9)}`);
+  });
+
+  it('Enter en una subtarea sigue con su hermana', async () => {
+    open();
+    await select('M-5');
+    await click('Agregar subtarea');
+    await userEvent.type(
+      screen.getByLabelText('Actividad de la tarea nueva'),
+      'Uno{Control>}{Enter}{/Control}',
+    );
+    await write('Dos');
+    expect(rowIds()).toEqual(['M-1', 'M-5', 'M-5.1', 'M-5.2']);
+  });
+
+  it('con 250 tareas, «Agregar subtarea» dice el tope y no abre nada', async () => {
+    open(Array.from({ length: 250 }, (_, i) => task({ id: String(i + 1) })));
+    await select('1');
+    await click('Agregar subtarea');
+    expect(screen.getByText(/250 tareas, el tope/)).toBeTruthy();
+    expect(document.getElementById('fila-nueva')).toBeNull();
+  }, 30_000);
+
+  const rename = async (from: string, to: string) => {
+    await click(`Editar tarea ${from}`);
+    const editor = within(screen.getByRole('dialog'));
+    const field = editor.getByLabelText('ID');
+    await userEvent.clear(field);
+    await userEvent.type(field, to);
+    await userEvent.tab();
+  };
+
+  it('renombrar una rama no puede chocar con otra tarea', async () => {
+    open([task({ id: 'M-1' }), task({ id: 'M-1.1' }), task({ id: 'X.1' })]);
+    await rename('M-1', 'X');
+    expect(screen.getByText(/el ID X\.1 ya está en otra tarea/)).toBeTruthy();
+  });
+
+  it('renombrar una rama no puede pasar del décimo nivel', async () => {
+    open([...Array.from({ length: 10 }, (_, i) => task({ id: `1${'.1'.repeat(i)}` })), task({ id: '2' })]);
+    await rename('1', '2.1');
+    expect(screen.getByText(/pasarían del décimo nivel/)).toBeTruthy();
+  });
+
+  it('el resumen cuenta solo las tareas sin subtareas', async () => {
+    open([task({ id: 'M-1' }), task({ id: 'M-1.1' })]);
+    await click('Resumen');
+    expect(document.querySelector('li.total .n')?.textContent).toBe('1');
+  });
+
+  const indented = () => [task({ id: 'M-1', activity: 'Madre' }), task({ id: 'M-1.1', activity: 'Hija' })];
+  const dated = () => indented().map((t) => ({ ...t, plannedStart: '2027-03-01', plannedEnd: '2027-03-05' }));
+  const left = (el: Element | null | undefined) => (el as HTMLElement).style.paddingLeft;
+
+  it('la subtarea sale sangrada en la tabla, en el Gantt y en la impresión', async () => {
+    open(dated());
+    expect(left(row('M-1.1').getByText('Hija').closest('td'))).not.toBe('');
+    expect(left(row('M-1').getByText('Madre').closest('td'))).toBe('');
+    const printed = () =>
+      [...document.querySelectorAll('td')].filter((td) => td.textContent === 'Hija' && td.style.paddingLeft);
+    expect(printed().some((td) => left(td).endsWith('mm'))).toBe(true);
+    await click('Gantt');
+    const names = [...document.querySelectorAll('.cr-grow .nm')] as HTMLElement[];
+    expect(left(names.find((n) => n.textContent?.includes('Hija')))).not.toBe('');
+    expect(left(names.find((n) => n.textContent?.includes('Madre')))).toBe('');
   });
 });

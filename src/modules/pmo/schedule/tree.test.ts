@@ -182,3 +182,24 @@ describe('agrupación por fase', () => {
     ]);
   });
 });
+
+describe('cambios-2-3 · revisión de cierre', () => {
+  it('CR-06: la línea base de la tarea va del inicio más temprano al fin más tardío de sus subtareas', () => {
+    const [parent] = rollUp([
+      task({ id: '1', baselineStart: '2027-05-01', baselineEnd: '2027-05-02' }),
+      task({ id: '1.1', baselineStart: '2027-01-01', baselineEnd: '2027-01-05' }),
+      task({ id: '1.2', baselineStart: '2027-01-03', baselineEnd: '2027-01-20' }),
+    ]);
+    expect(parent).toMatchObject({ baselineStart: '2027-01-01', baselineEnd: '2027-01-20' });
+  });
+
+  it('el avance de la tarea se redondea hacia abajo a dos decimales', () => {
+    const [parent] = rollUp([
+      task({ id: '1' }),
+      task({ id: '1.1', progressPct: 100 }),
+      task({ id: '1.2', progressPct: 100 }),
+      task({ id: '1.3', progressPct: 0 }),
+    ]);
+    expect(parent?.progressPct).toBe(66.66);
+  });
+});

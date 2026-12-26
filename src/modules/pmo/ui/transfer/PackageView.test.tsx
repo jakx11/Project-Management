@@ -258,3 +258,15 @@ describe('T430: grupos (hallazgo del revisor)', () => {
     expect(second.getAttribute('aria-invalid')).toBe('true');
   });
 });
+
+describe('CR-11: cambiar un punto de grupo desde el editor', () => {
+  it('renumera para que los números sigan el orden en que se ven', async () => {
+    show();
+    await userEvent.click(screen.getByRole('button', { name: 'Editar punto T-01' }));
+    const dlg = within(dialog());
+    await userEvent.selectOptions(dlg.getByLabelText('Grupo'), 'G-02');
+    await userEvent.click(dlg.getByRole('button', { name: 'Aplicar al punto T-01' }));
+    const ids = [...screen.getByRole('table').querySelectorAll('tr[id^="pt-"]')].map((r) => r.id.slice(3));
+    expect(ids).toEqual(Array.from({ length: 44 }, (_, i) => `T-${String(i + 1).padStart(2, '0')}`));
+  });
+});

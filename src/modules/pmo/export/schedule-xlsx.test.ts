@@ -430,3 +430,29 @@ describe('exportScheduleToXlsx (CR-30, formato-excel-cronograma v1)', () => {
     writeFileSync(FIXTURE, readFileSync(path.join(dir, 'x.xlsx')));
   });
 });
+
+describe('cambios-2-3 · subtareas en el Excel', () => {
+  const tree = () =>
+    sample({
+      tasks: [
+        task({ id: 'M-1', phase: 2, activity: 'Madre' }),
+        task({ id: 'M-1.1', phase: 5, activity: 'Hija' }),
+        task({ id: 'M-2', phase: 3, activity: 'Otra' }),
+      ],
+      keyDates: [],
+    });
+
+  it('la subtarea va bajo su tarea, sangrada, y los conteos no cuentan a la tarea que la tiene', async () => {
+    const wb = await exportAndLoad(tree());
+    const ws = sheet(wb, 'Cronograma');
+    expect([6, 7, 8].map((r) => val(ws.getCell(r, 1)))).toEqual(['M-1', 'M-1.1', 'M-2']);
+    expect(ws.getCell(7, 3).alignment?.indent).toBe(1);
+    expect(ws.getCell(6, 3).alignment?.indent ?? 0).toBe(0);
+    const summary = sheet(wb, 'Resumen');
+    const total: unknown[] = [];
+    summary.eachRow((r) => {
+      if (r.getCell(1).value === 'Tareas') total.push(r.getCell(2).value);
+    });
+    expect(total).toEqual([2]);
+  });
+});

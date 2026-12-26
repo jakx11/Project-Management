@@ -219,3 +219,26 @@ describe('Complejidad tecnológica: lista de verificación (fase A)', () => {
     expect(await within(box()).findByText(message)).toBeTruthy();
   });
 });
+
+describe('CR-18: la lista plegada con un error', () => {
+  it('se abre sola', async () => {
+    const user = userEvent.setup();
+    const { client } = sectionClient({
+      update: () =>
+        Promise.resolve({
+          ok: false,
+          code: 'Validation',
+          message: 'Corrija los datos.',
+          issues: [{ field: 'techChecklist', message: 'Lista no válida.' }],
+        }),
+    });
+    showSection(client, 'clasificacion');
+    const arrow = () =>
+      screen.getByRole('button', { name: 'Lista de verificación · Complejidad tecnológica' });
+    await user.click(boxes()[1] as HTMLElement);
+    await user.click(arrow());
+    expect(arrow().getAttribute('aria-expanded')).toBe('false');
+    await user.click(screen.getByRole('button', { name: 'Guardar clasificación' }));
+    await waitFor(() => expect(arrow().getAttribute('aria-expanded')).toBe('true'));
+  });
+});

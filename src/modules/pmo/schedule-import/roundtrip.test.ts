@@ -236,11 +236,51 @@ describe('cambios-2-3 · ida y vuelta con tres niveles (CR-07)', () => {
       schedule([task({ id: 'M-1', phase: 2, activity: 'Inicio', progressPct: 10 })]),
     );
     const preview = await ok<ScheduleImportPreview>(target, 'scheduleImport.inspect', { projectId: 'P-001' });
-    expect(preview.differs.join(' ')).not.toMatch(/M-1 ·.*(avance|Inicio planificado)/);
+    expect(
+      preview.differs.map((d) => d.label).filter((l) => /M-1 ·.*(avance|Inicio planificado)/.test(l)),
+    ).toEqual([]);
     await ok(target, 'scheduleImport.apply', { token: preview.token, confirmed: true });
     expect((await scheduleOf(target)).tasks[0]).toMatchObject({
       plannedStart: '2027-02-10',
       plannedEnd: '2027-03-01',
     });
+  });
+});
+
+describe('cambios-2-3 · importar las primeras subtareas de una tarea con datos', () => {
+  const DATA = { plannedStart: '2027-01-01', plannedEnd: '2027-01-09', progressPct: 40 };
+
+  it.each([
+    ['sin datos', {}],
+    ['con solo la duración', { durationDays: 5 }],
+  ])('la subtarea del libro viene %s: nada de lo que la tarea tenía se borra', async (_, extra) => {
+    const source = await opened('origen');
+    await ok(source, 'projects.create', 'P-001', COPY.data.general);
+    await ok(
+      source,
+      'projects.update',
+      'P-001',
+      'schedule',
+      schedule([
+        task({ id: 'M-1', phase: 2, activity: 'Inicio' }),
+        task({ id: 'M-1.1', phase: 2, activity: 'Acta', ...extra }),
+      ]),
+    );
+    await ok(source, 'schedule.exportExcel', 'P-001');
+
+    const target = await opened('destino');
+    await ok(target, 'projects.create', 'P-001', COPY.data.general);
+    await ok(
+      target,
+      'projects.update',
+      'P-001',
+      'schedule',
+      schedule([task({ id: 'M-1', phase: 2, activity: 'Inicio', ...DATA })]),
+    );
+    const preview = await ok<ScheduleImportPreview>(target, 'scheduleImport.inspect', { projectId: 'P-001' });
+    await ok(target, 'scheduleImport.apply', { token: preview.token, confirmed: true });
+    const [parent, child] = (await scheduleOf(target)).tasks;
+    expect(parent).toMatchObject(DATA);
+    expect(child).toMatchObject({ id: 'M-1.1', ...DATA });
   });
 });

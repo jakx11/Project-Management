@@ -573,3 +573,35 @@ describe('T433: encabezado y aviso de la transferencia (CT-21)', () => {
     expect(screen.queryByRole('link', { name: 'Ir a Transferencia y cierre' })).toBeNull();
   });
 });
+
+describe('CR-17: la franja roja en veto y en planta', () => {
+  const pending = async (computed: Partial<ProjectView['computed']>) => {
+    const base = scadaView();
+    show(clientFor({ ...base, computed: { ...base.computed, ...computed } }));
+    await screen.findByRole('heading', { level: 1 });
+    return document.querySelector('p.finding.pending') !== null;
+  };
+  const next = (blockedByVeto: boolean) => ({
+    kind: 'next' as const,
+    n: 3 as const,
+    name: 'Diseño aprobado',
+    plannedDate: null,
+    blockedByVeto,
+  });
+
+  it('un Punto de Control bloqueado por veto está pendiente', async () => {
+    expect(await pending({ nextControlPoint: next(true) })).toBe(true);
+  });
+
+  it.each([
+    [2, true],
+    [0, false],
+  ])('planta con %i puntos de compuerta pendientes: franja %s', async (gatePending, expected) => {
+    const plant = {
+      gatesReady: 1,
+      keyDates: [],
+      nextStep: { n: 2, name: 'Paso', approver: 'PMO', gatePending, gateTotal: 3 },
+    } as unknown as ProjectView['computed']['plant'];
+    expect(await pending({ plant })).toBe(expected);
+  });
+});
