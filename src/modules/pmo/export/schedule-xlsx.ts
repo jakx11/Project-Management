@@ -3,7 +3,8 @@ import { renameSync, rmSync, writeFileSync } from 'node:fs';
 import { classify } from '../domain/classify';
 import type { Project } from '../model';
 import { computeSchedule, cutoffOf, OWNERS, PHASE_NAMES } from '../schedule/compute';
-import { leavesOf } from '../schedule/tree';
+import { leavesOf, levelsOf, rootPhases } from '../schedule/tree';
+import type { ScheduleData } from '../schedule/types';
 import {
   KEY_DATE_STATUSES,
   PHASE_NUMBERS,
@@ -174,11 +175,19 @@ function projectRows(project: Project, context: ScheduleExportContext): Rows {
   ]);
 }
 
+/**
+ * Por fase (1 a 7) y, dentro de cada fase, en el orden de la tabla de la app (el orden es estable). Una subtarea va
+ * en la fase de su tarea principal, para no separarse de ella.
+ */
+function taskOrder(tasks: ScheduleData['tasks']): number[] {
+  const phases = rootPhases(tasks);
+  return tasks.map((_, i) => i).sort((a, b) => (phases[a] ?? 0) - (phases[b] ?? 0));
+}
+
 function taskRows(project: Project, cutoff: IsoDay): Rows {
   const s = project.schedule;
   const computed = computeSchedule(s, cutoff);
-  // Por fase (1 a 7) y, dentro de cada fase, en el orden de la tabla de la app (el orden es estable).
-  const order = s.tasks.map((_, i) => i).sort((a, b) => (s.tasks[a]?.phase ?? 0) - (s.tasks[b]?.phase ?? 0));
+  const order = taskOrder(s.tasks);
   const data = order.flatMap((i): Rows => {
     const t = s.tasks[i];
     const k = computed.tasks[i];
@@ -456,6 +465,15 @@ function buildWorkbook(project: Project, context: ScheduleExportContext): ExcelJ
     ['Completada', 'gris'],
   ]);
   validations(tasks);
+  // Las subtareas, sangradas bajo su tarea (solo estilo: el nombre no cambia).
+  const levels = levelsOf(project.schedule.tasks);
+  const activity = TASK_COLUMNS.findIndex((c) => c.header === 'Actividad') + 1;
+  taskOrder(project.schedule.tasks).forEach((i, row) => {
+    const level = levels[i] as number;
+    if (level === 1) return;
+    const cell = tasks.getCell(FIRST_ROW + row, activity);
+    cell.alignment = { ...cell.alignment, indent: level - 1 };
+  });
 
   const dates = put('Fechas clave', keyDateRows(project, cutoff));
   styleTable(dates, 'Fechas clave', KEY_DATE_COLUMNS);

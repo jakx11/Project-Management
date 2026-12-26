@@ -4,6 +4,7 @@ import type { SignalName } from '../domain/health';
 import type { HealthStatus, Level, TeamParams } from '../domain/types';
 import type { GeneralData, Project, ProjectStatus, PublicationStatus, Section, SectionRows } from '../model';
 import { macroTasks } from '../schedule/macro';
+import { normalizeSchedule } from '../schedule/tree';
 import { emptySchedule } from '../schedule/types';
 import { computeProject, toCopyComputed, type ProjectComputed } from './compute';
 import { PROJECT_ID_PATTERN, type IdService } from './ids';
@@ -339,6 +340,8 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
       const validated = validateSection(section, rows, stored, plantPort);
       if (!validated.ok) return { ok: false, code: 'Validation', issues: validated.issues };
       let value = validated.value as SectionRows[typeof section];
+      // El cronograma se guarda en orden de árbol y con las tareas que tienen subtareas calculadas.
+      if (section === 'schedule') value = normalizeSchedule(value as SectionRows['schedule']);
       if (section === 'general' && project !== null && !oldDraft())
         value = {
           ...(value as GeneralData),

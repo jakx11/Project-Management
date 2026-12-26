@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp, type App } from '../../../main/api';
 import type { IpcResult } from '../../../shared/ipc/channels';
 import type { PublishedCopyV1 } from '../main/published-copy';
+import { computeSchedule } from '../schedule/compute';
 import { keyDate, schedule, task } from '../schedule/test-fixtures';
 import { emptySchedule, type ScheduleData } from '../schedule/types';
 import type { ScheduleImportPreview, ScheduleImportResult } from './types';
@@ -166,5 +167,80 @@ describe('T351: ida y vuelta del cronograma (CR-30, CR-42)', () => {
 
     expect((await scheduleOf(target)).cutoffDate).toBeNull();
     expect(await scheduleOf(target)).toEqual(await scheduleOf(source));
+  });
+});
+
+describe('cambios-2-3 · ida y vuelta con tres niveles (CR-07)', () => {
+  // Una subtarea en otra fase que su tarea, códigos con `.10` y un padre con valores que no le tocan.
+  const TREE: ScheduleData = schedule([
+    task({ id: 'M-1', phase: 2, activity: 'Inicio', progressPct: 90, plannedStart: '2027-01-01' }),
+    task({ id: 'M-1.2', phase: 5, activity: 'Pruebas', durationDays: 2, plannedStart: '2027-02-10' }),
+    task({
+      id: 'M-1.2.1',
+      phase: 5,
+      activity: 'Prueba uno',
+      durationDays: 3,
+      plannedStart: '2027-02-10',
+      plannedEnd: '2027-02-12',
+      actualStart: '2027-02-10',
+      actualEnd: '2027-02-12',
+      progressPct: 100,
+    }),
+    task({
+      id: 'M-1.10',
+      phase: 2,
+      activity: 'Cierre del inicio',
+      durationDays: 1,
+      plannedStart: '2027-03-01',
+      plannedEnd: '2027-03-01',
+    }),
+    task({ id: 'M-2', phase: 3, activity: 'Diseño', durationDays: 4 }),
+  ]);
+
+  const exportFrom = async (): Promise<ScheduleData> => {
+    const source = await opened('origen');
+    await ok(source, 'projects.create', 'P-001', COPY.data.general);
+    await ok(source, 'projects.update', 'P-001', 'schedule', TREE);
+    await ok(source, 'schedule.exportExcel', 'P-001');
+    return scheduleOf(source);
+  };
+
+  it('no cambia códigos, orden ni totales, y no duplica tareas', async () => {
+    const exported = await exportFrom();
+    expect(exported.tasks.map((t) => t.id)).toEqual(['M-1', 'M-1.2', 'M-1.2.1', 'M-1.10', 'M-2']);
+    expect(exported.tasks[0]).toMatchObject({ plannedStart: '2027-02-10', plannedEnd: '2027-03-01' });
+
+    const target = await opened('destino');
+    await ok(target, 'projects.create', 'P-001', COPY.data.general);
+    await ok(target, 'projects.update', 'P-001', 'schedule', emptySchedule());
+    const preview = await ok<ScheduleImportPreview>(target, 'scheduleImport.inspect', { projectId: 'P-001' });
+    await ok(target, 'scheduleImport.apply', { token: preview.token, confirmed: true });
+    expect(await scheduleOf(target)).toEqual(exported);
+    const totals = (s: ScheduleData) => computeSchedule(s, '2027-03-10');
+    expect(totals(await scheduleOf(target))).toEqual(totals(exported));
+
+    const again = await ok<ScheduleImportPreview>(target, 'scheduleImport.inspect', { projectId: 'P-001' });
+    expect(again).toMatchObject({ nothingToImport: true, adds: [], differs: [] });
+  });
+
+  it('las fechas y el avance que el libro traiga para una tarea con subtareas se ignoran', async () => {
+    await exportFrom();
+    const target = await opened('destino');
+    await ok(target, 'projects.create', 'P-001', COPY.data.general);
+    // La tarea existe sin subtareas y con otros valores: el libro no puede llenarle ni contradecirle lo calculado.
+    await ok(
+      target,
+      'projects.update',
+      'P-001',
+      'schedule',
+      schedule([task({ id: 'M-1', phase: 2, activity: 'Inicio', progressPct: 10 })]),
+    );
+    const preview = await ok<ScheduleImportPreview>(target, 'scheduleImport.inspect', { projectId: 'P-001' });
+    expect(preview.differs.join(' ')).not.toMatch(/M-1 ·.*(avance|Inicio plan)/);
+    await ok(target, 'scheduleImport.apply', { token: preview.token, confirmed: true });
+    expect((await scheduleOf(target)).tasks[0]).toMatchObject({
+      plannedStart: '2027-02-10',
+      plannedEnd: '2027-03-01',
+    });
   });
 });

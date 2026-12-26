@@ -2,6 +2,8 @@ import { bookText, diffText, formatValue } from '../import/reasons';
 import type { Project } from '../model';
 import { tolerantKey } from '../portfolio/cells';
 import { taskKey } from '../schedule/compute';
+import { inheritFromParent } from '../schedule/edit';
+import { normalizeSchedule, parentIndexes, ROLLUP_FIELDS } from '../schedule/tree';
 import type { IsoDay, KeyDate, ScheduleData, Task } from '../schedule/types';
 import { keyDateKey, scheduleIssues } from '../schedule/validate';
 import type { BookKeyDateRow, BookTaskRow, ScheduleBookRead } from './book-types';
@@ -285,6 +287,13 @@ function merge(
   }
 
   // ---- tareas (CR-33, CR-37) --------------------------------------------------------------------------------------
+  // Con subtareas (en la app o en el libro), fechas, duración y avance se calculan: lo que traiga el libro se ignora.
+  const resultingIds = [...app.tasks.map((t) => ({ id: t.id })), ...valid.map((v) => ({ id: v.id }))];
+  const parentKeys = new Set(
+    parentIndexes(resultingIds).flatMap((p) => (p === -1 ? [] : [taskKey(resultingIds[p]?.id ?? '')])),
+  );
+  for (const v of valid) if (parentKeys.has(taskKey(v.id))) v.row = withoutRolled(v.row);
+
   const candidates: DependencyCandidate[] = [];
   /** Lo que ya está en la app: para el aviso de CR-38. */
   const appActivity = new Map<string, string>();
@@ -514,6 +523,8 @@ function merge(
     }
   }
 
+  inheritIntoBare(app.tasks, next.tasks);
+
   // ---- fechas clave (CR-33) ------------------------------------------------------------------------------------
   for (const { row: k, name, key } of keyDateRows) {
     const existing = existingKeyDates.get(key);
@@ -569,7 +580,39 @@ function merge(
   if (emptyMilestoneIds.length > 0) lines.notices.push(noticeMilestoneEmpty(emptyMilestoneIds));
   lines.notices.push(...dependencyNotices, ...keyDateNotices);
 
-  return { next, lines, counts: { tasksAdded, keyDatesAdded, filled }, touched };
+  return { next: normalizeSchedule(next), lines, counts: { tasksAdded, keyDatesAdded, filled }, touched };
+}
+
+/** La fila del libro sin lo que una tarea con subtareas calcula. */
+const withoutRolled = (row: BookTaskRow): BookTaskRow => ({
+  ...row,
+  durationDays: null,
+  plannedStart: null,
+  plannedEnd: null,
+  actualStart: null,
+  actualEnd: null,
+  baselineStart: null,
+  baselineEnd: null,
+  progressPct: null,
+});
+
+/**
+ * Una tarea de la app que recibe sus primeras subtareas y ninguna trae fechas, duración ni avance: la primera los
+ * hereda, para que importar no borre lo que la tarea tenía.
+ */
+function inheritIntoBare(before: readonly Task[], after: Task[]): void {
+  const parents = parentIndexes(after);
+  const had = new Set(parentIndexes(before).flatMap((p) => (p === -1 ? [] : [taskKey(before[p]?.id ?? '')])));
+  const existing = new Map(before.map((t) => [taskKey(t.id), t]));
+  after.forEach((parent, p) => {
+    const old = existing.get(taskKey(parent.id));
+    if (old === undefined || had.has(taskKey(parent.id))) return;
+    const kids = parents.flatMap((at, i) => (at === p ? [i] : []));
+    const bare = kids.every((i) => ROLLUP_FIELDS.every((f) => after[i]?.[f] === null));
+    const first = kids[0];
+    if (!bare || first === undefined) return;
+    after[first] = inheritFromParent(before, after[first] as Task);
+  });
 }
 
 /** La duración que traía la celda (el lector la deja como texto con punto decimal); si no se lee, la redondeada. */
@@ -669,14 +712,13 @@ export function planScheduleImport(
   book: ScheduleBookRead,
   { project }: ScheduleImportContext,
 ): ScheduleImportPlan | ScheduleImportRejection {
-  const known = new Set(scheduleIssues(project.schedule).map((i) => `${i.path}|${i.message}`));
+  // Por el mensaje (nombra la tarea y el campo): la posición cambia al ordenar el árbol.
+  const known = new Set(scheduleIssues(project.schedule).map((i) => i.message));
   const excluded = new Map<string, string>();
   for (let round = 0; round <= MAX_ROUNDS; round++) {
     const merged = merge(book, project, excluded);
     if ('rejected' in merged) return merged;
-    const issues = scheduleIssues(merged.next, project.schedule).filter(
-      (i) => !known.has(`${i.path}|${i.message}`),
-    );
+    const issues = scheduleIssues(merged.next, project.schedule).filter((i) => !known.has(i.message));
     if (issues.length === 0) return finalize(merged, book, project);
     let grew = false;
     for (const issue of issues) {
