@@ -11,3 +11,6 @@
 - **Override de `tar` a `^8.1.5`** en `package.json` para cerrar el high del audit. Es solo de la cadena de build (`@electron/rebuild` → `node-gyp`); la 7.x no tiene corrección. Riesgo: `node-gyp` declara `^7.5.4`; verificar en un `make` real antes del instalador. No se usa `npm audit fix --force` (bajaría `exceljs` a 3.4.0).
 - **Rollback de la feature:** revertir uno a uno los 8 commits de importación, no el diff del rango (incluye el icono y el merge de la base). Sin migración ni flag.
 - **Pendiente humano:** T124 (Tablero con carpeta real, sin internet); borrar `diag.png` y `progress/img/pmo-fase-b-pantallas-antes/`.
+
+## 2026-12-26 · 2.4.0
+Entregada en rama `claude/cambios-2-4-8813f1`. Manual de usuario obligatorio en cada versión (`REVIEW.md`). Detalle en `02-DOCS/wiki/sdd/decisions.md`.

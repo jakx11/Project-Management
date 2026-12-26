@@ -30,3 +30,14 @@ Spec: `../specs/cambios-2-4.md`. Plan: `../plans/cambios-2-4.md`.
 | 12 | Los tres PDF usan el mismo aviso al fallar el guardado («No se pudo guardar el PDF. Compruebe…»); antes el cronograma y las actas mencionaban Excel. | Un PDF no se abre en Excel. | Volver al código `CannotWrite` en `pdf.save`. |
 | 13 | Los botones «Imprimir o guardar como PDF» y «Guardar en PDF» pasan a «Exportar reporte», que pregunta PDF o HTML. Las actas conservan sus botones. | CR-11 y análisis (fila 7). | Volver a los rótulos anteriores. |
 | 14 | El HTML se arma con lo que la hoja `@media print` mostraría, recogido como texto. En la vista Gantt van sus tareas en la tabla completa; los dibujos (Gantt, dispersión) no pasan. | D-3 del plan. | Armar el contenido desde los datos en vez de la pantalla. |
+| 15 | El HTML de Plantas lleva los indicadores de cada planta en una tabla dentro de su sección; arriba quedan solo los del portafolio. La matriz de riesgos y las leyendas de los dibujos no pasan. | Panel de cierre: salían sueltos y sin nombre. | Volver a juntarlos arriba. |
+| 16 | En «Parámetros», los encabezados de rangos pueden partirse en dos líneas en pantallas de 760 px o menos. | Con el asterisco se desbordaba a 375 px. | Quitar la regla de `screens.css`. |
+
+## Controles de cierre (2026-12-26)
+
+- `tsc`, `eslint --max-warnings 0` y `vitest` (3851 pruebas, 8 omitidas): en verde. `prettier --check src e2e`: limpio; en todo el repo avisa de 8 fixtures JSON que ya estaban así.
+- `npm run e2e`: 59 de 59. Con el equipo cargado el arranque superó los 5 s; solo, da 2,3 s.
+- `npm audit --audit-level=high`: sin altos.
+- Panel (correctness, security, tests): primera vuelta con 2 bloqueantes y 5 menores; corregidos y cerrados en las vueltas siguientes.
+- Intermitentes vistas una vez bajo carga, verdes al repetir: `publisher.test.ts` (retiro pendiente), tema CA-30, cronograma «sin guardar» y copia v2 en `service.test`.
+- No comprobado: la vista previa y el reporte dentro de la app instalada (se probaron en la app compilada).
