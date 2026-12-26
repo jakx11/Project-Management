@@ -65,6 +65,9 @@
 | Spec — cronograma precargado de una planta (`plantas-cronograma`, 2.1) | `02-DOCS/wiki/sdd/specs/plantas-cronograma.md` |
 | Plan y tareas T901–T908: `plantas-reporte` | `02-DOCS/wiki/sdd/plans/plantas-reporte.md` |
 | Spec — Reporte de plantas (`plantas-reporte`, 2.2) | `02-DOCS/wiki/sdd/specs/plantas-reporte.md` |
+| Spec — Cambios de la revisión (`cambios-2-3`, 2.3) | `02-DOCS/wiki/sdd/specs/cambios-2-3.md` |
+| Textos antes y después (2.3) | `02-DOCS/wiki/sdd/progress/cambios-2-3-textos.md` |
+| Decisiones por revisar (2.3) | `02-DOCS/wiki/sdd/progress/cambios-2-3.md` |
 | Boceto: Reporte de plantas (datos inventados) | `02-DOCS/wiki/sdd/progress/plantas-reporte-boceto.html` |
 | Análisis: Reporte de plantas (`plantas-reporte`, 2.1, pieza 2) | `02-DOCS/wiki/sdd/analysis/plantas-reporte.md` |
 | Análisis: `plantas-cronograma` | `02-DOCS/wiki/sdd/analysis/plantas-cronograma.md` |
