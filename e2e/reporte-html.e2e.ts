@@ -165,4 +165,73 @@ describe('e2e: reporte HTML (CR-11 a CR-13)', () => {
       expect(await page.locator('svg').count()).toBe(0);
     });
   });
+
+  it('Fechas clave: la tabla que sale en el PDF sale también en el HTML', async () => {
+    const team = sandbox.make('equipo');
+    const target = path.join(sandbox.make('salida'), 'fechas.html');
+    const session = await launch({ userData: sandbox.make('perfil'), teamFolder: team });
+    try {
+      const { page } = session;
+      await seedScada(page);
+      const saved = await pulse(page, 'projects.update', SCADA_ID, 'schedule', {
+        cutoffDate: '2027-03-10',
+        baseline: null,
+        tasks: [],
+        keyDates: [
+          {
+            name: 'Energización de ejemplo',
+            plannedDate: '2027-04-01',
+            actualDate: null,
+            linkedTaskId: null,
+          },
+        ],
+      });
+      expect(saved).toMatchObject({ ok: true });
+      await page.reload();
+      await go(page, `#/p/${SCADA_ID}/cronograma`);
+      await page
+        .getByRole('group', { name: 'Vista del cronograma' })
+        .getByRole('button', { name: 'Fechas clave' })
+        .click();
+      await saveHtml(session, target);
+    } finally {
+      await closeGracefully(session);
+    }
+    await inBrowser(target, async (page) => {
+      expect((await firstColumn(page)).join()).toContain('Energización de ejemplo');
+    });
+  });
+
+  it('Plantas: las cifras de cada planta quedan en su sección', async () => {
+    const team = sandbox.make('equipo');
+    const target = path.join(sandbox.make('salida'), 'plantas.html');
+    const session = await launch({ userData: sandbox.make('perfil'), teamFolder: team });
+    try {
+      const { page } = session;
+      await pulse(page, 'setup.chooseTeamFolder');
+      const general = sampleProject('P-301').general;
+      for (const [id, name] of [
+        ['P-301', 'Planta Norte de ejemplo'],
+        ['P-302', 'Planta Sur de ejemplo'],
+      ] as const) {
+        expect(await pulse(page, 'projects.create', id, { ...general, name }, true)).toMatchObject({
+          ok: true,
+        });
+      }
+      await page.reload();
+      await go(page, '#/portafolio');
+      await page.getByRole('tab', { name: /^Plantas/ }).click();
+      await saveHtml(session, target);
+    } finally {
+      await closeGracefully(session);
+    }
+    await inBrowser(target, async (page) => {
+      // Arriba, solo los indicadores del portafolio de plantas; los de cada hoja, en la tabla de su planta.
+      expect(await page.locator('.figures li').count()).toBe(6);
+      const text = await page.locator('main').innerText();
+      const north = text.indexOf('Planta Norte de ejemplo\n');
+      expect(north).toBeGreaterThan(-1);
+      expect(await page.locator('th button', { hasText: 'Indicador' }).count()).toBe(2);
+    });
+  });
 });

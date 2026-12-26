@@ -54,7 +54,7 @@ function Track({ entry, range }: { entry: CalendarEntry; range: Range }) {
 
 function Legend() {
   return (
-    <ul className="mtab-legend" aria-label="Leyenda del calendario">
+    <ul className="mtab-legend" aria-label="Leyenda del calendario" data-no-html>
       <li>
         <span className="sw bar" aria-hidden="true" />
         Barra: duración del proyecto; la parte oscura es el avance
@@ -82,7 +82,7 @@ function Legend() {
 function CalendarTable({ calendar }: { calendar: CalendarResult }) {
   return (
     <details className="mtab-alt">
-      <summary>Ver el calendario como tabla</summary>
+      <summary data-no-html>Ver el calendario como tabla</summary>
       <div className="tablewrap free">
         <table className="data">
           <caption className="mtab-cap">
@@ -167,7 +167,7 @@ export function Calendar({
         <p className="mini-empty">Ningún proyecto visible tiene fechas de inicio y fin.</p>
       ) : (
         <>
-          <div className="mtab-cal">
+          <div className="mtab-cal" data-no-html>
             <div className="mtab-head" aria-hidden="true">
               <div />
               <div className="mtab-axis">

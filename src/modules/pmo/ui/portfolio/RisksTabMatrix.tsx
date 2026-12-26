@@ -71,7 +71,7 @@ export function RiskMatrixPanel({ matrix, selected, onSelect, onClear }: Props) 
   };
 
   return (
-    <section className="panel" aria-labelledby="rtab-h-mx">
+    <section className="panel" aria-labelledby="rtab-h-mx" data-no-html>
       <div className="panel-h">
         <h2 id="rtab-h-mx">Matriz de probabilidad e impacto</h2>
         <span className="meta">

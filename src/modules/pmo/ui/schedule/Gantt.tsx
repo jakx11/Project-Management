@@ -103,7 +103,7 @@ export function Gantt({ schedule, computed, cutoff, goToTask, plant }: ViewProps
   const cutText = `Corte ${cutoff.slice(8).replace(/^0/, '')} ${MONTHS[Number(cutoff.slice(5, 7)) - 1] ?? ''}`;
 
   return (
-    <section className="panel" aria-labelledby="h-gantt">
+    <section className="panel" aria-labelledby="h-gantt" data-no-html>
       <div className="panel-h">
         <h2 id="h-gantt">Gantt</h2>
         <span className="meta">{GANTT_TEXTS.hint}</span>
@@ -127,7 +127,7 @@ export function Gantt({ schedule, computed, cutoff, goToTask, plant }: ViewProps
             {GANTT_TEXTS.legendCut}
           </span>
         </div>
-        <div className="cr-gwrap" data-no-html>
+        <div className="cr-gwrap">
           <div className="cr-axis" aria-hidden="true">
             <div className="lab">Tarea</div>
             <div className="tl">

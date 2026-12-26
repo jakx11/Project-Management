@@ -42,7 +42,7 @@ describe('e2e: arranque ≤ 5 s (constitución 21)', () => {
       path.join(import.meta.dirname, '..', 'fixtures', 'base-v2', 'pulse.db'),
       path.join(userData, 'pulse.db'),
     );
-    const backups = (): string[] => readdirSync(userData).filter((n) => /^pulse\.antes-v6-.*\.db$/.test(n));
+    const backups = (): string[] => readdirSync(userData).filter((n) => /^pulse\.antes-v7-.*\.db$/.test(n));
     const versionOf = (): number => {
       const db = new DatabaseSync(path.join(userData, 'pulse.db'), { readOnly: true });
       try {
@@ -55,7 +55,7 @@ describe('e2e: arranque ≤ 5 s (constitución 21)', () => {
 
     const first = await launch({ userData, teamFolder });
     await closeGracefully(first);
-    expect(versionOf()).toBe(6);
+    expect(versionOf()).toBe(7);
     expect(backups()).toHaveLength(1);
     // El respaldo es la base v2 intacta: abre, sigue en v2 y tiene las mismas tablas de datos que la original.
     const tablesOf = (file: string): { version: number; tables: string[] } => {
@@ -97,7 +97,7 @@ describe('e2e: arranque ≤ 5 s (constitución 21)', () => {
     const teamFolder = sandbox.make('equipo-v3');
     const original = path.join(import.meta.dirname, '..', 'fixtures', 'base-v3', 'pulse.db');
     copyFileSync(original, path.join(userData, 'pulse.db'));
-    const backups = (): string[] => readdirSync(userData).filter((n) => /^pulse\.antes-v6-.*\.db$/.test(n));
+    const backups = (): string[] => readdirSync(userData).filter((n) => /^pulse\.antes-v7-.*\.db$/.test(n));
     const read = <T>(sql: string): T[] => {
       const db = new DatabaseSync(path.join(userData, 'pulse.db'), { readOnly: true });
       try {
@@ -110,7 +110,7 @@ describe('e2e: arranque ≤ 5 s (constitución 21)', () => {
     const first = await launch({ userData, teamFolder });
     await closeGracefully(first);
 
-    expect(read<{ version: number }>('SELECT version FROM schema_version WHERE id = 1')[0]?.version).toBe(6);
+    expect(read<{ version: number }>('SELECT version FROM schema_version WHERE id = 1')[0]?.version).toBe(7);
     expect(backups()).toHaveLength(1);
     // «Idéntico» es de contenido: el respaldo se abre en modo WAL antes de copiarse y eso cambia bytes de la cabecera.
     const dump = (file: string): { version: number; rows: Record<string, unknown[]> } => {

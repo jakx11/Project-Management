@@ -22,43 +22,34 @@ const INLINE = new Set([
   'BR',
 ]);
 
-interface PrintRules {
-  hidden: string[];
-  shown: string[];
-}
-
-/** Los selectores que las reglas `@media print` esconden, y los que vuelven a mostrar. */
-function printRules(): PrintRules {
-  const rules: PrintRules = { hidden: [], shown: [] };
-  const walk = (list: CSSRuleList, print: boolean) => {
+/**
+ * Aplica las reglas `@media print` a la ventana mientras dura `run`, para que sea la cascada del navegador la que diga
+ * qué sale en el papel (una regla que vuelve a mostrar gana a la que esconde). Es síncrono: no llega a pintarse.
+ */
+function asPrinted<T>(run: () => T): T {
+  const changed: [MediaList, string][] = [];
+  const walk = (list: CSSRuleList) => {
     for (const rule of Array.from(list)) {
-      if (rule instanceof CSSMediaRule) walk(rule.cssRules, print || rule.media.mediaText.includes('print'));
-      else if (print && rule instanceof CSSStyleRule && rule.style.display !== '') {
-        (rule.style.display === 'none' ? rules.hidden : rules.shown).push(rule.selectorText);
+      if (!(rule instanceof CSSMediaRule)) continue;
+      if (rule.media.mediaText.includes('print')) {
+        changed.push([rule.media, rule.media.mediaText]);
+        rule.media.mediaText = 'all';
       }
+      walk(rule.cssRules);
     }
   };
-  for (const sheet of Array.from(document.styleSheets)) walk(sheet.cssRules, false);
-  return rules;
+  try {
+    for (const sheet of Array.from(document.styleSheets)) walk(sheet.cssRules);
+    return run();
+  } finally {
+    for (const [media, text] of changed) media.mediaText = text;
+  }
 }
 
-const matches = (el: Element, selectors: string[]): boolean =>
-  selectors.some((s) => {
-    try {
-      return el.matches(s);
-    } catch {
-      return false;
-    }
-  });
-
-function makePrinted(): (el: Element) => boolean {
-  const rules = printRules();
-  return (el) => {
-    if (el.closest('[data-html-only]') !== null) return true;
-    if (el.matches(SKIP) || matches(el, rules.hidden)) return false;
-    if (matches(el, rules.shown)) return true;
-    return getComputedStyle(el).display !== 'none';
-  };
+function printed(el: Element): boolean {
+  if (el.closest('[data-html-only]') !== null) return true;
+  if (el.matches(SKIP)) return false;
+  return getComputedStyle(el).display !== 'none';
 }
 
 const tidy = (text: string): string =>
@@ -68,7 +59,10 @@ const tidy = (text: string): string =>
     .trim();
 
 export function collectReport(root: Element, title: string): ReportContent {
-  const printed = makePrinted();
+  return asPrinted(() => collect(root, title));
+}
+
+function collect(root: Element, title: string): ReportContent {
   const textOf = (node: Node): string => {
     if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? '';
     if (!(node instanceof Element) || !printed(node)) return '';
@@ -91,6 +85,14 @@ export function collectReport(root: Element, title: string): ReportContent {
     push({ kind: 'table', headers: head === undefined ? [] : cells(head), rows });
   };
 
+  const figureOf = (el: Element): [string, string, string] => {
+    const part = (selector: string) => {
+      const found = el.querySelector(selector);
+      return found === null ? '' : read(found);
+    };
+    return [part('.kl'), part('.kv'), part('.ks')];
+  };
+
   const metaOf = (list: Element) => {
     const terms = Array.from(list.querySelectorAll(':scope > dt'), read);
     const values = Array.from(list.querySelectorAll(':scope > dd'), read);
@@ -109,12 +111,14 @@ export function collectReport(root: Element, title: string): ReportContent {
       return;
     }
     if (el instanceof HTMLTableElement) return tableOf(el);
+    // Las cifras de una hoja de planta se quedan con su planta, en tabla; las de la pantalla van arriba.
+    if (el.matches('.plt-sheet .kpis')) {
+      const rows = Array.from(el.querySelectorAll('.kpi'), figureOf);
+      push({ kind: 'table', headers: ['Indicador', 'Valor', 'Detalle'], rows });
+      return;
+    }
     if (el.matches('.kpi')) {
-      const part = (selector: string) => {
-        const found = el.querySelector(selector);
-        return found === null ? '' : read(found);
-      };
-      content.figures.push([part('.kl'), part('.kv'), part('.ks')]);
+      content.figures.push(figureOf(el));
       return;
     }
     if (/^H[1-6]$/.test(el.tagName)) {
