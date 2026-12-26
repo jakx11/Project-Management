@@ -6,13 +6,13 @@ tags: [sdd, spec]
 timestamp: 2026-12-26T17:00:00Z
 topic: sdd
 slug: cambios-2-4
-status: draft
+status: clarified
 ---
 
 # Spec — Reportes, obligatorios y manual (2.4.0)
 
 > Análisis: `../analysis/cambios-2-4.md`. El usuario aprobó el boceto y las recomendaciones el
-> 2026-12-26 («Aprobado»). Esta spec todavía espera su aprobación.
+> 2026-12-26 («Aprobado»). Spec aprobada ese mismo día («Apruebo la spec»).
 
 ## Problem & why
 
