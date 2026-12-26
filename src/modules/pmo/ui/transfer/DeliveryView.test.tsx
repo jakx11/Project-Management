@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { useEffect, useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import type { ProjectView } from '../../../../renderer/api';
-import { expectNoViolations } from '../../../../renderer/test-utils';
+import { expectNoViolations, requiredFields } from '../../../../renderer/test-utils';
 import { ANNEX_A_PARAMS } from '../../domain/types';
 import { computeProject } from '../../main/compute';
 import type { Project } from '../../model';
@@ -181,6 +181,7 @@ describe('T429: fases', () => {
     await user.click(screen.getAllByRole('button', { name: TEXTS.t063 })[0] as HTMLElement);
     const dialog = screen.getByRole('dialog');
     const name = within(dialog).getByLabelText('Fase o módulo');
+    expect(requiredFields(dialog)).toEqual(['Fase o módulo']);
     expect(document.activeElement).toBe(name);
     await user.click(within(dialog).getByRole('button', { name: TEXTS.t063 }));
     expect(within(dialog).getByText(/nombre de la fase es obligatorio/i)).toBeTruthy();
