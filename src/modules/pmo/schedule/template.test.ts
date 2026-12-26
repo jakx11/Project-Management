@@ -216,3 +216,23 @@ describe('loadTemplate', () => {
     ]);
   });
 });
+
+describe('fillDates con subtareas', () => {
+  it('las fechas calculadas mandan sobre la dependencia del padre y alimentan a quien depende de él', () => {
+    const tasks = fillDates(
+      [
+        task({ id: '1', durationDays: 2 }),
+        task({ id: '2', dependsOn: '1', durationDays: 9 }),
+        task({ id: '2.1', durationDays: 3 }),
+        task({ id: '3', dependsOn: '2', durationDays: 1 }),
+      ],
+      '2027-01-01',
+    );
+    expect(tasks.map((t) => [t.plannedStart, t.plannedEnd])).toEqual([
+      ['2027-01-01', '2027-01-02'],
+      ['2027-01-01', '2027-01-03'],
+      ['2027-01-01', '2027-01-03'],
+      ['2027-01-04', '2027-01-04'],
+    ]);
+  });
+});

@@ -1,28 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { computeSchedule } from './compute';
-import { fixBaseline, nextTaskId, removeEffects, removeTask } from './edit';
+import { fixBaseline, insertTask, removeEffects, removeTask, replaceTask } from './edit';
 import { keyDate, schedule, task } from './test-fixtures';
 
 // T314: operaciones de edición del cronograma (spec pmo-cronograma CR-20, CR-24; plan §3.1). Puras: devuelven un
 // cronograma nuevo y no cambian el de entrada.
 
-const ids = (list: string[]) => list.map((id) => task({ id }));
-
-describe('nextTaskId', () => {
-  it('mayor ID numérico + 1; sin numéricos, «1»', () => {
-    expect(nextTaskId(ids(['1', '3', 'x']))).toBe('4');
-    expect(nextTaskId([])).toBe('1');
-    expect(nextTaskId(ids(['x', 'A-2']))).toBe('1');
-    expect(nextTaskId(ids([' 9 ', '10', '2']))).toBe('11');
-  });
-
-  it('IDs numéricos de 16 o más dígitos: valor exacto + 1, sin notación científica', () => {
-    // 2^53 + 1: con `Number` se pierde la unidad y daría «9007199254740992».
-    expect(nextTaskId(ids(['9007199254740993']))).toBe('9007199254740994');
-    // 22 dígitos: con `Number` saldría «1.2345678901234568e+21».
-    expect(nextTaskId(ids(['5', '1234567890123456789012']))).toBe('1234567890123456789013');
-  });
-});
+const codes = (s: { tasks: { id: string }[] }) => s.tasks.map((t) => t.id);
 
 describe('CR-20 · línea base', () => {
   const s = schedule([
@@ -79,11 +63,17 @@ describe('CR-24 · quitar con dependencias', () => {
     expect(effects.dependents.map((t) => t.activity)).toEqual(['Compras']);
     expect(effects.keyDates.map((k) => k.name)).toEqual(['Comité']);
     expect(removeEffects(s, '3')).toEqual({
+      subtasks: [],
       dependents: [],
       keyDates: [s.keyDates[1]],
       isMilestone: false,
     });
-    expect(removeEffects(s, 'no-existe')).toEqual({ dependents: [], keyDates: [], isMilestone: false });
+    expect(removeEffects(s, 'no-existe')).toEqual({
+      subtasks: [],
+      dependents: [],
+      keyDates: [],
+      isMilestone: false,
+    });
   });
 
   it('removeTask quita la tarea y deja vacías la dependencia y la liga que apuntaban a ella', () => {
@@ -101,5 +91,78 @@ describe('CR-24 · quitar con dependencias', () => {
     expect(s.tasks).toHaveLength(3);
     expect(s.tasks[1]?.dependsOn).toBe('h1 ');
     expect(s.keyDates[0]?.linkedTaskId).toBe('H1');
+  });
+});
+
+describe('subtareas', () => {
+  const parent = task({
+    id: 'M-5',
+    durationDays: 3,
+    plannedStart: '2027-02-01',
+    plannedEnd: '2027-02-03',
+    actualStart: '2027-02-02',
+    baselineStart: '2027-02-01',
+    baselineEnd: '2027-02-02',
+    progressPct: 40,
+  });
+
+  it('CR-02 · la primera subtarea hereda fechas, duración y avance; la segunda no', () => {
+    const one = insertTask(schedule([parent]), task({ id: 'M-5.1' }));
+    expect(one.tasks[1]).toMatchObject({
+      plannedStart: '2027-02-01',
+      plannedEnd: '2027-02-03',
+      actualStart: '2027-02-02',
+      baselineStart: '2027-02-01',
+      baselineEnd: '2027-02-02',
+      durationDays: 3,
+      progressPct: 40,
+    });
+    expect(one.tasks[0]).toMatchObject({ plannedStart: '2027-02-01', progressPct: 40 });
+    const two = insertTask(one, task({ id: 'M-5.2' }));
+    expect(two.tasks[2]).toMatchObject({ plannedStart: null, progressPct: null });
+  });
+
+  it('lo escrito en la primera subtarea manda, sin fechas que se contradigan', () => {
+    const s = insertTask(schedule([parent]), task({ id: 'M-5.1', plannedStart: '2027-03-01' }));
+    expect(s.tasks[1]).toMatchObject({ plannedStart: '2027-03-01', plannedEnd: null });
+  });
+
+  it('CR-09b y CR-10 · borrar una subtarea conserva a la tarea y sus hermanas', () => {
+    let s = insertTask(schedule([parent]), task({ id: 'M-5.1' }));
+    s = insertTask(s, task({ id: 'M-5.2', plannedStart: '2027-02-10', plannedEnd: '2027-02-12' }));
+    s = removeTask(s, 'M-5.1');
+    expect(codes(s)).toEqual(['M-5', 'M-5.2']);
+    expect(s.tasks[0]).toMatchObject({ plannedStart: '2027-02-10', plannedEnd: '2027-02-12' });
+    s = removeTask(s, 'M-5.2');
+    expect(codes(s)).toEqual(['M-5']);
+    expect(s.tasks[0]).toMatchObject({ plannedStart: '2027-02-10', plannedEnd: '2027-02-12' });
+  });
+
+  const tree = schedule(
+    [
+      task({ id: 'M-1' }),
+      task({ id: 'M-1.1', isMilestone: true }),
+      task({ id: 'M-1.1.1' }),
+      task({ id: 'M-2', dependsOn: 'M-1.1.1' }),
+    ],
+    { keyDates: [keyDate({ name: 'Comité', linkedTaskId: 'M-1.1' })] },
+  );
+
+  it('borrar una tarea borra toda su rama y lo dice antes', () => {
+    const effects = removeEffects(tree, 'M-1');
+    expect(effects.subtasks.map((t) => t.id)).toEqual(['M-1.1', 'M-1.1.1']);
+    expect(effects).toMatchObject({ isMilestone: true });
+    expect(effects.dependents.map((t) => t.id)).toEqual(['M-2']);
+    expect(effects.keyDates).toHaveLength(1);
+    const after = removeTask(tree, 'M-1');
+    expect(after.tasks).toEqual([{ ...tree.tasks[3], dependsOn: null }]);
+    expect(after.keyDates[0]?.linkedTaskId).toBeNull();
+  });
+
+  it('cambiar el código renombra la rama y lo que apunta a ella', () => {
+    const next = replaceTask(tree, 0, { ...task({ id: 'M-7' }) });
+    expect(codes(next)).toEqual(['M-2', 'M-7', 'M-7.1', 'M-7.1.1']);
+    expect(next.tasks[0]?.dependsOn).toBe('M-7.1.1');
+    expect(next.keyDates[0]?.linkedTaskId).toBe('M-7.1');
   });
 });

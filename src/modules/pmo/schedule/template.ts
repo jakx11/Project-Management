@@ -2,6 +2,7 @@ import type { ScheduleTemplate } from '../../../shared/plant/schedule-template';
 import { taskKey } from './compute';
 import { addDays } from './dates';
 import { phaseNumberOfStep, stepOf } from './steps';
+import { descendantIndexes, rollUp } from './tree';
 import type { IsoDay, KeyDate, ScheduleData, Task } from './types';
 import { keyDateKey } from './validate';
 
@@ -43,11 +44,24 @@ export function fillDates(tasks: readonly Task[], startDate: IsoDay | null): Tas
   for (const t of tasks) if (!byKey.has(taskKey(t.id))) byKey.set(taskKey(t.id), t);
   const done = new Map<Task, Task>();
   const visiting = new Set<Task>();
+  const descendantsOf = new Map<Task, Task[]>();
+  tasks.forEach((t, i) => {
+    const under = descendantIndexes(tasks, i).map((j) => tasks[j] as Task);
+    if (under.length > 0) descendantsOf.set(t, under);
+  });
 
   const fill = (t: Task): Task => {
     const known = done.get(t);
     if (known !== undefined) return known;
     visiting.add(t);
+    const under = descendantsOf.get(t);
+    if (under !== undefined) {
+      // Con subtareas, sus fechas salen de ellas: mandan sobre las que llenaría su dependencia.
+      const rolled = rollUp([t, ...under.map((c) => (visiting.has(c) ? c : fill(c)))])[0] as Task;
+      visiting.delete(t);
+      done.set(t, rolled);
+      return rolled;
+    }
     let start = t.plannedStart;
     if (start === null) {
       const computed = startOf(t);

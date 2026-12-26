@@ -132,21 +132,27 @@ export const ROLLUP_FIELDS = [
   'progressPct',
 ] as const;
 
+/** Un fin anterior al inicio (subtareas con fechas sueltas) queda vacío: nadie podría corregirlo a mano. */
+const after = (start: IsoDay | null, end: IsoDay | null): IsoDay | null =>
+  start !== null && end !== null && end < start ? null : end;
+
 function rolled(parent: Task, children: readonly Task[], leaves: readonly Task[]): Task {
   const plannedStart = minDay(children.map((t) => t.plannedStart));
-  const plannedEnd = maxDay(children.map((t) => t.plannedEnd));
+  const plannedEnd = after(plannedStart, maxDay(children.map((t) => t.plannedEnd)));
+  const actualStart = minDay(children.map((t) => t.actualStart));
+  const actualEnd = children.every((t) => t.actualEnd !== null)
+    ? after(actualStart, maxDay(children.map((t) => t.actualEnd)))
+    : null;
   const next: Task = {
     ...parent,
     plannedStart,
     plannedEnd,
-    actualStart: minDay(children.map((t) => t.actualStart)),
-    actualEnd: children.every((t) => t.actualEnd !== null) ? maxDay(children.map((t) => t.actualEnd)) : null,
+    actualStart,
+    actualEnd,
     baselineStart: minDay(children.map((t) => t.baselineStart)),
     baselineEnd: maxDay(children.map((t) => t.baselineEnd)),
     durationDays:
-      plannedStart === null || plannedEnd === null || plannedEnd < plannedStart
-        ? null
-        : daysBetween(plannedStart, plannedEnd) + 1,
+      plannedStart === null || plannedEnd === null ? null : daysBetween(plannedStart, plannedEnd) + 1,
     progressPct: rolledPct(leaves),
   };
   return ROLLUP_FIELDS.every((f) => next[f] === parent[f]) ? parent : next;
