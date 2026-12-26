@@ -1043,8 +1043,20 @@ table.data td.nw {
   height: 30px;
   padding-block: 2px;
 }
-.schedule-tab tr.cr-entry td.cut .input {
-  min-width: 180px;
+/* La columna del nombre no se encoge bajo el campo: sin esto el campo vecino se pinta encima del texto (CR-15). */
+.schedule-tab table.data tr.cr-entry td.cut {
+  max-width: none;
+  min-width: 260px;
+}
+.schedule-tab tr.cr-entry td.cut .cr-name {
+  display: block;
+  min-width: 240px;
+  height: auto;
+  min-height: 30px;
+  field-sizing: content;
+  resize: none;
+  overflow: hidden;
+  line-height: 20px;
 }
 .schedule-tab tr.cr-entry-errors td {
   padding-top: 0;

@@ -104,11 +104,13 @@ export function TaskEntryRow({
           <span className="mono">{form.id}</span>
         </td>
         <td className="cut">
-          <input
+          {/* Crece en varias líneas: el nombre se ve completo mientras se escribe (CR-15). */}
+          <textarea
             {...bind('activity')}
-            className="input"
+            className="input cr-name"
+            rows={1}
             value={form.activity}
-            onChange={(e) => set('activity', e.target.value)}
+            onChange={(e) => set('activity', e.target.value.replace(/[\r\n]+/g, ' '))}
             autoComplete="off"
             placeholder="Escribe la actividad"
           />

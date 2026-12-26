@@ -7,7 +7,7 @@ timestamp: 2026-12-25T12:00:00Z
 topic: sdd
 slug: cambios-2-3
 status: clarified
-branch: claude/plantas-nuevas-lev-f73a88
+branch: claude/cambios-2-3-20579f
 ---
 
 # Spec — Cambios de la revisión (2.3.0)
