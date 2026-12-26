@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StateIcon } from '../../../../renderer/ui/icons';
 import { PHASE_NAMES, roundPct } from '../../schedule/compute';
+import { leavesOf } from '../../schedule/tree';
 import { addDays, daysBetween } from '../../schedule/dates';
 import { PHASE_NUMBERS, TASK_STATUSES } from '../../schedule/types';
 import { longDate } from '../../../../renderer/ui/format';
@@ -45,7 +46,7 @@ function Kpi({
 }
 
 export function ScheduleSummary({ schedule, computed, cutoff, goToTask, showView }: ViewProps) {
-  const n = schedule.tasks.length;
+  const n = leavesOf(schedule.tasks).length;
   const empty = n === 0;
   const baseline = schedule.baseline;
   const dev = computed.deviationDays;

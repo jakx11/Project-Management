@@ -6,9 +6,9 @@ import type { PhaseNumber } from './types';
 
 export const PLANT_STEPS = 12;
 
-/** `P8-04` → 8; sin ese formato (o fuera de 1 a 12), `null`: «Sin paso». */
+/** `P8-04` o `P8-04.1` → 8; sin ese formato (o fuera de 1 a 12), `null`: «Sin paso». */
 export function stepOf(id: string): number | null {
-  const match = /^P(\d{1,2})-\d+$/i.exec(id.trim());
+  const match = /^P(\d{1,2})-\d+(\.\d+)*$/i.exec(id.trim());
   if (match === null) return null;
   const step = Number(match[1]);
   return step >= 1 && step <= PLANT_STEPS ? step : null;

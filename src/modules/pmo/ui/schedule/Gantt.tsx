@@ -55,7 +55,7 @@ export function Gantt({ schedule, computed, cutoff, goToTask, plant }: ViewProps
           rows: g.indexes.flatMap((i) => byId.get(schedule.tasks[i]?.id ?? '') ?? []),
           step: {
             n: g.step,
-            meta: stepMeta(g.indexes.length, g.pct),
+            meta: stepMeta(g.count, g.pct),
             open: plant.isOpen(g.step),
             toggle: () => plant.toggle(g.step),
           },

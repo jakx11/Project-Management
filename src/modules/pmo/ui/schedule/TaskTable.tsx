@@ -339,7 +339,7 @@ export function TaskTable({
               <span aria-hidden="true">{open ? '▾' : '▸'}</span>
               {g.title}
             </button>
-            <span className="meta">{stepMeta(g.indexes.length, g.pct)}</span>
+            <span className="meta">{stepMeta(g.count, g.pct)}</span>
           </th>
         </tr>
         {open ? (

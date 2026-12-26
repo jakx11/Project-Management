@@ -133,7 +133,7 @@ describe('T339: el cronograma con teclado', () => {
     await user.keyboard('{Enter}');
     expect(screen.queryByRole('dialog')).toBeNull();
     const activity = document.activeElement as HTMLElement;
-    expect(activity.tagName).toBe('INPUT');
+    expect(activity.tagName).toBe('TEXTAREA');
     expect(activity.getAttribute('aria-label')).toMatch(/^Actividad de la tarea nueva/);
     await user.keyboard('{Escape}');
     expect(document.getElementById('fila-nueva')).toBeNull();

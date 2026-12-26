@@ -1,5 +1,6 @@
 import { weightedPct } from './compute';
 import { PLANT_STEPS, stepOf } from './steps';
+import { leafFlags } from './tree';
 import type { Task } from './types';
 
 // El cronograma de una planta agrupado por los 12 pasos (spec plantas-cronograma, CP-06): lo usan la Tabla, el Gantt y
@@ -11,6 +12,8 @@ export interface StepGroup {
   title: string;
   /** Posiciones de sus tareas en el cronograma, en el orden de la tabla. */
   indexes: number[];
+  /** Cuántas cuentan: las que no tienen subtareas. */
+  count: number;
   /** `null` sin tareas. */
   pct: number | null;
 }
@@ -25,9 +28,11 @@ export function stepGroups(
     const step = stepOf(t.id);
     byStep.set(step, [...(byStep.get(step) ?? []), i]);
   });
+  const isLeaf = leafFlags(tasks);
   const group = (step: number | null, title: string): StepGroup => {
     const indexes = byStep.get(step) ?? [];
-    return { step, title, indexes, pct: weightedPct(indexes.map((i) => tasks[i] as Task)) };
+    const leaves = indexes.filter((i) => isLeaf[i]).map((i) => tasks[i] as Task);
+    return { step, title, indexes, count: leaves.length, pct: weightedPct(leaves) };
   };
   const groups = Array.from({ length: PLANT_STEPS }, (_, i) => {
     const n = i + 1;
@@ -40,7 +45,8 @@ export function stepGroups(
 /** `P8-09`: el número siguiente al mayor de ese paso, con dos cifras como el libro. */
 export function nextStepTaskId(tasks: readonly Pick<Task, 'id'>[], step: number): string {
   let max = 0;
-  for (const t of tasks) if (stepOf(t.id) === step) max = Math.max(max, Number(t.id.trim().split('-')[1]));
+  for (const t of tasks)
+    if (stepOf(t.id) === step) max = Math.max(max, parseInt(t.id.trim().split('-')[1] as string, 10));
   return `P${String(step)}-${String(max + 1).padStart(2, '0')}`;
 }
 

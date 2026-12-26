@@ -191,7 +191,7 @@ export function PrintTable({
         groups.map((g) => (
           <tbody key={g.title}>
             <tr className="cr-print-step">
-              <th colSpan={13}>{`${g.title} — ${stepMeta(g.indexes.length, g.pct)}`}</th>
+              <th colSpan={13}>{`${g.title} — ${stepMeta(g.count, g.pct)}`}</th>
             </tr>
             {g.indexes.map(row)}
           </tbody>

@@ -3,6 +3,7 @@ import type { MilestoneStatus } from '../domain/health';
 import type { MilestoneRecord } from '../model';
 import { addDays, daysBetween } from './dates';
 import { effectivePctOf, statusAt, weightedPct } from './compute';
+import { leavesOf } from './tree';
 import type { IsoDay, ScheduleData, TaskStatus } from './types';
 
 // Hitos y % de avance vigentes del proyecto (spec pmo-cronograma, *Hitos y % de avance del proyecto*; plan §2,
@@ -147,10 +148,11 @@ export function withPlant(base: Vigentes, digest: PlantDigest | null, scheduleSt
 
 /** Reduce el cronograma a su digest: % global exacto y las tareas hito con lo que su estado necesita. */
 export function digest(s: ScheduleData): ScheduleDigest {
+  const leaves = leavesOf(s.tasks);
   return {
-    taskCount: s.tasks.length,
-    globalPct: weightedPct(s.tasks),
-    started: s.tasks.some((t) => (t.progressPct ?? 0) > 0 || t.actualEnd !== null),
+    taskCount: leaves.length,
+    globalPct: weightedPct(leaves),
+    started: leaves.some((t) => (t.progressPct ?? 0) > 0 || t.actualEnd !== null),
     milestones: s.tasks
       .filter((t) => t.isMilestone)
       .map((t) => ({

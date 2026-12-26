@@ -3,6 +3,7 @@ import { renameSync, rmSync, writeFileSync } from 'node:fs';
 import { classify } from '../domain/classify';
 import type { Project } from '../model';
 import { computeSchedule, cutoffOf, OWNERS, PHASE_NAMES } from '../schedule/compute';
+import { leavesOf } from '../schedule/tree';
 import {
   KEY_DATE_STATUSES,
   PHASE_NUMBERS,
@@ -250,7 +251,7 @@ function summaryRows(project: Project, cutoff: IsoDay): Rows {
     ['Fin del proyecto', date(k.projectEnd), k.projectEnd === null ? 'Ninguna tarea tiene fin plan.' : null],
     ['Fin de la línea base', date(k.baselineEnd), k.baselineEnd === null ? 'Sin línea base.' : null],
     ['Desviación (días)', k.deviationDays, deviationNote],
-    ['Tareas', s.tasks.length, null],
+    ['Tareas', leavesOf(s.tasks).length, null],
     ...TASK_STATUSES.map((st): Cell[] => [`Tareas · ${st}`, k.counts[st], null]),
     [
       'Próxima fecha clave',

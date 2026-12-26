@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Dialog } from '../../../../renderer/ui/Dialog';
 import type { Baseline, ScheduleData } from '../../schedule/types';
+import { leavesOf } from '../../schedule/tree';
 import { TextField } from '../../../../renderer/ui/fields';
 
 // Línea base (boceto 24 y 25; CR-20, D-3): «Fijar» y «Reemplazar» piden la versión y guardan en un solo paso, con
@@ -28,7 +29,9 @@ export function BaselineDialog({
   const replacing = baseline !== null;
   const [version, setVersion] = useState(replacing ? nextVersion(baseline.version) : 'v1');
   const [error, setError] = useState<string | undefined>(undefined);
-  const withDates = schedule.tasks.filter((t) => t.plannedStart !== null && t.plannedEnd !== null).length;
+  // Las tareas con subtareas no cuentan: su línea base sale de las suyas.
+  const leaves = leavesOf(schedule.tasks);
+  const withDates = leaves.filter((t) => t.plannedStart !== null && t.plannedEnd !== null).length;
   const submit = () => {
     if (version.trim() === '') {
       setError('La versión es obligatoria.');
@@ -73,14 +76,14 @@ export function BaselineDialog({
               <dt>Nueva</dt>
               <dd>
                 fecha de hoy {today} · {String(withDates)} tareas con fechas plan;{' '}
-                {String(schedule.tasks.length - withDates)} sin fechas
+                {String(leaves.length - withDates)} sin fechas
               </dd>
             </dl>
           </>
         ) : (
           <p className="sub">
-            Copia el inicio plan y el fin plan de cada una de las {String(schedule.tasks.length)} tareas a su
-            inicio base y fin base. Si hay cambios sin guardar, se guardan con la línea base.
+            Copia el inicio plan y el fin plan de cada una de las {String(leaves.length)} tareas a su inicio
+            base y fin base. Si hay cambios sin guardar, se guardan con la línea base.
           </p>
         )}
       </div>

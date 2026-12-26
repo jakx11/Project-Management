@@ -1,5 +1,6 @@
 import { PHASES } from '../domain/types';
 import { addDays, daysBetween } from './dates';
+import { leafFlags } from './tree';
 import {
   PHASE_NUMBERS,
   TASK_STATUSES,
@@ -176,19 +177,22 @@ const maxDay = (days: readonly (IsoDay | null)[]): IsoDay | null =>
 /** Todos los cálculos del cronograma con la fecha de corte dada. Total y determinista; O(n) salvo ordenar próximos. */
 export function computeSchedule(s: ScheduleData, cutoff: IsoDay): ScheduleComputed {
   const counts = Object.fromEntries(TASK_STATUSES.map((st) => [st, 0])) as Record<TaskStatus, number>;
-  const tasks = s.tasks.map((t): ComputedTask => {
+  // Las tareas con subtareas tienen su estado, pero no cuentan en totales: sus valores salen de las otras.
+  const isLeaf = leafFlags(s.tasks);
+  const leaves = s.tasks.filter((_, i) => isLeaf[i]);
+  const tasks = s.tasks.map((t, i): ComputedTask => {
     const effectivePct = effectivePctOf(t);
     const status = statusAt({ ...t, effectivePct }, cutoff);
-    counts[status] += 1;
+    if (isLeaf[i]) counts[status] += 1;
     return { id: t.id, phaseName: PHASE_NAMES[t.phase], status, weight: weightOf(t), effectivePct };
   });
 
   const phasePct = Object.fromEntries(
-    PHASE_NUMBERS.map((p) => [p, weightedPct(s.tasks.filter((t) => t.phase === p))]),
+    PHASE_NUMBERS.map((p) => [p, weightedPct(leaves.filter((t) => t.phase === p))]),
   ) as Record<PhaseNumber, number | null>;
 
-  const projectEnd = maxDay(s.tasks.map((t) => t.plannedEnd));
-  const baselineEnd = maxDay(s.tasks.map((t) => t.baselineEnd));
+  const projectEnd = maxDay(leaves.map((t) => t.plannedEnd));
+  const baselineEnd = maxDay(leaves.map((t) => t.baselineEnd));
   const deviationReason = baselineEnd === null ? 'sinLineaBase' : projectEnd === null ? 'sinFin' : null;
   const deviationDays =
     baselineEnd !== null && projectEnd !== null ? daysBetween(baselineEnd, projectEnd) : null;
@@ -229,7 +233,7 @@ export function computeSchedule(s: ScheduleData, cutoff: IsoDay): ScheduleComput
 
   return {
     tasks,
-    globalPct: weightedPct(s.tasks),
+    globalPct: weightedPct(leaves),
     phasePct,
     projectEnd,
     baselineEnd,
