@@ -766,3 +766,14 @@ Detalle en [el plan](plans/pmo-transferencia-cierre.md) §7 y en el [análisis](
 | Decisión | Elegida | Opciones consideradas | Porqué |
 |---|---|---|---|
 | Críticos de T-26 y T-27 | No críticos (21 críticos); difiere de la hoja oficial en esos dos puntos | Seguir la hoja (23 críticos) | Decisión del responsable: como los puntos de acta de la lista general; el Acta de Transferencia puede decir «SÍ» sin la de Aceptación Final. |
+
+## 2026-12-26 · 2.4.0: vista previa del PDF, reporte HTML y manual
+
+| Decisión | Elegida | Opciones consideradas | Porqué |
+|---|---|---|---|
+| Dependencia nueva `pdfjs-dist` 6.5.438 (versión exacta) | Dibujar las páginas del PDF en la app | Visor PDF de Chromium | Dibuja bajo la política de contenido sin cambiarla y no abre ventanas ni complementos (principios 17 y 18). Aprobada por el responsable. |
+| `unzipper` fijado en 0.12.5; `@aws-sdk/client-s3` fuera de la compilación | `override` y `external` | Dejar el aviso alto de `npm audit` | El principio 18 no admite avisos altos en el instalador; el paquete de AWS solo lo usa un lector de S3 que la app no llama. |
+| Reporte HTML | Texto recogido de la hoja que se imprimiría y armado en el proceso principal, con política propia | Armarlo desde los datos | Mismas filas y filtros que el PDF; un solo punto de escapado. |
+| Manual | `npm run manual` recorre la app real con datos inventados | Capturas a mano | Se regenera en cada versión (`REVIEW.md`). |
+
+Detalle en [el plan](plans/cambios-2-4.md) y en [el avance](progress/cambios-2-4.md).
