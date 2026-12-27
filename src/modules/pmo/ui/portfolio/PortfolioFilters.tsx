@@ -158,9 +158,8 @@ export function PortfolioFilters({
             onChange={(e) => onChange({ ...controls, projectKey: orNull(e.target.value) })}
           >
             {projects.map((p) => (
-              <option key={p.key} value={p.key}>
+              <option key={p.key} value={p.key} title={p.closed ? 'Proyecto cerrado' : undefined}>
                 {p.key} · {p.name}
-                {p.closed ? ' (cerrado)' : ''}
               </option>
             ))}
           </select>

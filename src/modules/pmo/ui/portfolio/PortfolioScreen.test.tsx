@@ -481,7 +481,9 @@ describe('T115: pestañas, filtros y avisos', () => {
     const picker = screen.getByRole('combobox', { name: 'Proyecto' }) as HTMLSelectElement;
     expect([...picker.options].map((o) => o.value)).toEqual(['P-001', 'P-002', 'P-003']);
     expect(picker.value).toBe('P-001');
-    expect(picker.options[2]?.textContent).toContain('(cerrado)');
+    // La lista dice solo ID y nombre (spec reporte-ejecutivo); el cerrado se avisa en la ayuda de la opción.
+    expect(picker.options[2]?.textContent).toMatch(/^P-003 · [^()]+$/);
+    expect(picker.options[2]?.title).toBe('Proyecto cerrado');
     await user.selectOptions(picker, 'P-002');
     expect((screen.getByRole('combobox', { name: 'Proyecto' }) as HTMLSelectElement).value).toBe('P-002');
   });
@@ -689,5 +691,46 @@ describe('T904: pestaña Plantas en la pantalla', () => {
     expect(exportPdf).toHaveBeenCalledWith(
       expect.objectContaining({ tab: 'plantas', plants: { type: 'BESS', status: null } }),
     );
+  });
+});
+
+describe('botón HTML (spec reporte-ejecutivo, criterio 9)', () => {
+  const html = async (extra: Parameters<typeof fakeClient>[0], tabName?: RegExp) => {
+    const user = userEvent.setup();
+    show(clientWith(() => ok(good()), extra));
+    await screen.findByRole('tablist', { name: 'Secciones del Tablero' });
+    if (tabName !== undefined) await user.click(tab(tabName));
+    await user.click(screen.getByRole('button', { name: 'Exportar reporte' }));
+    await user.click(screen.getByRole('button', { name: 'HTML' }));
+    return user;
+  };
+
+  it('en la pestaña Portafolio guarda el reporte ejecutivo y avisa', async () => {
+    const saveExecutiveHtml = vi.fn(() => ok({ saved: true }));
+    const saveHtml = vi.fn(() => ok({ saved: true }));
+    await html({ report: { saveExecutiveHtml, saveHtml } }, /^Portafolio/);
+    expect(await screen.findByText('Reporte HTML guardado.')).toBeTruthy();
+    expect(saveExecutiveHtml).toHaveBeenCalledTimes(1);
+    expect(saveHtml).not.toHaveBeenCalled();
+  });
+
+  it('en Riesgos conserva su reporte de siempre', async () => {
+    const saveExecutiveHtml = vi.fn(() => ok({ saved: true }));
+    const saveHtml = vi.fn(() => ok({ saved: true }));
+    await html({ report: { saveExecutiveHtml, saveHtml } }, /^Riesgos/);
+    await waitFor(() => expect(saveHtml).toHaveBeenCalledTimes(1));
+    expect(saveExecutiveHtml).not.toHaveBeenCalled();
+  });
+
+  it('cancelar el cuadro no avisa nada; un fallo avisa sin datos técnicos', async () => {
+    await html({ report: { saveExecutiveHtml: () => ok({ saved: false }) } }, /^Portafolio/);
+    expect(screen.queryByText('Reporte HTML guardado.')).toBeNull();
+    cleanup();
+    await html(
+      { report: { saveExecutiveHtml: () => err('ReportNotSaved', 'C:\\x\\y falló') } },
+      /^Portafolio/,
+    );
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('No se pudo guardar el reporte HTML. Vuelva a intentarlo.');
   });
 });

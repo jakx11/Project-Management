@@ -237,10 +237,13 @@ export function PortfolioScreen({
             refreshing={loading}
             onPrint={() => void printer.print(printRequest())}
             onHtml={() =>
-              void printer.saveHtml(
-                `Tablero-${tabLabel.replace(/\s+/g, '-')}-${cutoff}`,
-                tab === 'plantas' ? 'Reporte de plantas nuevas' : `Tablero del portafolio · ${tabLabel}`,
-              )
+              // La pestaña Portafolio guarda el reporte ejecutivo; las demás, su hoja como siempre.
+              void (tab === 'portafolio'
+                ? printer.saveExecutive()
+                : printer.saveHtml(
+                    `Tablero-${tabLabel.replace(/\s+/g, '-')}-${cutoff}`,
+                    tab === 'plantas' ? 'Reporte de plantas nuevas' : `Tablero del portafolio · ${tabLabel}`,
+                  ))
             }
             printing={printer.printing}
             plants={tab === 'plantas'}
