@@ -58,3 +58,4 @@ Spec: `../specs/cambios-2-4.md`. Plan: `../plans/cambios-2-4.md`.
 - Seguridad: `keys` llega con los mismos topes que `rows` y se escapa igual. No ejecutados: resto de e2e sobre el último cambio, panel y `npm audit`.
 - Sin publicar.
 - 2026-12-27: el responsable pidió publicarlo como **2.4.2**.
+- Panel de la 2.4.2: la columna «Paso» perdía el conteo y el avance, y un paso vacío no salía. Corregido; se añadió además la prueba de escapado de `data-v`.

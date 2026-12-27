@@ -85,21 +85,30 @@ function collect(root: Element, title: string): ReportContent {
     const rows: string[][] = [];
     const keys: string[][] = [];
     // El título de un grupo (los pasos de una planta) no es una fila: acompaña a las suyas en su propia columna.
-    let group: string | null = null;
+    // La celda lleva el título entero (nombre, actividades y avance) y la lista filtra por el nombre.
+    let group: { title: string; name: string; rows: number } | null = null;
+    const closeGroup = () => {
+      if (group === null || group.rows > 0) return;
+      const blank = headers.map(() => '');
+      rows.push([...blank, group.title]);
+      keys.push([...blank, group.name]);
+    };
     Array.from(table.tBodies)
       .filter(printed)
       .flatMap((body) => Array.from(body.rows))
       .filter(printed)
       .forEach((row) => {
         if (row.classList.contains('cr-print-step')) {
+          closeGroup();
           const title = read(row);
-          group = title.slice(0, title.lastIndexOf(' — ')) || title;
+          group = { title, name: title.slice(0, title.lastIndexOf(' — ')) || title, rows: 0 };
           return;
         }
-        const extra = group === null ? [] : [group];
-        rows.push([...cells(row).map(read), ...extra]);
-        keys.push([...cells(row).map(main), ...extra]);
+        if (group !== null) group.rows += 1;
+        rows.push([...cells(row).map(read), ...(group === null ? [] : [group.title])]);
+        keys.push([...cells(row).map(main), ...(group === null ? [] : [group.name])]);
       });
+    closeGroup();
     const same = keys.every((row, i) => row.every((key, j) => key === rows[i]?.[j]));
     push({
       kind: 'table',

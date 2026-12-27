@@ -42,6 +42,8 @@ describe('CR-13: el HTML no ejecuta nada capturado', () => {
           { kind: 'heading', text: evil },
           { kind: 'text', text: evil },
           { kind: 'table', headers: [evil], rows: [[evil]] },
+          // Con valor principal aparte, que viaja en el atributo `data-v`.
+          { kind: 'table', headers: ['x'], rows: [['entero']], keys: [[evil]] },
         ],
       }),
     );

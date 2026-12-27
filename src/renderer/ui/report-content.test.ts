@@ -41,8 +41,22 @@ describe('collectReport: lo que las listas del reporte HTML necesitan', () => {
     );
     expect(table.headers).toEqual(['ID', 'Actividad', 'Paso']);
     expect(table.rows).toEqual([
-      ['1', 'Reunión', 'Paso 1 · Inicio'],
-      ['2', 'Planos', 'Paso 2 · Diseño'],
+      ['1', 'Reunión', 'Paso 1 · Inicio — 1 tarea · 0%'],
+      ['2', 'Planos', 'Paso 2 · Diseño — 1 tarea · 0%'],
+    ]);
+    expect(table.keys?.map((row) => row[2])).toEqual(['Paso 1 · Inicio', 'Paso 2 · Diseño']);
+  });
+
+  it('un paso sin actividades conserva su fila', () => {
+    const table = tableIn(
+      '<table><thead><tr><th>ID</th><th>Actividad</th></tr></thead>' +
+        '<tbody><tr class="cr-print-step"><th colspan="2">Paso 1 · Inicio — 0 tareas · 0 %</th></tr></tbody>' +
+        '<tbody><tr class="cr-print-step"><th colspan="2">Paso 2 · Diseño — 1 tarea · 0 %</th></tr>' +
+        '<tr><td>2</td><td>Planos</td></tr></tbody></table>',
+    );
+    expect(table.rows).toEqual([
+      ['', '', 'Paso 1 · Inicio — 0 tareas · 0%'],
+      ['2', 'Planos', 'Paso 2 · Diseño — 1 tarea · 0%'],
     ]);
   });
 });
