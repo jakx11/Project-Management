@@ -3,6 +3,7 @@ import { summarize } from '../portfolio/aggregate';
 import { NO_FILTERS } from '../portfolio/aggregate-types';
 import type { PlantDigest } from '../../../shared/plant/types';
 import { highRisk, portfolioProject } from '../ui/portfolio/test-fixtures';
+import type { PortfolioProject } from '../portfolio/model';
 import { buildExecutiveData } from './executive-data';
 
 // Datos del reporte ejecutivo (spec reporte-ejecutivo, tabla de datos y criterio 2). Todo inventado.
@@ -105,7 +106,7 @@ describe('buildExecutiveData', () => {
   });
 
   it('un PC que no aplica (Simple sin beneficio en dinero) sale como N, no como aprobado', () => {
-    const all = [1, 2, 3, 4, 5, 6, 7].map((n) => ({
+    const all: PortfolioProject['controlPoints'] = ([1, 2, 3, 4, 5, 6, 7] as const).map((n) => ({
       n,
       plannedDate: null,
       actualDate: null,
