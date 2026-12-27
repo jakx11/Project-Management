@@ -115,16 +115,16 @@ describe('buildExecutiveData', () => {
       notes: null,
     }));
     const base = portfolioProject('P-009');
-    const one = {
+    const one: typeof base.classification.factors = {
       ...base.classification.factors,
-      businessImpact: 1,
-      techComplexity: 1,
-      implementationComplexity: 1,
-      dependencies: 1,
-      operationalCriticality: 1,
-      areasInvolved: 1,
-      vendorCount: 1,
-      residualRisk: 1,
+      businessImpact: 1 as const,
+      techComplexity: 1 as const,
+      implementationComplexity: 1 as const,
+      dependencies: 1 as const,
+      operationalCriticality: 1 as const,
+      areasInvolved: 1 as const,
+      vendorCount: 1 as const,
+      residualRisk: 1 as const,
     };
     const simple = { ...base, classification: { ...base.classification, factors: one }, controlPoints: all };
     const p = buildExecutiveData([simple], { cutoff: CUT, generatedLabel: GENERATED }).projects[0];
