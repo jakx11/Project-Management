@@ -109,7 +109,7 @@ describe('e2e: reporte HTML (CR-11 a CR-13)', () => {
       const ascending = await firstColumn(page);
       await header.click();
       expect(await firstColumn(page)).toEqual([...ascending].reverse());
-      await box.locator('th input').first().fill('P-202');
+      await box.locator('th select').first().selectOption({ index: 1 });
       expect(await firstColumn(page)).toHaveLength(1);
     });
   });

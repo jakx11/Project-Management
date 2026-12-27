@@ -76,7 +76,7 @@ describe('CR-12: un solo archivo, sin red', () => {
     expect(doc.querySelector('dd')?.textContent).toBe('1 mar 2027');
     expect(doc.querySelector('.figures b')?.textContent).toBe('3');
     expect(doc.querySelectorAll('tbody tr')).toHaveLength(2);
-    expect(doc.querySelectorAll('th input')).toHaveLength(2);
+    expect(doc.querySelectorAll('th select')).toHaveLength(2);
   });
 
   it('el guion busca, filtra por columna y ordena', () => {
@@ -95,13 +95,55 @@ describe('CR-12: un solo archivo, sin red', () => {
     type(document.querySelector('.search input') as HTMLInputElement, 'DOS');
     expect(visible()).toEqual(['P-002']);
     type(document.querySelector('.search input') as HTMLInputElement, '');
-    type(document.querySelectorAll<HTMLInputElement>('th input')[1] as HTMLInputElement, 'uno');
+    const pick = (value: string) => {
+      const list = document.querySelectorAll<HTMLSelectElement>('th select')[1] as HTMLSelectElement;
+      list.value = value;
+      list.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    pick('=Uno');
     expect(visible()).toEqual(['P-001']);
-    type(document.querySelectorAll<HTMLInputElement>('th input')[1] as HTMLInputElement, '');
+    pick('');
     const sort = document.querySelector('th button') as HTMLButtonElement;
     sort.click();
     sort.click();
     expect(visible()).toEqual(['P-002', 'P-001']);
     expect(document.querySelector('th')?.getAttribute('aria-sort')).toBe('descending');
+  });
+});
+
+describe('filtros por columna en lista desplegable', () => {
+  const rows = [
+    ['Alta', 'x'],
+    ['Media', ''],
+    ['Alta', 'x y'],
+    ['', 'x'],
+  ];
+  const doc = () =>
+    parse(buildHtmlReport(content({ blocks: [{ kind: 'table', headers: ['Nivel', 'Nota'], rows }] })));
+  const options = (i: number) =>
+    [...(doc().querySelectorAll('th select')[i] as HTMLSelectElement).options].map((o) => [o.value, o.text]);
+
+  it('ofrece cada valor una vez, ordenado, con «Todos» y «(vacío)»', () => {
+    expect(options(0)).toEqual([
+      ['', 'Todos'],
+      ['=', '(vacío)'],
+      ['=Alta', 'Alta'],
+      ['=Media', 'Media'],
+    ]);
+  });
+
+  it('elegir un valor muestra solo las filas iguales, no las que lo contienen', () => {
+    const d = doc();
+    document.body.innerHTML = d.body.innerHTML;
+    new Function(d.querySelector('script')?.textContent ?? '')();
+    const list = document.querySelectorAll<HTMLSelectElement>('th select')[1] as HTMLSelectElement;
+    const shown = (value: string) => {
+      list.value = value;
+      list.dispatchEvent(new Event('input', { bubbles: true }));
+      return [...document.querySelectorAll<HTMLTableRowElement>('tbody tr')].filter((r) => !r.hidden).length;
+    };
+    expect(shown('=x')).toBe(2);
+    expect(shown('=')).toBe(1);
+    expect(shown('')).toBe(4);
   });
 });

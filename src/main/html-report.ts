@@ -4,6 +4,8 @@ import type { ReportBlock, ReportContent } from '../shared/report';
 // Arma el reporte HTML (spec cambios-2-4, CR-12 y CR-13): un solo archivo, sin red, con estilos y un guion fijos.
 // Todo texto capturado pasa por `escapeHtml`, el único punto de escapado; el guion nunca lee datos como marcado.
 
+const ORDER = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
+
 const ENTITIES: Record<string, string> = {
   '&': '&amp;',
   '<': '&lt;',
@@ -27,10 +29,10 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0;color:var(-
 .wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-bottom:8px}
 th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
 th{background:var(--head)}th button{all:unset;cursor:pointer;font-weight:700}th button:focus-visible{outline:2px solid var(--accent)}
-input{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:3px 6px;box-sizing:border-box}
-th input{display:block;width:100%;min-width:60px;font-weight:400;margin-top:4px}
+input,select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:3px 6px;box-sizing:border-box}
+th select{display:block;width:100%;min-width:90px;max-width:220px;font-weight:400;margin-top:4px}
 .search{margin:0 0 8px;display:flex;gap:8px;align-items:center}.count{color:var(--muted);font-size:12px}
-@media print{input,.search{display:none}}
+@media print{select,.search{display:none}}
 `;
 
 const SCRIPT = `
@@ -42,7 +44,7 @@ const SCRIPT = `
     var body = table.tBodies[0];
     var rows = Array.prototype.slice.call(body.rows);
     var search = box.querySelector('.search input');
-    var filters = Array.prototype.slice.call(table.querySelectorAll('th input'));
+    var filters = Array.prototype.slice.call(table.querySelectorAll('th select'));
     var count = box.querySelector('.count');
     var apply = function () {
       var all = norm(search.value.trim());
@@ -50,8 +52,7 @@ const SCRIPT = `
       rows.forEach(function (row) {
         var cells = Array.prototype.map.call(row.cells, function (c) { return norm(c.textContent); });
         var ok = (all === '' || cells.join(' ').indexOf(all) >= 0) && filters.every(function (f, i) {
-          var want = norm(f.value.trim());
-          return want === '' || (cells[i] || '').indexOf(want) >= 0;
+          return f.value === '' || f.value === '=' + (row.cells[i] ? row.cells[i].textContent : '');
         });
         row.hidden = !ok;
         if (ok) shown += 1;
@@ -81,6 +82,14 @@ const hash = (text: string): string => `'sha256-${createHash('sha256').update(te
 /** La política del archivo: nada de red ni de otros guiones o estilos que los dos fijos. */
 export const REPORT_CSP = `default-src 'none'; style-src ${hash(STYLE)}; script-src ${hash(SCRIPT)}; base-uri 'none'; form-action 'none'`;
 
+/** La lista de una columna: cada valor una vez. «=» distingue «Todos» (sin valor) de la celda vacía. */
+const options = (values: string[]): string =>
+  `<option value="">Todos</option>` +
+  [...new Set(values)]
+    .sort(ORDER.compare)
+    .map((v) => `<option value="=${escapeHtml(v)}">${v === '' ? '(vacío)' : escapeHtml(v)}</option>`)
+    .join('');
+
 const table = (headers: string[], rows: string[][]): string => {
   const width = Math.max(headers.length, ...rows.map((r) => r.length));
   const columns = Array.from({ length: width }, (_, i) => i);
@@ -88,7 +97,7 @@ const table = (headers: string[], rows: string[][]): string => {
     .map((i) => {
       const name = headers[i] ?? '';
       const label = escapeHtml(name === '' ? `Columna ${String(i + 1)}` : name);
-      return `<th scope="col"><button type="button">${label}</button><input type="search" aria-label="Filtrar ${label}" placeholder="Filtrar"></th>`;
+      return `<th scope="col"><button type="button">${label}</button><select aria-label="Filtrar ${label}">${options(rows.map((r) => r[i] ?? ''))}</select></th>`;
     })
     .join('');
   const body = rows

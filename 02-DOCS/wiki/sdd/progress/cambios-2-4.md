@@ -41,3 +41,10 @@ Spec: `../specs/cambios-2-4.md`. Plan: `../plans/cambios-2-4.md`.
 - Panel (correctness, security, tests): primera vuelta con 2 bloqueantes y 5 menores; corregidos y cerrados en las vueltas siguientes.
 - Intermitentes vistas una vez bajo carga, verdes al repetir: `publisher.test.ts` (retiro pendiente), tema CA-30, cronograma «sin guardar» y copia v2 en `service.test`.
 - No comprobado: la vista previa y el reporte dentro de la app instalada (se probaron en la app compilada).
+
+## 2026-12-27 · Filtros del reporte HTML en lista desplegable (FTD, después de publicar la 2.4.0)
+
+- [x] Cada columna filtra con una lista («Todos», «(vacío)» y cada valor una vez); coincidencia exacta. «Buscar» sigue libre.
+- [x] Controles: `tsc`, `eslint`, `prettier` (src, e2e), `vitest` 3854 (8 omitidas), e2e `reporte-html` 4 de 4; revisado en el navegador.
+- No ejecutados: el resto de e2e, el panel de revisores y `npm audit` (no cambian dependencias).
+- Sin publicar: el instalador 2.4.0 publicado sigue con los filtros de texto.
