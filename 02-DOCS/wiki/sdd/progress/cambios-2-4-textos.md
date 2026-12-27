@@ -10,7 +10,7 @@ slug: cambios-2-4-textos
 
 # Textos: antes (2.3) y después (2.4)
 
-**Pendiente de revisión del usuario.**
+**Aprobada por el usuario el 2026-12-26.**
 
 Sacada del diff del código visible. Un guion (—) indica que el texto no existía o ya no existe.
 La columna «I» marca las instrucciones, que se muestran justificadas.
