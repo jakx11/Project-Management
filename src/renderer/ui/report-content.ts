@@ -52,6 +52,9 @@ function printed(el: Element): boolean {
   return getComputedStyle(el).display !== 'none';
 }
 
+/** El renglón secundario de una celda («Señal: …», «USD …»): se ve, pero no es por lo que se filtra. */
+const SECONDARY = '.sub1, small';
+
 const tidy = (text: string): string =>
   text
     .replace(/\s+/g, ' ')
@@ -63,10 +66,10 @@ export function collectReport(root: Element, title: string): ReportContent {
 }
 
 function collect(root: Element, title: string): ReportContent {
-  const textOf = (node: Node): string => {
+  const textOf = (node: Node, skip?: string): string => {
     if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? '';
-    if (!(node instanceof Element) || !printed(node)) return '';
-    const inner = Array.from(node.childNodes, textOf).join('');
+    if (!(node instanceof Element) || !printed(node) || (skip !== undefined && node.matches(skip))) return '';
+    const inner = Array.from(node.childNodes, (child) => textOf(child, skip)).join('');
     return ` ${inner} `;
   };
   const read = (el: Element): string => tidy(textOf(el));
@@ -75,14 +78,35 @@ function collect(root: Element, title: string): ReportContent {
   const push = (block: ReportBlock) => content.blocks.push(block);
 
   const tableOf = (table: HTMLTableElement) => {
-    const cells = (row: HTMLTableRowElement) => Array.from(row.cells).filter(printed).map(read);
+    const cells = (row: HTMLTableRowElement) => Array.from(row.cells).filter(printed);
+    const main = (cell: Element) => tidy(textOf(cell, SECONDARY)) || read(cell);
     const head = table.tHead?.rows[table.tHead.rows.length - 1];
-    const rows = Array.from(table.tBodies)
+    const headers = head === undefined ? [] : cells(head).map(read);
+    const rows: string[][] = [];
+    const keys: string[][] = [];
+    // El título de un grupo (los pasos de una planta) no es una fila: acompaña a las suyas en su propia columna.
+    let group: string | null = null;
+    Array.from(table.tBodies)
       .filter(printed)
       .flatMap((body) => Array.from(body.rows))
       .filter(printed)
-      .map(cells);
-    push({ kind: 'table', headers: head === undefined ? [] : cells(head), rows });
+      .forEach((row) => {
+        if (row.classList.contains('cr-print-step')) {
+          const title = read(row);
+          group = title.slice(0, title.lastIndexOf(' — ')) || title;
+          return;
+        }
+        const extra = group === null ? [] : [group];
+        rows.push([...cells(row).map(read), ...extra]);
+        keys.push([...cells(row).map(main), ...extra]);
+      });
+    const same = keys.every((row, i) => row.every((key, j) => key === rows[i]?.[j]));
+    push({
+      kind: 'table',
+      headers: group === null ? headers : [...headers, 'Paso'],
+      rows,
+      ...(same ? {} : { keys }),
+    });
   };
 
   const figureOf = (el: Element): [string, string, string] => {

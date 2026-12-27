@@ -234,4 +234,40 @@ describe('e2e: reporte HTML (CR-11 a CR-13)', () => {
       expect(await page.locator('th button', { hasText: 'Indicador' }).count()).toBe(2);
     });
   });
+
+  it('las listas filtran por el valor principal, y el paso de una planta es su propia columna', async () => {
+    const team = sandbox.make('equipo');
+    const out = sandbox.make('salida');
+    const session = await launch({ userData: sandbox.make('perfil'), teamFolder: team });
+    try {
+      const { page } = session;
+      await pulse(page, 'setup.chooseTeamFolder');
+      const general = { ...sampleProject('P-301').general, name: 'Planta de ejemplo' };
+      expect(await pulse(page, 'projects.create', 'P-301', general, true)).toMatchObject({ ok: true });
+      await page.reload();
+      await go(page, '#/portafolio');
+      await page.getByRole('tablist', { name: 'Secciones del Tablero' }).waitFor({ state: 'visible' });
+      await saveHtml(session, path.join(out, 'tablero.html'));
+      await go(page, '#/p/P-301/cronograma');
+      await saveHtml(session, path.join(out, 'planta.html'));
+    } finally {
+      await closeGracefully(session);
+    }
+    const choices = (page: Page, column: string) =>
+      page.getByLabel(`Filtrar ${column}`, { exact: true }).first().locator('option').allTextContents();
+    await inBrowser(path.join(out, 'tablero.html'), async (page) => {
+      expect(await choices(page, 'Salud')).not.toContainEqual(expect.stringContaining('Señal'));
+    });
+    await inBrowser(path.join(out, 'planta.html'), async (page) => {
+      expect(await choices(page, 'ID')).not.toContainEqual(expect.stringContaining('Paso'));
+      const steps = await choices(page, 'Paso');
+      expect(steps.length).toBeGreaterThan(2);
+      const list = page.getByLabel('Filtrar Paso', { exact: true });
+      const rows = page.locator('[data-table] tbody tr:visible');
+      const all = await rows.count();
+      await list.selectOption({ index: 1 });
+      expect(await rows.count()).toBeGreaterThan(0);
+      expect(await rows.count()).toBeLessThan(all);
+    });
+  });
 });

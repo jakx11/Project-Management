@@ -147,3 +147,24 @@ describe('filtros por columna en lista desplegable', () => {
     expect(shown('')).toBe(4);
   });
 });
+
+describe('valor principal de una celda', () => {
+  const block = {
+    kind: 'table' as const,
+    headers: ['Salud'],
+    rows: [['Crítico Señal: Calidad'], ['Crítico Señal: Riesgos'], ['Saludable']],
+    keys: [['Crítico'], ['Crítico'], ['Saludable']],
+  };
+
+  it('la lista ofrece el valor principal y al elegirlo salen todas sus filas, con su texto entero', () => {
+    const doc = parse(buildHtmlReport(content({ blocks: [block] })));
+    document.body.innerHTML = doc.body.innerHTML;
+    new Function(doc.querySelector('script')?.textContent ?? '')();
+    const list = document.querySelector('th select') as HTMLSelectElement;
+    expect([...list.options].map((o) => o.text)).toEqual(['Todos', 'Crítico', 'Saludable']);
+    list.value = '=Crítico';
+    list.dispatchEvent(new Event('input', { bubbles: true }));
+    const shown = [...document.querySelectorAll<HTMLTableRowElement>('tbody tr')].filter((r) => !r.hidden);
+    expect(shown.map((r) => r.textContent)).toEqual(['Crítico Señal: Calidad', 'Crítico Señal: Riesgos']);
+  });
+});

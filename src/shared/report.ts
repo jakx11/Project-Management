@@ -4,7 +4,8 @@
 export type ReportBlock =
   | { kind: 'heading'; text: string }
   | { kind: 'text'; text: string }
-  | { kind: 'table'; headers: string[]; rows: string[][] };
+  /** `keys`: el valor principal de cada celda, por el que filtran las listas; falta si coincide con `rows`. */
+  | { kind: 'table'; headers: string[]; rows: string[][]; keys?: string[][] | undefined };
 
 export interface ReportContent {
   title: string;

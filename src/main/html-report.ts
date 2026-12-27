@@ -46,13 +46,14 @@ const SCRIPT = `
     var search = box.querySelector('.search input');
     var filters = Array.prototype.slice.call(table.querySelectorAll('th select'));
     var count = box.querySelector('.count');
+    var key = function (c) { return !c ? '' : c.hasAttribute('data-v') ? c.getAttribute('data-v') : c.textContent; };
     var apply = function () {
       var all = norm(search.value.trim());
       var shown = 0;
       rows.forEach(function (row) {
         var cells = Array.prototype.map.call(row.cells, function (c) { return norm(c.textContent); });
         var ok = (all === '' || cells.join(' ').indexOf(all) >= 0) && filters.every(function (f, i) {
-          return f.value === '' || f.value === '=' + (row.cells[i] ? row.cells[i].textContent : '');
+          return f.value === '' || f.value === '=' + key(row.cells[i]);
         });
         row.hidden = !ok;
         if (ok) shown += 1;
@@ -90,18 +91,21 @@ const options = (values: string[]): string =>
     .map((v) => `<option value="=${escapeHtml(v)}">${v === '' ? '(vacío)' : escapeHtml(v)}</option>`)
     .join('');
 
-const table = (headers: string[], rows: string[][]): string => {
+const cell = (text: string, key: string): string =>
+  `<td${key === text ? '' : ` data-v="${escapeHtml(key)}"`}>${escapeHtml(text)}</td>`;
+
+const table = (headers: string[], rows: string[][], keys: string[][] = rows): string => {
   const width = Math.max(headers.length, ...rows.map((r) => r.length));
   const columns = Array.from({ length: width }, (_, i) => i);
   const head = columns
     .map((i) => {
       const name = headers[i] ?? '';
       const label = escapeHtml(name === '' ? `Columna ${String(i + 1)}` : name);
-      return `<th scope="col"><button type="button">${label}</button><select aria-label="Filtrar ${label}">${options(rows.map((r) => r[i] ?? ''))}</select></th>`;
+      return `<th scope="col"><button type="button">${label}</button><select aria-label="Filtrar ${label}">${options(keys.map((r) => r[i] ?? ''))}</select></th>`;
     })
     .join('');
   const body = rows
-    .map((row) => `<tr>${columns.map((i) => `<td>${escapeHtml(row[i] ?? '')}</td>`).join('')}</tr>`)
+    .map((row, n) => `<tr>${columns.map((i) => cell(row[i] ?? '', keys[n]?.[i] ?? '')).join('')}</tr>`)
     .join('\n');
   return `<section data-table><p class="search"><label>Buscar <input type="search"></label><span class="count" role="status"></span></p><div class="wrap"><table><thead><tr>${head}</tr></thead><tbody>\n${body}\n</tbody></table></div></section>`;
 };
@@ -109,7 +113,7 @@ const table = (headers: string[], rows: string[][]): string => {
 const block = (b: ReportBlock): string => {
   if (b.kind === 'heading') return `<h2>${escapeHtml(b.text)}</h2>`;
   if (b.kind === 'text') return `<p>${escapeHtml(b.text)}</p>`;
-  return table(b.headers, b.rows);
+  return table(b.headers, b.rows, b.keys);
 };
 
 export function buildHtmlReport(content: ReportContent): string {

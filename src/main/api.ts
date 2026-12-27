@@ -230,6 +230,7 @@ const reportRequest = z.strictObject({
             kind: z.literal('table'),
             headers: reportRow,
             rows: z.array(reportRow).max(10_000),
+            keys: z.array(reportRow).max(10_000).optional(),
           }),
         ]),
       )

@@ -49,3 +49,11 @@ Spec: `../specs/cambios-2-4.md`. Plan: `../plans/cambios-2-4.md`.
 - No ejecutados: el resto de e2e, el panel de revisores y `npm audit` (no cambian dependencias).
 - Sin publicar: el instalador 2.4.0 publicado sigue con los filtros de texto.
 - 2026-12-27: el responsable pidió publicarlo como **2.4.1**.
+
+## 2026-12-27 · Dos ajustes de los filtros del reporte HTML (FTD, después de la 2.4.1)
+
+- [x] Las listas ofrecen el valor principal de la celda (sin «Señal: …», «USD …»); la celda se sigue viendo entera.
+- [x] En el cronograma de una planta, el paso es una columna «Paso» y ya no una fila.
+- [x] Controles: `tsc`, `eslint`, `prettier` (src, e2e), `vitest` 3858 (8 omitidas), e2e `reporte-html` 5 de 5.
+- Seguridad: `keys` llega con los mismos topes que `rows` y se escapa igual. No ejecutados: resto de e2e sobre el último cambio, panel y `npm audit`.
+- Sin publicar.
