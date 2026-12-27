@@ -11,7 +11,7 @@ import { buildExecutiveReport, dataFingerprint } from './executive-report';
 
 export const EXECUTIVE_REPORT_FILE = 'Reporte ejecutivo.html';
 // El prefijo «~$» es el de los temporales de Office: el lector de la carpeta y OneDrive lo pasan por alto.
-const TEMP_FILE = '~$reporte-ejecutivo.tmp';
+const TEMP_FILE = `~$reporte-ejecutivo-${String(process.pid)}.tmp`;
 
 export type ExecutiveRun = 'off' | 'noFolder' | 'unchanged' | 'written' | 'failed';
 
@@ -50,7 +50,6 @@ export const reportStamp = (d: Date): string => `${localDay(d)} ${pad(d.getHours
 
 export function createExecutivePublisher(options: ExecutivePublisherOptions): ExecutivePublisher {
   const io: ExecutiveIo = { ...realIo, ...options.io };
-  let lastFingerprint: string | null = null;
   let hasFailed = false;
   let running: Promise<ExecutiveRun> | null = null;
   let again = false;
@@ -80,8 +79,9 @@ export function createExecutivePublisher(options: ExecutivePublisherOptions): Ex
         generatedLabel: reportStamp(now),
       });
       const fingerprint = dataFingerprint(data);
-      lastFingerprint ??= FINGERPRINT.exec((await io.readText(target)) ?? '')?.[1] ?? '';
-      if (lastFingerprint === fingerprint) {
+      // Se compara con lo que hay en disco, no con la memoria: si el archivo se borró o se movió, se vuelve a escribir.
+      const onDisk = FINGERPRINT.exec((await io.readText(target)) ?? '')?.[1];
+      if (onDisk === fingerprint) {
         hasFailed = false;
         return 'unchanged';
       }
@@ -92,7 +92,6 @@ export function createExecutivePublisher(options: ExecutivePublisherOptions): Ex
         await io.remove(temp).catch(() => undefined);
         throw error;
       }
-      lastFingerprint = fingerprint;
       hasFailed = false;
       return 'written';
     } catch {

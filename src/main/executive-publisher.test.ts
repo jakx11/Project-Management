@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -71,6 +71,15 @@ describe('createExecutivePublisher', () => {
     const dir = folder();
     await make(dir).publisher.run();
     expect(await make(dir).publisher.run()).toBe('unchanged');
+  });
+
+  it('si el archivo se borra o se mueve, lo vuelve a escribir', async () => {
+    const dir = folder();
+    const { publisher } = make(dir);
+    await publisher.run();
+    rmSync(path.join(dir, EXECUTIVE_REPORT_FILE));
+    expect(await publisher.run()).toBe('written');
+    expect(files(dir)).toEqual([EXECUTIVE_REPORT_FILE]);
   });
 
   it('lo actualiza cuando cambian los datos', async () => {

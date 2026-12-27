@@ -134,6 +134,31 @@ async function browserShot(file: string, caption: string): Promise<void> {
   }
 }
 
+/** El reporte ejecutivo abierto en el navegador: la vista general, la ficha de un proyecto y el tema oscuro. */
+async function executiveShots(file: string): Promise<void> {
+  const browser = await chromium.launch({ channel: 'msedge' });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1100, height: 900 }, colorScheme: 'light' });
+    await page.goto(pathToFileURL(file).href);
+    await page.waitForTimeout(1200);
+    figure(
+      await page.screenshot({ type: 'jpeg', quality: 82 }),
+      'El reporte ejecutivo: vista de todo el portafolio',
+    );
+    await page.locator('#picker summary').click();
+    await page.locator('#opts label input').first().check();
+    await page.locator('#picker summary').click();
+    await page.waitForTimeout(1200);
+    figure(await page.screenshot({ type: 'jpeg', quality: 82 }), 'Con un solo proyecto aparece su ficha');
+    await page.locator('#all').click();
+    await page.locator('#theme').click();
+    await page.waitForTimeout(1200);
+    figure(await page.screenshot({ type: 'jpeg', quality: 82 }), 'El mismo reporte en tema oscuro');
+  } finally {
+    await browser.close();
+  }
+}
+
 const top = (page: Page) => page.evaluate(() => window.scrollTo(0, 0));
 
 /** Sube el encabezado fuera de la imagen para que se vea lo que se explica. */
@@ -449,11 +474,44 @@ it('arma el manual de usuario', async () => {
     await savePreview(page);
     await page.getByText('PDF guardado.').waitFor({ state: 'visible', timeout: 30_000 });
 
-    await saveTo('tablero.html');
+    text(
+      'En la pestaña <b>Portafolio</b>, <b>HTML</b> guarda el <b>reporte ejecutivo</b> (capítulo siguiente). En las demás pestañas guarda esa hoja como tabla: se busca, se filtra y se ordena.',
+    );
+    await saveTo('riesgos.html');
+    await page.getByRole('tab', { name: /^Riesgos/ }).click();
     await page.getByRole('button', { name: 'Exportar reporte' }).click();
     await page.getByRole('button', { name: 'HTML', exact: true }).click();
     await page.getByText('Reporte HTML guardado.').waitFor({ state: 'visible', timeout: 30_000 });
-    await browserShot(path.join(out, 'tablero.html'), 'El reporte HTML abierto en el navegador');
+    await browserShot(path.join(out, 'riesgos.html'), 'El reporte HTML de Riesgos abierto en el navegador');
+
+    chapter('Reporte ejecutivo');
+    text(
+      'Es una página con gráficos del portafolio, pensada para quien dirige: pocas palabras, un solo archivo que se abre en el navegador, sin internet. Se puede elegir uno o varios proyectos, ver la ficha de uno, cambiar entre tema claro y oscuro y abrir al final el detalle en tabla.',
+    );
+    text(
+      '<b>Quién la publica:</b> un solo equipo. La casilla viene apagada; si dos equipos escribieran el mismo archivo, OneDrive crearía copias en conflicto. Con la casilla encendida y la app abierta, la app deja «Reporte ejecutivo.html» en la carpeta del equipo y lo actualiza cuando cambian los datos, propios o de una copia del equipo.',
+    );
+    const guest = [
+      colleagueCopy(team, 'colega', 'P-015', 'Red de subestaciones (ejemplo)'),
+      colleagueCopy(team, 'colega', 'P-016', 'Medición avanzada (ejemplo)'),
+    ];
+    await visit(page, '#/carpeta');
+    await shot(
+      page,
+      'La casilla «Este equipo publica el reporte ejecutivo»',
+      'section[aria-labelledby="h-exec"]',
+    );
+    steps(
+      'En el equipo que va a publicarlo, abra <b>Carpeta del equipo</b> y marque <b>Este equipo publica el reporte ejecutivo</b>.',
+      'Compruebe que aparece <b>Reporte ejecutivo.html</b> en la carpeta del equipo y compártalo con quien lo necesite: quien tenga acceso a la carpeta puede leerlo.',
+      'Si la escritura falla (por ejemplo, sin OneDrive), <b>Mis proyectos</b> avisa y la app reintenta sola cada minuto; el archivo anterior no se daña.',
+      'Desde la pestaña <b>Portafolio</b> del Tablero, <b>Exportar reporte › HTML</b> lo guarda a mano donde usted elija.',
+    );
+    await page.getByRole('checkbox', { name: 'Este equipo publica el reporte ejecutivo' }).check();
+    const published = path.join(team, 'Reporte ejecutivo.html');
+    await expect.poll(() => existsSync(published), { timeout: 30_000 }).toBe(true);
+    await executiveShots(published);
+    for (const file of guest) rmSync(file, { force: true });
 
     chapter('Transferencia y actas');
     steps(

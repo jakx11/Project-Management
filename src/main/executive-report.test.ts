@@ -75,6 +75,8 @@ describe('buildExecutiveReport', () => {
     const html = buildExecutiveReport(data());
     expect(html).toContain('<title>Reporte ejecutivo · Portafolio</title>');
     expect(payload(html).cutoff).toBe('2027-03-01');
+    const hostile = buildExecutiveReport({ ...data(), cutoff: '</script><b>' });
+    expect(hostile.match(/<\/script>/g)).toHaveLength(2);
   });
 
   it('lleva el logo de CMI embebido, el botón de tema y las siete fases', () => {

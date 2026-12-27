@@ -3,9 +3,11 @@
 import { riskMatrix, summarize } from '../portfolio/aggregate';
 import { NO_FILTERS } from '../portfolio/aggregate-types';
 import type { PortfolioProject } from '../portfolio/model';
+import { controlPoints } from '../domain/control-points';
 import type { HealthStatus } from '../domain/types';
 
-export type RouteMark = 'A' | 'P' | '';
+/** A = aprobado, P = próximo, N = no aplica a este proyecto, vacío = sin llegar. */
+export type RouteMark = 'A' | 'P' | 'N' | '';
 
 export interface ExecutiveMatrixCell {
   /** Probabilidad y impacto de 1 a 5. */
@@ -81,10 +83,19 @@ export function buildExecutiveData(
             date: pc.plannedDate,
             days: pc.plannedDate === null ? null : dayNumber(pc.plannedDate) - dayNumber(cutoff),
           };
-    const route: RouteMark[] | null =
-      row.isPlant || next.kind === 'none'
+    const applies =
+      source === undefined || row.level === null
         ? null
-        : Array.from({ length: 7 }, (_, i): RouteMark => {
+        : controlPoints(
+            row.level,
+            source.classification.anchors,
+            source.benefits.flatMap((b) => (b.type === null ? [] : [{ type: b.type }])),
+          ).map((point) => point.applies);
+    const route: RouteMark[] | null =
+      row.isPlant || next.kind === 'none' || applies === null
+        ? null
+        : applies.map((applicable, i): RouteMark => {
+            if (!applicable) return 'N';
             if (next.kind === 'allApproved') return 'A';
             const n = next.n ?? 8;
             return i + 1 < n ? 'A' : i + 1 === n ? 'P' : '';

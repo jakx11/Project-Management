@@ -105,18 +105,53 @@ describe('e2e: reporte ejecutivo (criterios 1 a 9)', () => {
       await page.locator('#picker summary').click();
       await page.locator('#q').fill('zeta');
       expect(await page.locator('#opts label:not([hidden])').count()).toBe(1);
+      // Cifras: se comparan con lo que sale de los datos incrustados (cálculo independiente del guion).
+      const data = await page.evaluate(
+        () =>
+          JSON.parse(document.getElementById('pulse-data')?.textContent ?? '{}') as {
+            projects: {
+              health: string;
+              progressPct: number | null;
+              approvedUsd: number | null;
+              executedUsd: number | null;
+              highRisks: number;
+            }[];
+          },
+      );
+      const withProgress = data.projects.filter((p) => p.progressPct !== null);
+      const average = Math.round(
+        withProgress.reduce((n, p) => n + (p.progressPct ?? 0), 0) / Math.max(1, withProgress.length),
+      );
+      const approved = data.projects.reduce((n, p) => n + (p.approvedUsd ?? 0), 0);
+      const executed = data.projects.reduce((n, p) => n + (p.executedUsd ?? 0), 0);
+      expect(await page.locator('#k2').textContent()).toBe(
+        withProgress.length === 0 ? 'Sin dato' : `${String(average)} %`,
+      );
+      expect(await page.locator('#k3').textContent()).toBe(
+        approved > 0 ? `${String(Math.round((executed / approved) * 100))} %` : 'Sin dato',
+      );
+      expect(await page.locator('#k4').textContent()).toBe(
+        String(data.projects.reduce((n, p) => n + p.highRisks, 0)),
+      );
       // Criterio 2 y 3: un proyecto = su ficha; «Ver todo» lo deshace.
       await page.locator('#opts label:not([hidden]) input').check();
       expect(await page.locator('#one').isVisible()).toBe(true);
+      expect(await page.locator('#one-b').innerText()).toMatch(/PC1[\s\S]*PC7/);
+      expect(await page.locator('#one-b .matrix div').count()).toBe(25);
       expect(await page.locator('#k1').textContent()).toBe('1');
       await page.locator('#all').click();
       expect(await page.locator('#one').isVisible()).toBe(false);
       expect(await page.locator('#k1').textContent()).toBe('2');
       // Criterio 3: clic en la dona filtra por salud.
       const before = await page.locator('#k1').textContent();
-      await page.locator('#dl button').first().click();
+      const first = data.projects[0]?.health ?? '';
+      await page.locator('#dl button', { hasText: first }).click();
+      expect(await page.locator('#k1').textContent()).toBe(
+        String(data.projects.filter((p) => p.health === first).length),
+      );
       expect(await page.locator('#dl button[aria-pressed=true]').count()).toBe(1);
       await page.locator('#all').click();
+      expect(await page.locator('#dl button[aria-pressed=true]').count()).toBe(0);
       expect(await page.locator('#k1').textContent()).toBe(before);
       // Criterio 4: tema claro/oscuro.
       const theme = await page.evaluate(() => document.documentElement.dataset.theme);

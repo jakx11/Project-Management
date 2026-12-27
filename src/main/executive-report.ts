@@ -166,7 +166,7 @@ const SCRIPT = String.raw`
     } else if (p.route) {
       middle.append(el('div', 'muted', 'Ruta de Puntos de Control'));
       middle.append(marks(p.route.map(function (r, i) {
-        return { name: 'PC' + (i + 1), state: r, note: r === 'A' ? '✓' : r === 'P' ? (p.nextPc && p.nextPc.days !== null ? (p.nextPc.days < 0 ? 'vencido' : 'en ' + p.nextPc.days + ' d') : 'próximo') : '' };
+        return { name: 'PC' + (i + 1), state: r, note: r === 'A' ? '✓' : r === 'N' ? 'n/a' : r === 'P' ? (p.nextPc && p.nextPc.days !== null ? (p.nextPc.days < 0 ? 'vencido' : 'en ' + p.nextPc.days + ' d') : 'próximo') : '' };
       }), 'route', function (m) { return m.note; }));
     } else {
       middle.append(el('div', 'muted', 'Sin Puntos de Control: el proyecto no está clasificado'));

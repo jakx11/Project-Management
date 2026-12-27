@@ -104,6 +104,33 @@ describe('buildExecutiveData', () => {
     expect(p?.nextPc).toEqual({ n: 2, date: '2027-03-11', days: 10 });
   });
 
+  it('un PC que no aplica (Simple sin beneficio en dinero) sale como N, no como aprobado', () => {
+    const all = [1, 2, 3, 4, 5, 6, 7].map((n) => ({
+      n,
+      plannedDate: null,
+      actualDate: null,
+      decision: 'Aprobar' as const,
+      approver: null,
+      cyberOtConformity: 'No aplica' as const,
+      notes: null,
+    }));
+    const base = portfolioProject('P-009');
+    const one = {
+      ...base.classification.factors,
+      businessImpact: 1,
+      techComplexity: 1,
+      implementationComplexity: 1,
+      dependencies: 1,
+      operationalCriticality: 1,
+      areasInvolved: 1,
+      vendorCount: 1,
+      residualRisk: 1,
+    };
+    const simple = { ...base, classification: { ...base.classification, factors: one }, controlPoints: all };
+    const p = buildExecutiveData([simple], { cutoff: CUT, generatedLabel: GENERATED }).projects[0];
+    expect(p?.route).toEqual(['A', 'A', 'A', 'A', 'A', 'A', 'N']);
+  });
+
   it('deja el próximo PC sin fecha como fecha null', () => {
     const p = build().projects.find((x) => x.key === 'P-002');
     expect(p?.nextPc?.date).toBeNull();
