@@ -95,7 +95,9 @@ describe('e2e: reporte HTML (CR-11 a CR-13)', () => {
     expect(screenRows).toBeGreaterThan(1);
     expect(readFileSync(target, 'utf8')).not.toContain(EVIL);
     await inBrowser(target, async (page) => {
-      expect(await page.locator('header h1').textContent()).toBe('Tablero del portafolio · Hitos y beneficios');
+      expect(await page.locator('header h1').textContent()).toBe(
+        'Tablero del portafolio · Hitos y beneficios',
+      );
       expect(await page.locator('header dl').textContent()).toContain('Fecha de corte');
       expect(await firstColumn(page)).toHaveLength(screenRows);
       expect(await page.locator('body').innerText()).toContain(EVIL);
