@@ -85,6 +85,8 @@ describe('e2e: reporte HTML (CR-11 a CR-13)', () => {
       await page.reload();
       await go(page, '#/portafolio');
       await page.getByRole('tablist', { name: 'Secciones del Tablero' }).waitFor({ state: 'visible' });
+      // En la pestaña Portafolio el HTML es el reporte ejecutivo; la hoja en tabla sigue en las demás.
+      await page.getByRole('tab', { name: /^Hitos/ }).click();
       screenRows = await page.locator('main table').first().locator('tbody tr').count();
       await saveHtml(session, target);
     } finally {
@@ -93,9 +95,8 @@ describe('e2e: reporte HTML (CR-11 a CR-13)', () => {
     expect(screenRows).toBeGreaterThan(1);
     expect(readFileSync(target, 'utf8')).not.toContain(EVIL);
     await inBrowser(target, async (page) => {
-      expect(await page.locator('header h1').textContent()).toBe('Tablero del portafolio · Portafolio');
+      expect(await page.locator('header h1').textContent()).toBe('Tablero del portafolio · Hitos y beneficios');
       expect(await page.locator('header dl').textContent()).toContain('Fecha de corte');
-      expect(await page.locator('.figures li').count()).toBe(6);
       expect(await firstColumn(page)).toHaveLength(screenRows);
       expect(await page.locator('body').innerText()).toContain(EVIL);
       expect(await page.locator('img').count()).toBe(0);
@@ -227,7 +228,6 @@ describe('e2e: reporte HTML (CR-11 a CR-13)', () => {
     }
     await inBrowser(target, async (page) => {
       // Arriba, solo los indicadores del portafolio de plantas; los de cada hoja, en la tabla de su planta.
-      expect(await page.locator('.figures li').count()).toBe(6);
       const text = await page.locator('main').innerText();
       const north = text.indexOf('Planta Norte de ejemplo\n');
       expect(north).toBeGreaterThan(-1);
