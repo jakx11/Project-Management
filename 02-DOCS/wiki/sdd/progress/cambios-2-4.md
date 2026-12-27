@@ -48,3 +48,4 @@ Spec: `../specs/cambios-2-4.md`. Plan: `../plans/cambios-2-4.md`.
 - [x] Controles: `tsc`, `eslint`, `prettier` (src, e2e), `vitest` 3854 (8 omitidas), e2e `reporte-html` 4 de 4; revisado en el navegador.
 - No ejecutados: el resto de e2e, el panel de revisores y `npm audit` (no cambian dependencias).
 - Sin publicar: el instalador 2.4.0 publicado sigue con los filtros de texto.
+- 2026-12-27: el responsable pidió publicarlo como **2.4.1**.
