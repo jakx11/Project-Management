@@ -8,6 +8,7 @@ export const OPERATIONS = [
   'setup.setTheme',
   'setup.setSidebar',
   'setup.setSubfolder',
+  'setup.setExecutiveReport',
   'projects.list',
   'projects.proposeId',
   'projects.create',
@@ -41,6 +42,7 @@ export const OPERATIONS = [
   'pdf.save',
   'pdf.discard',
   'report.saveHtml',
+  'report.saveExecutiveHtml',
 ] as const;
 
 export type Operation = (typeof OPERATIONS)[number];

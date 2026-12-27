@@ -8,7 +8,14 @@ export type Invoke = (channel: string, ...args: unknown[]) => Promise<unknown>;
 type Call = (...args: unknown[]) => Promise<IpcResult<unknown>>;
 
 export interface PulseApi {
-  setup: { getState: Call; chooseTeamFolder: Call; setTheme: Call; setSidebar: Call; setSubfolder: Call };
+  setup: {
+    getState: Call;
+    chooseTeamFolder: Call;
+    setTheme: Call;
+    setSidebar: Call;
+    setSubfolder: Call;
+    setExecutiveReport: Call;
+  };
   projects: {
     list: Call;
     proposeId: Call;
@@ -30,7 +37,7 @@ export interface PulseApi {
   scheduleImport: { inspect: Call; apply: Call };
   transfer: { exportExcel: Call; exportPdf: Call };
   pdf: { save: Call; discard: Call };
-  report: { saveHtml: Call };
+  report: { saveHtml: Call; saveExecutiveHtml: Call };
 }
 
 export function createPulseApi(invoke: Invoke): PulseApi {
@@ -45,6 +52,7 @@ export function createPulseApi(invoke: Invoke): PulseApi {
       setTheme: call('setup.setTheme'),
       setSidebar: call('setup.setSidebar'),
       setSubfolder: call('setup.setSubfolder'),
+      setExecutiveReport: call('setup.setExecutiveReport'),
     },
     projects: {
       list: call('projects.list'),
@@ -76,6 +84,6 @@ export function createPulseApi(invoke: Invoke): PulseApi {
     scheduleImport: { inspect: call('scheduleImport.inspect'), apply: call('scheduleImport.apply') },
     transfer: { exportExcel: call('transfer.exportExcel'), exportPdf: call('transfer.exportPdf') },
     pdf: { save: call('pdf.save'), discard: call('pdf.discard') },
-    report: { saveHtml: call('report.saveHtml') },
+    report: { saveHtml: call('report.saveHtml'), saveExecutiveHtml: call('report.saveExecutiveHtml') },
   };
 }

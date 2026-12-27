@@ -240,6 +240,15 @@ export function ProjectsList({
           </div>
         </div>
       ) : null}
+      {state.executiveReportFailed === true ? (
+        <div className="notice section-gap" role="alert">
+          <Pill tone="warn">Reporte ejecutivo</Pill>
+          <p>
+            No se pudo actualizar el reporte ejecutivo en la carpeta del equipo. La app lo reintenta sola cada
+            minuto; el archivo anterior sigue intacto.
+          </p>
+        </div>
+      ) : null}
       <section className="panel section-gap" aria-labelledby="h-lista">
         <div className="panel-h">
           <h2 id="h-lista">Proyectos en su app</h2>

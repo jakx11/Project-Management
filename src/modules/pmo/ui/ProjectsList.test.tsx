@@ -709,3 +709,26 @@ describe('CR-01 a CR-03: proyecto nuevo y reasignar ID dicen qué es obligatorio
     expect(dialog.textContent).not.toContain('Con el nombre basta');
   });
 });
+
+describe('reporte ejecutivo (spec reporte-ejecutivo, criterio 8)', () => {
+  const show = (patch: Partial<typeof READY>) => {
+    const client = fakeClient({
+      setup: { getState: () => ok({ ...READY, ...patch }) },
+      projects: { list: () => ok(PROJECTS) },
+      teamFolder: { problems: () => ok([]) },
+    });
+    renderApp(client, '#/');
+  };
+
+  it('si la última escritura falló, avisa y dice que se reintenta sola', async () => {
+    show({ executiveReport: true, executiveReportFailed: true });
+    const alert = await screen.findByText(/No se pudo actualizar el reporte ejecutivo/);
+    expect(alert.textContent).toMatch(/reintenta sola/);
+  });
+
+  it('sin fallo no muestra nada', async () => {
+    show({ executiveReport: true, executiveReportFailed: false });
+    await screen.findByText('Segmentación de red OT/IT');
+    expect(screen.queryByText(/No se pudo actualizar el reporte ejecutivo/)).toBeNull();
+  });
+});

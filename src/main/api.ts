@@ -4,6 +4,9 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
+import { buildExecutiveData } from '../modules/pmo/report/executive-data';
+import { buildExecutiveReport } from './executive-report';
+import { createExecutivePublisher, EXECUTIVE_REPORT_FILE, reportStamp } from './executive-publisher';
 import { buildHtmlReport } from './html-report';
 import { WEIGHTED_FACTORS, type TeamParams } from '../modules/pmo/domain/types';
 import { exportScheduleToXlsx } from '../modules/pmo/export/schedule-xlsx';
@@ -273,12 +276,16 @@ const teamParams = z.strictObject({
   durationRanges: limits,
 });
 
+/** Preferencia por equipo: este equipo publica el reporte ejecutivo (apagada al instalar). */
+const EXECUTIVE_PREFERENCE = 'executiveReport';
+
 const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
   'setup.getState': z.tuple([]),
   'setup.chooseTeamFolder': z.tuple([]),
   'setup.setTheme': z.tuple([z.enum(['dark', 'light'])]),
   'setup.setSidebar': z.tuple([z.boolean()]),
   'setup.setSubfolder': z.tuple([subfolderName]),
+  'setup.setExecutiveReport': z.tuple([z.boolean()]),
   'projects.list': z.tuple([]),
   'projects.proposeId': z.tuple([]),
   // El tercer argumento crea la planta (proyecto con Levantamiento).
@@ -315,6 +322,7 @@ const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
   'pdf.save': z.tuple([z.strictObject({ id: z.string().min(1).max(100) })]),
   'pdf.discard': z.tuple([z.strictObject({ id: z.string().min(1).max(100) })]),
   'report.saveHtml': z.tuple([reportRequest]),
+  'report.saveExecutiveHtml': z.tuple([]),
 } as Record<Operation, z.ZodType<unknown[]>>;
 
 /** Tope de un borrador: un formulario de una sección cabe de sobra; evita llenar memoria o disco. */
@@ -504,6 +512,14 @@ export function createApp(options: AppOptions): App {
     return folder !== null && isDirectory(folder) ? folder : null;
   };
 
+  /** Reporte ejecutivo de la carpeta del equipo (spec reporte-ejecutivo): solo si este equipo lo publica. */
+  const executive = createExecutivePublisher({
+    enabled: () => ready?.repo.getPreference(EXECUTIVE_PREFERENCE) === '1',
+    folder: () => (ready === null ? null : teamFolderOf(ready)),
+    load: loadTeamPortfolio,
+    now: () => new Date(now()),
+  });
+
   /**
    * Copias ilegibles, de otro módulo o de otra versión, e IDs repetidos (principio 11). También es un choque una
    * sola copia de otra persona con el ID de un proyecto de la app: su copia no se publicó para no pisarla
@@ -600,7 +616,13 @@ export function createApp(options: AppOptions): App {
       if (!isDirectory(chosen)) return failure('NotAFolder');
       r.repo.setPreference('teamFolder', chosen);
       r.publisher.retryPending();
+      void executive.run();
       return success(chosen);
+    },
+    'setup.setExecutiveReport': async (r, [on]: [boolean]) => {
+      r.repo.setPreference(EXECUTIVE_PREFERENCE, on ? '1' : '');
+      await executive.run();
+      return success(null);
     },
     'setup.setTheme': (r, [theme]: [string]) => {
       r.repo.setPreference('theme', theme);
@@ -724,6 +746,24 @@ export function createApp(options: AppOptions): App {
       if (destination === null) return success({ saved: false });
       try {
         await writeFile(destination, buildHtmlReport(request.content), 'utf8');
+      } catch {
+        return failure('ReportNotSaved');
+      }
+      return success({ saved: true });
+    },
+    // «Guardar a mano» desde la pestaña Portafolio: el mismo reporte ejecutivo, en el sitio que la persona elija.
+    'report.saveExecutiveHtml': async (r) => {
+      const folder = teamFolderOf(r);
+      if (folder === null) return failure('NoTeamFolder');
+      const destination = await dialogs.chooseHtmlPath(EXECUTIVE_REPORT_FILE);
+      if (destination === null) return success({ saved: false });
+      try {
+        const loaded = await loadTeamPortfolio(folder);
+        const data = buildExecutiveData(loaded.projects, {
+          cutoff: today(),
+          generatedLabel: reportStamp(new Date(now())),
+        });
+        await writeFile(destination, buildExecutiveReport(data), 'utf8');
       } catch {
         return failure('ReportNotSaved');
       }
@@ -967,6 +1007,8 @@ export function createApp(options: AppOptions): App {
       teamFolderAvailable: folder !== null && isDirectory(folder),
       theme: ready.repo.getPreference('theme') === 'light' ? 'light' : 'dark',
       sidebarCollapsed: ready.repo.getPreference('sidebarCollapsed') === '1',
+      executiveReport: ready.repo.getPreference(EXECUTIVE_PREFERENCE) === '1',
+      executiveReportFailed: executive.failed(),
       author,
       appVersion: options.appVersion,
       dbState: 'ok',
@@ -989,7 +1031,11 @@ export function createApp(options: AppOptions): App {
           return failure('DatabaseUnavailable', `La base de datos local no se pudo abrir: ${dbError ?? ''}`);
         else result = await handlers[operation](ready, parsed.data as never);
         // Único escritor de la revisión (plan §3.1): una vez, tras la respuesta, solo si cambió datos.
-        if (changedData(operation, result)) dataRevision += 1;
+        if (changedData(operation, result)) {
+          dataRevision += 1;
+          // Tras publicar el cambio, el reporte ejecutivo se pone al día (si este equipo lo publica); no espera.
+          void executive.run();
+        }
         return result;
       } catch (error) {
         // Un documento guardado (transferencia o Levantamiento) no se pudo leer: error tipado, con el motivo en español.
@@ -1012,7 +1058,10 @@ export function createApp(options: AppOptions): App {
     retryPending() {
       // Corre en un temporizador del proceso principal: nunca debe lanzar.
       try {
-        return ready === null ? { published: [], pending: [] } : ready.publisher.retryPending();
+        if (ready === null) return { published: [], pending: [] };
+        const outcome = ready.publisher.retryPending();
+        void executive.run();
+        return outcome;
       } catch {
         return { published: [], pending: [] };
       }

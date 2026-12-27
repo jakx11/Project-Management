@@ -41,6 +41,10 @@ export interface SetupState {
   theme: 'dark' | 'light';
   /** La persona escondió la barra lateral (se recuerda por persona, como el tema). */
   sidebarCollapsed: boolean;
+  /** Este equipo publica el reporte ejecutivo en la carpeta del equipo (apagado al instalar). */
+  executiveReport?: boolean;
+  /** La última escritura del reporte ejecutivo falló; la app reintenta sola. */
+  executiveReportFailed?: boolean;
   author: string;
   /** Versión de la app empaquetada (la lee el proceso principal). */
   appVersion: string;
@@ -118,6 +122,8 @@ export interface Client {
   /** Reporte HTML (spec cambios-2-4, CR-12): el principal arma el archivo y pide dónde guardarlo. */
   report: {
     saveHtml(args: { name: string; content: ReportContent }): Promise<Result<{ saved: boolean }>>;
+    /** El reporte ejecutivo del equipo, guardado donde la persona elija. */
+    saveExecutiveHtml(): Promise<Result<{ saved: boolean }>>;
   };
   /** Guardar o descartar el PDF que se está viendo. Cancelar el cuadro = `{ saved: false }` y sigue disponible. */
   pdf: {
@@ -130,6 +136,8 @@ export interface Client {
     setTheme(theme: 'dark' | 'light'): Promise<Result<null>>;
     setSidebar(collapsed: boolean): Promise<Result<null>>;
     setSubfolder(name: string): Promise<Result<null>>;
+    /** Enciende o apaga que este equipo publique el reporte ejecutivo en la carpeta del equipo. */
+    setExecutiveReport(on: boolean): Promise<Result<null>>;
   };
   projects: {
     list(): Promise<Result<ProjectSummary[]>>;

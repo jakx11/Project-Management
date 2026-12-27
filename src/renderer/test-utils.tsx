@@ -23,7 +23,14 @@ export function fakeClient(overrides: Overrides = {}): Client {
       ]),
     ) as Client[G];
   return {
-    setup: group('setup', ['getState', 'chooseTeamFolder', 'setTheme', 'setSidebar', 'setSubfolder']),
+    setup: group('setup', [
+      'getState',
+      'chooseTeamFolder',
+      'setTheme',
+      'setSidebar',
+      'setSubfolder',
+      'setExecutiveReport',
+    ]),
     projects: group('projects', ['list', 'proposeId', 'create', 'get', 'update', 'reassignId', 'delete']),
     drafts: group('drafts', ['save', 'get', 'discard']),
     params: group('params', ['get', 'save']),
@@ -38,6 +45,7 @@ export function fakeClient(overrides: Overrides = {}): Client {
     transfer: group('transfer', ['exportExcel', 'exportPdf']),
     report: {
       saveHtml: () => ok({ saved: true }),
+      saveExecutiveHtml: () => ok({ saved: true }),
       ...overrides.report,
     } as Client['report'],
     pdf: {

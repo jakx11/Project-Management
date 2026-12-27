@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initialDocument } from '../modules/energy-plants/domain/initial';
 import { publishedCopyV1Schema, type PublishedCopyV1 } from '../modules/pmo/main/published-copy';
 import { pmoMigrations } from '../modules/pmo/main/schema';
@@ -163,6 +163,7 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
       ['a\u0000b'],
       ['uno', 'dos'],
     ],
+    'setup.setExecutiveReport': [[], ['x'], [1], [null], ['true'], [true, false]],
     'projects.list': [[1]],
     'projects.proposeId': [['P-001']],
     'projects.create': [[], ['P-1', {}], [null, {}], ['P-001']],
@@ -293,6 +294,7 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     ],
     'pdf.save': [[], ['x'], [{}], [{ id: '' }], [{ id: 'a', path: 'C:\\salida.pdf' }]],
     'pdf.discard': [[], ['x'], [{}], [{ id: '' }]],
+    'report.saveExecutiveHtml': [['x'], [{}]],
     'report.saveHtml': [
       [],
       [{}],
@@ -303,8 +305,8 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     ],
   };
 
-  it('la tabla cubre las 38 operaciones del contrato', () => {
-    expect(OPERATIONS).toHaveLength(38);
+  it('la tabla cubre las 40 operaciones del contrato', () => {
+    expect(OPERATIONS).toHaveLength(40);
     expect(Object.keys(BAD).sort()).toEqual([...OPERATIONS].sort());
   });
 
@@ -911,6 +913,8 @@ describe('recorrido completo por window.pulse', () => {
       teamFolderAvailable: false,
       theme: 'dark',
       sidebarCollapsed: false,
+      executiveReport: false,
+      executiveReportFailed: false,
       author: 'ana.perez',
       appVersion: '0.1.0',
       dbState: 'ok',
@@ -3205,5 +3209,86 @@ describe('plantas por window.pulse (CA-01, CA-14, CA-15, CA-22)', () => {
       code: 'CannotWrite',
     });
     expect(DATA_CHANGING_OPERATIONS).not.toContain('plant.exportExcel');
+  });
+});
+
+describe('reporte ejecutivo (spec reporte-ejecutivo, criterios 7, 8 y 9)', () => {
+  const file = () => path.join(team, 'Reporte ejecutivo.html');
+  const publishOne = async () => {
+    await ok('setup.chooseTeamFolder');
+    await ok('projects.create', 'P-001', COPY.data.general);
+  };
+
+  it('viene apagado al instalar: no escribe nada aunque haya proyectos publicados', async () => {
+    await publishOne();
+    expect(await ok('setup.getState')).toMatchObject({
+      executiveReport: false,
+      executiveReportFailed: false,
+    });
+    app.retryPending();
+    await new Promise((r) => setTimeout(r, 150));
+    expect(existsSync(file())).toBe(false);
+  });
+
+  it('al encenderlo escribe «Reporte ejecutivo.html» en la carpeta del equipo y lo recuerda', async () => {
+    await publishOne();
+    await ok('setup.setExecutiveReport', true);
+    expect(readFileSync(file(), 'utf8')).toContain('P-001');
+    expect(await ok('setup.getState')).toMatchObject({ executiveReport: true });
+  });
+
+  it('se actualiza tras publicar otro proyecto', async () => {
+    await publishOne();
+    await ok('setup.setExecutiveReport', true);
+    await ok('projects.create', 'P-002', COPY.data.general);
+    await vi.waitFor(() => expect(readFileSync(file(), 'utf8')).toContain('P-002'));
+  });
+
+  it('apagado, un cambio no lo toca', async () => {
+    await publishOne();
+    await ok('setup.setExecutiveReport', true);
+    await ok('setup.setExecutiveReport', false);
+    const before = readFileSync(file(), 'utf8');
+    await ok('projects.create', 'P-002', COPY.data.general);
+    await new Promise((r) => setTimeout(r, 150));
+    expect(readFileSync(file(), 'utf8')).toBe(before);
+  });
+
+  it('si la escritura falla, el estado avisa y el ciclo de reintento lo arregla', async () => {
+    await publishOne();
+    mkdirSync(file()); // una carpeta con ese nombre impide el renombrado
+    await ok('setup.setExecutiveReport', true);
+    expect(await ok('setup.getState')).toMatchObject({ executiveReport: true, executiveReportFailed: true });
+    expect(readdirSync(team).filter((n) => n.startsWith('~$'))).toEqual([]);
+    rmSync(file(), { recursive: true });
+    app.retryPending();
+    await vi.waitFor(async () =>
+      expect(await ok('setup.getState')).toMatchObject({ executiveReportFailed: false }),
+    );
+    expect(readFileSync(file(), 'utf8')).toContain('P-001');
+  });
+
+  it('guardar a mano: pide dónde, escribe el mismo reporte y no depende del interruptor', async () => {
+    await publishOne();
+    pdfChoice = path.join(dir, 'a-mano.html');
+    expect(await ok('report.saveExecutiveHtml')).toEqual({ saved: true });
+    expect(pdfNames).toContain('Reporte ejecutivo.html');
+    expect(readFileSync(pdfChoice, 'utf8')).toContain('P-001');
+    expect(existsSync(file())).toBe(false);
+  });
+
+  it('guardar a mano: cancelar no escribe; sin carpeta o con destino imposible responde sin rutas', async () => {
+    pdfChoice = path.join(dir, 'a-mano.html');
+    expect(await app.handle('report.saveExecutiveHtml', [])).toMatchObject({
+      ok: false,
+      code: 'NoTeamFolder',
+    });
+    await publishOne();
+    pdfChoice = null;
+    expect(await ok('report.saveExecutiveHtml')).toEqual({ saved: false });
+    pdfChoice = path.join(dir, 'no-existe', 'r.html');
+    const failed = await app.handle('report.saveExecutiveHtml', []);
+    expect(failed).toMatchObject({ ok: false, code: 'ReportNotSaved' });
+    expect(JSON.stringify(failed)).not.toContain('no-existe');
   });
 });

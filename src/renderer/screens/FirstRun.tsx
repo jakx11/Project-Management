@@ -6,6 +6,7 @@ import { Dialog } from '../ui/Dialog';
 import { FolderIcon, StateIcon } from '../ui/icons';
 import { PageHeader } from '../ui/PageHeader';
 import { Pill } from '../ui/Pill';
+import { ExecutiveReportSetting } from './ExecutiveReportSetting';
 import { subfolderProblem } from '../../shared/ipc/subfolder';
 
 // Primera vez (boceto primera-vez.html, CA-30): ¿dónde publica la app las copias de mis proyectos?
@@ -247,6 +248,9 @@ export function FirstRun({
           </li>
         </ol>
       </section>
+      {available ? (
+        <ExecutiveReportSetting client={client} on={state.executiveReport === true} onChanged={onChanged} />
+      ) : null}
       <div className="empty section-gap">
         <p>
           Aquí aparecerán sus proyectos. Si tenía proyectos en otro equipo, podrá recuperarlos cuando la
