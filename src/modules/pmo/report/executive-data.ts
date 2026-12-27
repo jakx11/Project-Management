@@ -1,0 +1,128 @@
+// Datos del reporte ejecutivo (spec reporte-ejecutivo): puros, sin reloj ni disco. No inventan reglas: salud,
+// avance, presupuesto, riesgos y próximo Punto de Control salen de `summarize` y `riskMatrix`, los del Tablero.
+import { riskMatrix, summarize } from '../portfolio/aggregate';
+import { NO_FILTERS } from '../portfolio/aggregate-types';
+import type { PortfolioProject } from '../portfolio/model';
+import type { HealthStatus } from '../domain/types';
+
+export type RouteMark = 'A' | 'P' | '';
+
+export interface ExecutiveMatrixCell {
+  /** Probabilidad y impacto de 1 a 5. */
+  p: number;
+  i: number;
+  /** Cuántos riesgos vigentes caen en la celda. */
+  n: number;
+  z: 'Bajo' | 'Medio' | 'Alto';
+}
+
+export interface ExecutivePlantStep {
+  n: number;
+  name: string;
+  done: number;
+  active: number;
+  gateReady: boolean;
+}
+
+export interface ExecutiveProject {
+  /** ID mostrado (el de la lista de proyectos). */
+  key: string;
+  name: string;
+  health: HealthStatus;
+  phase: string | null;
+  /** `null` = sin dato: no entra en el promedio. */
+  progressPct: number | null;
+  executedPct: number | null;
+  approvedUsd: number | null;
+  executedUsd: number | null;
+  highRisks: number;
+  /** Próximo PC; `null` en una planta, sin clasificar o con todos aprobados. */
+  nextPc: { n: number; date: string | null; days: number | null } | null;
+  /** Siete marcas (aprobado, próximo, sin llegar); `null` en una planta o sin clasificar. */
+  route: RouteMark[] | null;
+  matrix: ExecutiveMatrixCell[];
+  plant: { steps: ExecutivePlantStep[] } | null;
+}
+
+export interface ExecutiveData {
+  cutoff: string;
+  /** Texto de la hora de generación, ya en hora local: no entra en la huella de los datos. */
+  generatedLabel: string;
+  projects: ExecutiveProject[];
+}
+
+export interface ExecutiveOptions {
+  cutoff: string;
+  generatedLabel: string;
+}
+
+const DAY_MS = 86_400_000;
+const dayNumber = (iso: string): number => {
+  const [y = 0, m = 1, d = 1] = iso.split('-').map(Number);
+  return Date.UTC(y, m - 1, d) / DAY_MS;
+};
+
+export function buildExecutiveData(
+  portfolio: PortfolioProject[],
+  { cutoff, generatedLabel }: ExecutiveOptions,
+): ExecutiveData {
+  const opts = { cutoff, filters: NO_FILTERS, includeClosed: false };
+  const summary = summarize(portfolio, opts);
+  const byKey = new Map(portfolio.map((p) => [p.key, p]));
+  const projects = summary.rows.map((row): ExecutiveProject => {
+    const source = byKey.get(row.key);
+    const next = row.nextControlPoint;
+    const pc = next.kind === 'next' && next.n !== null ? next : null;
+    const nextPc =
+      pc === null || pc.n === null
+        ? null
+        : {
+            n: pc.n,
+            date: pc.plannedDate,
+            days: pc.plannedDate === null ? null : dayNumber(pc.plannedDate) - dayNumber(cutoff),
+          };
+    const route: RouteMark[] | null =
+      row.isPlant || next.kind === 'none'
+        ? null
+        : Array.from({ length: 7 }, (_, i): RouteMark => {
+            if (next.kind === 'allApproved') return 'A';
+            const n = next.n ?? 8;
+            return i + 1 < n ? 'A' : i + 1 === n ? 'P' : '';
+          });
+    const matrix =
+      source === undefined
+        ? []
+        : riskMatrix([source], opts)
+            .cells.filter((c) => c.count > 0)
+            .map((c): ExecutiveMatrixCell => ({ p: c.probability, i: c.impact, n: c.count, z: c.zone }))
+            .sort((a, b) => b.p * b.i - a.p * a.i);
+    return {
+      key: row.key,
+      name: row.name,
+      health: row.health,
+      phase: row.phase,
+      progressPct: row.progressPct,
+      executedPct: row.executedPct,
+      approvedUsd: row.approvedBudgetUsd,
+      executedUsd: row.executedBudgetUsd,
+      highRisks: row.highRisks,
+      nextPc,
+      route,
+      matrix,
+      plant:
+        row.plant === null
+          ? null
+          : {
+              steps: row.plant.steps.map((s) => ({
+                n: s.n,
+                name: s.name,
+                done: s.done,
+                active: s.active,
+                gateReady: s.gateReady,
+              })),
+            },
+    };
+  });
+  projects.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  return { cutoff, generatedLabel, projects };
+}
