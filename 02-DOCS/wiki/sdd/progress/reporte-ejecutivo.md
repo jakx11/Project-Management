@@ -36,7 +36,7 @@ Spec: `../specs/reporte-ejecutivo.md`. Plan: `../plans/reporte-ejecutivo.md`. Pu
 
 ## Panel de cierre (correctness, security, tests)
 
-El comando `npx @ericrisco/rsc@4.2.8 review ledger panel …` fue bloqueado por el clasificador de permisos; el panel se hizo con tres subagentes revisores (`refuter-correctness`, `refuter-security`, `refuter-tests`).
+El panel se hizo con tres subagentes revisores (`refuter-correctness`, `refuter-security`, `refuter-tests`) y quedó registrado en el ledger con `npx @ericrisco/rsc@4.2.8 review ledger panel reporte-ejecutivo/closing --lenses correctness,security,tests` sobre el commit `e44bedc` (ronda 1 de 3).
 
 - Correctness: la ruta PC marcaba aprobado un PC que no aplica → corregido (estado «n/a»); huella en memoria no detectaba archivo borrado → ahora se compara con el disco; temporal de nombre fijo → lleva el proceso. Fase fuera del catálogo no se grafica: no alcanzable por el tipo, sin cambio.
 - Security: sin hallazgos importantes. Notas menores aceptadas: enlace simbólico con el nombre del temporal y huella leída de un archivo compartido (mismo permiso de escritura ya basta para cambiar el reporte).
