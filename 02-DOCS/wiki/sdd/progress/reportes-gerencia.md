@@ -77,3 +77,19 @@ futura marcada «Vencido» (`9a058c6`) y la curva ilegible a 375 px.
   añadida después baja el real y puede poner el semáforo en rojo. Recomendación: comparar solo las que tienen línea
   base, o decirlo en el reporte.
 - **Deshacer sin tareas:** si al deshacer el cronograma queda vacío, el registro de ese día se conserva.
+
+## T07 — Reporte de Proyecto (2026-12-27)
+
+Operación `report.project`: con un proyecto elegido, «Exportar reporte» de la pestaña Proyecto da HTML o PDF desde el
+principal, con el corte de la pestaña. Sin proyecto elegido sigue la hoja de la pestaña.
+
+- **Sin «avance planificado»** (el boceto lo mostraba): el Tablero no recibe las tareas del cronograma.
+- En PDF no salen las señales de salud ni los hitos: van en el detalle plegado del HTML.
+- El reporte no lleva comentario para el comité (la spec lo pide solo en el de cronograma).
+- Las reglas de papel pasaron a `PRINT_BASE` del armazón, compartidas con el de cronograma.
+- La transferencia que muestra la pestaña no entra en este reporte; tiene sus propias actas.
+
+
+Revisión (nivel 1, un revisor): los Puntos de Control del reporte salían solo del próximo y podían contradecir a la
+pestaña; ahora ambos usan `portfolio/pc-state.ts`. Se añadió la prueba del botón PDF. El reporte del portafolio
+conserva sus marcas de siempre (mismo comportamiento que en la 2.5.0; ahí vale la misma observación).
