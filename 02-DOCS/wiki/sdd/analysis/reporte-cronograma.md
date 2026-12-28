@@ -65,3 +65,10 @@ El usuario pidió la misma línea ejecutiva en todo reporte, HTML o PDF. El HTML
 | Excel | Datos | Sin cambios |
 
 Cada reporte lleva su boceto antes de su spec.
+
+## Aprobado (2026-12-27)
+
+El usuario aprobó el boceto del cronograma, el alcance ampliado (incluido el PDF del portafolio) y las
+recomendaciones: curva real estimada más registro en cada guardado; comentario para el comité que no se
+guarda; semáforo rojo con el fin corrido más de 14 días o el avance 10 puntos o más por debajo, ámbar
+con cualquier atraso menor y verde en plan. Faltan los bocetos de los demás reportes.
