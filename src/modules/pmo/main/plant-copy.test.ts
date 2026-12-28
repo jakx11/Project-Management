@@ -194,9 +194,9 @@ describe('publicar, recuperar y el Tablero (CA-14, CA-15, CA-22)', () => {
   const recovery = () =>
     createRecovery({ repo, author: 'ana.perez', teamFolder: () => team, plant: fakePlantPort });
 
-  it('cada guardado publica la v4 y recuperar restaura la planta completa', () => {
+  it('cada guardado publica la planta (v4; v6 con historial) y recuperar restaura la planta completa', () => {
     expect(JSON.parse(readFileSync(copyFile('P-001'), 'utf8'))).toMatchObject({
-      meta: { schemaVersion: 4 },
+      meta: { schemaVersion: 6 },
       data: { plant },
     });
     expect(repo.get('P-001')?.publicationStatus).toBe('Publicado');

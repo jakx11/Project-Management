@@ -18,7 +18,8 @@ import type {
 } from '../model';
 import { COPY_SECTIONS, SECTIONS } from '../model';
 import type { CopyData } from './published-copy';
-import type { KeyDate, PhaseNumber, ScheduleData, Task } from '../schedule/types';
+import { progressRecord } from '../schedule/history';
+import type { IsoDay, KeyDate, PhaseNumber, ProgressRecord, ScheduleData, Task } from '../schedule/types';
 import { transferSchema } from '../transfer/schema';
 import type { TransferData } from '../transfer/types';
 
@@ -83,6 +84,9 @@ export interface ProjectRepository {
   ): RepoResult<null>;
   /** Escribe la sección y borra su borrador en **una** transacción (plan, T011). */
   updateSection<S extends Section>(id: string, section: S, rows: SectionRows[S]): RepoResult<Project>;
+  /** Anota en el historial el avance del cronograma guardado, en el día `day` (uno por día: el último manda). Sin
+   * tareas no anota nada. */
+  recordProgress(id: string, day: IsoDay): void;
   saveSnapshot(id: string, paramsSnapshot: TeamParams, lastLevel: Level | null): RepoResult<null>;
   setPublication(id: string, status: PublicationStatus, publishedAt: string | null): RepoResult<null>;
   /** Cambia el ID (solo para resolver un choque, CA-26): cascada a las tablas hijas, mueve los borradores y
@@ -97,6 +101,8 @@ export interface ProjectRepository {
     data: CopyData & {
       transfer?: TransferData | null;
       plant?: PlantDocument | null;
+      /** Historial de la copia; sin él (copias 1 a 5) se conserva el de la app. */
+      history?: ProgressRecord[] | undefined;
       /** La copia trae un Levantamiento ilegible: se conserva el de la app o nace vacío. */
       plantUnreadable?: boolean;
     },
@@ -527,6 +533,23 @@ export function createProjectRepository(
     }
   };
 
+  const readHistory = (id: string): ProgressRecord[] =>
+    (
+      db
+        .prepare(
+          'SELECT day, planned_pct, actual_pct FROM schedule_history WHERE project_id = ? ORDER BY day',
+        )
+        .all(id) as { day: string; planned_pct: number | null; actual_pct: number }[]
+    ).map((r) => ({ day: r.day, plannedPct: r.planned_pct, actualPct: r.actual_pct }));
+
+  const writeHistory = (id: string, records: readonly ProgressRecord[]): void => {
+    const insert = db.prepare(
+      `INSERT INTO schedule_history (project_id, day, planned_pct, actual_pct) VALUES (?, ?, ?, ?)
+       ON CONFLICT (project_id, day) DO UPDATE SET planned_pct = excluded.planned_pct, actual_pct = excluded.actual_pct`,
+    );
+    for (const r of records) insert.run(id, r.day, r.plannedPct, r.actualPct);
+  };
+
   const writeGeneral = (id: string, general: GeneralData): void => {
     const sets = GENERAL_COLUMNS.map(([, column]) => `${column} = ?`).join(', ');
     // Un registro sin modo (importación, borrador viejo) se guarda «con»: la columna no admite nulo.
@@ -540,8 +563,10 @@ export function createProjectRepository(
   const load = (id: string, complete: boolean): Project | null => {
     const row = db.prepare('SELECT * FROM project WHERE id = ?').get(id) as Row | undefined;
     if (row === undefined) return null;
+    const history = readHistory(id);
     return {
       id,
+      ...(history.length === 0 ? {} : { history }),
       general: {
         ...fromColumns<GeneralData>(row, GENERAL_COLUMNS),
         scheduleMode: row.schedule_mode === 'sin' ? 'sin' : 'con',
@@ -668,6 +693,12 @@ export function createProjectRepository(
       return ok(get(id) as Project);
     },
 
+    recordProgress(id, day) {
+      if (!exists(id)) return;
+      const record = progressRecord(readSchedule(id).tasks, day);
+      if (record !== null) writeHistory(id, [record]);
+    },
+
     saveSnapshot(id, paramsSnapshot, lastLevel) {
       if (!exists(id)) return notFound;
       db.prepare('UPDATE project SET params_snapshot = ?, last_level = ? WHERE id = ?').run(
@@ -725,6 +756,7 @@ export function createProjectRepository(
         // Antes de borrar: el borrado del proyecto se lleva su Levantamiento.
         const local = db.prepare('SELECT document, updated_at FROM plant WHERE project_id = ?').get(id) as
           { document: string; updated_at: string } | undefined;
+        const history = data.history ?? readHistory(id);
         db.prepare('DELETE FROM project WHERE id = ?').run(id);
         db.prepare('DELETE FROM draft WHERE substr(form_key, 1, ?) = ?').run(prefix.length, prefix);
         db.prepare(
@@ -734,6 +766,7 @@ export function createProjectRepository(
         for (const section of COPY_SECTIONS) {
           (writers[section] as (id: string, rows: SectionRows[Section]) => void)(id, data[section]);
         }
+        writeHistory(id, history);
         // La novena sección: una copia v1 o v2 no la trae y el proyecto queda sin transferencia.
         writeTransfer(id, data.transfer ?? null);
         // Un Levantamiento ilegible no convierte la planta en otra cosa: queda el de la app o uno vacío.

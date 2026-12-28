@@ -223,6 +223,17 @@ ALTER TABLE test_case ADD COLUMN scheduled_date TEXT;
 ALTER TABLE test_case ADD COLUMN executed_date TEXT;
 `;
 
+// v8: historial del avance (spec reportes-gerencia, CR-05). **Solo agrega una tabla**: un registro por proyecto y día.
+const V8 = `
+CREATE TABLE schedule_history (
+  project_id TEXT NOT NULL REFERENCES project (id) ON DELETE CASCADE ON UPDATE CASCADE,
+  day TEXT NOT NULL,
+  planned_pct REAL CHECK (planned_pct IS NULL OR planned_pct BETWEEN 0 AND 100),
+  actual_pct REAL NOT NULL CHECK (actual_pct BETWEEN 0 AND 100),
+  PRIMARY KEY (project_id, day)
+) STRICT;
+`;
+
 /** Migraciones del módulo PMO, en orden. v0 = base vacía (no hay versión anterior con datos). */
 export const pmoMigrations: readonly Migration[] = [
   { version: 1, description: 'esquema inicial del proyecto PMO', up: (db) => db.exec(V1) },
@@ -257,5 +268,10 @@ export const pmoMigrations: readonly Migration[] = [
     version: 7,
     description: 'fechas programada y de ejecución de las pruebas (las existentes quedan sin fecha)',
     up: (db) => db.exec(V7),
+  },
+  {
+    version: 8,
+    description: 'historial del avance del cronograma (tabla nueva; empieza vacía)',
+    up: (db) => db.exec(V8),
   },
 ];

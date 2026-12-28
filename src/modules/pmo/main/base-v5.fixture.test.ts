@@ -40,7 +40,7 @@ describe('ejemplo fixtures/base-v5/pulse.db (8a)', () => {
     copyFileSync(file, FIXTURE);
   });
 
-  it('abre en la versión 5 y migra a la 7 sin perder ni cambiar nada; ningún proyecto es planta', () => {
+  it('abre en la versión 5 y migra a la 8 sin perder ni cambiar nada; ningún proyecto es planta', () => {
     const file = path.join(dir, 'pulse.db');
     copyFileSync(FIXTURE, file);
     const db = openDatabase(file);
@@ -54,12 +54,14 @@ describe('ejemplo fixtures/base-v5/pulse.db (8a)', () => {
     seedBaseV5(fresh);
     expect(before).toEqual(dumpAll(fresh));
 
-    expect(migrate(db, pmoMigrations)).toEqual({ ok: true, from: 5, to: 7 });
+    expect(migrate(db, pmoMigrations)).toEqual({ ok: true, from: 5, to: 8 });
 
     const after = dumpAll(db);
     expect(after.tables.plant).toEqual([]);
-    const rest = Object.fromEntries(Object.entries(after.tables).filter(([table]) => table !== 'plant'));
-    // La v7 suma dos columnas vacías a las pruebas.
+    const rest = Object.fromEntries(
+      Object.entries(after.tables).filter(([table]) => !['plant', 'schedule_history'].includes(table)),
+    );
+    // La v8 suma la tabla vacía del historial; la v7 suma dos columnas vacías a las pruebas.
     const test_case = before.tables.test_case?.map((row) => ({
       ...(row as object),
       scheduled_date: null,

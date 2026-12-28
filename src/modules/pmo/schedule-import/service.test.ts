@@ -98,6 +98,7 @@ beforeEach(() => {
     repo: {
       get: (id) => repo.get(id),
       getDraft: (key) => repo.getDraft(key),
+      recordProgress: (id, day) => repo.recordProgress(id, day),
       writeImport: (items) => {
         writes.push(items);
         if (writeImportFails) throw new Error('disco');

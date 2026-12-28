@@ -44,6 +44,7 @@ const PMO_TABLES = [
   'project',
   'raid_item',
   'schedule',
+  'schedule_history',
   'schedule_key_date',
   'schedule_task',
   'schema_version',
@@ -83,12 +84,12 @@ function seedProject(db: DatabaseSync, id = 'P-001'): void {
 }
 
 describe('migraciones — esquema PMO (constitución 8a)', () => {
-  it('CA-19: una base vacía (v0) migra a la versión actual (7) con las 15 tablas del esquema', () => {
+  it('CA-19: una base vacía (v0) migra a la versión actual (8) con las 16 tablas del esquema', () => {
     const db = openDb();
     expect(currentVersion(db)).toBe(0);
-    expect(migrate(db, pmoMigrations)).toEqual({ ok: true, from: 0, to: 7 });
+    expect(migrate(db, pmoMigrations)).toEqual({ ok: true, from: 0, to: 8 });
     expect(tables(db)).toEqual(PMO_TABLES);
-    expect(currentVersion(db)).toBe(7);
+    expect(currentVersion(db)).toBe(8);
   });
 
   it('CA-19: lo guardado sigue ahí tras cerrar, reabrir y volver a migrar (sin pérdida)', () => {
@@ -98,7 +99,7 @@ describe('migraciones — esquema PMO (constitución 8a)', () => {
     writer.close();
 
     const reader = openDb();
-    expect(migrate(reader, pmoMigrations)).toEqual({ ok: true, from: 7, to: 7 });
+    expect(migrate(reader, pmoMigrations)).toEqual({ ok: true, from: 8, to: 8 });
     expect(reader.prepare('SELECT name, approved_budget_usd FROM project').get()).toEqual({
       name: 'Modernización SCADA',
       approved_budget_usd: 420000,

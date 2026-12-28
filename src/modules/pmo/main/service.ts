@@ -363,10 +363,12 @@ export function createProjectService(deps: ProjectServiceDeps): ProjectService {
             ],
           };
         syncPlant(project, plant);
+        repo.recordProgress(id, today());
         return refresh(id);
       }
       const updated = repo.updateSection(id, section, value);
       if (!updated.ok) return { ok: false, code: updated.code };
+      if (section === 'schedule') repo.recordProgress(id, today());
       return refresh(id);
     },
 

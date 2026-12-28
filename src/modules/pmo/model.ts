@@ -1,6 +1,7 @@
 // Datos capturados de un proyecto (paquete §3.1 + Patrocinador, Ubicación y «Ancla afectada»). Solo tipos:
 // los comparten el proceso principal y la interfaz. Lo calculado (nivel, salud…) no vive aquí: lo deriva el
 // dominio al leer.
+import type { ProgressRecord } from './schedule/types';
 import type { PlantDocument } from '../../shared/plant/types';
 import type { BenefitType } from './domain/benefits';
 import type { ControlPointNumber, CyberOtConformity, Decision } from './domain/control-points';
@@ -151,6 +152,8 @@ export const COPY_SECTIONS: readonly Exclude<Section, 'transfer' | 'plant'>[] = 
 
 export interface Project extends SectionRows {
   id: string;
+  /** Historial del avance, por día ascendente; ausente si no hay ninguno. */
+  history?: ProgressRecord[];
   publicationStatus: PublicationStatus;
   lastPublishedAt: string | null;
   /** Parámetros con que se calculó la última vez, y el nivel que dio (CA-27, copia publicada). */

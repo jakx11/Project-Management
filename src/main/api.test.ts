@@ -1932,7 +1932,7 @@ describe('«hoy» local único en el proceso principal (D-12, pmo-cronograma §4
   });
 });
 
-describe('CR-18, CT-19: respaldo previo a migrar a la v7 (D-7)', () => {
+describe('CR-18, CT-19: respaldo previo a migrar a la v8 (D-7)', () => {
   const dbPath = () => path.join(userData, 'pulse.db');
   const backups = () => readdirSync(userData).filter((f) => f.startsWith('pulse.antes-'));
 
@@ -1964,24 +1964,24 @@ describe('CR-18, CT-19: respaldo previo a migrar a la v7 (D-7)', () => {
     return dump;
   }
 
-  it('CT-19: base v3 → existe el respaldo «antes-v7» idéntico al original y la base queda en v7', async () => {
+  it('CT-19: base v3 → existe el respaldo «antes-v8» idéntico al original y la base queda en v8', async () => {
     const original = writeBaseV3();
 
     app = start();
 
     expect(await ok('setup.getState')).toMatchObject({ dbState: 'ok' });
     expect(backups()).toEqual([backupName(new Date(clock))]);
-    expect(backups()[0]).toMatch(/^pulse\.antes-v7-\d{4}-\d{2}-\d{2}-\d{6}\.db$/);
+    expect(backups()[0]).toMatch(/^pulse\.antes-v8-\d{4}-\d{2}-\d{2}-\d{6}\.db$/);
     const copy = new DatabaseSync(path.join(userData, backups()[0] as string), { readOnly: true });
     expect(dumpAll(copy)).toEqual(original);
     copy.close();
     const db = new DatabaseSync(dbPath(), { readOnly: true });
-    expect(db.prepare('SELECT version FROM schema_version WHERE id = 1').get()).toEqual({ version: 7 });
+    expect(db.prepare('SELECT version FROM schema_version WHERE id = 1').get()).toEqual({ version: 8 });
     db.close();
     expect(await ok('projects.list')).toHaveLength(2);
   });
 
-  it('T509: base v4 → existe el respaldo «antes-v7» idéntico al original y la base queda en v7 con los proyectos «con»', async () => {
+  it('T509: base v4 → existe el respaldo «antes-v8» idéntico al original y la base queda en v8 con los proyectos «con»', async () => {
     app.close();
     for (const f of ['', '-wal', '-shm']) rmSync(`${dbPath()}${f}`, { force: true });
     const seeded = openDatabase(dbPath());
@@ -1998,7 +1998,7 @@ describe('CR-18, CT-19: respaldo previo a migrar a la v7 (D-7)', () => {
     expect(dumpAll(copy)).toEqual(original);
     copy.close();
     const db = new DatabaseSync(dbPath(), { readOnly: true });
-    expect(db.prepare('SELECT version FROM schema_version WHERE id = 1').get()).toEqual({ version: 7 });
+    expect(db.prepare('SELECT version FROM schema_version WHERE id = 1').get()).toEqual({ version: 8 });
     db.close();
     expect(await ok('projects.list')).toHaveLength(2);
   });
@@ -2038,7 +2038,7 @@ describe('CR-18, CT-19: respaldo previo a migrar a la v7 (D-7)', () => {
     expect(backups()).toEqual([]);
   });
 
-  it('base v2 → existe el respaldo con el contenido del original y la base queda en v7', async () => {
+  it('base v2 → existe el respaldo con el contenido del original y la base queda en v8', async () => {
     const original = writeBaseV2();
 
     app = start();
@@ -2049,7 +2049,7 @@ describe('CR-18, CT-19: respaldo previo a migrar a la v7 (D-7)', () => {
     expect(dumpAll(copy)).toEqual(original);
     copy.close();
     const db = new DatabaseSync(dbPath(), { readOnly: true });
-    expect(db.prepare('SELECT version FROM schema_version WHERE id = 1').get()).toEqual({ version: 7 });
+    expect(db.prepare('SELECT version FROM schema_version WHERE id = 1').get()).toEqual({ version: 8 });
     db.close();
     expect(await ok('projects.list')).toHaveLength(2);
   });
@@ -2156,12 +2156,12 @@ describe('CR-28, CR-47: la copia publicada lleva cronograma y referencia, y se r
     await ok('projects.update', 'P-001', 'schedule', scheduleData);
   }
 
-  it('CR-28: guardar publica una copia v2 con el cronograma y la referencia', async () => {
+  it('CR-28: guardar publica una copia v6 con el cronograma y la referencia', async () => {
     await projectWithBoth();
 
     const copy = readCopyFile('P-001');
 
-    expect(copy.meta.schemaVersion).toBe(2);
+    expect(copy.meta.schemaVersion).toBe(6);
     expect(copy.data.schedule).toEqual(scheduleData);
     expect(copy.data.milestones).toEqual(COPY.data.milestones);
     expect(copy.data.general.scheduleProgressPct).toBe(40);
@@ -3109,14 +3109,14 @@ describe('plantas por window.pulse (CA-01, CA-14, CA-15, CA-22)', () => {
     expect(await origin()).toBe('Del Levantamiento');
   });
 
-  it('guardar el Levantamiento publica la v4, se ve en la lista y el Tablero y se recupera', async () => {
+  it('guardar el Levantamiento publica la planta, se ve en la lista y el Tablero y se recupera', async () => {
     await createPlant();
     const doc = initialDocument();
     const info = { ...doc.info, plantName: 'Planta de ejemplo' };
     await ok('projects.update', 'P-001', 'plant', { ...doc, info });
 
     expect(JSON.parse(copyText())).toMatchObject({
-      meta: { schemaVersion: 4 },
+      meta: { schemaVersion: 6 },
       data: { plant: { info: { plantName: 'Planta de ejemplo' } } },
     });
     expect(await ok('projects.list')).toEqual([expect.objectContaining({ isPlant: true })]);

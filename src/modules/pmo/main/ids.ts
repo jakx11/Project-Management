@@ -23,6 +23,7 @@ const IDENTITY_SCHEMAS: Readonly<Record<number, typeof copyIdentitySchema>> = {
   3: copyIdentitySchema,
   4: copyIdentitySchema,
   5: copyIdentitySchema,
+  6: copyIdentitySchema,
 };
 
 export function readPublishedIds(teamFolder: string): TeamFolderContent<CopyIdentity> {

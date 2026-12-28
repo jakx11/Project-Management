@@ -154,6 +154,7 @@ export function createRecovery({ repo, author, teamFolder, plant }: RecoveryDeps
               transfer: own.copy.transfer,
               plant: own.copy.plant,
               plantUnreadable: unreadable,
+              history: own.copy.history,
             },
             own.copy.paramsUsed,
             own.copy.meta.publishedAt,

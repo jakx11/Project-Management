@@ -24,6 +24,7 @@ import { DEFAULT_SOURCE, type TeamParamsRead } from './params';
 import {
   publishedCopyV1Schema,
   publishedCopyV2Schema,
+  publishedCopyV6Schema,
   upgradeV1,
   type PublishedCopy,
   type PublishedCopyV2,
@@ -1110,7 +1111,7 @@ describe('hitos y % de avance vigentes (T323, T324)', () => {
     expect(repo.get('P-001')?.schedule.tasks).toHaveLength(1);
   });
 
-  it('el cronograma guardado se publica en la copia v2 con lo vigente calculado', () => {
+  it('el cronograma guardado se publica en la copia v6 con lo vigente calculado', () => {
     created('P-001', { ...GOOD_BUDGET, executedBudgetUsd: 500 });
     setSchedule([dated('A', { durationDays: 4, progressPct: 25 })], { cutoffDate: '2027-02-15' });
 
@@ -1123,7 +1124,7 @@ describe('hitos y % de avance vigentes (T323, T324)', () => {
       progressSource: 'cronograma',
       milestonesSource: 'cronograma',
     });
-    expect(publishedCopyV2Schema.safeParse(copy).success).toBe(true);
+    expect(publishedCopyV6Schema.safeParse(copy).success).toBe(true);
   });
 
   it('un cronograma con errores no se guarda y no cambia nada', () => {

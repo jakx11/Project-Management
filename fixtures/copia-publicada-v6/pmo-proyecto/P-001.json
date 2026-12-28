@@ -1,0 +1,193 @@
+{
+  "meta": {
+    "module": "pmo-proyecto",
+    "schemaVersion": 6,
+    "projectId": "P-001",
+    "author": "ana",
+    "publishedAt": "2027-03-02T10:00:00Z",
+    "appVersion": "2.6.0"
+  },
+  "paramsUsed": {
+    "weights": {
+      "businessImpact": 15,
+      "budget": 12,
+      "techComplexity": 12,
+      "duration": 10,
+      "implementationComplexity": 10,
+      "dependencies": 10,
+      "operationalCriticality": 10,
+      "areasInvolved": 8,
+      "vendorCount": 8,
+      "residualRisk": 5
+    },
+    "budgetRanges": [
+      50000,
+      150000,
+      500000,
+      2000000
+    ],
+    "durationRanges": [
+      2,
+      4,
+      8,
+      14
+    ]
+  },
+  "computed": {
+    "level": null,
+    "weightedScore": null,
+    "health": null,
+    "nextControlPoint": null,
+    "scheduleProgressPct": null,
+    "progressSource": null,
+    "milestonesSource": "cronograma"
+  },
+  "data": {
+    "general": {
+      "name": "Proyecto inventado",
+      "businessOwner": null,
+      "itBusinessPartner": null,
+      "projectManager": null,
+      "sponsor": null,
+      "location": null,
+      "phase": null,
+      "status": null,
+      "startDate": null,
+      "plannedEndDate": null,
+      "approvedBudgetUsd": null,
+      "executedBudgetUsd": null,
+      "scheduleProgressPct": null,
+      "pendingDecision": null,
+      "statusComment": null,
+      "projectType": null
+    },
+    "classification": {
+      "factors": {
+        "businessImpact": null,
+        "techComplexity": null,
+        "implementationComplexity": null,
+        "dependencies": null,
+        "operationalCriticality": null,
+        "areasInvolved": null,
+        "vendorCount": null,
+        "residualRisk": null
+      },
+      "techChecklist": null,
+      "techForced": false,
+      "anchors": {
+        "cyber": null,
+        "ot": null,
+        "regulatory": null,
+        "continuity": null
+      }
+    },
+    "controlPoints": [
+      {
+        "n": 1,
+        "plannedDate": null,
+        "actualDate": null,
+        "decision": "Pendiente",
+        "approver": null,
+        "cyberOtConformity": "No aplica",
+        "notes": null
+      },
+      {
+        "n": 2,
+        "plannedDate": null,
+        "actualDate": null,
+        "decision": "Pendiente",
+        "approver": null,
+        "cyberOtConformity": "No aplica",
+        "notes": null
+      },
+      {
+        "n": 3,
+        "plannedDate": null,
+        "actualDate": null,
+        "decision": "Pendiente",
+        "approver": null,
+        "cyberOtConformity": "No aplica",
+        "notes": null
+      },
+      {
+        "n": 4,
+        "plannedDate": null,
+        "actualDate": null,
+        "decision": "Pendiente",
+        "approver": null,
+        "cyberOtConformity": "No aplica",
+        "notes": null
+      },
+      {
+        "n": 5,
+        "plannedDate": null,
+        "actualDate": null,
+        "decision": "Pendiente",
+        "approver": null,
+        "cyberOtConformity": "No aplica",
+        "notes": null
+      },
+      {
+        "n": 6,
+        "plannedDate": null,
+        "actualDate": null,
+        "decision": "Pendiente",
+        "approver": null,
+        "cyberOtConformity": "No aplica",
+        "notes": null
+      },
+      {
+        "n": 7,
+        "plannedDate": null,
+        "actualDate": null,
+        "decision": "Pendiente",
+        "approver": null,
+        "cyberOtConformity": "No aplica",
+        "notes": null
+      }
+    ],
+    "milestones": [],
+    "raid": [],
+    "tests": [],
+    "benefits": [],
+    "schedule": {
+      "cutoffDate": null,
+      "baseline": null,
+      "tasks": [
+        {
+          "id": "1",
+          "phase": 1,
+          "activity": "Actividad 1",
+          "owner": null,
+          "front": null,
+          "isMilestone": false,
+          "dependsOn": null,
+          "durationDays": null,
+          "plannedStart": null,
+          "plannedEnd": null,
+          "actualStart": null,
+          "actualEnd": null,
+          "baselineStart": null,
+          "baselineEnd": null,
+          "progressPct": 20,
+          "notes": null,
+          "acceptanceCriteria": null
+        }
+      ],
+      "keyDates": []
+    },
+    "transfer": null,
+    "history": [
+      {
+        "day": "2027-03-01",
+        "plannedPct": null,
+        "actualPct": 10
+      },
+      {
+        "day": "2027-03-02",
+        "plannedPct": null,
+        "actualPct": 20
+      }
+    ]
+  }
+}

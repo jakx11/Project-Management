@@ -19,6 +19,7 @@ coverage/
 !fixtures/base-v3/pulse.db
 !fixtures/base-v4/pulse.db
 !fixtures/base-v5/pulse.db
+!fixtures/base-v6/pulse.db
 
 # Sistema
 Thumbs.db

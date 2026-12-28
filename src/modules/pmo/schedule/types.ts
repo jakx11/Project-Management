@@ -67,6 +67,14 @@ export type TaskStatus = (typeof TASK_STATUSES)[number];
 export const KEY_DATE_STATUSES = ['Sin fecha', 'Sin actividad ligada', 'En fecha', 'Choque'] as const;
 export type KeyDateStatus = (typeof KEY_DATE_STATUSES)[number];
 
+/** Un punto del historial del avance: uno por día en que se guardó el cronograma (reportes-gerencia, CR-05). */
+export interface ProgressRecord {
+  day: IsoDay;
+  /** % de la línea base a ese día; `null` sin línea base. */
+  plannedPct: number | null;
+  actualPct: number;
+}
+
 /** Cronograma de un proyecto que aún no tiene ninguno. */
 export const EMPTY_SCHEDULE: Readonly<ScheduleData> = Object.freeze({
   cutoffDate: null,

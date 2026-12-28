@@ -32,7 +32,7 @@ export type ScheduleImportOutcome<T> =
   { ok: true; value: T } | { ok: false; code: ScheduleErrorCode; message?: string };
 
 export interface ScheduleImportServiceDeps {
-  repo: Pick<ProjectRepository, 'get' | 'getDraft' | 'writeImport'>;
+  repo: Pick<ProjectRepository, 'get' | 'getDraft' | 'writeImport' | 'recordProgress'>;
   /** `service.refresh`: recalcula, instantánea, «Pendiente de publicar» y publica. */
   refresh(id: string): ServiceResult<ProjectView>;
   /** Extensión y tamaño antes de leer bytes (`import/read-book.ts`). */
@@ -157,6 +157,7 @@ export function createScheduleImportService(deps: ScheduleImportServiceDeps): Sc
         } catch {
           return fail('Unexpected');
         }
+        deps.repo.recordProgress(id, deps.today());
 
         // Lo escrito ya está confirmado: el registro de deshacer y el cierre de la ranura van ANTES de publicar y armar
         // el resultado. `handle` sube la revisión en cuanto este manejador devuelve: el registro nace con el siguiente.

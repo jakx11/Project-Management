@@ -39,7 +39,7 @@ describe('ejemplo fixtures/base-v6/pulse.db (8a, CR-08)', () => {
     copyFileSync(file, FIXTURE);
   });
 
-  it('una base de la 2.3 migra a la 7 con las pruebas completas y sin fechas, y después las admite', () => {
+  it('una base de la 2.3 migra a la 8 con las pruebas completas y sin fechas, y después las admite', () => {
     const file = path.join(dir, 'pulse.db');
     copyFileSync(FIXTURE, file);
     const db = openDatabase(file);
@@ -47,7 +47,7 @@ describe('ejemplo fixtures/base-v6/pulse.db (8a, CR-08)', () => {
     const before = db.prepare('SELECT * FROM test_case ORDER BY project_id, position').all();
     expect(before.length).toBeGreaterThan(0);
 
-    expect(migrate(db, pmoMigrations)).toEqual({ ok: true, from: 6, to: 7 });
+    expect(migrate(db, pmoMigrations)).toEqual({ ok: true, from: 6, to: 8 });
     expect(db.prepare('SELECT * FROM test_case ORDER BY project_id, position').all()).toEqual(
       before.map((row) => ({ ...row, scheduled_date: null, executed_date: null })),
     );
