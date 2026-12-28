@@ -141,3 +141,16 @@ pestaña (CR-16, CR-17). El archivo que se publica solo en la carpeta del equipo
   la leyenda sin color y la prueba de cifras.
 - Controles: vitest 4011 (9 omitidas), e2e `portafolio reporte` 17/17, tsc, eslint, prettier. PDF de la app revisado
   (2 páginas). Auditoría de dependencias no ejecutada (no cambiaron).
+
+## T12 — 2026-12-28
+- status: complete
+- prueba: `e2e/reportes-todos.e2e.ts` — las cinco pestañas (Proyecto en sus dos variantes) y el cronograma, HTML y PDF
+  desde la app real; cada HTML en Edge sin red, claro y oscuro, a 1440 y 375 px, con filtro de gerente y corte.
+- fallos que encontró y quedaron corregidos: desborde a 375 px en Proyecto (encabezado y ruta de PC) y, latente, en el
+  cronograma (nombre con palabra larga); Gantt partido entre páginas; palabras partidas en las tablas impresas (desde
+  T10); `e2e/seguridad` esperaba 40 operaciones y son 44 (desde T07-T10); un archivo e2e de T11 sin formato.
+- límite: del PDF la prueba comprueba que se genera en A4 horizontal; su contenido se revisó a ojo (cronograma,
+  proyecto y plantas). No comprueba los filtros Archivo, Tipo, Nivel, Salud ni los de Plantas de punta a punta.
+- risk: tier 1 — 1 revisor, sin bloqueantes; corregidas 4 observaciones y 1 menor (datos presentes en Riesgos e Hitos,
+  Proyecto de una planta, detalle plegado exigido, comentario de la prueba ajustado).
+- controls: tests ✅ build ✅ (tsc, eslint, prettier) · security: sin entradas ni dependencias nuevas · traceability ✅ (CR-17, CR-18)
