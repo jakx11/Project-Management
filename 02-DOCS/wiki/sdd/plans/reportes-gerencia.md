@@ -6,7 +6,7 @@ tags: [sdd, plan, reporte]
 timestamp: 2026-12-27T23:30:00Z
 topic: sdd
 slug: reportes-gerencia
-status: draft
+status: approved
 ---
 
 # Plan — 2.6.0
