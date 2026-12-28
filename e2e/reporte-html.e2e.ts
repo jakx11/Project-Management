@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { chromium, type Page } from 'playwright-core';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildWorkbook, sampleProject } from '../src/modules/pmo/portfolio/test-fixtures';
-import { closeGracefully, go, launch, pulse, Sandbox, seedScada, SCADA_ID, type Session } from './harness';
+import { closeGracefully, go, launch, pulse, Sandbox, type Session } from './harness';
 
 // Spec cambios-2-4, CR-11 a CR-13: el reporte HTML que guarda la app se abre en un navegador real (Edge), sin red,
 // con las mismas filas que la pantalla; busca y ordena, y lo capturado con marcado se ve como texto.
@@ -117,94 +117,6 @@ describe('e2e: reporte HTML (CR-11 a CR-13)', () => {
     });
   });
 
-  it('Cronograma en Gantt: los dibujos no pasan y sus tareas van en tabla', async () => {
-    const team = sandbox.make('equipo');
-    const target = path.join(sandbox.make('salida'), 'cronograma.html');
-    const session = await launch({ userData: sandbox.make('perfil'), teamFolder: team });
-    try {
-      const { page } = session;
-      await seedScada(page);
-      const saved = await pulse<{ ok: boolean }>(page, 'projects.update', SCADA_ID, 'schedule', {
-        cutoffDate: '2027-03-10',
-        baseline: null,
-        keyDates: [],
-        tasks: [
-          {
-            id: '1',
-            phase: 2,
-            front: null,
-            baselineStart: null,
-            baselineEnd: null,
-            notes: null,
-            acceptanceCriteria: null,
-            activity: `Tarea ${EVIL}`,
-            owner: 'PMO',
-            isMilestone: false,
-            dependsOn: null,
-            durationDays: 3,
-            plannedStart: '2027-03-01',
-            plannedEnd: '2027-03-05',
-            actualStart: null,
-            actualEnd: null,
-            progressPct: 20,
-          },
-        ],
-      });
-      expect(saved).toMatchObject({ ok: true });
-      await page.reload();
-      await go(page, `#/p/${SCADA_ID}/cronograma`);
-      await page
-        .getByRole('group', { name: 'Vista del cronograma' })
-        .getByRole('button', { name: 'Gantt' })
-        .click();
-      await saveHtml(session, target);
-    } finally {
-      await closeGracefully(session);
-    }
-    await inBrowser(target, async (page) => {
-      expect(await page.locator('header h1').textContent()).toContain(SCADA_ID);
-      expect(await page.locator('header dl').textContent()).toContain('2027-03-10');
-      expect(await firstColumn(page)).toEqual([expect.stringContaining(`Tarea ${EVIL}`)]);
-      expect(await page.locator('svg').count()).toBe(0);
-    });
-  });
-
-  it('Fechas clave: la tabla que sale en el PDF sale también en el HTML', async () => {
-    const team = sandbox.make('equipo');
-    const target = path.join(sandbox.make('salida'), 'fechas.html');
-    const session = await launch({ userData: sandbox.make('perfil'), teamFolder: team });
-    try {
-      const { page } = session;
-      await seedScada(page);
-      const saved = await pulse(page, 'projects.update', SCADA_ID, 'schedule', {
-        cutoffDate: '2027-03-10',
-        baseline: null,
-        tasks: [],
-        keyDates: [
-          {
-            name: 'Energización de ejemplo',
-            plannedDate: '2027-04-01',
-            actualDate: null,
-            linkedTaskId: null,
-          },
-        ],
-      });
-      expect(saved).toMatchObject({ ok: true });
-      await page.reload();
-      await go(page, `#/p/${SCADA_ID}/cronograma`);
-      await page
-        .getByRole('group', { name: 'Vista del cronograma' })
-        .getByRole('button', { name: 'Fechas clave' })
-        .click();
-      await saveHtml(session, target);
-    } finally {
-      await closeGracefully(session);
-    }
-    await inBrowser(target, async (page) => {
-      expect((await firstColumn(page)).join()).toContain('Energización de ejemplo');
-    });
-  });
-
   it('Plantas: las cifras de cada planta quedan en su sección', async () => {
     const team = sandbox.make('equipo');
     const target = path.join(sandbox.make('salida'), 'plantas.html');
@@ -237,7 +149,7 @@ describe('e2e: reporte HTML (CR-11 a CR-13)', () => {
     });
   });
 
-  it('las listas filtran por el valor principal, y el paso de una planta es su propia columna', async () => {
+  it('las listas filtran por el valor principal', async () => {
     const team = sandbox.make('equipo');
     const out = sandbox.make('salida');
     const session = await launch({ userData: sandbox.make('perfil'), teamFolder: team });
@@ -250,8 +162,6 @@ describe('e2e: reporte HTML (CR-11 a CR-13)', () => {
       await go(page, '#/portafolio');
       await page.getByRole('tablist', { name: 'Secciones del Tablero' }).waitFor({ state: 'visible' });
       await saveHtml(session, path.join(out, 'tablero.html'));
-      await go(page, '#/p/P-301/cronograma');
-      await saveHtml(session, path.join(out, 'planta.html'));
     } finally {
       await closeGracefully(session);
     }
@@ -259,17 +169,6 @@ describe('e2e: reporte HTML (CR-11 a CR-13)', () => {
       page.getByLabel(`Filtrar ${column}`, { exact: true }).first().locator('option').allTextContents();
     await inBrowser(path.join(out, 'tablero.html'), async (page) => {
       expect(await choices(page, 'Salud')).not.toContainEqual(expect.stringContaining('Señal'));
-    });
-    await inBrowser(path.join(out, 'planta.html'), async (page) => {
-      expect(await choices(page, 'ID')).not.toContainEqual(expect.stringContaining('Paso'));
-      const steps = await choices(page, 'Paso');
-      expect(steps.length).toBeGreaterThan(2);
-      const list = page.getByLabel('Filtrar Paso', { exact: true });
-      const rows = page.locator('[data-table] tbody tr:visible');
-      const all = await rows.count();
-      await list.selectOption({ index: 1 });
-      expect(await rows.count()).toBeGreaterThan(0);
-      expect(await rows.count()).toBeLessThan(all);
     });
   });
 });

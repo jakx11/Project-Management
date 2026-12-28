@@ -10,6 +10,7 @@ import { draftBlockedCount, isNothingToImport, planImport, summaryOf } from './p
 import type { ReadBookResult } from './read-book';
 import { bookText, errorText, FAILED_WRITE, failedNotAllowed, FILE_UNREADABLE } from './reasons';
 import { createImportSession } from './session';
+import type { IsoDay } from '../schedule/types';
 import { createUndoStore, type UndoStore } from './undo-store';
 import type {
   AppView,
@@ -32,8 +33,16 @@ import type {
 export interface ImportServiceDeps {
   repo: Pick<
     ProjectRepository,
-    'get' | 'getIgnoringTransfer' | 'listIds' | 'getDraft' | 'setPublication' | 'writeImport'
+    | 'get'
+    | 'getIgnoringTransfer'
+    | 'listIds'
+    | 'getDraft'
+    | 'setPublication'
+    | 'writeImport'
+    | 'recordProgress'
   >;
+  /** Día local de hoy, para el historial del avance. */
+  today(): IsoDay;
   ids: Pick<IdService, 'folderIds'>;
   /** `service.refresh`: recalcula, instantánea, «Pendiente de publicar» y publica (T215). */
   refresh(id: ProjectId): ServiceResult<ProjectView>;
@@ -336,6 +345,9 @@ export function createImportService(deps: ImportServiceDeps): ImportService {
         rollBack();
         return fail('Unexpected');
       }
+
+      // El historial del día vuelve a reflejar el cronograma restaurado, no el importado.
+      for (const e of completed) if (e.before.schedule) repo.recordProgress(e.id, deps.today());
 
       // (3) Republicar lo restaurado.
       undoStore.clear();

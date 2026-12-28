@@ -83,19 +83,14 @@ describe('cronograma precargado de una planta', () => {
     await shot(page, '03-gantt-por-pasos');
     await expectNoContrastViolationsBothThemes(page, 'Gantt por pasos');
 
-    // Al imprimir, un paso plegado (el 2) sale con sus actividades; y el PDF se guarda.
-    const folded = page.locator('#gl-2');
-    expect(await folded.isVisible()).toBe(false);
-    await page.emulateMedia({ media: 'print' });
-    expect(await folded.isVisible()).toBe(true);
-    await page.emulateMedia({ media: null });
+    // El reporte en PDF de una planta, desde «Generar…».
     const pdf = path.join(sandbox.make('plantas-pdf'), 'cronograma.pdf');
     await session.app.evaluate(({ dialog }, chosen) => {
       dialog.showSaveDialog = (() =>
         Promise.resolve({ canceled: false, filePath: chosen })) as typeof dialog.showSaveDialog;
     }, pdf);
-    await page.getByRole('button', { name: 'Exportar reporte' }).click();
-    await page.getByRole('button', { name: 'PDF', exact: true }).click();
+    await page.getByRole('button', { name: 'Generar…' }).click();
+    await page.getByRole('button', { name: 'Reporte PDF' }).click();
     await savePreview(page);
     await page.getByText('PDF guardado.').waitFor({ state: 'visible', timeout: 30_000 });
     expect(existsSync(pdf)).toBe(true);

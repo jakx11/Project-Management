@@ -13,19 +13,17 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-function fake(print: () => Promise<Uint8Array>) {
+function fake(
+  print: () => Promise<Uint8Array>,
+  ownUrl: (file: string) => string = (file) => pathToFileURL(file).href,
+) {
   const seen = { destroyed: false, html: '', file: '', blocked: [] as string[] };
   let filter: Parameters<PdfWindow['webContents']['session']['webRequest']['onBeforeRequest']>[0];
   const window: PdfWindow = {
     loadFile: (file) => {
       seen.file = file;
       seen.html = readFileSync(file, 'utf8');
-      for (const url of [
-        pathToFileURL(file).href,
-        'data:image/png;base64,x',
-        'https://x.test/a',
-        'file:///c:/x',
-      ])
+      for (const url of [ownUrl(file), 'data:image/png;base64,x', 'https://x.test/a', 'file:///c:/x'])
         filter({ url }, ({ cancel }) => cancel && seen.blocked.push(url));
       return Promise.resolve();
     },
@@ -62,6 +60,16 @@ describe('renderReportPdf', () => {
     expect(seen.blocked).toEqual(['https://x.test/a', 'file:///c:/x']);
     expect(seen.destroyed).toBe(true);
     expect(readdirSync(root)).toEqual([]);
+  });
+
+  it('reconoce su propio archivo aunque la ruta temporal lleve «~» (nombres cortos de Windows)', async () => {
+    const short = mkdtempSync(path.join(root, 'USUARIO~1-'));
+    const { seen, create } = fake(
+      () => Promise.resolve(new Uint8Array([1])),
+      (file) => pathToFileURL(file).href.replaceAll('%7E', '~'),
+    );
+    await renderReportPdf('<p></p>', create, { landscape: true, tmpRoot: short });
+    expect(seen.blocked).toEqual(['https://x.test/a', 'file:///c:/x']);
   });
 
   it('si falla o no termina, cierra la ventana y borra el temporal', async () => {

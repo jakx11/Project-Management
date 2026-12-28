@@ -122,6 +122,7 @@ function open(): void {
       },
     },
     ids,
+    today: () => TODAY,
     refresh: (id) => projects.refresh(id),
     unpublish: (id) => unpublish(id),
     teamParams: () => readTeamParams(teamFolder).params,
@@ -1243,6 +1244,26 @@ describe('ImportService con el UndoStore compartido (T340)', () => {
     expect(shared.undo()).toMatchObject({ ok: true, value: { restored: ['P-001'], removed: [] } });
     expect(store.get()).toBeNull();
     expect(shared.status()).toEqual({ ok: true, value: { undo: null } });
+  });
+
+  it('deshacer un cronograma vuelve a registrar el avance del día (reportes CR-05)', () => {
+    appProjectWithData('P-001');
+    const recorded: [string, string][] = [];
+    const store = createUndoStore();
+    const shared = createImportService({
+      ...deps,
+      repo: { ...deps.repo, recordProgress: (id, day) => recorded.push([id, day]) },
+      undo: store,
+    });
+    const before = repo.get('P-001')?.schedule;
+    if (before === undefined) throw new Error('sin proyecto');
+    store.set({
+      source: 'cronograma',
+      revisionAfter: rev,
+      entries: [{ kind: 'completed', id: 'P-001', before: { schedule: before } }],
+    });
+    expect(shared.undo()).toMatchObject({ ok: true });
+    expect(recorded).toEqual([['P-001', TODAY]]);
   });
 
   it('CR-34: aplicar una importación de portafolio reemplaza el registro del cronograma en el mismo almacén', async () => {

@@ -199,7 +199,7 @@ function curveCard(d: ScheduleReportData): string {
   const note = [
     d.hasBaseline ? '' : 'Sin línea base: no se dibuja la línea comprometida.',
     curve.recorded.length === 0
-      ? 'Todavía no hay avances registrados: la línea real es una estimación con las fechas reales y el avance actual.'
+      ? 'No hay avances registrados hasta la fecha de corte: la línea real es una estimación con las fechas reales y el avance actual.'
       : `Antes del ${day(curve.recorded[0]?.day ?? null)} la línea real es una estimación con las fechas reales y el avance actual.`,
   ]
     .filter((t) => t !== '')

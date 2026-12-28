@@ -84,6 +84,7 @@ beforeEach(() => {
   });
   importer = createImportService({
     repo,
+    today: () => '2027-03-10',
     ids,
     refresh: (id) => projects.refresh(id),
     unpublish: (id) => publisher.unpublish(id),

@@ -95,6 +95,16 @@ describe('datos del reporte', () => {
     expect(curve?.planned.length).toBeGreaterThan(1);
   });
 
+  it('un avance registrado antes del primer inicio queda dentro del gráfico', () => {
+    const early = buildScheduleReportData({
+      schedule: schedule(tasks),
+      history: [{ day: '2026-01-05', plannedPct: 0, actualPct: 0 }],
+      cutoff: CUT,
+      steps: null,
+    });
+    expect(early.curve?.from).toBe('2026-01-05');
+  });
+
   it('sin historial todo lo real es estimado', () => {
     const none = buildScheduleReportData({
       schedule: schedule(tasks),

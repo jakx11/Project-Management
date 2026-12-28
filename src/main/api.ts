@@ -495,6 +495,7 @@ export function createApp(options: AppOptions): App {
       now: () => Date.parse(now()),
       newToken: randomUUID,
       undo: undoStore,
+      today,
     });
     const scheduleImporter = createScheduleImportService({
       repo,

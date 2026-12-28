@@ -237,7 +237,10 @@ function buildCurve(
   cutoff: IsoDay,
   actual: number,
 ): Curve | null {
-  const from = minDay(leaves.flatMap((t) => [t.baselineStart, t.plannedStart, t.actualStart]));
+  const from = minDay([
+    ...leaves.flatMap((t) => [t.baselineStart, t.plannedStart, t.actualStart]),
+    ...history.filter((r) => r.day <= cutoff).map((r) => r.day),
+  ]);
   const end = maxDay(leaves.flatMap((t) => [t.baselineEnd, t.plannedEnd]));
   if (from === null || end === null) return null;
   const start = from < cutoff ? from : cutoff;

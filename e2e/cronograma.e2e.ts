@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -21,8 +20,8 @@ import { addTask, openTab, saveSchedule, showView } from './cronograma-helpers';
 import { expectNoContrastViolationsBothThemes } from './contraste';
 
 // T360 (CR-27, CR-34, CR-48, CR-50) con la app Electron real: crear tareas, ver el Resumen, fijar la línea base,
-// importar un libro 25 sintético con vista previa y deshacerlo (el Tablero vuelve a lo de antes), el PDF de cada
-// vista en horizontal, el cierre forzado con una tarea a medio capturar, el detector de red y los anchos
+// importar un libro 25 sintético con vista previa y deshacerlo (el Tablero vuelve a lo de antes), el PDF del
+// reporte en horizontal, el cierre forzado con una tarea a medio capturar, el detector de red y los anchos
 // 375/768/1440 sin desborde. Los cuadros nativos (carpeta, libro, «Guardar como») se sustituyen igual que en los demás
 // recorridos; lo demás es el camino real.
 
@@ -232,31 +231,25 @@ describe('e2e: cronograma del proyecto (T360)', () => {
       });
       expect(await boardHitos(page)).toEqual(before);
 
-      // CR-27: el PDF de cada vista, en horizontal; cada vista da un PDF distinto (no un archivo vacío o repetido).
-      const pdfs = new Map<string, string>();
+      // reportes-gerencia: el PDF del reporte, en horizontal, pasa por la vista previa desde «Generar…».
       await openTab(page);
+      const target = path.join(out, 'reporte.pdf');
+      await fakeSaveDialog(session, target);
+      await page.getByRole('button', { name: 'Generar…' }).click();
+      await page.getByRole('button', { name: 'Reporte PDF' }).click();
+      await savePreview(page);
+      await page.getByText('PDF guardado.').waitFor({ state: 'visible', timeout: 30_000 });
+      const pdf = readFileSync(target);
+      expect(pdf.subarray(0, 5).toString('latin1')).toBe('%PDF-');
+      const boxes = mediaBoxes(pdf);
+      expect(boxes.length).toBeGreaterThan(0);
+      for (const box of boxes) expect(box.width).toBeGreaterThan(box.height);
+      const keep = process.env.PULSE_PDF_KEEP;
+      if (keep !== undefined && keep !== '') copyFileSync(target, path.join(keep, 'cronograma.pdf'));
       for (const view of VIEWS) {
         await showView(page, view);
-        const target = path.join(out, `${view}.pdf`);
-        await fakeSaveDialog(session, target);
-        await page.getByRole('button', { name: 'Exportar reporte' }).click();
-        await page.getByRole('button', { name: 'PDF', exact: true }).click();
-        await savePreview(page);
-        await page.getByText('PDF guardado.').waitFor({ state: 'visible', timeout: 30_000 });
-        expect(existsSync(target), `PDF de ${view}`).toBe(true);
-        const pdf = readFileSync(target);
-        expect(pdf.subarray(0, 5).toString('latin1')).toBe('%PDF-');
-        const boxes = mediaBoxes(pdf);
-        expect(boxes.length).toBeGreaterThan(0);
-        for (const box of boxes) expect(box.width).toBeGreaterThan(box.height);
-        pdfs.set(view, createHash('sha256').update(pdf).digest('hex'));
-        const keep = process.env.PULSE_PDF_KEEP;
-        if (keep !== undefined && keep !== '')
-          copyFileSync(target, path.join(keep, `cronograma-${view}.pdf`));
         await expectNoOverflow(page, view);
       }
-
-      expect(new Set(pdfs.values()).size).toBe(VIEWS.length);
 
       // CR-50: ningún intento de conexión del proceso principal ni petición fuera de file:/data:/blob:.
       const resources = await page.evaluate(() =>

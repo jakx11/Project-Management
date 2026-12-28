@@ -1,7 +1,7 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import type { BrowserWindowConstructorOptions } from 'electron';
 
 // PDF de un reporte HTML (spec reportes-gerencia, D-2): el mismo HTML cargado en una ventana oculta, aislada, sin
@@ -60,12 +60,14 @@ export async function renderReportPdf(
   try {
     const file = path.join(dir, 'reporte.html');
     await writeFile(file, html, 'utf8');
-    const own = pathToFileURL(file).href;
+    // Se comparan rutas, no textos: Chromium deja «~» (nombres cortos de Windows) y `pathToFileURL` lo codifica.
+    const isOwn = (url: string): boolean =>
+      url.startsWith('file:') && path.resolve(fileURLToPath(url)) === path.resolve(file);
     window = create(PDF_WINDOW_OPTIONS);
     const contents = window.webContents;
     // Solo el propio archivo y lo que trae dentro: nada de red ni de otros archivos.
     contents.session.webRequest.onBeforeRequest(({ url }, callback) =>
-      callback({ cancel: !(url === own || url.startsWith('data:')) }),
+      callback({ cancel: !(url.startsWith('data:') || isOwn(url)) }),
     );
     contents.on('will-navigate', (event) => event.preventDefault());
     contents.setWindowOpenHandler(() => ({ action: 'deny' }));
