@@ -63,8 +63,7 @@ export function ReportButton({
               <b>PDF</b>: para imprimir o enviar; verá las páginas antes de guardar.
             </p>
             <p>
-              <b>HTML</b>: se abre en el navegador, sin internet, y permite buscar, filtrar y ordenar las
-              tablas.
+              <b>HTML</b>: un archivo que se abre en el navegador, sin internet.
             </p>
           </Dialog>
         </div>

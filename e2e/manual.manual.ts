@@ -220,8 +220,8 @@ async function seed(page: Page): Promise<void> {
     plannedEnd: end,
     actualStart: null,
     actualEnd: null,
-    baselineStart: null,
-    baselineEnd: null,
+    baselineStart: start,
+    baselineEnd: end,
     progressPct,
     notes: null,
     acceptanceCriteria: milestone ? 'Acta firmada' : null,
@@ -233,11 +233,11 @@ async function seed(page: Page): Promise<void> {
     'cronograma',
     await pulse(page, 'projects.update', ID, 'schedule', {
       cutoffDate: null,
-      baseline: null,
+      baseline: { version: '1', date: '2026-09-01' },
       keyDates: [],
       tasks: [
         task('1', 'Ingeniería básica', '2026-09-07', '2026-10-09', 100),
-        task('2', 'Compra de equipos', '2026-10-12', '2026-12-11', 60),
+        { ...task('2', 'Compra de equipos', '2026-10-12', '2026-12-31', 60), baselineEnd: '2026-12-11' },
         task('3', 'Pruebas en fábrica', '2027-01-11', '2027-01-15', 0, true),
         task('4', 'Montaje en sitio', '2027-01-18', '2027-02-12', 0),
         task('5', 'Puesta en servicio', '2027-02-26', '2027-02-26', 0, true),
@@ -344,6 +344,24 @@ it('arma el manual de usuario', async () => {
     await view('Resumen');
     await at(page, '.schedule-tab .cr-ctx ~ .panel, .schedule-tab .cr-ctx ~ div .panel');
     await shot(page, 'Resumen del cronograma: avance por fase e hitos próximos');
+
+    chapter('Reporte del cronograma');
+    text(
+      'Para presentar el avance: una frase de estado con semáforo, las cifras, la curva S contra la línea base, el Gantt por fase o paso, los hitos y lo que pide atención.',
+    );
+    steps(
+      'En <b>Cronograma</b>, pulse <b>Generar…</b>.',
+      'Si quiere, escriba un <b>comentario para el comité</b>: sale en el reporte y no se guarda.',
+      'Elija <b>Reporte HTML</b>, <b>Reporte PDF</b> (con vista previa) o <b>Archivo Excel</b>.',
+    );
+    await visit(page, `#/p/${ID}/cronograma`);
+    await page.getByRole('button', { name: 'Generar…' }).click();
+    await page.getByLabel(/Comentario para el comité/).fill('Se pide aprobar la ampliación de dos semanas.');
+    await shot(page, 'Generar el reporte del cronograma');
+    await saveTo('cronograma.html');
+    await page.getByRole('button', { name: 'Reporte HTML' }).click();
+    await page.getByText('Reporte HTML guardado.').waitFor({ state: 'visible', timeout: 30_000 });
+    await browserShot(path.join(out, 'cronograma.html'), 'El reporte del cronograma abierto en el navegador');
 
     chapter('Hitos');
     text('Con cronograma, los hitos son de solo lectura: salen de las tareas marcadas como hito.');
@@ -462,8 +480,8 @@ it('arma el manual de usuario', async () => {
     await page.getByRole('tab', { name: /^Portafolio/ }).click();
     await top(page);
     steps(
-      'En el Tablero o en el cronograma, pulse <b>Exportar reporte</b>.',
-      'Elija <b>PDF</b> para ver las páginas antes de guardarlas, o <b>HTML</b> para un archivo que se abre en el navegador, sin internet, y permite buscar, filtrar y ordenar.',
+      'En el Tablero, ponga los filtros y la fecha de corte, abra la pestaña y pulse <b>Exportar reporte</b>.',
+      'Elija <b>PDF</b> para ver las páginas antes de guardarlas, o <b>HTML</b> para un archivo que se abre en el navegador, sin internet.',
     );
     await page.getByRole('button', { name: 'Exportar reporte' }).click();
     await shot(page, 'Elegir el formato');
@@ -475,14 +493,22 @@ it('arma el manual de usuario', async () => {
     await page.getByText('PDF guardado.').waitFor({ state: 'visible', timeout: 30_000 });
 
     text(
-      'En la pestaña <b>Portafolio</b>, <b>HTML</b> guarda el <b>reporte ejecutivo</b> (capítulo siguiente). En las demás pestañas guarda esa hoja como tabla: se busca, se filtra y se ordena.',
+      'Cada pestaña guarda su propio reporte gráfico, con los filtros y el corte que usted puso. En <b>Portafolio</b> es el <b>reporte ejecutivo</b> (capítulo siguiente); con filtros se ofrece como «Reporte ejecutivo (filtrado)», para no reemplazar el del equipo. La pestaña <b>Datos</b> guarda su hoja en tabla, donde se busca, se filtra y se ordena.',
     );
-    await saveTo('riesgos.html');
-    await page.getByRole('tab', { name: /^Riesgos/ }).click();
-    await page.getByRole('button', { name: 'Exportar reporte' }).click();
-    await page.getByRole('button', { name: 'HTML', exact: true }).click();
-    await page.getByText('Reporte HTML guardado.').waitFor({ state: 'visible', timeout: 30_000 });
-    await browserShot(path.join(out, 'riesgos.html'), 'El reporte HTML de Riesgos abierto en el navegador');
+    for (const [tab, file, name] of [
+      [/^Proyecto/, 'proyecto.html', 'Proyecto'],
+      [/^Riesgos/, 'riesgos.html', 'Riesgos'],
+      [/^Hitos y beneficios/, 'hitos.html', 'Hitos y beneficios'],
+      [/^Plantas/, 'plantas.html', 'Plantas'],
+    ] as const) {
+      await saveTo(file);
+      await page.getByRole('tab', { name: tab }).click();
+      await page.getByRole('button', { name: 'Exportar reporte' }).click();
+      await page.getByRole('button', { name: 'HTML', exact: true }).click();
+      await page.getByText('Reporte HTML guardado.').waitFor({ state: 'visible', timeout: 30_000 });
+      await expect.poll(() => existsSync(path.join(out, file)), { timeout: 30_000 }).toBe(true);
+      await browserShot(path.join(out, file), `El reporte de ${name} abierto en el navegador`);
+    }
 
     chapter('Reporte ejecutivo');
     text(
@@ -589,7 +615,7 @@ ${body}
 </body>
 </html>
 `;
-  expect(shots).toBeGreaterThanOrEqual(34);
+  expect(shots).toBeGreaterThanOrEqual(39);
   expect(html.toLowerCase()).not.toContain(userInfo().username.toLowerCase());
   writeFileSync(path.join(OUT, 'Manual de usuario.html'), html, 'utf8');
 }, 600_000);
