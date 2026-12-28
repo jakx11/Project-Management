@@ -2,6 +2,7 @@
 // avance, presupuesto, riesgos y próximo Punto de Control salen de `summarize` y `riskMatrix`, los del Tablero.
 import { riskMatrix, summarize } from '../portfolio/aggregate';
 import { NO_FILTERS } from '../portfolio/aggregate-types';
+import type { Filters } from '../portfolio/aggregate-types';
 import type { PortfolioProject } from '../portfolio/model';
 import { controlPoints } from '../domain/control-points';
 import type { HealthStatus } from '../domain/types';
@@ -51,6 +52,8 @@ export interface ExecutiveData {
   /** Texto de la hora de generación, ya en hora local: no entra en la huella de los datos. */
   generatedLabel: string;
   projects: ExecutiveProject[];
+  /** Filtros del Tablero con que se armó; sin filtros no está (CR-17). */
+  filtersText?: string;
 }
 
 export interface ExecutiveOptions {
@@ -58,6 +61,7 @@ export interface ExecutiveOptions {
   generatedLabel: string;
   /** El reporte de un proyecto también vale si está cerrado; el del portafolio no los cuenta. */
   includeClosed?: boolean;
+  filters?: Filters;
 }
 
 const DAY_MS = 86_400_000;
@@ -68,9 +72,9 @@ const dayNumber = (iso: string): number => {
 
 export function buildExecutiveData(
   portfolio: PortfolioProject[],
-  { cutoff, generatedLabel, includeClosed = false }: ExecutiveOptions,
+  { cutoff, generatedLabel, includeClosed = false, filters = NO_FILTERS }: ExecutiveOptions,
 ): ExecutiveData {
-  const opts = { cutoff, filters: NO_FILTERS, includeClosed };
+  const opts = { cutoff, filters, includeClosed };
   const summary = summarize(portfolio, opts);
   const byKey = new Map(portfolio.map((p) => [p.key, p]));
   const projects = summary.rows.map((row): ExecutiveProject => {

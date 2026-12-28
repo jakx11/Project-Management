@@ -45,7 +45,8 @@ export function fakeClient(overrides: Overrides = {}): Client {
     transfer: group('transfer', ['exportExcel', 'exportPdf']),
     report: {
       saveHtml: () => ok({ saved: true }),
-      saveExecutiveHtml: () => ok({ saved: true }),
+      portfolio: ((r: { format: string }) =>
+        r.format === 'pdf' ? ok(PDF_DOC) : ok({ saved: true })) as Client['report']['portfolio'],
       project: () => ok({ saved: true }),
       risks: () => ok({ saved: true }),
       milestones: () => ok({ saved: true }),

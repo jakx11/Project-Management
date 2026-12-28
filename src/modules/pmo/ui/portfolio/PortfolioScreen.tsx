@@ -153,6 +153,12 @@ export function PortfolioScreen({
   };
   /** El reporte para gerencia de la pestaña visible; `null` = todavía imprime su hoja. */
   const gerencia = (format: 'html' | 'pdf') => {
+    if (tab === 'portafolio') {
+      const args = { cutoff, filters: printRequest().filters };
+      return format === 'pdf'
+        ? () => client.report.portfolio({ ...args, format })
+        : () => client.report.portfolio({ ...args, format });
+    }
     if (tab === 'proyecto' && projectKey !== null) {
       const args = { key: projectKey, cutoff };
       return format === 'pdf'
@@ -272,19 +278,17 @@ export function PortfolioScreen({
             refreshing={loading}
             onPrint={() => {
               const report = gerencia('pdf');
-              void (report === null ? printer.print(printRequest()) : printer.teamReport(report));
+              void (report === null ? printer.print(printRequest()) : printer.teamReport(report, 'pdf'));
             }}
             onHtml={() => {
               const report = gerencia('html');
-              // Portafolio guarda el reporte ejecutivo; las pestañas sin reporte propio, su hoja como siempre.
+              // Las pestañas sin reporte propio guardan su hoja como siempre.
               void (report !== null
-                ? printer.teamReport(report)
-                : tab === 'portafolio'
-                  ? printer.saveExecutive()
-                  : printer.saveHtml(
-                      `Tablero-${tabLabel.replace(/\s+/g, '-')}-${cutoff}`,
-                      `Tablero del portafolio · ${tabLabel}`,
-                    ));
+                ? printer.teamReport(report, 'html')
+                : printer.saveHtml(
+                    `Tablero-${tabLabel.replace(/\s+/g, '-')}-${cutoff}`,
+                    `Tablero del portafolio · ${tabLabel}`,
+                  ));
             }}
             printing={printer.printing}
             plants={tab === 'plantas'}

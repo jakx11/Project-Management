@@ -62,17 +62,23 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** El Portafolio ya tiene su propio reporte (CR-16): la hoja impresa se prueba desde Datos. */
+async function onData() {
+  await screen.findByRole('tablist');
+  await userEvent.click(screen.getByRole('tab', { name: /^Datos/ }));
+}
+
 describe('T119: el botón', () => {
   it('queda habilitado y pide el PDF con la pestaña, los filtros y el corte por omisión', async () => {
     const exportPdf = vi.fn<ExportPdf>(() => ok(PDF_DOC));
     show(exportPdf);
-    await screen.findByRole('tablist');
+    await onData();
     expect((printButton() as HTMLButtonElement).disabled).toBe(false);
     await userEvent.click(printButton());
     await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
     expect(exportPdf).toHaveBeenCalledTimes(1);
     expect(exportPdf).toHaveBeenCalledWith({
-      tab: 'portafolio',
+      tab: 'datos',
       filters: {
         file: null,
         manager: null,
@@ -94,16 +100,16 @@ describe('T119: el botón', () => {
     const exportPdf = vi.fn<ExportPdf>(() => ok(PDF_DOC));
     show(exportPdf);
     await screen.findByRole('tablist');
-    await user.click(screen.getByRole('tab', { name: /^Portafolio/ }));
     await user.selectOptions(screen.getByLabelText('Gerente'), 'Ana');
     await user.selectOptions(screen.getByLabelText('Nivel'), 'Estándar');
     await user.click(screen.getByLabelText('Incluir cerrados'));
     const cut = screen.getByLabelText('Fecha de corte');
     fireEvent.change(cut, { target: { value: '2027-01-15' } });
+    await user.click(screen.getByRole('tab', { name: /^Datos/ }));
     await user.click(printButton());
     await user.click(screen.getByRole('button', { name: 'PDF' }));
     expect(exportPdf).toHaveBeenCalledWith({
-      tab: 'portafolio',
+      tab: 'datos',
       filters: {
         file: null,
         manager: 'Ana',
@@ -121,7 +127,7 @@ describe('T119: el botón', () => {
     const pending = deferred();
     const exportPdf = vi.fn<ExportPdf>(() => pending.promise);
     show(exportPdf);
-    await screen.findByRole('tablist');
+    await onData();
     printButton().focus();
     await user.keyboard('{Enter}');
     // En el diálogo: Cancelar → HTML → PDF.
@@ -150,7 +156,7 @@ describe('T119: el botón', () => {
     const user = userEvent.setup();
     const exportPdf = vi.fn<ExportPdf>(() => ok(PDF_DOC));
     show(exportPdf);
-    await screen.findByRole('tablist');
+    await onData();
     printButton().focus();
     await user.keyboard('{Enter}');
     // En el diálogo: Cancelar → HTML → PDF.
@@ -169,7 +175,7 @@ describe('T119: el botón', () => {
       () => ok(PDF_DOC),
       () => ok({ saved: false }),
     );
-    await screen.findByRole('tablist');
+    await onData();
     await userEvent.click(printButton());
     await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Guardar PDF' }));
@@ -179,7 +185,7 @@ describe('T119: el botón', () => {
 
   it('al guardar confirma en una región de estado', async () => {
     show(() => ok(PDF_DOC));
-    await screen.findByRole('tablist');
+    await onData();
     await userEvent.click(printButton());
     await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
     await expectNoViolations();
@@ -196,7 +202,7 @@ describe('T119: el botón', () => {
       .mockImplementationOnce(() => err('PdfFailed', message))
       .mockImplementation(() => ok(PDF_DOC));
     show(exportPdf);
-    await screen.findByRole('tablist');
+    await onData();
     await user.click(printButton());
     await user.click(screen.getByRole('button', { name: 'PDF' }));
     const alert = await screen.findByRole('alert');
@@ -209,7 +215,7 @@ describe('T119: el botón', () => {
 
   it('un mensaje con ruta técnica se cambia por uno genérico en español', async () => {
     show(() => err('PdfFailed', 'ENOENT: no such file C:\\Users\\ana\\secreto.pdf'));
-    await screen.findByRole('tablist');
+    await onData();
     await userEvent.click(printButton());
     await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
     const alert = await screen.findByRole('alert');
@@ -219,7 +225,7 @@ describe('T119: el botón', () => {
 
   it('si la llamada se rechaza, el aviso es genérico y en español, sin el texto técnico', async () => {
     show(() => Promise.reject(new Error('ENOENT C:\\secreto\\x.pdf')));
-    await screen.findByRole('tablist');
+    await onData();
     await userEvent.click(printButton());
     await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
     const alert = await screen.findByRole('alert');

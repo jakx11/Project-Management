@@ -114,6 +114,11 @@ export interface PdfDocument {
   pdf: Uint8Array;
 }
 
+export interface PortfolioReportRequest {
+  cutoff: string;
+  filters: PdfRequest['filters'];
+}
+
 export interface RisksReportRequest {
   cutoff: string;
   filters: PdfRequest['filters'];
@@ -137,8 +142,9 @@ export interface Client {
   /** Reporte HTML (spec cambios-2-4, CR-12): el principal arma el archivo y pide dónde guardarlo. */
   report: {
     saveHtml(args: { name: string; content: ReportContent }): Promise<Result<{ saved: boolean }>>;
-    /** El reporte ejecutivo del equipo, guardado donde la persona elija. */
-    saveExecutiveHtml(): Promise<Result<{ saved: boolean }>>;
+    /** Reporte ejecutivo del Portafolio con el corte y los filtros del Tablero. */
+    portfolio(args: PortfolioReportRequest & { format: 'html' }): Promise<Result<{ saved: boolean }>>;
+    portfolio(args: PortfolioReportRequest & { format: 'pdf' }): Promise<Result<PdfDocument>>;
     /**
      * Reporte de un proyecto del Tablero. `html` pide dónde guardarlo (`{ saved }`); `pdf` devuelve el documento para
      * la vista previa. Errores: `NoTeamFolder`, `NotFound`, `ReportNotSaved`, `PdfFailed`.

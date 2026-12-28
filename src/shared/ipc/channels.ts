@@ -46,7 +46,7 @@ export const OPERATIONS = [
   'report.risks',
   'report.milestones',
   'report.plants',
-  'report.saveExecutiveHtml',
+  'report.portfolio',
 ] as const;
 
 export type Operation = (typeof OPERATIONS)[number];

@@ -73,28 +73,6 @@ export function ReportButton({
   );
 }
 
-/** Guarda el reporte ejecutivo del equipo (el que el principal arma con los datos del Tablero). */
-export function useExecutiveReport(
-  client: Client,
-  notify: (note: { kind: 'saved' | 'error'; text: string } | null) => void,
-) {
-  const busy = useRef(false);
-  return useCallback(async () => {
-    if (busy.current) return;
-    busy.current = true;
-    notify(null);
-    try {
-      const result = await client.report.saveExecutiveHtml();
-      if (!result.ok) notify({ kind: 'error', text: HTML_FAILED });
-      else if (result.value.saved) notify({ kind: 'saved', text: HTML_SAVED });
-    } catch {
-      notify({ kind: 'error', text: HTML_FAILED });
-    } finally {
-      busy.current = false;
-    }
-  }, [client, notify]);
-}
-
 /** Recoge la hoja de la ventana y pide al principal que la guarde como HTML. `saved: false` = se canceló. */
 export function useHtmlReport(
   client: Client,

@@ -295,6 +295,8 @@ describe('T120: acciones con Enter y Espacio', () => {
       </main>,
     );
     await screen.findByRole('tablist');
+    // El Portafolio tiene su propio reporte: la hoja se imprime desde Datos.
+    await user.click(screen.getByRole('tab', { name: /^Datos/ }));
     const print = screen.getByRole('button', { name: 'Exportar reporte' });
     print.focus();
     await user.keyboard('{Enter}');
@@ -431,6 +433,8 @@ describe('T120: axe en cada pestaña y en cada estado', () => {
       </main>,
     );
     await screen.findByRole('tablist');
+    // El Portafolio tiene su propio reporte: la hoja se imprime desde Datos.
+    await user.click(screen.getByRole('tab', { name: /^Datos/ }));
     await user.click(screen.getByRole('button', { name: 'Exportar reporte' }));
     await user.click(screen.getByRole('button', { name: 'PDF' }));
     await screen.findByRole('alert');

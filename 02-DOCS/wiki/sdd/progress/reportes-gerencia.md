@@ -125,3 +125,19 @@ tipo y estatus. Reemplaza la hoja que imprimía la pestaña, en HTML y PDF.
   alertas, totales de requerimientos y tickets, criterio del estatus, datos de cada ficha), los signos del mapa de
   pasos y los mensajes sin plantas. Pruebas intermitentes vistas en corridas completas (publisher, PortfolioTab):
   pasan al repetir.
+
+## T11 — Portafolio en PDF como su HTML (2026-12-28)
+
+Operación `report.portfolio` (sustituye a `report.saveExecutiveHtml`): HTML y PDF con el corte y los filtros de la
+pestaña (CR-16, CR-17). El archivo que se publica solo en la carpeta del equipo sigue sin filtros.
+
+- Desviación de D-2: el HTML ejecutivo se dibuja con su guion y la ventana del PDF no ejecuta guiones. El PDF sale de
+  `executive-print.ts`, fijo, con los mismos datos y cuentas; `executive-print.test.ts` compara las cifras.
+- El HTML sin filtros no cambia. Filtrado, añade «Filtros: …» y se ofrece como «Reporte ejecutivo (filtrado).html»
+  para no reemplazar el publicado. El PDF se llama «Reporte ejecutivo-<corte>.pdf».
+- Con un solo proyecto el PDF trae su ruta y su matriz (en el HTML aparecen al elegirlo).
+- La hoja impresa del Portafolio ya no se usa; sus pruebas pasaron a la pestaña Datos.
+- Revisión (nivel 1, un revisor): sin bloqueantes; corregidos el nombre de la copia filtrada, el estado sin proyectos,
+  la leyenda sin color y la prueba de cifras.
+- Controles: vitest 4011 (9 omitidas), e2e `portafolio reporte` 17/17, tsc, eslint, prettier. PDF de la app revisado
+  (2 páginas). Auditoría de dependencias no ejecutada (no cambiaron).

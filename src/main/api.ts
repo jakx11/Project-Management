@@ -4,7 +4,9 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
+import { boardFiltersText } from '../modules/pmo/report/filters-text';
 import { buildExecutiveData } from '../modules/pmo/report/executive-data';
+import { buildExecutivePrint } from './executive-print';
 import { buildExecutiveReport } from './executive-report';
 import { createExecutivePublisher, EXECUTIVE_REPORT_FILE, reportStamp } from './executive-publisher';
 import { buildHtmlReport } from './html-report';
@@ -235,6 +237,13 @@ const projectReportRequest = z.strictObject({
   format: z.enum(['html', 'pdf']),
 });
 
+/** El reporte del Portafolio: el corte y los filtros del Tablero (CR-17). */
+const portfolioReportRequest = z.strictObject({
+  cutoff: isoCutoff,
+  format: z.enum(['html', 'pdf']),
+  filters: boardFilters,
+});
+
 /** El reporte de Riesgos: los filtros del Tablero y los dos de la pestaña (CR-17). */
 const risksReportRequest = z.strictObject({
   cutoff: isoCutoff,
@@ -376,7 +385,7 @@ const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
   'pdf.save': z.tuple([z.strictObject({ id: z.string().min(1).max(100) })]),
   'pdf.discard': z.tuple([z.strictObject({ id: z.string().min(1).max(100) })]),
   'report.saveHtml': z.tuple([reportRequest]),
-  'report.saveExecutiveHtml': z.tuple([]),
+  'report.portfolio': z.tuple([portfolioReportRequest]),
   'report.project': z.tuple([projectReportRequest]),
   'report.risks': z.tuple([risksReportRequest]),
   'report.milestones': z.tuple([milestonesReportRequest]),
@@ -825,23 +834,29 @@ export function createApp(options: AppOptions): App {
       }
       return success({ saved: true });
     },
-    // «Guardar a mano» desde la pestaña Portafolio: el mismo reporte ejecutivo, en el sitio que la persona elija.
-    'report.saveExecutiveHtml': async (r) => {
+    // Reporte del Portafolio (CR-16, CR-17): el ejecutivo, con el corte y los filtros de la pestaña. En PDF sale su
+    // versión fija, porque la ventana del PDF no ejecuta guiones.
+    'report.portfolio': async (r, [args]: [z.infer<typeof portfolioReportRequest>]) => {
       const folder = teamFolderOf(r);
       if (folder === null) return failure('NoTeamFolder');
-      const destination = await dialogs.chooseHtmlPath(EXECUTIVE_REPORT_FILE);
-      if (destination === null) return success({ saved: false });
-      try {
-        const loaded = await loadTeamPortfolio(folder);
-        const data = buildExecutiveData(loaded.projects, {
-          cutoff: today(),
-          generatedLabel: reportStamp(new Date(now())),
-        });
-        await writeFile(destination, buildExecutiveReport(data), 'utf8');
-      } catch {
-        return failure('ReportNotSaved');
-      }
-      return success({ saved: true });
+      const loaded = await loadTeamPortfolio(folder);
+      const { includeClosed, ...filters } = args.filters;
+      const data = buildExecutiveData(loaded.projects, {
+        cutoff: args.cutoff,
+        filters: { ...filters, readyToSign: false },
+        includeClosed,
+        generatedLabel: reportStamp(new Date(now())),
+      });
+      const filtersText = boardFiltersText({ ...filters, readyToSign: false }, includeClosed)
+        .filter((x) => x !== null)
+        .join(' · ');
+      if (filtersText !== '') data.filtersText = filtersText;
+      const build = args.format === 'pdf' ? buildExecutivePrint : buildExecutiveReport;
+      // Sin filtros, el HTML conserva el nombre del publicado. Una copia filtrada lleva otro, para que nadie
+      // reemplace con ella el reporte del equipo. El PDF lleva el corte, como los demás.
+      const base = `${EXECUTIVE_REPORT_FILE.replace(/\.html$/, '')}${filtersText === '' ? '' : ' (filtrado)'}`;
+      const name = args.format === 'pdf' ? `${base}-${args.cutoff}` : base;
+      return deliverReport(args.format, name, build(data));
     },
     // Reporte de Proyecto (reportes-gerencia, CR-12, CR-17): sale de la carpeta del equipo, como el Tablero.
     'report.project': async (r, [args]: [z.infer<typeof projectReportRequest>]) => {

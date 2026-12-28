@@ -1,6 +1,14 @@
 import { PHASES } from '../modules/pmo/domain/types';
 import type { ExecutiveData } from '../modules/pmo/report/executive-data';
-import { BASE_STYLE, jsonForHtml, LOGO_IMG, reportCsp, sha256, THEME_SCRIPT } from './report-shell';
+import {
+  BASE_STYLE,
+  escapeHtml,
+  jsonForHtml,
+  LOGO_IMG,
+  reportCsp,
+  sha256,
+  THEME_SCRIPT,
+} from './report-shell';
 
 // Arma el reporte ejecutivo (spec reporte-ejecutivo): un solo archivo sin red, con estilos y guion fijos. Los datos
 // van aparte, como JSON escapado dentro de un bloque que el navegador no ejecuta; el guion los lee y construye todo
@@ -327,7 +335,7 @@ export function buildExecutiveReport(data: ExecutiveData): string {
 <body>
 <main>
 <header>
-  <div class="brand">${LOGO_IMG}<div><h1>Portafolio TI Energía</h1><div class="muted" id="cut"></div></div></div>
+  <div class="brand">${LOGO_IMG}<div><h1>Portafolio TI Energía</h1><div class="muted" id="cut"></div>${data.filtersText === undefined ? '' : `<div class="muted">Filtros: ${escapeHtml(data.filtersText)}</div>`}</div></div>
   <div class="tools"><details id="picker"><summary id="sum">Proyectos: todos</summary><div class="menu"><input id="q" type="search" placeholder="Buscar proyecto" aria-label="Buscar proyecto"><div id="opts"></div></div></details><button id="all" type="button">Ver todo</button><button id="theme" type="button">Cambiar tema</button></div>
   <div id="chips"></div>
 </header>

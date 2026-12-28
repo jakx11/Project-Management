@@ -303,7 +303,7 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     ],
     'pdf.save': [[], ['x'], [{}], [{ id: '' }], [{ id: 'a', path: 'C:\\salida.pdf' }]],
     'pdf.discard': [[], ['x'], [{}], [{ id: '' }]],
-    'report.saveExecutiveHtml': [['x'], [{}]],
+    'report.portfolio': [[], [{}], [{ cutoff: '2027-02-30', format: 'pdf', filters: {} }]],
     'report.plants': [[], ['plantas'], [{ cutoff: '2027-03-01', format: 'pdf' }]],
     'report.milestones': [[], ['hitos'], [{ cutoff: '2027-03-01', format: 'pdf' }]],
     'report.risks': [
@@ -3385,10 +3385,40 @@ describe('reporte ejecutivo (spec reporte-ejecutivo, criterios 7, 8 y 9)', () =>
     expect(renderedHtml[0]).not.toContain('Planta de ejemplo');
   });
 
+  const SAVE = {
+    cutoff: '2027-03-01',
+    format: 'html',
+    filters: {
+      file: null,
+      manager: null,
+      projectType: null,
+      level: null,
+      health: null,
+      includeClosed: false,
+    },
+  };
+
+  it('una copia filtrada no se ofrece con el nombre del reporte publicado', async () => {
+    await publishOne();
+    pdfChoice = path.join(dir, 'filtrado.html');
+    await ok('report.portfolio', { ...SAVE, filters: { ...SAVE.filters, includeClosed: true } });
+    expect(pdfNames.at(-1)).toBe('Reporte ejecutivo (filtrado).html');
+  });
+
+  it('CR-16, CR-17: en PDF sale la versión fija, con el corte y los filtros de la pestaña', async () => {
+    await publishOne();
+    const filters = { ...SAVE.filters, manager: 'Nadie Así' };
+    await ok('report.portfolio', { ...SAVE, format: 'pdf', filters });
+    expect(renderedHtml.at(-1)).toContain('Corte 01/03/2027');
+    expect(renderedHtml.at(-1)).toContain('Filtros: Gerente: Nadie Así');
+    expect(renderedHtml.at(-1)).toContain('No hay proyectos con estos filtros.');
+    expect(renderedHtml.at(-1)).not.toContain('P-001');
+  });
+
   it('guardar a mano: pide dónde, escribe el mismo reporte y no depende del interruptor', async () => {
     await publishOne();
     pdfChoice = path.join(dir, 'a-mano.html');
-    expect(await ok('report.saveExecutiveHtml')).toEqual({ saved: true });
+    expect(await ok('report.portfolio', SAVE)).toEqual({ saved: true });
     expect(pdfNames).toContain('Reporte ejecutivo.html');
     expect(readFileSync(pdfChoice, 'utf8')).toContain('P-001');
     expect(existsSync(file())).toBe(false);
@@ -3396,15 +3426,15 @@ describe('reporte ejecutivo (spec reporte-ejecutivo, criterios 7, 8 y 9)', () =>
 
   it('guardar a mano: cancelar no escribe; sin carpeta o con destino imposible responde sin rutas', async () => {
     pdfChoice = path.join(dir, 'a-mano.html');
-    expect(await app.handle('report.saveExecutiveHtml', [])).toMatchObject({
+    expect(await app.handle('report.portfolio', [SAVE])).toMatchObject({
       ok: false,
       code: 'NoTeamFolder',
     });
     await publishOne();
     pdfChoice = null;
-    expect(await ok('report.saveExecutiveHtml')).toEqual({ saved: false });
+    expect(await ok('report.portfolio', SAVE)).toEqual({ saved: false });
     pdfChoice = path.join(dir, 'no-existe', 'r.html');
-    const failed = await app.handle('report.saveExecutiveHtml', []);
+    const failed = await app.handle('report.portfolio', [SAVE]);
     expect(failed).toMatchObject({ ok: false, code: 'ReportNotSaved' });
     expect(JSON.stringify(failed)).not.toContain('no-existe');
   });

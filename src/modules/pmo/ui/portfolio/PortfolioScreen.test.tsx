@@ -709,12 +709,37 @@ describe('botón HTML (spec reporte-ejecutivo, criterio 9)', () => {
   };
 
   it('en la pestaña Portafolio guarda el reporte ejecutivo y avisa', async () => {
-    const saveExecutiveHtml = vi.fn(() => ok({ saved: true }));
+    const portfolio = vi.fn(() => ok({ saved: true }));
     const saveHtml = vi.fn(() => ok({ saved: true }));
-    await html({ report: { saveExecutiveHtml, saveHtml } }, /^Portafolio/);
+    await html({ report: { portfolio, saveHtml } as never }, /^Portafolio/);
     expect(await screen.findByText('Reporte HTML guardado.')).toBeTruthy();
-    expect(saveExecutiveHtml).toHaveBeenCalledTimes(1);
+    expect(portfolio).toHaveBeenCalledTimes(1);
     expect(saveHtml).not.toHaveBeenCalled();
+  });
+
+  it('en Portafolio, PDF pide su reporte con el corte y los filtros, no imprime la pestaña (CR-16, CR-17)', async () => {
+    const portfolio = vi.fn(() => ok(PDF_DOC));
+    const exportPdf = vi.fn(() => ok(PDF_DOC));
+    const user = userEvent.setup();
+    show(
+      clientWith(() => ok(good()), {
+        report: { portfolio } as never,
+        portfolio: { load: () => ok(good()), exportPdf },
+      }),
+    );
+    await screen.findByRole('tablist', { name: 'Secciones del Tablero' });
+    await user.click(screen.getByLabelText('Incluir cerrados'));
+    await user.click(screen.getByRole('button', { name: 'Exportar reporte' }));
+    await user.click(screen.getByRole('button', { name: 'PDF' }));
+    expect(await screen.findByRole('dialog', { name: 'Vista previa del PDF' })).toBeTruthy();
+    expect(portfolio).toHaveBeenCalledWith(
+      expect.objectContaining({
+        format: 'pdf',
+        cutoff: expect.any(String) as string,
+        filters: expect.objectContaining({ includeClosed: true }) as object,
+      }),
+    );
+    expect(exportPdf).not.toHaveBeenCalled();
   });
 
   it('en Proyecto con uno elegido pide su reporte con el corte (reportes-gerencia CR-12, CR-17)', async () => {
@@ -788,19 +813,19 @@ describe('botón HTML (spec reporte-ejecutivo, criterio 9)', () => {
   });
 
   it('en Datos conserva su reporte de siempre', async () => {
-    const saveExecutiveHtml = vi.fn(() => ok({ saved: true }));
+    const portfolio = vi.fn(() => ok({ saved: true }));
     const saveHtml = vi.fn(() => ok({ saved: true }));
-    await html({ report: { saveExecutiveHtml, saveHtml } }, /^Datos/);
+    await html({ report: { portfolio, saveHtml } as never }, /^Datos/);
     await waitFor(() => expect(saveHtml).toHaveBeenCalledTimes(1));
-    expect(saveExecutiveHtml).not.toHaveBeenCalled();
+    expect(portfolio).not.toHaveBeenCalled();
   });
 
   it('cancelar el cuadro no avisa nada; un fallo avisa sin datos técnicos', async () => {
-    await html({ report: { saveExecutiveHtml: () => ok({ saved: false }) } }, /^Portafolio/);
+    await html({ report: { portfolio: () => ok({ saved: false }) } as never }, /^Portafolio/);
     expect(screen.queryByText('Reporte HTML guardado.')).toBeNull();
     cleanup();
     await html(
-      { report: { saveExecutiveHtml: () => err('ReportNotSaved', 'C:\\x\\y falló') } },
+      { report: { portfolio: () => err('ReportNotSaved', 'C:\\x\\y falló') } as never },
       /^Portafolio/,
     );
     const alert = await screen.findByRole('alert');

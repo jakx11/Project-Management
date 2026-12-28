@@ -39,7 +39,7 @@ export interface PulseApi {
   pdf: { save: Call; discard: Call };
   report: {
     saveHtml: Call;
-    saveExecutiveHtml: Call;
+    portfolio: Call;
     project: Call;
     risks: Call;
     milestones: Call;
@@ -93,7 +93,7 @@ export function createPulseApi(invoke: Invoke): PulseApi {
     pdf: { save: call('pdf.save'), discard: call('pdf.discard') },
     report: {
       saveHtml: call('report.saveHtml'),
-      saveExecutiveHtml: call('report.saveExecutiveHtml'),
+      portfolio: call('report.portfolio'),
       project: call('report.project'),
       risks: call('report.risks'),
       milestones: call('report.milestones'),
