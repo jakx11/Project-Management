@@ -6,13 +6,13 @@ tags: [sdd, spec, reporte]
 timestamp: 2026-12-27T23:00:00Z
 topic: sdd
 slug: reportes-gerencia
-status: draft
+status: clarified
 ---
 
 # Spec — Reportes para gerencia (2.6.0)
 
 > Análisis: `../analysis/reporte-cronograma.md`. Boceto aprobado el 2026-12-27:
-> `../../../raw/bocetos/reportes-gerencia.html` (datos inventados). Esta spec espera aprobación.
+> `../../../raw/bocetos/reportes-gerencia.html` (datos inventados). Aprobada el 2026-12-27 («Apruebo la spec»).
 > Base: versión 2.5.0 (rama `claude/suspicious-sanderson-238301`).
 
 ## Problem & why
