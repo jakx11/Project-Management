@@ -154,3 +154,16 @@ pestaña (CR-16, CR-17). El archivo que se publica solo en la carpeta del equipo
 - risk: tier 1 — 1 revisor, sin bloqueantes; corregidas 4 observaciones y 1 menor (datos presentes en Riesgos e Hitos,
   Proyecto de una planta, detalle plegado exigido, comentario de la prueba ajustado).
 - controls: tests ✅ build ✅ (tsc, eslint, prettier) · security: sin entradas ni dependencias nuevas · traceability ✅ (CR-17, CR-18)
+
+## T13 — 2026-12-28
+- status: complete (pendiente la aprobación humana por la migración)
+- entrega: `entrega\PULSE PMO 2.6.0\` con instalador, guía y manual.
+- risk (rama completa desde 78a2c66): tier 2 (migración 8) — 3 refutadores, aprobación humana obligatoria.
+- review: ronda 1 sin bloqueantes ni defectos graves; 14 huecos de prueba cerrados; corregidos el rótulo «Sin tareas»
+  (no se alcanzaba) y el nombre sugerido del portafolio con un corte que no es hoy. Menores sin cambio: dos sobre
+  `pdf-window` (PDF simultáneos; temporal si se mata el proceso), el día 30 exacto ya cubierto y `openSheets`.
+- controls: ver `02-DOCS/wiki/sdd/verifications/reportes-gerencia-2026-12-28.md`.
+- abierto para el usuario: el semáforo puede salir verde con una tarea que «atrasa» sin correr el fin, o con una fecha
+  clave vencida; la spec pide ámbar «por cualquier atraso menor».
+- review ronda 2 (1 revisor, solo las correcciones): sin bloqueantes ni graves; 2 menores sin cambio — «Tareas
+  atrasadas» solo se comprueba en 0 en la prueba nueva, y la fila de atención no se distingue de la de próximos 30 días.
