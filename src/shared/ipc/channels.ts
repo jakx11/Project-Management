@@ -42,6 +42,7 @@ export const OPERATIONS = [
   'pdf.save',
   'pdf.discard',
   'report.saveHtml',
+  'report.project',
   'report.saveExecutiveHtml',
 ] as const;
 

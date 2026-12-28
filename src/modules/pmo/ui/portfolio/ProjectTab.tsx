@@ -23,6 +23,7 @@ import {
   type RiskItem,
 } from '../../portfolio/aggregate-types';
 import type { PortfolioProject } from '../../portfolio/model';
+import { pcState, type PcState } from '../../portfolio/pc-state';
 import { classificationInputOf, teamParamsOf } from '../../portfolio/team-params';
 import { Dash } from '../list-parts';
 import { ORIGIN_TEXT } from '../origin';
@@ -351,25 +352,6 @@ function LevelDetail({ c }: { c: Classified }) {
       </dl>
     </>
   );
-}
-
-type PcState = 'A' | 'C' | 'P' | 'X' | 'V';
-
-function pcState(point: ControlPoint, project: PortfolioProject): { state: PcState; label: string } {
-  if (!point.applies) return { state: 'X', label: 'No aplica' };
-  const record = project.controlPoints.find((c) => c.n === point.n);
-  if (record?.cyberOtConformity === 'Veto') return { state: 'V', label: 'Bloqueado por veto Ciber/OT' };
-  switch (record?.decision) {
-    case 'Aprobar':
-      return { state: 'A', label: 'Aprobado' };
-    case 'Aprobar con condiciones':
-      return { state: 'C', label: 'Aprobado con condiciones' };
-    case 'En espera':
-    case 'No aprobar':
-      return { state: 'P', label: record.decision };
-    default:
-      return { state: 'P', label: 'Pendiente' };
-  }
 }
 
 function PcMark({ state }: { state: PcState }) {

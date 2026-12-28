@@ -56,6 +56,8 @@ export interface ExecutiveData {
 export interface ExecutiveOptions {
   cutoff: string;
   generatedLabel: string;
+  /** El reporte de un proyecto también vale si está cerrado; el del portafolio no los cuenta. */
+  includeClosed?: boolean;
 }
 
 const DAY_MS = 86_400_000;
@@ -66,9 +68,9 @@ const dayNumber = (iso: string): number => {
 
 export function buildExecutiveData(
   portfolio: PortfolioProject[],
-  { cutoff, generatedLabel }: ExecutiveOptions,
+  { cutoff, generatedLabel, includeClosed = false }: ExecutiveOptions,
 ): ExecutiveData {
-  const opts = { cutoff, filters: NO_FILTERS, includeClosed: false };
+  const opts = { cutoff, filters: NO_FILTERS, includeClosed };
   const summary = summarize(portfolio, opts);
   const byKey = new Map(portfolio.map((p) => [p.key, p]));
   const projects = summary.rows.map((row): ExecutiveProject => {

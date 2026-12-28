@@ -13,7 +13,7 @@ import { LIGHT_LABEL } from '../modules/pmo/report/schedule-data';
 import { roundPct } from '../modules/pmo/schedule/compute';
 import { addDays, daysBetween } from '../modules/pmo/schedule/dates';
 import type { IsoDay } from '../modules/pmo/schedule/types';
-import { BASE_STYLE, escapeHtml, LOGO_IMG, reportCsp, THEME_SCRIPT } from './report-shell';
+import { BASE_STYLE, escapeHtml, LOGO_IMG, PRINT_BASE, reportCsp, THEME_SCRIPT } from './report-shell';
 
 // El reporte ejecutivo del cronograma (spec reportes-gerencia, CR-02 a CR-11 y CR-18): un solo archivo sin red. Los
 // gráficos son SVG armado aquí (D-3): se ven sin guion; el guion fijo solo pone el tema y los filtros. Sirve igual
@@ -54,15 +54,7 @@ svg{display:block;width:100%}
 @media screen and (max-width:600px){.curve svg{min-width:620px}}
 @media (max-width:600px){body{padding:10px}.g{grid-template-columns:110px 1fr 46px;gap:6px}.k b{font-size:26px}.k{grid-column:1/-1}}
 @media print{
-@page{size:A4 landscape;margin:10mm}
-:root,:root[data-theme=dark]{color-scheme:light;--page:#fff;--card:#fff;--fg:#0b0b0b;--muted:#52514e;--line:#e4e1da;--s1:#2a78d6;--s2:#1baa7a;--track:#ecebe6;--good:#0b7a0b;--warn:#a86f00;--crit:#d03b3b}
-*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{padding:0;font-size:12px}
-main{display:grid;gap:8px;max-width:none}
-.card{break-inside:avoid;padding:10px}
-.card.flow{break-inside:auto}
-tr,.g{break-inside:avoid}thead{display:table-header-group}h2,h3{break-after:avoid}
-select,button,.filters,.screen,.gantt details>div{display:none!important}
+${PRINT_BASE}select,button,.filters,.screen,.gantt details>div{display:none!important}
 .gantt summary .label::before{content:""}
 tr.extra{display:none}
 .more{display:block}

@@ -46,6 +46,7 @@ export function fakeClient(overrides: Overrides = {}): Client {
     report: {
       saveHtml: () => ok({ saved: true }),
       saveExecutiveHtml: () => ok({ saved: true }),
+      project: () => ok({ saved: true }),
       ...overrides.report,
     } as Client['report'],
     pdf: {

@@ -235,15 +235,24 @@ export function PortfolioScreen({
             stale={stale}
             onRefresh={refresh}
             refreshing={loading}
-            onPrint={() => void printer.print(printRequest())}
+            onPrint={() =>
+              // Proyecto con uno elegido sale como reporte para gerencia; lo demás, la hoja de la pestaña.
+              void (tab === 'proyecto' && projectKey !== null
+                ? printer.projectReport(projectKey, cutoff, 'pdf')
+                : printer.print(printRequest()))
+            }
             onHtml={() =>
               // La pestaña Portafolio guarda el reporte ejecutivo; las demás, su hoja como siempre.
-              void (tab === 'portafolio'
-                ? printer.saveExecutive()
-                : printer.saveHtml(
-                    `Tablero-${tabLabel.replace(/\s+/g, '-')}-${cutoff}`,
-                    tab === 'plantas' ? 'Reporte de plantas nuevas' : `Tablero del portafolio · ${tabLabel}`,
-                  ))
+              void (tab === 'proyecto' && projectKey !== null
+                ? printer.projectReport(projectKey, cutoff, 'html')
+                : tab === 'portafolio'
+                  ? printer.saveExecutive()
+                  : printer.saveHtml(
+                      `Tablero-${tabLabel.replace(/\s+/g, '-')}-${cutoff}`,
+                      tab === 'plantas'
+                        ? 'Reporte de plantas nuevas'
+                        : `Tablero del portafolio · ${tabLabel}`,
+                    ))
             }
             printing={printer.printing}
             plants={tab === 'plantas'}

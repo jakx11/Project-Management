@@ -23,6 +23,17 @@ button:focus-visible,summary:focus-visible,input:focus-visible,.row:focus-visibl
 @media (max-width:820px){.k{grid-column:span 6}.c4,.c6,.c8{grid-column:1/-1}}
 `;
 
+/** Reglas de papel comunes, dentro de `@media print`: A4 horizontal, siempre claro y sin partir bloques. */
+export const PRINT_BASE = `@page{size:A4 landscape;margin:10mm}
+:root,:root[data-theme=dark]{color-scheme:light;--page:#fff;--card:#fff;--fg:#0b0b0b;--muted:#52514e;--line:#e4e1da;--s1:#2a78d6;--s2:#1baa7a;--track:#ecebe6;--good:#0b7a0b;--warn:#a86f00;--crit:#d03b3b}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{padding:0;font-size:12px}
+main{display:grid;gap:8px;max-width:none}
+.card{break-inside:avoid;padding:10px}
+.card.flow{break-inside:auto}
+tr,.g{break-inside:avoid}thead{display:table-header-group}h2,h3{break-after:avoid}
+`;
+
 /** El guion que pinta el tema; usa `$` del guion que lo incluye y un botón `#theme`. */
 export const THEME_SCRIPT = `  var root = document.documentElement;
   var paint = function (theme) {

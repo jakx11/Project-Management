@@ -8,6 +8,8 @@ import { buildExecutiveData } from '../modules/pmo/report/executive-data';
 import { buildExecutiveReport } from './executive-report';
 import { createExecutivePublisher, EXECUTIVE_REPORT_FILE, reportStamp } from './executive-publisher';
 import { buildHtmlReport } from './html-report';
+import { buildProjectReport } from './project-report';
+import { buildProjectReportData } from '../modules/pmo/report/project-data';
 import { buildScheduleReport } from './schedule-report';
 import { WEIGHTED_FACTORS, type TeamParams } from '../modules/pmo/domain/types';
 import { exportScheduleToXlsx } from '../modules/pmo/export/schedule-xlsx';
@@ -193,6 +195,14 @@ const LEVELS = [
 const HEALTHS = ['Crítico', 'Atención', 'Saludable'] as const satisfies readonly HealthStatus[];
 const filterText = z.string().max(500).nullable();
 /** Lo que el Tablero imprime (T119): pestaña visible, filtros activos y fecha de corte `AAAA-MM-DD` real. */
+const isoCutoff = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((day) => {
+    const at = new Date(`${day}T00:00:00Z`);
+    return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(day);
+  });
+
 const pdfRequest = z.strictObject({
   tab: z.enum(Object.keys(PDF_TABS) as [keyof typeof PDF_TABS, ...(keyof typeof PDF_TABS)[]]),
   filters: z.strictObject({
@@ -207,15 +217,16 @@ const pdfRequest = z.strictObject({
   plants: z
     .strictObject({ type: z.string().max(2000).nullable(), status: z.enum(PLANT_STATUSES).nullable() })
     .optional(),
-  cutoff: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .refine((day) => {
-      const at = new Date(`${day}T00:00:00Z`);
-      return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(day);
-    }),
+  cutoff: isoCutoff,
 });
 type PdfRequest = z.infer<typeof pdfRequest>;
+
+/** El reporte de un proyecto del Tablero: su clave en la lectura, el corte de la pestaña y el formato. */
+const projectReportRequest = z.strictObject({
+  key: z.string().min(1).max(200),
+  cutoff: isoCutoff,
+  format: z.enum(['html', 'pdf']),
+});
 
 /** El reporte HTML llega como texto (spec cambios-2-4, D-3), con topes de sobra para 250 filas por tabla. */
 const reportText = z.string().max(20_000);
@@ -331,6 +342,7 @@ const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
   'pdf.discard': z.tuple([z.strictObject({ id: z.string().min(1).max(100) })]),
   'report.saveHtml': z.tuple([reportRequest]),
   'report.saveExecutiveHtml': z.tuple([]),
+  'report.project': z.tuple([projectReportRequest]),
 } as Record<Operation, z.ZodType<unknown[]>>;
 
 /** Tope de un borrador: un formulario de una sección cabe de sobra; evita llenar memoria o disco. */
@@ -775,6 +787,32 @@ export function createApp(options: AppOptions): App {
           generatedLabel: reportStamp(new Date(now())),
         });
         await writeFile(destination, buildExecutiveReport(data), 'utf8');
+      } catch {
+        return failure('ReportNotSaved');
+      }
+      return success({ saved: true });
+    },
+    // Reporte de Proyecto (reportes-gerencia, CR-12, CR-17): sale de la carpeta del equipo, como el Tablero.
+    'report.project': async (r, [args]: [z.infer<typeof projectReportRequest>]) => {
+      const folder = teamFolderOf(r);
+      if (folder === null) return failure('NoTeamFolder');
+      const loaded = await loadTeamPortfolio(folder);
+      const project = loaded.projects.find((p) => p.key === args.key);
+      if (project === undefined) return failure('NotFound');
+      const html = buildProjectReport(
+        buildProjectReportData(project, {
+          cutoff: args.cutoff,
+          generatedLabel: reportStamp(new Date(now())),
+        }),
+      );
+      // La clave viene de un archivo del equipo: al nombre solo pasan letras, números y guiones.
+      const name = `${project.key.replace(/[^\p{L}\p{N}-]+/gu, '-')}-proyecto-${args.cutoff}`;
+      if (args.format === 'pdf')
+        return preview(`${name}.pdf`, () => options.renderPdf(html, { landscape: true }));
+      const destination = await dialogs.chooseHtmlPath(`${name}.html`);
+      if (destination === null) return success({ saved: false });
+      try {
+        await writeFile(destination, html, 'utf8');
       } catch {
         return failure('ReportNotSaved');
       }

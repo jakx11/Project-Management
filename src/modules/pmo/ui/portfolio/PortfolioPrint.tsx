@@ -30,6 +30,8 @@ export interface PrintState {
   saveHtml: (name: string, title: string) => Promise<void>;
   /** Guarda el reporte ejecutivo del equipo (pestaña Portafolio). */
   saveExecutive: () => Promise<void>;
+  /** Reporte del proyecto elegido (pestaña Proyecto): a un archivo HTML o a la vista previa en PDF. */
+  projectReport: (key: string, cutoff: string, format: 'html' | 'pdf') => Promise<void>;
 }
 
 /** Estado del botón: ocupado mientras trabaja (una sola petición a la vez) y el resultado para mostrarlo. */
@@ -61,7 +63,32 @@ export function usePrintPdf(client: Client): PrintState {
     },
     [client, show],
   );
-  return { printing, note, print, preview: dialog, saveHtml, saveExecutive };
+  const projectReport = useCallback(
+    async (key: string, cutoff: string, format: 'html' | 'pdf') => {
+      if (busy.current) return;
+      busy.current = true;
+      setPrinting(true);
+      setNote(null);
+      try {
+        if (format === 'pdf') {
+          const result = await client.report.project({ key, cutoff, format });
+          if (!result.ok) setNote({ kind: 'error', text: safePdfMessage(result.message) });
+          else show(result.value);
+        } else {
+          const result = await client.report.project({ key, cutoff, format });
+          if (!result.ok) setNote({ kind: 'error', text: safePdfMessage(result.message) });
+          else if (result.value.saved) setNote({ kind: 'saved', text: 'Reporte HTML guardado.' });
+        }
+      } catch {
+        setNote({ kind: 'error', text: PRINT_FAILED });
+      } finally {
+        busy.current = false;
+        setPrinting(false);
+      }
+    },
+    [client, show],
+  );
+  return { printing, note, print, preview: dialog, saveHtml, saveExecutive, projectReport };
 }
 
 /** Resultado de la última impresión: la confirmación en una región de estado y el fallo como aviso visible. */

@@ -304,6 +304,15 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     'pdf.save': [[], ['x'], [{}], [{ id: '' }], [{ id: 'a', path: 'C:\\salida.pdf' }]],
     'pdf.discard': [[], ['x'], [{}], [{ id: '' }]],
     'report.saveExecutiveHtml': [['x'], [{}]],
+    'report.project': [
+      [],
+      ['P-001'],
+      [{ key: 'P-001' }],
+      [{ key: '', cutoff: '2027-03-01', format: 'pdf' }],
+      [{ key: 'P-001', cutoff: '2027-02-30', format: 'pdf' }],
+      [{ key: 'P-001', cutoff: '2027-03-01', format: 'otro' }],
+      [{ key: 'P-001', cutoff: '2027-03-01', format: 'pdf', extra: 1 }],
+    ],
     'report.saveHtml': [
       [],
       [{}],
@@ -314,8 +323,8 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     ],
   };
 
-  it('la tabla cubre las 40 operaciones del contrato', () => {
-    expect(OPERATIONS).toHaveLength(40);
+  it('la tabla cubre las 41 operaciones del contrato', () => {
+    expect(OPERATIONS).toHaveLength(41);
     expect(Object.keys(BAD).sort()).toEqual([...OPERATIONS].sort());
   });
 
@@ -3290,6 +3299,21 @@ describe('reporte ejecutivo (spec reporte-ejecutivo, criterios 7, 8 y 9)', () =>
       expect(await ok('setup.getState')).toMatchObject({ executiveReportFailed: false }),
     );
     expect(readFileSync(file(), 'utf8')).toContain('P-001');
+  });
+
+  it('reportes-gerencia CR-17: el reporte de Proyecto sale de la carpeta del equipo con el corte pedido', async () => {
+    await publishOne();
+    const args = { key: 'P-001', cutoff: '2027-04-30', format: 'html' };
+    pdfChoice = path.join(dir, 'proyecto.html');
+    expect(await ok('report.project', args)).toEqual({ saved: true });
+    expect(pdfNames).toContain('P-001-proyecto-2027-04-30.html');
+    expect(readFileSync(pdfChoice, 'utf8')).toContain('Corte 30/04/2027');
+    renderedHtml.length = 0;
+    await ok('report.project', { ...args, format: 'pdf' });
+    expect(renderedHtml[0]).toContain('Reporte de proyecto · P-001');
+    expect(await app.handle('report.project', [{ ...args, key: 'P-999' }])).toMatchObject({
+      code: 'NotFound',
+    });
   });
 
   it('guardar a mano: pide dónde, escribe el mismo reporte y no depende del interruptor', async () => {

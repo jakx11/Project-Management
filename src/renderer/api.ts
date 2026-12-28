@@ -120,6 +120,12 @@ export interface Client {
     saveHtml(args: { name: string; content: ReportContent }): Promise<Result<{ saved: boolean }>>;
     /** El reporte ejecutivo del equipo, guardado donde la persona elija. */
     saveExecutiveHtml(): Promise<Result<{ saved: boolean }>>;
+    /**
+     * Reporte de un proyecto del Tablero. `html` pide dónde guardarlo (`{ saved }`); `pdf` devuelve el documento para
+     * la vista previa. Errores: `NoTeamFolder`, `NotFound`, `ReportNotSaved`, `PdfFailed`.
+     */
+    project(args: { key: string; cutoff: string; format: 'html' }): Promise<Result<{ saved: boolean }>>;
+    project(args: { key: string; cutoff: string; format: 'pdf' }): Promise<Result<PdfDocument>>;
   };
   /** Guardar o descartar el PDF que se está viendo. Cancelar el cuadro = `{ saved: false }` y sigue disponible. */
   pdf: {

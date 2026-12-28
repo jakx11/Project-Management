@@ -714,6 +714,46 @@ describe('botón HTML (spec reporte-ejecutivo, criterio 9)', () => {
     expect(saveHtml).not.toHaveBeenCalled();
   });
 
+  it('en Proyecto con uno elegido pide su reporte con el corte (reportes-gerencia CR-12, CR-17)', async () => {
+    const project = vi.fn(() => ok({ saved: true }));
+    const saveHtml = vi.fn(() => ok({ saved: true }));
+    const user = userEvent.setup();
+    show(clientWith(() => ok(good()), { report: { project, saveHtml } as never }));
+    await screen.findByRole('tablist', { name: 'Secciones del Tablero' });
+    await user.click(tab(/^Proyecto/));
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: /Proyecto/ }),
+      good().projects[0]?.key ?? '',
+    );
+    await user.click(screen.getByRole('button', { name: 'Exportar reporte' }));
+    await user.click(screen.getByRole('button', { name: 'HTML' }));
+    expect(await screen.findByText('Reporte HTML guardado.')).toBeTruthy();
+    expect(project).toHaveBeenCalledWith(
+      expect.objectContaining({ key: good().projects[0]?.key, format: 'html' }),
+    );
+    expect(saveHtml).not.toHaveBeenCalled();
+  });
+
+  it('en Proyecto, PDF también pide su reporte y no imprime la pestaña (CR-17)', async () => {
+    const project = vi.fn(() => err('PdfFailed', 'No se pudo generar el PDF.'));
+    const saveHtml = vi.fn(() => ok({ saved: true }));
+    const user = userEvent.setup();
+    show(clientWith(() => ok(good()), { report: { project, saveHtml } as never }));
+    await screen.findByRole('tablist', { name: 'Secciones del Tablero' });
+    await user.click(tab(/^Proyecto/));
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: /Proyecto/ }),
+      good().projects[0]?.key ?? '',
+    );
+    await user.click(screen.getByRole('button', { name: 'Exportar reporte' }));
+    await user.click(screen.getByRole('button', { name: 'PDF' }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(project).toHaveBeenCalledWith(
+      expect.objectContaining({ key: good().projects[0]?.key, format: 'pdf' }),
+    );
+    expect(saveHtml).not.toHaveBeenCalled();
+  });
+
   it('en Riesgos conserva su reporte de siempre', async () => {
     const saveExecutiveHtml = vi.fn(() => ok({ saved: true }));
     const saveHtml = vi.fn(() => ok({ saved: true }));
