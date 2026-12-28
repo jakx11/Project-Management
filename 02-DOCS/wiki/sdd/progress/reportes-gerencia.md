@@ -112,3 +112,16 @@ fechas (la pestaña no los dibuja) y escribe los nombres debajo para que se lean
 
 Revisión (nivel 1, un revisor): corregidos la omisión de esos proyectos, los puntos sin nombre en PDF, el detalle
 plegado (cifras de beneficios) y la prueba de filtros. La e2e de la hoja en tabla pasó a la pestaña Datos.
+
+## T10 — Reporte de Plantas (2026-12-28)
+
+Operación `report.plants`, sobre `plantsView` (las mismas cifras que la pestaña) con gerente, «Incluir cerrados», corte,
+tipo y estatus. Reemplaza la hoja que imprimía la pestaña, en HTML y PDF.
+
+- La ficha completa de cada planta se conserva: plegada en el HTML y al final del PDF, una por página (la pedía la
+  spec `plantas-reporte`; el boceto ejecutivo no la dibujaba).
+- `PlantsTabPrint` y la exportación genérica de la pestaña quedan sin uso desde «Exportar reporte»; limpiarlos aparte.
+- Revisión (nivel 1, un revisor): se recuperó lo que la hoja anterior traía y faltaba (próximas fechas clave, otras
+  alertas, totales de requerimientos y tickets, criterio del estatus, datos de cada ficha), los signos del mapa de
+  pasos y los mensajes sin plantas. Pruebas intermitentes vistas en corridas completas (publisher, PortfolioTab):
+  pasan al repetir.
