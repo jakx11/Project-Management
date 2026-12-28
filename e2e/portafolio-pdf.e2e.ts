@@ -130,7 +130,9 @@ describe('e2e: Imprimir o guardar como PDF del Tablero (T119, AC14)', () => {
 
       const options = await savedOptions(session);
       expect(options).toHaveLength(1);
-      expect(path.basename(options?.[0]?.defaultPath ?? '')).toBe('Reporte ejecutivo (filtrado)-2027-02-15.pdf');
+      expect(path.basename(options?.[0]?.defaultPath ?? '')).toBe(
+        'Reporte ejecutivo (filtrado)-2027-02-15.pdf',
+      );
       expect(options?.[0]?.filters?.[0]?.extensions).toEqual(['pdf']);
       // El botón vuelve a estar disponible.
       expect(await page.getByRole('button', { name: PRINT }).getAttribute('aria-disabled')).toBeNull();

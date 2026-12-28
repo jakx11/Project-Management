@@ -19,7 +19,8 @@ import { BASE_STYLE, escapeHtml, LOGO_IMG, PRINT_BASE, reportCsp, THEME_SCRIPT }
 // gráficos son SVG armado aquí (D-3): se ven sin guion; el guion fijo solo pone el tema y los filtros. Sirve igual
 // para el PDF (D-2) con sus estilos de impresión. Sin atributos `style`: la política no los admite.
 
-const STYLE = `${BASE_STYLE}h3{margin:14px 0 6px;font-size:13px}
+const STYLE = `${BASE_STYLE}.brand>div{min-width:0;overflow-wrap:anywhere}
+h3{margin:14px 0 6px;font-size:13px}
 svg{display:block;width:100%}
 .status{grid-column:1/-1;display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-left:8px solid var(--line)}
 .status b{font-size:18px;font-weight:600}.status.verde{border-left-color:var(--good)}.status.ambar{border-left-color:var(--warn)}.status.rojo{border-left-color:var(--crit)}
@@ -254,7 +255,7 @@ function gantt(d: ScheduleReportData): string {
         `<details><summary class="g"><span class="label" title="${e(g.name)}">${e(g.name)}${g.late ? ' <span class="bad">▲ atrasa</span>' : ''}</span>${bars(scale, g.baseline, g.current, g.late, barTitle(g.name, g.baseline, g.current, g.late))}<span class="num">${pct(g.pct)}</span></summary><div>${g.tasks.map((t) => task(g.name, t)).join('')}</div></details>`,
     )
     .join('\n');
-  return `<section class="card c12 gantt flow"><h2>${title} <span class="muted screen">(abra cada ${d.groupKind} para ver sus tareas)</span></h2><div class="legend"><span><i class="l-now"></i>Vigente</span><span><i class="l-late"></i>Atrasa (▲)</span>${d.hasBaseline ? '<span><i class="l-base"></i>Línea base</span>' : ''}<span>Línea vertical: corte</span></div>${rows}</section>`;
+  return `<section class="card c12 gantt"><h2>${title} <span class="muted screen">(abra cada ${d.groupKind} para ver sus tareas)</span></h2><div class="legend"><span><i class="l-now"></i>Vigente</span><span><i class="l-late"></i>Atrasa (▲)</span>${d.hasBaseline ? '<span><i class="l-base"></i>Línea base</span>' : ''}<span>Línea vertical: corte</span></div>${rows}</section>`;
 }
 
 function landmarks(list: readonly Landmark[]): string {

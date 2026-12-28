@@ -12,7 +12,7 @@ const STYLE = `${PARTS_STYLE}.route,.steps{display:grid;gap:4px;text-align:cente
 li.done::before{background:var(--good)}li.next::before{background:var(--s1)}li.veto::before{background:var(--crit)}li.na{opacity:.5}
 .matrix{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}.matrix div{height:28px;display:grid;place-items:center;border-radius:4px;background:var(--track)}
 .matrix .alto{background:color-mix(in srgb,var(--crit) 40%,var(--track))}.matrix .medio{background:color-mix(in srgb,var(--warn) 40%,var(--track))}
-@media (max-width:600px){.steps{grid-template-columns:repeat(3,1fr)}}
+@media screen and (max-width:600px){.steps{grid-template-columns:repeat(3,minmax(0,1fr))}.route{grid-template-columns:repeat(4,minmax(0,1fr))}.route li,.steps li{overflow-wrap:anywhere}}
 `;
 
 export const PROJECT_REPORT_CSP = partsCsp(STYLE);

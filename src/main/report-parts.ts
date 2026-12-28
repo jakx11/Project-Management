@@ -4,6 +4,7 @@ import { BASE_STYLE, escapeHtml, LOGO_IMG, PRINT_BASE, reportCsp, THEME_SCRIPT }
 // tablas. El guion fijo solo pone el tema; sin atributos `style`, que la política no admite.
 
 export const PARTS_STYLE = `${BASE_STYLE}.k b{font-size:28px}
+.brand>div{min-width:0;overflow-wrap:anywhere}
 .bad{color:var(--crit);font-weight:600}.mid{color:var(--warn);font-weight:600}.ok{color:var(--good);font-weight:600}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .scroll{overflow-x:auto}
@@ -12,6 +13,7 @@ details.card>summary{font-weight:700;border:0;padding:0;background:none}
 @media screen and (max-width:600px){table{min-width:600px}}
 @media print{
 ${PRINT_BASE}button,details{display:none}
+td,th{overflow-wrap:break-word}
 }
 `;
 
