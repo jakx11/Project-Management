@@ -15,13 +15,16 @@ afterEach(() => {
 });
 
 async function open() {
-  const exportPdf = vi.fn(() => ok(PDF_DOC));
-  const client = fakeClient({ portfolio: { load: () => ok(loadResult(detailSet())), exportPdf } });
+  const plantsReport = vi.fn(() => ok(PDF_DOC));
+  const client = fakeClient({
+    portfolio: { load: () => ok(loadResult(detailSet())) },
+    report: { plants: plantsReport } as never,
+  });
   render(<PortfolioScreen client={client} onChanged={() => undefined} />);
   await screen.findByRole('tablist');
   await userEvent.click(screen.getByRole('tab', { name: /^Plantas/ }));
   fireEvent.change(screen.getByLabelText('Fecha de corte'), { target: { value: '2027-03-01' } });
-  return exportPdf;
+  return plantsReport;
 }
 
 const rows = () =>
@@ -63,12 +66,12 @@ describe('pestaña «Plantas» en la pantalla', () => {
   });
 
   it('la petición del PDF lleva el estatus elegido', async () => {
-    const exportPdf = await open();
+    const plantsReport = await open();
     await select('Estatus', 'Rojo');
     await userEvent.click(screen.getByRole('button', { name: 'Exportar reporte' }));
     await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
-    expect(exportPdf).toHaveBeenCalledWith(
-      expect.objectContaining({ plants: { type: null, status: 'Rojo' } }),
+    expect(plantsReport).toHaveBeenCalledWith(
+      expect.objectContaining({ format: 'pdf', plants: { type: null, status: 'Rojo' } }),
     );
   });
 });

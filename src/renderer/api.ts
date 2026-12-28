@@ -127,6 +127,12 @@ export interface MilestonesReportRequest {
   benefitType: string | null;
 }
 
+export interface PlantsReportRequest {
+  cutoff: string;
+  filters: PdfRequest['filters'];
+  plants: NonNullable<PdfRequest['plants']>;
+}
+
 export interface Client {
   /** Reporte HTML (spec cambios-2-4, CR-12): el principal arma el archivo y pide dónde guardarlo. */
   report: {
@@ -144,6 +150,8 @@ export interface Client {
     risks(args: RisksReportRequest & { format: 'pdf' }): Promise<Result<PdfDocument>>;
     milestones(args: MilestonesReportRequest & { format: 'html' }): Promise<Result<{ saved: boolean }>>;
     milestones(args: MilestonesReportRequest & { format: 'pdf' }): Promise<Result<PdfDocument>>;
+    plants(args: PlantsReportRequest & { format: 'html' }): Promise<Result<{ saved: boolean }>>;
+    plants(args: PlantsReportRequest & { format: 'pdf' }): Promise<Result<PdfDocument>>;
   };
   /** Guardar o descartar el PDF que se está viendo. Cancelar el cuadro = `{ saved: false }` y sigue disponible. */
   pdf: {

@@ -304,6 +304,7 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     'pdf.save': [[], ['x'], [{}], [{ id: '' }], [{ id: 'a', path: 'C:\\salida.pdf' }]],
     'pdf.discard': [[], ['x'], [{}], [{ id: '' }]],
     'report.saveExecutiveHtml': [['x'], [{}]],
+    'report.plants': [[], ['plantas'], [{ cutoff: '2027-03-01', format: 'pdf' }]],
     'report.milestones': [[], ['hitos'], [{ cutoff: '2027-03-01', format: 'pdf' }]],
     'report.risks': [
       [],
@@ -330,8 +331,8 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     ],
   };
 
-  it('la tabla cubre las 43 operaciones del contrato', () => {
-    expect(OPERATIONS).toHaveLength(43);
+  it('la tabla cubre las 44 operaciones del contrato', () => {
+    expect(OPERATIONS).toHaveLength(44);
     expect(Object.keys(BAD).sort()).toEqual([...OPERATIONS].sort());
   });
 
@@ -3354,6 +3355,34 @@ describe('reporte ejecutivo (spec reporte-ejecutivo, criterios 7, 8 y 9)', () =>
     await ok('report.milestones', { cutoff: '2027-04-30', format: 'pdf', filters, benefitType: null });
     expect(renderedHtml[0]).toContain('Gerente: Nadie');
     expect(renderedHtml[0]).toContain('Sin beneficios registrados.');
+  });
+
+  it('reportes-gerencia CR-15, CR-17: el reporte de Plantas sale de la carpeta del equipo y filtra de verdad', async () => {
+    await publishOne();
+    await ok('projects.create', 'P-002', { ...COPY.data.general, name: 'Planta de ejemplo' }, true);
+    const filters = {
+      file: null,
+      manager: null as string | null,
+      projectType: null,
+      level: null,
+      health: null,
+      includeClosed: false,
+    };
+    const ask = async (manager: string | null) => {
+      renderedHtml.length = 0;
+      await ok('report.plants', {
+        cutoff: '2027-04-30',
+        format: 'pdf',
+        filters: { ...filters, manager },
+        plants: { type: null, status: null },
+      });
+      return renderedHtml[0];
+    };
+    await vi.waitFor(async () => {
+      expect(await ask(null)).toContain('Ficha de Planta de ejemplo');
+    });
+    expect(await ask('Nadie')).toContain('Gerente: Nadie');
+    expect(renderedHtml[0]).not.toContain('Planta de ejemplo');
   });
 
   it('guardar a mano: pide dónde, escribe el mismo reporte y no depende del interruptor', async () => {

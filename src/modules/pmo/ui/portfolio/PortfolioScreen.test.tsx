@@ -637,12 +637,15 @@ describe('T115: lo que se recuerda al reabrir', () => {
 
 describe('T904: pestaña Plantas en la pantalla', () => {
   const open = async () => {
-    const exportPdf = vi.fn(() => ok(PDF_DOC));
-    const client = fakeClient({ portfolio: { load: () => ok(loadResult(sampleSet())), exportPdf } });
+    const plantsReport = vi.fn(() => ok(PDF_DOC));
+    const client = fakeClient({
+      portfolio: { load: () => ok(loadResult(sampleSet())) },
+      report: { plants: plantsReport } as never,
+    });
     show(client);
     await screen.findByRole('tablist');
     await userEvent.click(tab(/^Plantas/));
-    return exportPdf;
+    return plantsReport;
   };
   const filterBar = () => screen.getByRole('form', { name: 'Filtros del Tablero' });
 
@@ -682,14 +685,14 @@ describe('T904: pestaña Plantas en la pantalla', () => {
     expect(document.querySelector('.print-head img')).not.toBeNull();
   });
 
-  it('«Guardar en PDF» pide la pestaña plantas con sus filtros', async () => {
+  it('«Guardar en PDF» pide el reporte de plantas con sus filtros (reportes-gerencia CR-17)', async () => {
     const user = userEvent.setup();
-    const exportPdf = await open();
+    const plantsReport = await open();
     await user.selectOptions(within(filterBar()).getByLabelText('Tipo de planta'), 'BESS');
     await user.click(screen.getByRole('button', { name: 'Exportar reporte' }));
     await user.click(screen.getByRole('button', { name: 'PDF' }));
-    expect(exportPdf).toHaveBeenCalledWith(
-      expect.objectContaining({ tab: 'plantas', plants: { type: 'BESS', status: null } }),
+    expect(plantsReport).toHaveBeenCalledWith(
+      expect.objectContaining({ format: 'pdf', plants: { type: 'BESS', status: null } }),
     );
   });
 });

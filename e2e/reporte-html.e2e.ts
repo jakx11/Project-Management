@@ -145,11 +145,13 @@ describe('e2e: reporte HTML (CR-11 a CR-13)', () => {
       await closeGracefully(session);
     }
     await inBrowser(target, async (page) => {
-      // Arriba, solo los indicadores del portafolio de plantas; los de cada hoja, en la tabla de su planta.
+      // Reporte de Plantas (reportes-gerencia CR-15): arriba lo ejecutivo y una ficha plegada por planta.
+      expect(await page.locator('header h1').textContent()).toBe('Plantas nuevas');
+      expect(await page.locator('.strip').count()).toBe(2);
+      expect(await page.locator('.strip li').count()).toBe(24);
+      expect(await page.locator('details').count()).toBe(2);
       const text = await page.locator('main').innerText();
-      const north = text.indexOf('Planta Norte de ejemplo\n');
-      expect(north).toBeGreaterThan(-1);
-      expect(await page.locator('th button', { hasText: 'Indicador' }).count()).toBe(2);
+      for (const name of ['Planta Norte de ejemplo', 'Planta Sur de ejemplo']) expect(text).toContain(name);
     });
   });
 

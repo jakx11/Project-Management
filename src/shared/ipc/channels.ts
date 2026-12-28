@@ -45,6 +45,7 @@ export const OPERATIONS = [
   'report.project',
   'report.risks',
   'report.milestones',
+  'report.plants',
   'report.saveExecutiveHtml',
 ] as const;
 

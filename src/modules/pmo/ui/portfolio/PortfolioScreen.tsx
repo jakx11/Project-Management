@@ -171,6 +171,12 @@ export function PortfolioScreen({
         ? () => client.report.milestones({ ...args, format })
         : () => client.report.milestones({ ...args, format });
     }
+    if (tab === 'plantas') {
+      const args = { cutoff, filters: printRequest().filters, plants: controls.plants };
+      return format === 'pdf'
+        ? () => client.report.plants({ ...args, format })
+        : () => client.report.plants({ ...args, format });
+    }
     return null;
   };
   const badge = (n: number, tone: 'crit' | 'warn', one: string, many: string) =>
@@ -277,9 +283,7 @@ export function PortfolioScreen({
                   ? printer.saveExecutive()
                   : printer.saveHtml(
                       `Tablero-${tabLabel.replace(/\s+/g, '-')}-${cutoff}`,
-                      tab === 'plantas'
-                        ? 'Reporte de plantas nuevas'
-                        : `Tablero del portafolio · ${tabLabel}`,
+                      `Tablero del portafolio · ${tabLabel}`,
                     ));
             }}
             printing={printer.printing}

@@ -21,7 +21,8 @@ import { buildTransferWorkbook } from '../modules/pmo/export/transfer-xlsx';
 import { exportProjectToXlsx } from '../modules/pmo/export/xlsx';
 import { createIdService, PROJECT_ID_PATTERN, readPublishedIds } from '../modules/pmo/main/ids';
 import { readTeamParams, saveTeamParams } from '../modules/pmo/main/params';
-import { PLANT_STATUSES } from '../modules/pmo/portfolio/plants';
+import { PLANT_STATUSES, plantsView } from '../modules/pmo/portfolio/plants';
+import { buildPlantsReport } from './plants-report';
 import { energyPlantPort } from '../modules/energy-plants/domain/port';
 import { buildPlantWorkbook } from '../modules/energy-plants/export/plant-xlsx';
 import { COPY_MODULE, COPY_SCHEMAS, createCopySchemas } from '../modules/pmo/main/published-copy';
@@ -251,6 +252,17 @@ const milestonesReportRequest = z.strictObject({
   benefitType: z.string().max(80).nullable(),
 });
 
+/** El reporte de Plantas: los filtros del Tablero y los dos de la pestaña. */
+const plantsReportRequest = z.strictObject({
+  cutoff: isoCutoff,
+  format: z.enum(['html', 'pdf']),
+  filters: boardFilters,
+  plants: z.strictObject({
+    type: z.string().max(2000).nullable(),
+    status: z.enum(PLANT_STATUSES).nullable(),
+  }),
+});
+
 /** El reporte HTML llega como texto (spec cambios-2-4, D-3), con topes de sobra para 250 filas por tabla. */
 const reportText = z.string().max(20_000);
 const reportRow = z.array(reportText).max(100);
@@ -368,6 +380,7 @@ const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
   'report.project': z.tuple([projectReportRequest]),
   'report.risks': z.tuple([risksReportRequest]),
   'report.milestones': z.tuple([milestonesReportRequest]),
+  'report.plants': z.tuple([plantsReportRequest]),
 } as Record<Operation, z.ZodType<unknown[]>>;
 
 /** Tope de un borrador: un formulario de una sección cabe de sobra; evita llenar memoria o disco. */
@@ -874,6 +887,33 @@ export function createApp(options: AppOptions): App {
         generatedLabel: reportStamp(new Date(now())),
       });
       return deliverReport(args.format, `hitos-${args.cutoff}`, buildMilestonesReport(data));
+    },
+    // Reporte de Plantas (CR-15): la misma vista que la pestaña.
+    'report.plants': async (r, [args]: [z.infer<typeof plantsReportRequest>]) => {
+      const folder = teamFolderOf(r);
+      if (folder === null) return failure('NoTeamFolder');
+      const loaded = await loadTeamPortfolio(folder);
+      const { manager, includeClosed } = args.filters;
+      const view = plantsView(loaded.projects, {
+        cutoff: args.cutoff,
+        includeClosed,
+        filters: { manager, ...args.plants },
+      });
+      const filtersText = [
+        manager === null ? null : `Gerente: ${manager}`,
+        args.plants.type === null ? null : `Tipo de planta: ${args.plants.type}`,
+        args.plants.status === null ? null : `Estatus: ${args.plants.status}`,
+        includeClosed ? 'con cerradas' : null,
+      ]
+        .filter((x) => x !== null)
+        .join(' · ');
+      const html = buildPlantsReport(view, {
+        cutoff: args.cutoff,
+        filtersText,
+        openSheets: args.format === 'pdf',
+        generatedLabel: reportStamp(new Date(now())),
+      });
+      return deliverReport(args.format, `plantas-${args.cutoff}`, html);
     },
     'teamFolder.problems': (r) => {
       const folder = teamFolderOf(r);
