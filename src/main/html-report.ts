@@ -1,20 +1,13 @@
 import { createHash } from 'node:crypto';
 import type { ReportBlock, ReportContent } from '../shared/report';
+import { escapeHtml } from './report-shell';
+
+export { escapeHtml };
 
 // Arma el reporte HTML (spec cambios-2-4, CR-12 y CR-13): un solo archivo, sin red, con estilos y un guion fijos.
 // Todo texto capturado pasa por `escapeHtml`, el único punto de escapado; el guion nunca lee datos como marcado.
 
 const ORDER = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
-
-const ENTITIES: Record<string, string> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;',
-};
-
-export const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (c) => ENTITIES[c] ?? c);
 
 const STYLE = `
 :root{color-scheme:light dark;--bg:#fff;--fg:#211d17;--muted:#5d5446;--line:#d9d1c2;--accent:#ff8800;--head:#faf8f4}
