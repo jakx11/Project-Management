@@ -332,14 +332,18 @@ export function buildScheduleReportData({
       })
       .filter((g) => g.indexes.length > 0);
 
+  const leafIds = new Set(leaves.map((t) => t.id));
   const groups = (steps === null ? byPhaseIndexes : byStepIndexes(steps)).map((g) =>
     groupOf(g.name, g.indexes),
   );
 
-  const byPhase = byPhaseIndexes.map(({ name, indexes }): Breakdown => {
-    const g = groupOf(name, indexes);
-    return { name, count: indexes.filter((i) => isLeaf[i]).length, pct: g.pct, planned: g.planned };
-  });
+  // Avance por fase; en una planta, por paso.
+  const byPhase = groups.map((g): Breakdown => ({
+    name: g.name,
+    count: g.tasks.filter((t) => leafIds.has(t.id)).length,
+    pct: g.pct,
+    planned: g.planned,
+  }));
   const owners = [...new Set(leaves.map((t) => t.owner ?? ''))].sort((a, b) => a.localeCompare(b, 'es'));
   const byOwner = owners.map((owner): Breakdown => {
     const own = leaves.filter((t) => (t.owner ?? '') === owner);
