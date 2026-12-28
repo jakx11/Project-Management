@@ -14,7 +14,8 @@ import './MilestonesTab.css';
  * alertas de hitos (vencidos y a 30 días), beneficios por tipo y por proyecto. Todo sale de los agregados de
  * `aggregate.ts` con el corte y los filtros activos; aquí solo se presenta. El `h1` es de la cabecera.
  */
-export function MilestonesTab({ summary, projects, cutoff, filters, includeClosed, openProject }: TabProps) {
+export function MilestonesTab(props: TabProps) {
+  const { summary, projects, cutoff, filters, includeClosed, openProject } = props;
   const uid = useId();
   const opts = { cutoff, filters, includeClosed };
   const rows = rowsOf(summary.rows);
@@ -42,7 +43,15 @@ export function MilestonesTab({ summary, projects, cutoff, filters, includeClose
           openProject={openProject}
         />
       </div>
-      <Benefits uid={uid} projects={projects} opts={opts} rows={rows} openProject={openProject} />
+      <Benefits
+        uid={uid}
+        projects={projects}
+        opts={opts}
+        rows={rows}
+        openProject={openProject}
+        type={props.benefitType}
+        onType={props.onBenefitType}
+      />
     </>
   );
 }

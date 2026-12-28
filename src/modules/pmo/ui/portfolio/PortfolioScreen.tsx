@@ -45,6 +45,7 @@ export function PortfolioScreen({
   const [chooseError, setChooseError] = useState<string | null>(null);
   // Los filtros propios de Riesgos viven aquí para que su reporte los respete.
   const [riskView, setRiskView] = useState<RiskView>({ status: 'vigentes', level: null });
+  const [benefitType, setBenefitType] = useState<string | null>(null);
   // Cambio de pestaña por un enlace o una fila (no por las flechas): el foco pasa al panel nuevo, no se pierde.
   const [panelFocus, setPanelFocus] = useState(0);
   const printer = usePrintPdf(client);
@@ -164,6 +165,12 @@ export function PortfolioScreen({
         ? () => client.report.risks({ ...args, format })
         : () => client.report.risks({ ...args, format });
     }
+    if (tab === 'hitos') {
+      const args = { cutoff, filters: printRequest().filters, benefitType };
+      return format === 'pdf'
+        ? () => client.report.milestones({ ...args, format })
+        : () => client.report.milestones({ ...args, format });
+    }
     return null;
   };
   const badge = (n: number, tone: 'crit' | 'warn', one: string, many: string) =>
@@ -199,6 +206,8 @@ export function PortfolioScreen({
           plantFilters: controls.plants,
           riskView,
           onRiskView: setRiskView,
+          benefitType,
+          onBenefitType: setBenefitType,
           projectKey,
           openProject: (key) => {
             setControls((c) => ({ ...c, projectKey: key }));

@@ -145,14 +145,21 @@ export function Benefits({
   opts,
   rows,
   openProject,
+  type,
+  onType,
 }: {
+  /** Lo controla la pantalla (el reporte lo necesita); sin él, la pestaña se basta. */
+  type?: string | null | undefined;
+  onType?: ((type: string | null) => void) | undefined;
   uid: string;
   projects: PortfolioProject[];
   opts: AggregateOptions;
   rows: Rows;
   openProject: (key: string) => void;
 }) {
-  const [picked, setPicked] = useState<string | null>(null);
+  const [local, setLocal] = useState<string | null>(null);
+  const picked = type === undefined ? local : type;
+  const setPicked = onType ?? setLocal;
   const types = benefitsByType(projects, opts);
   const total = types.reduce((n, t) => n + t.count, 0);
   // Un tipo que ya no existe con el corte o los filtros nuevos deja de filtrar.

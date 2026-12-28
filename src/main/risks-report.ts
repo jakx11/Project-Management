@@ -10,7 +10,7 @@ const STYLE = `${PARTS_STYLE}@media print,screen and (min-width:601px){.k{grid-c
 .g span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .g svg{display:block;width:100%;height:12px}.r-track{fill:var(--track)}.r-bar{fill:var(--crit)}
 .g{break-inside:avoid}
-@media screen and (max-width:600px){.g{grid-template-columns:120px 1fr 30px}table{min-width:600px}}
+@media screen and (max-width:600px){.g{grid-template-columns:120px 1fr 30px}}
 `;
 
 export const RISKS_REPORT_CSP = partsCsp(STYLE);

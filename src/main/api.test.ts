@@ -304,6 +304,7 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     'pdf.save': [[], ['x'], [{}], [{ id: '' }], [{ id: 'a', path: 'C:\\salida.pdf' }]],
     'pdf.discard': [[], ['x'], [{}], [{ id: '' }]],
     'report.saveExecutiveHtml': [['x'], [{}]],
+    'report.milestones': [[], ['hitos'], [{ cutoff: '2027-03-01', format: 'pdf' }]],
     'report.risks': [
       [],
       ['riesgos'],
@@ -329,8 +330,8 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     ],
   };
 
-  it('la tabla cubre las 42 operaciones del contrato', () => {
-    expect(OPERATIONS).toHaveLength(42);
+  it('la tabla cubre las 43 operaciones del contrato', () => {
+    expect(OPERATIONS).toHaveLength(43);
     expect(Object.keys(BAD).sort()).toEqual([...OPERATIONS].sort());
   });
 
@@ -3337,6 +3338,22 @@ describe('reporte ejecutivo (spec reporte-ejecutivo, criterios 7, 8 y 9)', () =>
     await ok('report.risks', args);
     expect(renderedHtml[0]).toContain('Estado: Todos · Nivel: Alto · Gerente: Nadie');
     expect(renderedHtml[0]).toContain('No hay elementos con estos filtros.');
+  });
+
+  it('reportes-gerencia CR-14: el reporte de Hitos aplica los filtros pedidos', async () => {
+    await publishOne();
+    const filters = {
+      file: null,
+      manager: 'Nadie',
+      projectType: null,
+      level: null,
+      health: null,
+      includeClosed: false,
+    };
+    renderedHtml.length = 0;
+    await ok('report.milestones', { cutoff: '2027-04-30', format: 'pdf', filters, benefitType: null });
+    expect(renderedHtml[0]).toContain('Gerente: Nadie');
+    expect(renderedHtml[0]).toContain('Sin beneficios registrados.');
   });
 
   it('guardar a mano: pide dónde, escribe el mismo reporte y no depende del interruptor', async () => {

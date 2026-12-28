@@ -4,6 +4,7 @@ import type { RiskLevel } from '../domain/risk';
 import { riskMatrix } from '../portfolio/aggregate';
 import type { Filters, RiskItem, RiskStatusFilter } from '../portfolio/aggregate-types';
 import type { PortfolioProject } from '../portfolio/model';
+import { boardFiltersText } from './filters-text';
 
 export interface RisksReportOptions {
   cutoff: string;
@@ -42,12 +43,7 @@ function filtersText({ filters, includeClosed, status, level }: RisksReportOptio
   return [
     `Estado: ${STATUS_TEXT[status]}`,
     level === null ? null : `Nivel: ${level}`,
-    filters.file === null ? null : `Archivo: ${filters.file}`,
-    filters.manager === null ? null : `Gerente: ${filters.manager}`,
-    filters.projectType === null ? null : `Tipo: ${filters.projectType}`,
-    filters.level === null ? null : `Gobierno: ${filters.level}`,
-    filters.health === null ? null : `Salud: ${filters.health}`,
-    includeClosed ? 'con proyectos cerrados' : null,
+    ...boardFiltersText(filters, includeClosed),
   ]
     .filter((x) => x !== null)
     .join(' · ');

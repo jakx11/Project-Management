@@ -121,6 +121,12 @@ export interface RisksReportRequest {
   level: 'Alto' | 'Medio' | 'Bajo' | null;
 }
 
+export interface MilestonesReportRequest {
+  cutoff: string;
+  filters: PdfRequest['filters'];
+  benefitType: string | null;
+}
+
 export interface Client {
   /** Reporte HTML (spec cambios-2-4, CR-12): el principal arma el archivo y pide dónde guardarlo. */
   report: {
@@ -136,6 +142,8 @@ export interface Client {
     /** Reporte de Riesgos con los filtros del Tablero y los de la pestaña. */
     risks(args: RisksReportRequest & { format: 'html' }): Promise<Result<{ saved: boolean }>>;
     risks(args: RisksReportRequest & { format: 'pdf' }): Promise<Result<PdfDocument>>;
+    milestones(args: MilestonesReportRequest & { format: 'html' }): Promise<Result<{ saved: boolean }>>;
+    milestones(args: MilestonesReportRequest & { format: 'pdf' }): Promise<Result<PdfDocument>>;
   };
   /** Guardar o descartar el PDF que se está viendo. Cancelar el cuadro = `{ saved: false }` y sigue disponible. */
   pdf: {

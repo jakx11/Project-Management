@@ -9,6 +9,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;p
 .scroll{overflow-x:auto}
 details.card>summary{font-weight:700;border:0;padding:0;background:none}
 @media (max-width:600px){body{padding:10px}.k{grid-column:1/-1}}
+@media screen and (max-width:600px){table{min-width:600px}}
 @media print{
 ${PRINT_BASE}button,details{display:none}
 }

@@ -103,3 +103,12 @@ y los de estado y nivel de la pestaña (la pantalla los guarda ahora). Las pieza
 - El PDF no lista «Todos los elementos» (detalle plegado, como en Proyecto). Con «Cerrados», «Medio» o «Bajo» el PDF
   trae las cifras pero casi no lista elementos.
 - Revisión (nivel 1, un revisor): un defecto de estilo en pantalla angosta, corregido.
+
+## T09 — Reporte de Hitos y beneficios (2026-12-28)
+
+Operación `report.milestones`: filtros del Tablero, corte y el tipo de beneficio elegido en la pestaña. Beneficios con
+números: barra frente a la meta; sin ellos, su estado en texto. La línea de tiempo incluye también los proyectos sin
+fechas (la pestaña no los dibuja) y escribe los nombres debajo para que se lean en papel.
+
+Revisión (nivel 1, un revisor): corregidos la omisión de esos proyectos, los puntos sin nombre en PDF, el detalle
+plegado (cifras de beneficios) y la prueba de filtros. La e2e de la hoja en tabla pasó a la pestaña Datos.

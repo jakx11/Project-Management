@@ -10,6 +10,8 @@ import { createExecutivePublisher, EXECUTIVE_REPORT_FILE, reportStamp } from './
 import { buildHtmlReport } from './html-report';
 import { buildProjectReport } from './project-report';
 import { buildRisksReport } from './risks-report';
+import { buildMilestonesReport } from './milestones-report';
+import { buildMilestonesReportData } from '../modules/pmo/report/milestones-data';
 import { buildRisksReportData } from '../modules/pmo/report/risks-data';
 import { buildProjectReportData } from '../modules/pmo/report/project-data';
 import { buildScheduleReport } from './schedule-report';
@@ -241,6 +243,14 @@ const risksReportRequest = z.strictObject({
   level: z.enum(['Alto', 'Medio', 'Bajo']).nullable(),
 });
 
+/** El reporte de Hitos y beneficios: los filtros del Tablero y el tipo de beneficio de la pestaña. */
+const milestonesReportRequest = z.strictObject({
+  cutoff: isoCutoff,
+  format: z.enum(['html', 'pdf']),
+  filters: boardFilters,
+  benefitType: z.string().max(80).nullable(),
+});
+
 /** El reporte HTML llega como texto (spec cambios-2-4, D-3), con topes de sobra para 250 filas por tabla. */
 const reportText = z.string().max(20_000);
 const reportRow = z.array(reportText).max(100);
@@ -357,6 +367,7 @@ const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
   'report.saveExecutiveHtml': z.tuple([]),
   'report.project': z.tuple([projectReportRequest]),
   'report.risks': z.tuple([risksReportRequest]),
+  'report.milestones': z.tuple([milestonesReportRequest]),
 } as Record<Operation, z.ZodType<unknown[]>>;
 
 /** Tope de un borrador: un formulario de una sección cabe de sobra; evita llenar memoria o disco. */
@@ -849,6 +860,20 @@ export function createApp(options: AppOptions): App {
         generatedLabel: reportStamp(new Date(now())),
       });
       return deliverReport(format, `riesgos-${args.cutoff}`, buildRisksReport(data));
+    },
+    // Reporte de Hitos y beneficios (CR-14).
+    'report.milestones': async (r, [args]: [z.infer<typeof milestonesReportRequest>]) => {
+      const folder = teamFolderOf(r);
+      if (folder === null) return failure('NoTeamFolder');
+      const loaded = await loadTeamPortfolio(folder);
+      const data = buildMilestonesReportData(loaded.projects, {
+        cutoff: args.cutoff,
+        benefitType: args.benefitType,
+        filters: { ...args.filters, readyToSign: false },
+        includeClosed: args.filters.includeClosed,
+        generatedLabel: reportStamp(new Date(now())),
+      });
+      return deliverReport(args.format, `hitos-${args.cutoff}`, buildMilestonesReport(data));
     },
     'teamFolder.problems': (r) => {
       const folder = teamFolderOf(r);

@@ -37,7 +37,7 @@ export interface PulseApi {
   scheduleImport: { inspect: Call; apply: Call };
   transfer: { exportExcel: Call; exportPdf: Call };
   pdf: { save: Call; discard: Call };
-  report: { saveHtml: Call; saveExecutiveHtml: Call; project: Call; risks: Call };
+  report: { saveHtml: Call; saveExecutiveHtml: Call; project: Call; risks: Call; milestones: Call };
 }
 
 export function createPulseApi(invoke: Invoke): PulseApi {
@@ -89,6 +89,7 @@ export function createPulseApi(invoke: Invoke): PulseApi {
       saveExecutiveHtml: call('report.saveExecutiveHtml'),
       project: call('report.project'),
       risks: call('report.risks'),
+      milestones: call('report.milestones'),
     },
   };
 }

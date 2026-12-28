@@ -26,6 +26,12 @@ async function teamFolder(): Promise<string> {
     path.join(team, 'ana', 'PULSE_Ana.xlsx'),
     await buildWorkbook({ layout: 'original', author: 'Ana Pérez', projects: [first, second] }),
   );
+  // Un segundo archivo: la pestaña Datos lista uno por fila.
+  mkdirSync(path.join(team, 'luis'), { recursive: true });
+  writeFileSync(
+    path.join(team, 'luis', 'PULSE_Luis.xlsx'),
+    await buildWorkbook({ layout: 'original', author: IMG, projects: [sampleProject('P-203')] }),
+  );
   return team;
 }
 
@@ -86,7 +92,7 @@ describe('e2e: reporte HTML (CR-11 a CR-13)', () => {
       await go(page, '#/portafolio');
       await page.getByRole('tablist', { name: 'Secciones del Tablero' }).waitFor({ state: 'visible' });
       // En la pestaña Portafolio el HTML es el reporte ejecutivo; la hoja en tabla sigue en las demás.
-      await page.getByRole('tab', { name: /^Hitos/ }).click();
+      await page.getByRole('tab', { name: /^Datos/ }).click();
       screenRows = await page.locator('main table').first().locator('tbody tr').count();
       await saveHtml(session, target);
     } finally {
@@ -95,16 +101,14 @@ describe('e2e: reporte HTML (CR-11 a CR-13)', () => {
     expect(screenRows).toBeGreaterThan(1);
     expect(readFileSync(target, 'utf8')).not.toContain(EVIL);
     await inBrowser(target, async (page) => {
-      expect(await page.locator('header h1').textContent()).toBe(
-        'Tablero del portafolio · Hitos y beneficios',
-      );
+      expect(await page.locator('header h1').textContent()).toBe('Tablero del portafolio · Datos');
       expect(await page.locator('header dl').textContent()).toContain('Fecha de corte');
       expect(await firstColumn(page)).toHaveLength(screenRows);
-      expect(await page.locator('body').innerText()).toContain(EVIL);
+      expect(await page.locator('body').innerText()).toContain(IMG);
       expect(await page.locator('img').count()).toBe(0);
       expect(await page.locator('script').count()).toBe(1);
       const box = page.locator('[data-table]').first();
-      await box.getByLabel('Buscar').fill('zeta');
+      await box.getByLabel('Buscar').fill('luis');
       expect(await firstColumn(page)).toHaveLength(1);
       await box.getByLabel('Buscar').fill('');
       const header = box.locator('th button').first();

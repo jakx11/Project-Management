@@ -18,6 +18,9 @@ export interface RiskView {
 export interface TabProps {
   riskView?: RiskView;
   onRiskView?: (view: RiskView) => void;
+  /** El tipo de beneficio elegido en Hitos y beneficios. */
+  benefitType?: string | null;
+  onBenefitType?: (type: string | null) => void;
   /** Indicadores, filas, titular y demás agregados de T110/T111 con el corte y los filtros activos. */
   summary: Summary;
   /** TODOS los proyectos leídos: las funciones de agregado (`aggregate.ts`) aplican corte y filtros ellas mismas. */
