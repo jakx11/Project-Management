@@ -1,0 +1,48 @@
+---
+type: analysis
+title: Análisis — Reporte ejecutivo del cronograma
+description: Qué debe mostrar el reporte HTML y PDF del cronograma, con qué datos, y qué falta decidir.
+tags: [sdd, analysis]
+timestamp: 2026-12-27T22:00:00Z
+topic: sdd
+slug: reporte-cronograma
+---
+
+# Análisis — Reporte ejecutivo del cronograma
+
+Pedido del usuario el 2026-12-27. Base: versión 2.5.0 (rama `claude/suspicious-sanderson-238301`), cuyo
+reporte ejecutivo es solo del portafolio. Todavía no hay spec.
+
+## Pedido
+
+- Un solo botón «Generar…» en el cronograma, con tres opciones: reporte HTML, reporte PDF y archivo Excel
+  (el Excel no cambia).
+- HTML y PDF: un reporte para el equipo ejecutivo, no un listado de tareas. Curva S, línea base,
+  pendientes, hitos, riesgo y Gantt; el HTML, con interacción.
+
+## Contenido propuesto
+
+| Bloque | Dato que ya existe |
+|---|---|
+| Estado en una frase y semáforo | avance, desvío del fin, atrasadas |
+| Cifras: real y planificado, fin previsto y línea base, atrasadas y en riesgo, hitos | `compute.ts` |
+| Curva S: línea base, plan vigente y real | fechas de línea base, planificadas y reales; peso por duración |
+| Gantt frente a la línea base, por fase (por paso en plantas) | `baselineStart/End`, `plannedStart/End` |
+| Hitos y fechas clave con su desvío | hitos, `keyDates` |
+| Requiere atención y próximos 30 días | estado, responsable, dependencia |
+| Avance por fase y por responsable (HTML) | `phase`, `owner` |
+
+HTML: abrir fases en el Gantt, filtrar por fase, responsable y estado, ver valores al señalar la curva,
+tabla completa plegada. PDF: dos o tres páginas fijas, con el Gantt resumido por fase.
+
+## Límite de datos
+
+No se guarda el historial del avance. La curva real se puede **estimar** con las fechas reales y el
+porcentaje actual de cada tarea, o **registrar** un punto en cada guardado, que solo cuenta desde que se
+instale. Sin línea base no hay curva ni desvíos contra ella: el reporte debe decirlo.
+
+## Por decidir
+
+1. Curva real: estimada, registrada o ambas. Recomendado: ambas.
+2. Comentario para el comité escrito al generar, sin guardarse. Recomendado: sí.
+3. Reglas del semáforo.
