@@ -365,6 +365,7 @@ export function buildScheduleReportData({
     baseline: IsoDay | null,
     forecast: IsoDay | null,
     done: boolean,
+    due: IsoDay | null = forecast,
   ): Landmark => ({
     kind,
     name,
@@ -372,7 +373,7 @@ export function buildScheduleReportData({
     forecast,
     deviationDays: baseline === null || forecast === null ? null : daysBetween(baseline, forecast),
     done,
-    overdue: !done && forecast !== null && forecast < cutoff,
+    overdue: !done && due !== null && due < cutoff,
   });
   const milestoneTasks = leaves.filter((t) => t.isMilestone);
   const hitos = milestoneTasks.map((t) =>
@@ -386,6 +387,8 @@ export function buildScheduleReportData({
       k.plannedDate,
       k.actualDate ?? linked?.plannedEnd ?? k.plannedDate,
       k.actualDate !== null && k.actualDate <= cutoff,
+      // Vence lo comprometido, aunque su actividad ligada termine antes.
+      k.plannedDate,
     );
   });
   const landmarks = [...hitos, ...keyDates].sort((a, b) =>

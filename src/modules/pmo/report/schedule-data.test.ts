@@ -95,6 +95,20 @@ describe('datos del reporte', () => {
     expect(curve?.planned.length).toBeGreaterThan(1);
   });
 
+  it('una fecha clave vence por su fecha comprometida, no por cuándo termina su actividad', () => {
+    const at = (plannedDate: string) =>
+      buildScheduleReportData({
+        schedule: schedule([task({ id: '1', plannedEnd: '2027-03-01' })], {
+          keyDates: [keyDate({ name: 'Parada', plannedDate, linkedTaskId: '1' })],
+        }),
+        history: [],
+        cutoff: CUT,
+        steps: null,
+      }).landmarks.find((l) => l.name === 'Parada')?.overdue;
+    expect(at('2027-04-01')).toBe(false);
+    expect(at('2027-03-09')).toBe(true);
+  });
+
   it('un avance registrado antes del primer inicio queda dentro del gráfico', () => {
     const early = buildScheduleReportData({
       schedule: schedule(tasks),

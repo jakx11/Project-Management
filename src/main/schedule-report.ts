@@ -27,6 +27,8 @@ svg{display:block;width:100%}
 .verde .pill{color:var(--good)}.ambar .pill{color:var(--warn)}.rojo .pill{color:var(--crit)}.gris .pill{color:var(--muted)}
 .bad{color:var(--crit);font-weight:600}.mid{color:var(--warn);font-weight:600}
 .comment p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;margin:0 0 6px;color:var(--muted)}
+.legend i{display:inline-block;width:18px;height:8px;margin-right:6px;vertical-align:middle}
 .legend i.l-base{background:var(--muted)}.legend i.l-plan{background:none;border-top:3px dashed var(--s1);height:0}
 .legend i.l-real{background:var(--s2)}.legend i.l-est{background:none;border-top:3px dotted var(--s2);height:0}
 .legend i.l-now{background:var(--s1)}.legend i.l-late{background:var(--crit)}
@@ -63,7 +65,7 @@ select,button,.filters,.screen,.gantt details>div{display:none!important}
 .gantt summary .label::before{content:""}
 tr.extra{display:none}
 .more{display:block}
-.curve svg{max-height:92mm}
+.curve svg{max-height:72mm}
 }
 `;
 
