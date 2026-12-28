@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs';
+import type { ScheduleData } from '../modules/pmo/schedule/types';
 import {
   existsSync,
   mkdirSync,
@@ -2280,6 +2281,26 @@ describe('reportes-gerencia: schedule.report', () => {
     expect(renderedHtml).toHaveLength(1);
     expect(renderedHtml[0]).toContain('Para el comité &lt;b&gt;');
     expect(await ok('projects.get', 'P-001')).toEqual(before);
+  });
+
+  it('CR-04: el historial guardado y los pasos de una planta llegan al reporte', async () => {
+    await ok('setup.chooseTeamFolder');
+    await ok('projects.create', 'P-002', COPY.data.general, true);
+    const { schedule } = (await ok('projects.get', 'P-002')) as { schedule: ScheduleData };
+    const tasks = schedule.tasks.map((t, i) => ({
+      ...t,
+      plannedStart: '2027-02-01',
+      plannedEnd: '2027-02-20',
+      progressPct: i === 0 ? 50 : t.progressPct,
+    }));
+    await ok('projects.update', 'P-002', 'schedule', { ...schedule, tasks });
+    pdfChoice = path.join(dir, 'planta.html');
+
+    await app.handle('schedule.report', [{ projectId: 'P-002', format: 'html', comment: '' }]);
+
+    const html = readFileSync(pdfChoice, 'utf8');
+    expect(html).toContain('Real registrado');
+    expect(html).toContain('Paso 1 ·');
   });
 
   it('cancelar el cuadro responde { saved: false }; un proyecto que no existe, NotFound', async () => {

@@ -51,6 +51,7 @@ svg{display:block;width:100%}
 .more{display:none}
 .empty{color:var(--muted)}
 [hidden]{display:none!important}
+@media screen and (max-width:600px){.curve svg{min-width:620px}}
 @media (max-width:600px){body{padding:10px}.g{grid-template-columns:110px 1fr 46px;gap:6px}.k b{font-size:26px}.k{grid-column:1/-1}}
 @media print{
 @page{size:A4 landscape;margin:10mm}
@@ -206,7 +207,7 @@ function curveCard(d: ScheduleReportData): string {
   ]
     .filter((t) => t !== '')
     .join(' ');
-  return `<section class="card c12 curve"><h2>Curva S de avance</h2><div class="legend">${legend}</div>${curveSvg(curve, d.cutoff)}<p class="muted">${note}</p></section>`;
+  return `<section class="card c12 curve"><h2>Curva S de avance</h2><div class="legend">${legend}</div><div class="scroll">${curveSvg(curve, d.cutoff)}</div><p class="muted">${note}</p></section>`;
 }
 
 interface Scale {

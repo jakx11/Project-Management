@@ -1,0 +1,79 @@
+---
+type: progress
+title: Progreso — Reportes para gerencia (2.6.0)
+description: Avance de T01 a T06 y decisiones tomadas que la spec no fijaba.
+tags: [sdd, progress, reporte]
+timestamp: 2026-12-27T23:59:00Z
+topic: sdd
+slug: reportes-gerencia
+---
+
+# Progreso — `reportes-gerencia`
+
+Alcance de esta corrida: T01 a T06, hasta la parada **P**. T07 sin empezar. Sin instalador, sin subir versión y sin
+panel de revisión (quedan para el cierre, por decisión del encargo).
+
+## Tareas
+
+| Tarea | Estado | Commit |
+|---|---|---|
+| T01 Armazón común | hecha: el HTML del portafolio sale idéntico (huella fijada antes de tocar) | `7035bb0` |
+| T02 Historial, migración 8, copia 6 | hecha: un registro por día; bases y copias anteriores abren | `f0b44f9` |
+| T03 Datos del reporte | hecha: pruebas en 14/15 días y 9/10 puntos | `eb76fdc` |
+| T04 HTML del cronograma | hecha: abre sin red; el marcado se ve como texto | `498c9a0` |
+| T05 PDF en ventana oculta | hecha: sin relajar la política de la ventana principal | `98d4c62` |
+| T06 Botón «Generar…» | hecha: el Excel se pide igual que antes | `98d4c62` |
+
+T05 y T06 quedaron en un solo commit.
+
+## Decisiones que la spec no fijaba
+
+- **Semáforo:** el avance se compara con los enteros que se muestran. Verde admite un fin adelantado.
+- **Sin tareas:** semáforo gris con el rótulo «Sin tareas».
+- **Curva real:** lo estimado reparte el avance actual de cada tarea entre su inicio real y su fin real o el corte;
+  sin inicio real, cuenta en el fin. El último punto es el avance de hoy en la app, en la fecha de corte.
+- **Planificado:** reparte los días de cada tarea por igual; las tareas sin línea base no cuentan.
+- **Fechas clave:** su «línea base» es la fecha comprometida; el previsto es la fecha real o el fin de la actividad
+  ligada. La columna se titula «Línea base o comprometida».
+- **Historial:** se registra al guardar el cronograma, al importarlo y al guardar el Levantamiento de una planta. No
+  al crear el proyecto. Recuperar una copia sin historial conserva el de la app.
+- **Copia publicada:** un proyecto sin historial sigue saliendo en las versiones 2 a 5, byte a byte.
+- **Respaldo previo a migrar:** pasa a llamarse `pulse.antes-v8-…`.
+- **PDF:** la ventana oculta va sin guion, sin preload y en sesión propia sin red. Las listas se cortan en 12 filas
+  con aviso; la tabla completa, los filtros y los avances por fase y responsable quedan solo en el HTML.
+- **Reporte:** usa lo guardado; con cambios sin guardar, el diálogo lo avisa. Comentario de 2000 caracteres.
+- **Impresión vieja del cronograma:** retirada (`schedule.exportPdf`, la hoja impresa y sus estilos).
+
+## Fuera del alcance, encontrado de paso
+
+- `fixtures/base-v6/pulse.db` no estaba en git (regla `*.db`): regenerado con su propia prueba y exceptuado.
+- `prettier --check .` avisa por los JSON de `fixtures/copia-publicada-v2` y `v3`; ya pasaba antes.
+
+## Pendiente
+
+- Visto bueno del usuario sobre los ejemplos (parada **P**).
+- T13: el manual (`e2e/manual.manual.ts`) aún pulsa «Exportar reporte» en el cronograma y fallará hasta actualizarlo.
+
+## Revisión de T01 a T06 (nivel 2, tres revisores, sobre `98d4c62`)
+
+Un solo panel para las seis tareas, en vez de uno por tarea. No se despachó el verificador de hallazgos: el grave
+se reprodujo en el revisor y en las e2e; los demás se comprobaron con una prueba.
+
+| Hallazgo | Resultado |
+|---|---|
+| Grave: el PDF fallaba con la ruta temporal corta de Windows (`~`) | corregido, `60eb98f` |
+| La curva empezaba después del primer avance registrado | corregido, `60eb98f` |
+| Deshacer una importación dejaba su avance en el historial | corregido, `60eb98f` |
+| Aviso «todavía no hay avances» con un corte pasado | corregido, `60eb98f` |
+| Seis huecos de prueba (semáforo, curva, hitos, próximos 30 días, fases, historial y pasos) | pruebas añadidas |
+| Seguridad y privacidad | sin hallazgos (solo lectura) |
+
+Al mirar los ejemplos se corrigió además: leyendas sin estilo, primera página del PDF medio vacía, fecha clave
+futura marcada «Vencido» (`9a058c6`) y la curva ilegible a 375 px.
+
+### Para decidir después (review-after)
+
+- **Tareas sin línea base:** el real pesa todas las tareas y el planificado solo las que tienen línea base. Una tarea
+  añadida después baja el real y puede poner el semáforo en rojo. Recomendación: comparar solo las que tienen línea
+  base, o decirlo en el reporte.
+- **Deshacer sin tareas:** si al deshacer el cronograma queda vacío, el registro de ese día se conserva.

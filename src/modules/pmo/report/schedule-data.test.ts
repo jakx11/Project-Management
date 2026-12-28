@@ -156,3 +156,72 @@ describe('datos del reporte', () => {
     ]);
   });
 });
+
+describe('cableado de las cifras del reporte', () => {
+  const build = (list: Parameters<typeof schedule>[0]) =>
+    buildScheduleReportData({ schedule: schedule(list), history: [], cutoff: CUT, steps: null });
+  const dated = (id: string, start: string, end: string, over = {}) =>
+    task({
+      id,
+      plannedStart: start,
+      plannedEnd: end,
+      baselineStart: start,
+      baselineEnd: end,
+      ...over,
+    });
+
+  it('el semáforo usa el planificado y las atrasadas reales (CR-03)', () => {
+    const idle = build([dated('1', '2027-03-01', '2027-03-09')]);
+    expect([idle.light, idle.plannedPct, idle.late]).toEqual(['rojo', 100, 1]);
+    expect(idle.sentence).toContain('100 puntos por debajo');
+    const almost = build([dated('1', '2027-03-01', '2027-03-09', { progressPct: 95 })]);
+    expect([almost.light, almost.late]).toEqual(['ambar', 1]);
+  });
+
+  it('el estimado sigue las fechas reales y el plan vigente no es la línea base (CR-04)', () => {
+    const { curve } = build([
+      dated('1', '2027-03-01', '2027-03-10', {
+        plannedEnd: '2027-03-20',
+        actualStart: '2027-03-01',
+        progressPct: 50,
+      }),
+    ]);
+    const at = (line: { day: string; pct: number }[] | undefined, day: string) =>
+      line?.find((p) => p.day === day)?.pct;
+    expect(at(curve?.estimated, '2027-03-05')).toBe(25);
+    expect(at(curve?.baseline, CUT)).toBe(100);
+    expect(at(curve?.planned, CUT)).toBe(50);
+  });
+
+  it('desvío y vencido de un hito (CR-07)', () => {
+    const data = build([
+      dated('1', '2027-03-01', '2027-03-01', { plannedEnd: '2027-03-08', isMilestone: true }),
+    ]);
+    expect(data.landmarks).toMatchObject([{ deviationDays: 7, overdue: true, done: false }]);
+    expect(data.milestones.overdue).toBe(1);
+  });
+
+  it('próximos 30 días, en riesgo y lo que vence (CR-08)', () => {
+    const data = build([
+      dated('1', addDays(CUT, 30), addDays(CUT, 60)),
+      dated('2', addDays(CUT, 31), addDays(CUT, 60)),
+      dated('3', '2027-03-05', '2027-04-30'),
+      dated('4', '2027-03-01', addDays(CUT, 10), { actualStart: '2027-03-01', progressPct: 50 }),
+    ]);
+    expect(data.atRisk).toBe(1);
+    expect(data.attention.map((a) => a.id)).toEqual(['3']);
+    expect(data.upcoming.map((a) => [a.id, a.situation])).toEqual([
+      ['4', 'Vence el 20/03/2027'],
+      ['1', 'Inicia el 09/04/2027'],
+    ]);
+  });
+
+  it('cada fase compara su propia línea base (CR-06)', () => {
+    const [group] = build([dated('1', '2027-04-01', '2027-04-10', { plannedEnd: '2027-04-18' })]).groups;
+    expect([group?.baseline?.end, group?.current?.end, group?.late]).toEqual([
+      '2027-04-10',
+      '2027-04-18',
+      true,
+    ]);
+  });
+});
