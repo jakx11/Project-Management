@@ -94,7 +94,7 @@ describe('T119: el botón', () => {
     const exportPdf = vi.fn<ExportPdf>(() => ok(PDF_DOC));
     show(exportPdf);
     await screen.findByRole('tablist');
-    await user.click(screen.getByRole('tab', { name: /^Riesgos/ }));
+    await user.click(screen.getByRole('tab', { name: /^Hitos/ }));
     await user.selectOptions(screen.getByLabelText('Gerente'), 'Ana');
     await user.selectOptions(screen.getByLabelText('Nivel'), 'Estándar');
     await user.click(screen.getByLabelText('Incluir cerrados'));
@@ -103,7 +103,7 @@ describe('T119: el botón', () => {
     await user.click(printButton());
     await user.click(screen.getByRole('button', { name: 'PDF' }));
     expect(exportPdf).toHaveBeenCalledWith({
-      tab: 'riesgos',
+      tab: 'hitos',
       filters: {
         file: null,
         manager: 'Ana',

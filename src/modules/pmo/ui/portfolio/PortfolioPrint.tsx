@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
-import type { Client, PdfRequest } from '../../../../renderer/api';
+import type { Client, PdfDocument, PdfRequest, Result } from '../../../../renderer/api';
 import { useExecutiveReport, useHtmlReport } from '../../../../renderer/ui/ReportButton';
 import { usePdfPreview } from '../../../../renderer/ui/PdfPreview';
 import logo from '../../../../renderer/assets/somoscmi.png';
@@ -30,8 +30,8 @@ export interface PrintState {
   saveHtml: (name: string, title: string) => Promise<void>;
   /** Guarda el reporte ejecutivo del equipo (pestaña Portafolio). */
   saveExecutive: () => Promise<void>;
-  /** Reporte del proyecto elegido (pestaña Proyecto): a un archivo HTML o a la vista previa en PDF. */
-  projectReport: (key: string, cutoff: string, format: 'html' | 'pdf') => Promise<void>;
+  /** Reporte para gerencia de la pestaña: a un archivo HTML o a la vista previa en PDF. */
+  teamReport: (send: () => Promise<Result<PdfDocument | { saved: boolean }>>) => Promise<void>;
 }
 
 /** Estado del botón: ocupado mientras trabaja (una sola petición a la vez) y el resultado para mostrarlo. */
@@ -63,22 +63,17 @@ export function usePrintPdf(client: Client): PrintState {
     },
     [client, show],
   );
-  const projectReport = useCallback(
-    async (key: string, cutoff: string, format: 'html' | 'pdf') => {
+  const teamReport = useCallback(
+    async (send: () => Promise<Result<PdfDocument | { saved: boolean }>>) => {
       if (busy.current) return;
       busy.current = true;
       setPrinting(true);
       setNote(null);
       try {
-        if (format === 'pdf') {
-          const result = await client.report.project({ key, cutoff, format });
-          if (!result.ok) setNote({ kind: 'error', text: safePdfMessage(result.message) });
-          else show(result.value);
-        } else {
-          const result = await client.report.project({ key, cutoff, format });
-          if (!result.ok) setNote({ kind: 'error', text: safePdfMessage(result.message) });
-          else if (result.value.saved) setNote({ kind: 'saved', text: 'Reporte HTML guardado.' });
-        }
+        const result = await send();
+        if (!result.ok) setNote({ kind: 'error', text: safePdfMessage(result.message) });
+        else if (!('saved' in result.value)) show(result.value);
+        else if (result.value.saved) setNote({ kind: 'saved', text: 'Reporte HTML guardado.' });
       } catch {
         setNote({ kind: 'error', text: PRINT_FAILED });
       } finally {
@@ -86,9 +81,9 @@ export function usePrintPdf(client: Client): PrintState {
         setPrinting(false);
       }
     },
-    [client, show],
+    [show],
   );
-  return { printing, note, print, preview: dialog, saveHtml, saveExecutive, projectReport };
+  return { printing, note, print, preview: dialog, saveHtml, saveExecutive, teamReport };
 }
 
 /** Resultado de la última impresión: la confirmación en una región de estado y el fallo como aviso visible. */

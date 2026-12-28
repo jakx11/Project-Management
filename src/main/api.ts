@@ -9,6 +9,8 @@ import { buildExecutiveReport } from './executive-report';
 import { createExecutivePublisher, EXECUTIVE_REPORT_FILE, reportStamp } from './executive-publisher';
 import { buildHtmlReport } from './html-report';
 import { buildProjectReport } from './project-report';
+import { buildRisksReport } from './risks-report';
+import { buildRisksReportData } from '../modules/pmo/report/risks-data';
 import { buildProjectReportData } from '../modules/pmo/report/project-data';
 import { buildScheduleReport } from './schedule-report';
 import { WEIGHTED_FACTORS, type TeamParams } from '../modules/pmo/domain/types';
@@ -203,16 +205,18 @@ const isoCutoff = z
     return !Number.isNaN(at.getTime()) && at.toISOString().startsWith(day);
   });
 
+const boardFilters = z.strictObject({
+  file: filterText,
+  manager: filterText,
+  projectType: filterText,
+  level: z.enum(LEVELS).nullable(),
+  health: z.enum(HEALTHS).nullable(),
+  includeClosed: z.boolean(),
+});
+
 const pdfRequest = z.strictObject({
   tab: z.enum(Object.keys(PDF_TABS) as [keyof typeof PDF_TABS, ...(keyof typeof PDF_TABS)[]]),
-  filters: z.strictObject({
-    file: filterText,
-    manager: filterText,
-    projectType: filterText,
-    level: z.enum(LEVELS).nullable(),
-    health: z.enum(HEALTHS).nullable(),
-    includeClosed: z.boolean(),
-  }),
+  filters: boardFilters,
   // El tipo sale de la copia publicada, que admite textos más largos que los demás filtros.
   plants: z
     .strictObject({ type: z.string().max(2000).nullable(), status: z.enum(PLANT_STATUSES).nullable() })
@@ -226,6 +230,15 @@ const projectReportRequest = z.strictObject({
   key: z.string().min(1).max(200),
   cutoff: isoCutoff,
   format: z.enum(['html', 'pdf']),
+});
+
+/** El reporte de Riesgos: los filtros del Tablero y los dos de la pestaña (CR-17). */
+const risksReportRequest = z.strictObject({
+  cutoff: isoCutoff,
+  format: z.enum(['html', 'pdf']),
+  filters: boardFilters,
+  status: z.enum(['vigentes', 'cerrados', 'todos']),
+  level: z.enum(['Alto', 'Medio', 'Bajo']).nullable(),
 });
 
 /** El reporte HTML llega como texto (spec cambios-2-4, D-3), con topes de sobra para 250 filas por tabla. */
@@ -343,6 +356,7 @@ const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
   'report.saveHtml': z.tuple([reportRequest]),
   'report.saveExecutiveHtml': z.tuple([]),
   'report.project': z.tuple([projectReportRequest]),
+  'report.risks': z.tuple([risksReportRequest]),
 } as Record<Operation, z.ZodType<unknown[]>>;
 
 /** Tope de un borrador: un formulario de una sección cabe de sobra; evita llenar memoria o disco. */
@@ -630,6 +644,19 @@ export function createApp(options: AppOptions): App {
     }
   };
 
+  /** Entrega un reporte ya armado: el HTML donde la persona elija, o el mismo en PDF a la vista previa. */
+  const deliverReport = async (format: 'html' | 'pdf', name: string, html: string): Promise<Result> => {
+    if (format === 'pdf') return preview(`${name}.pdf`, () => options.renderPdf(html, { landscape: true }));
+    const destination = await dialogs.chooseHtmlPath(`${name}.html`);
+    if (destination === null) return success({ saved: false });
+    try {
+      await writeFile(destination, html, 'utf8');
+    } catch {
+      return failure('ReportNotSaved');
+    }
+    return success({ saved: true });
+  };
+
   const handlers: Record<Exclude<Operation, 'setup.getState' | 'recovery.rebuild'>, Handler> = {
     'setup.chooseTeamFolder': async (r) => {
       const chosen = await dialogs.chooseFolder();
@@ -807,16 +834,21 @@ export function createApp(options: AppOptions): App {
       );
       // La clave viene de un archivo del equipo: al nombre solo pasan letras, números y guiones.
       const name = `${project.key.replace(/[^\p{L}\p{N}-]+/gu, '-')}-proyecto-${args.cutoff}`;
-      if (args.format === 'pdf')
-        return preview(`${name}.pdf`, () => options.renderPdf(html, { landscape: true }));
-      const destination = await dialogs.chooseHtmlPath(`${name}.html`);
-      if (destination === null) return success({ saved: false });
-      try {
-        await writeFile(destination, html, 'utf8');
-      } catch {
-        return failure('ReportNotSaved');
-      }
-      return success({ saved: true });
+      return deliverReport(args.format, name, html);
+    },
+    // Reporte de Riesgos (CR-13): los mismos filtros que la pestaña.
+    'report.risks': async (r, [args]: [z.infer<typeof risksReportRequest>]) => {
+      const folder = teamFolderOf(r);
+      if (folder === null) return failure('NoTeamFolder');
+      const loaded = await loadTeamPortfolio(folder);
+      const { format, ...options } = args;
+      const data = buildRisksReportData(loaded.projects, {
+        ...options,
+        filters: { ...args.filters, readyToSign: false },
+        includeClosed: args.filters.includeClosed,
+        generatedLabel: reportStamp(new Date(now())),
+      });
+      return deliverReport(format, `riesgos-${args.cutoff}`, buildRisksReport(data));
     },
     'teamFolder.problems': (r) => {
       const folder = teamFolderOf(r);

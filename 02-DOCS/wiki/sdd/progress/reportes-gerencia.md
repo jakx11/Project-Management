@@ -93,3 +93,13 @@ principal, con el corte de la pestaña. Sin proyecto elegido sigue la hoja de la
 Revisión (nivel 1, un revisor): los Puntos de Control del reporte salían solo del próximo y podían contradecir a la
 pestaña; ahora ambos usan `portfolio/pc-state.ts`. Se añadió la prueba del botón PDF. El reporte del portafolio
 conserva sus marcas de siempre (mismo comportamiento que en la 2.5.0; ahí vale la misma observación).
+
+## T08 — Reporte de Riesgos (2026-12-28)
+
+Operación `report.risks`: «Exportar reporte» de la pestaña Riesgos da HTML o PDF con los filtros del Tablero, el corte
+y los de estado y nivel de la pestaña (la pantalla los guarda ahora). Las piezas comunes pasaron a `report-parts.ts`.
+
+- La celda elegida en la matriz no cuenta como filtro: es una consulta al detalle.
+- El PDF no lista «Todos los elementos» (detalle plegado, como en Proyecto). Con «Cerrados», «Medio» o «Bajo» el PDF
+  trae las cifras pero casi no lista elementos.
+- Revisión (nivel 1, un revisor): un defecto de estilo en pantalla angosta, corregido.

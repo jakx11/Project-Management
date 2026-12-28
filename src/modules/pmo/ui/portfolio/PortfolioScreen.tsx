@@ -19,7 +19,7 @@ import {
   viewOf,
   type ViewControls,
 } from './portfolio-state';
-import type { TabKey, TabProps } from './tab-types';
+import type { TabKey, RiskView, TabProps } from './tab-types';
 import { TABS } from './tabs';
 import { usePortfolio, useResolvedProjects } from './usePortfolio';
 import './portfolio-common.css';
@@ -43,6 +43,8 @@ export function PortfolioScreen({
   const [controls, setControls] = useState<ViewControls>(() => initialControls(today));
   const [tab, setTab] = useState<TabKey>(readLastTab);
   const [chooseError, setChooseError] = useState<string | null>(null);
+  // Los filtros propios de Riesgos viven aquí para que su reporte los respete.
+  const [riskView, setRiskView] = useState<RiskView>({ status: 'vigentes', level: null });
   // Cambio de pestaña por un enlace o una fila (no por las flechas): el foco pasa al panel nuevo, no se pierde.
   const [panelFocus, setPanelFocus] = useState(0);
   const printer = usePrintPdf(client);
@@ -148,6 +150,22 @@ export function PortfolioScreen({
       cutoff,
     };
   };
+  /** El reporte para gerencia de la pestaña visible; `null` = todavía imprime su hoja. */
+  const gerencia = (format: 'html' | 'pdf') => {
+    if (tab === 'proyecto' && projectKey !== null) {
+      const args = { key: projectKey, cutoff };
+      return format === 'pdf'
+        ? () => client.report.project({ ...args, format })
+        : () => client.report.project({ ...args, format });
+    }
+    if (tab === 'riesgos') {
+      const args = { cutoff, filters: printRequest().filters, ...riskView };
+      return format === 'pdf'
+        ? () => client.report.risks({ ...args, format })
+        : () => client.report.risks({ ...args, format });
+    }
+    return null;
+  };
   const badge = (n: number, tone: 'crit' | 'warn', one: string, many: string) =>
     n === 0 ? null : (
       <span className={`cnt ${tone}`} aria-label={plural(n, one, many)}>
@@ -179,6 +197,8 @@ export function PortfolioScreen({
           filters,
           includeClosed,
           plantFilters: controls.plants,
+          riskView,
+          onRiskView: setRiskView,
           projectKey,
           openProject: (key) => {
             setControls((c) => ({ ...c, projectKey: key }));
@@ -235,16 +255,15 @@ export function PortfolioScreen({
             stale={stale}
             onRefresh={refresh}
             refreshing={loading}
-            onPrint={() =>
-              // Proyecto con uno elegido sale como reporte para gerencia; lo demás, la hoja de la pestaña.
-              void (tab === 'proyecto' && projectKey !== null
-                ? printer.projectReport(projectKey, cutoff, 'pdf')
-                : printer.print(printRequest()))
-            }
-            onHtml={() =>
-              // La pestaña Portafolio guarda el reporte ejecutivo; las demás, su hoja como siempre.
-              void (tab === 'proyecto' && projectKey !== null
-                ? printer.projectReport(projectKey, cutoff, 'html')
+            onPrint={() => {
+              const report = gerencia('pdf');
+              void (report === null ? printer.print(printRequest()) : printer.teamReport(report));
+            }}
+            onHtml={() => {
+              const report = gerencia('html');
+              // Portafolio guarda el reporte ejecutivo; las pestañas sin reporte propio, su hoja como siempre.
+              void (report !== null
+                ? printer.teamReport(report)
                 : tab === 'portafolio'
                   ? printer.saveExecutive()
                   : printer.saveHtml(
@@ -252,8 +271,8 @@ export function PortfolioScreen({
                       tab === 'plantas'
                         ? 'Reporte de plantas nuevas'
                         : `Tablero del portafolio · ${tabLabel}`,
-                    ))
-            }
+                    ));
+            }}
             printing={printer.printing}
             plants={tab === 'plantas'}
           />

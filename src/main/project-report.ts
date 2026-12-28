@@ -1,49 +1,28 @@
 import type { HealthStatus } from '../modules/pmo/domain/types';
 import type { ProjectReportData } from '../modules/pmo/report/project-data';
-import { BASE_STYLE, escapeHtml as e, LOGO_IMG, PRINT_BASE, reportCsp, THEME_SCRIPT } from './report-shell';
+import { day, kpi, PARTS_STYLE, partsCsp, reportPage, table } from './report-parts';
+import { escapeHtml as e } from './report-shell';
 
 // El reporte de Proyecto (spec reportes-gerencia, CR-12, CR-18): un archivo sin red, armado entero aquí; el guion fijo
 // solo pone el tema. El mismo HTML sale en PDF (D-2). Sin atributos `style`: la política no los admite.
 
-const STYLE = `${BASE_STYLE}.k b{font-size:28px}
-.bad{color:var(--crit);font-weight:600}.mid{color:var(--warn);font-weight:600}.ok{color:var(--good);font-weight:600}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
-.scroll{overflow-x:auto}
-.route,.steps{display:grid;gap:4px;text-align:center;font-size:11px;list-style:none;margin:0;padding:0}
+const STYLE = `${PARTS_STYLE}.route,.steps{display:grid;gap:4px;text-align:center;font-size:11px;list-style:none;margin:0;padding:0}
 .route{grid-template-columns:repeat(7,1fr)}.steps{grid-template-columns:repeat(6,1fr)}
 .route li::before,.steps li::before{content:"";display:block;height:12px;border-radius:4px;background:var(--track);margin-bottom:4px}
 li.done::before{background:var(--good)}li.next::before{background:var(--s1)}li.veto::before{background:var(--crit)}li.na{opacity:.5}
 .matrix{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}.matrix div{height:28px;display:grid;place-items:center;border-radius:4px;background:var(--track)}
 .matrix .alto{background:color-mix(in srgb,var(--crit) 40%,var(--track))}.matrix .medio{background:color-mix(in srgb,var(--warn) 40%,var(--track))}
-details.card>summary{font-weight:700;border:0;padding:0;background:none}
-@media (max-width:600px){body{padding:10px}.k{grid-column:1/-1}.steps{grid-template-columns:repeat(3,1fr)}}
-@media print{
-${PRINT_BASE}button,details{display:none}
-}
+@media (max-width:600px){.steps{grid-template-columns:repeat(3,1fr)}}
 `;
 
-const SCRIPT = `
-(function () {
-  var $ = function (id) { return document.getElementById(id); };
-${THEME_SCRIPT}
-})();
-`;
+export const PROJECT_REPORT_CSP = partsCsp(STYLE);
 
-export const PROJECT_REPORT_CSP = reportCsp(STYLE, SCRIPT);
-
-const day = (iso: string | null): string => (iso === null ? '—' : iso.split('-').reverse().join('/'));
 const usd = (v: number | null): string => (v === null ? '—' : `USD ${v.toLocaleString('en-US')}`);
 const percent = (v: number | null): string => (v === null ? 'Sin dato' : `${String(Math.round(v))} %`);
 const TONE: Record<HealthStatus, string> = { Saludable: 'ok', Atención: 'mid', Crítico: 'bad' };
 const GLYPH: Record<HealthStatus, string> = { Saludable: '✓', Atención: '▲', Crítico: '✕' };
 const health = (h: HealthStatus | null): string =>
   h === null ? '<span class="muted">Sin calcular</span>' : `<span class="${TONE[h]}">${GLYPH[h]} ${h}</span>`;
-
-const kpi = (label: string, value: string, note: string, tone = ''): string =>
-  `<section class="card k"><span class="muted">${label}</span><b${tone === '' ? '' : ` class="${tone}"`}>${value}</b><span class="muted">${note}</span></section>`;
-
-const table = (head: readonly string[], rows: readonly string[][]): string =>
-  `<div class="scroll"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 
 function route(d: ProjectReportData): string {
   if (d.plant !== null) {
@@ -121,29 +100,18 @@ export function buildProjectReport(d: ProjectReportData): string {
             m.overdue ? '<span class="bad">✕ Vencido</span>' : e(m.status),
           ]),
         );
-  return `<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="${PROJECT_REPORT_CSP}">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Reporte de proyecto · ${e(d.key)}</title>
-<style>${STYLE}</style>
-</head>
-<body>
-<main>
-<header><div class="brand">${LOGO_IMG}<div><h1>${e(d.key)} · ${e(d.name)}</h1><div class="muted">Proyecto · Corte ${day(d.cutoff)} · generado ${e(d.generatedLabel)}${meta === '' ? '' : ` · ${meta}`}</div></div></div><button id="theme" type="button">Tema</button></header>
-${kpi('Salud', d.closed ? 'Cerrado' : `${GLYPH[d.health]} ${d.health}`, d.cause === null ? 'las cuatro señales en orden' : `la define la señal de ${e(d.cause)}`, d.closed ? '' : TONE[d.health])}
+  return reportPage({
+    style: STYLE,
+    title: `Reporte de proyecto · ${d.key}`,
+    heading: `${d.key} · ${d.name}`,
+    meta: `Proyecto · Corte ${day(d.cutoff)} · generado ${e(d.generatedLabel)}${meta === '' ? '' : ` · ${meta}`}`,
+    body: `${kpi('Salud', d.closed ? 'Cerrado' : `${GLYPH[d.health]} ${d.health}`, d.cause === null ? 'las cuatro señales en orden' : `la define la señal de ${e(d.cause)}`, d.closed ? '' : TONE[d.health])}
 ${kpi('Avance', percent(d.progressPct), 'del cronograma')}
 ${kpi('Presupuesto ejecutado', percent(d.executedPct), `${usd(d.executedUsd)} de ${usd(d.approvedUsd)}`)}
 ${kpi('Riesgos altos', String(d.highRisks), 'vigentes', d.highRisks > 0 ? 'bad' : '')}
 ${route(d)}
 ${matrix(d)}
 <section class="card c12"><h2>Riesgos altos (${String(d.risks.length)})</h2>${risks}</section>
-<details class="card c12"><summary>Señales de salud e hitos</summary>${signals}${milestones}</details>
-</main>
-<script>${SCRIPT}</script>
-</body>
-</html>
-`;
+<details class="card c12"><summary>Señales de salud e hitos</summary>${signals}${milestones}</details>`,
+  });
 }

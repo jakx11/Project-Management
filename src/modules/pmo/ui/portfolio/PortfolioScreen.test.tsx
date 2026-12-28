@@ -754,10 +754,28 @@ describe('botón HTML (spec reporte-ejecutivo, criterio 9)', () => {
     expect(saveHtml).not.toHaveBeenCalled();
   });
 
-  it('en Riesgos conserva su reporte de siempre', async () => {
+  it('en Riesgos pide su reporte con los filtros de la pestaña (reportes-gerencia CR-17)', async () => {
+    const risks = vi.fn(() => ok({ saved: true }));
+    const saveHtml = vi.fn(() => ok({ saved: true }));
+    const user = userEvent.setup();
+    show(clientWith(() => ok(good()), { report: { risks, saveHtml } as never }));
+    await screen.findByRole('tablist', { name: 'Secciones del Tablero' });
+    await user.click(tab(/^Riesgos/));
+    await user.click(screen.getByRole('button', { name: /^Todos \d/ }));
+    await user.click(screen.getByRole('button', { name: 'Alto' }));
+    await user.click(screen.getByRole('button', { name: 'Exportar reporte' }));
+    await user.click(screen.getByRole('button', { name: 'HTML' }));
+    expect(await screen.findByText('Reporte HTML guardado.')).toBeTruthy();
+    expect(risks).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'todos', level: 'Alto', format: 'html' }),
+    );
+    expect(saveHtml).not.toHaveBeenCalled();
+  });
+
+  it('en Hitos conserva su reporte de siempre', async () => {
     const saveExecutiveHtml = vi.fn(() => ok({ saved: true }));
     const saveHtml = vi.fn(() => ok({ saved: true }));
-    await html({ report: { saveExecutiveHtml, saveHtml } }, /^Riesgos/);
+    await html({ report: { saveExecutiveHtml, saveHtml } }, /^Hitos/);
     await waitFor(() => expect(saveHtml).toHaveBeenCalledTimes(1));
     expect(saveExecutiveHtml).not.toHaveBeenCalled();
   });

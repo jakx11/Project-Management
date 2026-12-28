@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
-import type { Filters, Summary } from '../../portfolio/aggregate-types';
+import type { RiskLevel } from '../../domain/risk';
+import type { Filters, RiskStatusFilter, Summary } from '../../portfolio/aggregate-types';
 import type { LoadResult, PortfolioProject } from '../../portfolio/model';
 import type { PlantFilters } from '../../portfolio/plants';
 
@@ -8,7 +9,15 @@ import type { PlantFilters } from '../../portfolio/plants';
 
 export type TabKey = 'portafolio' | 'proyecto' | 'riesgos' | 'hitos' | 'plantas' | 'datos';
 
+/** Los filtros propios de la pestaña Riesgos. */
+export interface RiskView {
+  status: RiskStatusFilter;
+  level: RiskLevel | null;
+}
+
 export interface TabProps {
+  riskView?: RiskView;
+  onRiskView?: (view: RiskView) => void;
   /** Indicadores, filas, titular y demás agregados de T110/T111 con el corte y los filtros activos. */
   summary: Summary;
   /** TODOS los proyectos leídos: las funciones de agregado (`aggregate.ts`) aplican corte y filtros ellas mismas. */

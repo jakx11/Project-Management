@@ -114,6 +114,13 @@ export interface PdfDocument {
   pdf: Uint8Array;
 }
 
+export interface RisksReportRequest {
+  cutoff: string;
+  filters: PdfRequest['filters'];
+  status: 'vigentes' | 'cerrados' | 'todos';
+  level: 'Alto' | 'Medio' | 'Bajo' | null;
+}
+
 export interface Client {
   /** Reporte HTML (spec cambios-2-4, CR-12): el principal arma el archivo y pide dónde guardarlo. */
   report: {
@@ -126,6 +133,9 @@ export interface Client {
      */
     project(args: { key: string; cutoff: string; format: 'html' }): Promise<Result<{ saved: boolean }>>;
     project(args: { key: string; cutoff: string; format: 'pdf' }): Promise<Result<PdfDocument>>;
+    /** Reporte de Riesgos con los filtros del Tablero y los de la pestaña. */
+    risks(args: RisksReportRequest & { format: 'html' }): Promise<Result<{ saved: boolean }>>;
+    risks(args: RisksReportRequest & { format: 'pdf' }): Promise<Result<PdfDocument>>;
   };
   /** Guardar o descartar el PDF que se está viendo. Cancelar el cuadro = `{ saved: false }` y sigue disponible. */
   pdf: {

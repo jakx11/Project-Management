@@ -6,7 +6,7 @@ import { LEVELS, itemKeys, type CellRef } from './RisksTabModel';
 import { RiskDetail } from './RisksTabDetail';
 import { RiskMatrixPanel } from './RisksTabMatrix';
 import { RiskTable } from './RisksTabTable';
-import type { TabProps } from './tab-types';
+import type { RiskView, TabProps } from './tab-types';
 import './RisksTab.css';
 
 /**
@@ -20,9 +20,18 @@ const STATUSES: { value: RiskStatusFilter; label: string }[] = [
   { value: 'todos', label: 'Todos' },
 ];
 
-export function RisksTab({ summary, projects, cutoff, filters, includeClosed, openProject }: TabProps) {
-  const [status, setStatus] = useState<RiskStatusFilter>('vigentes');
-  const [level, setLevel] = useState<RiskLevel | null>(null);
+export function RisksTab(props: TabProps) {
+  const { summary, projects, cutoff, filters, includeClosed, openProject } = props;
+  // Los controla la pantalla (el reporte los necesita); sola, la pestaña se basta.
+  const [local, setLocal] = useState<RiskView>({ status: 'vigentes', level: null });
+  const { status, level } = props.riskView ?? local;
+  const setView = props.onRiskView ?? setLocal;
+  const setStatus = (next: RiskStatusFilter) => {
+    setView({ status: next, level });
+  };
+  const setLevel = (next: RiskLevel | null) => {
+    setView({ status, level: next });
+  };
   const [cell, setCell] = useState<CellRef | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
