@@ -1,15 +1,9 @@
 import { weightedPct, weightOf } from './compute';
 import { daysBetween } from './dates';
-import { leafFlags } from './tree';
+import { leavesOf } from './tree';
 import type { IsoDay, ProgressRecord, Task } from './types';
 
 // Historial del avance (spec reportes-gerencia, CR-05; plan D-5). Puro: el día entra como argumento.
-
-/** Las tareas sin subtareas: las que cuentan en los totales. */
-export function leavesOf(tasks: readonly Task[]): Task[] {
-  const isLeaf = leafFlags(tasks);
-  return tasks.filter((_, i) => isLeaf[i]);
-}
 
 /**
  * Parte de una tarea que tocaba tener hecha al cierre del día `day`, de 0 a 1: reparte sus días (ambos incluidos)
