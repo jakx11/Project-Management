@@ -7,6 +7,7 @@ timestamp: 2026-12-27T23:00:00Z
 topic: sdd
 slug: reportes-gerencia
 status: clarified
+branch: claude/reportes-2-6-240f5a
 ---
 
 # Spec — Reportes para gerencia (2.6.0)
