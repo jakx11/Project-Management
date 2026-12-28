@@ -51,7 +51,7 @@ T05 y T06 quedaron en un solo commit.
 
 ## Pendiente
 
-- Visto bueno del usuario sobre los ejemplos (parada **P**).
+- Parada **P** superada: el usuario aprobó los ejemplos el 2026-12-27. Sigue T07.
 - T13: el manual (`e2e/manual.manual.ts`) aún pulsa «Exportar reporte» en el cronograma y fallará hasta actualizarlo.
 
 ## Revisión de T01 a T06 (nivel 2, tres revisores, sobre `98d4c62`)
