@@ -46,3 +46,22 @@ instale. Sin línea base no hay curva ni desvíos contra ella: el reporte debe d
 1. Curva real: estimada, registrada o ambas. Recomendado: ambas.
 2. Comentario para el comité escrito al generar, sin guardarse. Recomendado: sí.
 3. Reglas del semáforo.
+
+## Alcance ampliado (2026-12-27)
+
+El usuario pidió la misma línea ejecutiva en todo reporte, HTML o PDF. El HTML del portafolio no se toca.
+
+| Reporte | Hoy (2.5.0) | Propuesta |
+|---|---|---|
+| Portafolio, HTML | Ejecutivo | Sin cambios |
+| Portafolio, PDF | Impresión de la pestaña | Misma línea que su HTML |
+| Cronograma | Impresión de tablas | Lo descrito arriba; va primero |
+| Proyecto | Impresión de la pestaña | Ficha: avance, presupuesto, Puntos de Control y riesgos |
+| Riesgos | Impresión de la pestaña | Matriz, riesgos altos por proyecto y los que piden acción |
+| Hitos y beneficios | Impresión de la pestaña | Línea de tiempo, vencidos y beneficio frente a meta |
+| Plantas | Impresión de la pestaña | Estado, mapa de pasos, fechas clave y atrasos en gráficos |
+| Actas | Documento para firma | Sin cambios |
+| Datos | Lista técnica de archivos | Sin cambios |
+| Excel | Datos | Sin cambios |
+
+Cada reporte lleva su boceto antes de su spec.
