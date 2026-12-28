@@ -812,6 +812,36 @@ describe('botón HTML (spec reporte-ejecutivo, criterio 9)', () => {
     expect(milestones).toHaveBeenCalledWith(expect.objectContaining({ benefitType: null, format: 'html' }));
   });
 
+  it('en Hitos, el tipo de beneficio elegido viaja al reporte (CR-17)', async () => {
+    const milestones = vi.fn(() => ok({ saved: true }));
+    const user = userEvent.setup();
+    const data = good();
+    const [first] = data.projects;
+    if (first === undefined) throw new Error('sin proyectos');
+    first.benefits = [
+      {
+        name: 'Menos reprocesos',
+        type: 'Reducción de ineficiencias',
+        kpi: null,
+        baseline: null,
+        target: null,
+        measurementDate: null,
+        actual: null,
+        status: 'En medición',
+      },
+    ];
+    show(clientWith(() => ok(data), { report: { milestones } as never }));
+    await screen.findByRole('tablist', { name: 'Secciones del Tablero' });
+    await user.click(tab(/^Hitos/));
+    await user.click(screen.getByRole('button', { name: /^Reducción de ineficiencias/ }));
+    await user.click(screen.getByRole('button', { name: 'Exportar reporte' }));
+    await user.click(screen.getByRole('button', { name: 'HTML' }));
+    expect(await screen.findByText('Reporte HTML guardado.')).toBeTruthy();
+    expect(milestones).toHaveBeenCalledWith(
+      expect.objectContaining({ benefitType: 'Reducción de ineficiencias' }),
+    );
+  });
+
   it('en Datos conserva su reporte de siempre', async () => {
     const portfolio = vi.fn(() => ok({ saved: true }));
     const saveHtml = vi.fn(() => ok({ saved: true }));

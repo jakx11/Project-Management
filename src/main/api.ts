@@ -853,9 +853,12 @@ export function createApp(options: AppOptions): App {
       if (filtersText !== '') data.filtersText = filtersText;
       const build = args.format === 'pdf' ? buildExecutivePrint : buildExecutiveReport;
       // Sin filtros, el HTML conserva el nombre del publicado. Una copia filtrada lleva otro, para que nadie
-      // reemplace con ella el reporte del equipo. El PDF lleva el corte, como los demás.
-      const base = `${EXECUTIVE_REPORT_FILE.replace(/\.html$/, '')}${filtersText === '' ? '' : ' (filtrado)'}`;
-      const name = args.format === 'pdf' ? `${base}-${args.cutoff}` : base;
+      // reemplace con ella el reporte del equipo. Con un corte distinto de hoy, igual. El PDF lleva el corte, como
+      // los demás.
+      const published = EXECUTIVE_REPORT_FILE.replace(/\.html$/, '');
+      const base = `${published}${filtersText === '' ? '' : ' (filtrado)'}`;
+      const past = filtersText === '' && args.cutoff !== today() ? ` (corte ${args.cutoff})` : '';
+      const name = args.format === 'pdf' ? `${base}-${args.cutoff}` : `${base}${past}`;
       return deliverReport(args.format, name, build(data));
     },
     // Reporte de Proyecto (reportes-gerencia, CR-12, CR-17): sale de la carpeta del equipo, como el Tablero.

@@ -10,6 +10,7 @@ import { DEFAULT_SCHEDULE_FIELDS, type GeneralData, type Project } from '../mode
 import { emptySchedule } from '../schedule/types';
 import { task } from '../schedule/test-fixtures';
 import { buildPublishedCopy, readCopy } from './published-copy';
+import { createRecovery } from './recovery';
 import { createProjectRepository, type ProjectRepository } from './repository';
 import { pmoMigrations } from './schema';
 
@@ -85,6 +86,17 @@ describe('historial del avance en la base y en la copia', () => {
       ANNEX_A_PARAMS,
       file.meta.publishedAt,
     );
+    expect(repo.get('P-001')?.history).toEqual(project.history);
+  });
+
+  it('recuperar mis proyectos desde la carpeta trae el historial', () => {
+    const project = saved(10, '2027-03-01');
+    const folder = path.join(dir, 'equipo', 'ana', 'pmo-proyecto');
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(path.join(folder, 'P-001.json'), JSON.stringify(copyOf(project)));
+    repo.remove('P-001');
+    const recovery = createRecovery({ repo, author: 'ana', teamFolder: () => path.join(dir, 'equipo') });
+    expect(recovery.apply(['P-001'], [])).toMatchObject({ ok: true, value: { restored: ['P-001'] } });
     expect(repo.get('P-001')?.history).toEqual(project.history);
   });
 

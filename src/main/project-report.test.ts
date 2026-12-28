@@ -38,3 +38,21 @@ describe('reporte HTML de Proyecto', () => {
     expect(out).not.toContain('<img src=x');
   });
 });
+
+it('las cifras y la matriz salen de los datos (CR-12)', () => {
+  const data = buildProjectReportData(portfolioProject('P-001', { raid: [highRisk('R-1')] }), {
+    cutoff: '2027-03-01',
+    generatedLabel: '2027-03-01 09:30',
+  });
+  const out = buildProjectReport({
+    ...data,
+    progressPct: 41,
+    executedPct: 63,
+    approvedUsd: 1000,
+    executedUsd: 630,
+  });
+  expect(out).toContain('41 %');
+  expect(out).toContain('63 %');
+  expect(out).toContain('USD 630 de USD 1,000');
+  expect(out).toMatch(/<div class="alto" title="Probabilidad \d, impacto \d">1<\/div>/);
+});

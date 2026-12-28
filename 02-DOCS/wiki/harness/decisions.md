@@ -14,3 +14,7 @@
 
 ## 2026-12-26 · 2.4.0
 Entregada en rama `claude/cambios-2-4-8813f1`. Manual de usuario obligatorio en cada versión (`REVIEW.md`). Detalle en `02-DOCS/wiki/sdd/decisions.md`.
+
+## 2026-12-28 — 2.6.0: historial del avance con migración
+La 2.6.0 agrega la migración 8 y la copia publicada versión 6: el equipo actualiza a la vez y volver atrás pide el
+respaldo previo. Detalle en `02-DOCS/wiki/sdd/verifications/reportes-gerencia-2026-12-28.md`.

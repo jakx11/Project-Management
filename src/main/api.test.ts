@@ -3381,8 +3381,18 @@ describe('reporte ejecutivo (spec reporte-ejecutivo, criterios 7, 8 y 9)', () =>
     await vi.waitFor(async () => {
       expect(await ask(null)).toContain('Ficha de Planta de ejemplo');
     });
+    // En PDF las fichas salen abiertas: cerradas, la impresión las esconde.
+    expect(renderedHtml[0]).toMatch(/<details[^>]* open/);
     expect(await ask('Nadie')).toContain('Gerente: Nadie');
     expect(renderedHtml[0]).not.toContain('Planta de ejemplo');
+    for (const plants of [
+      { type: 'BESS', status: null },
+      { type: null, status: 'Rojo' },
+    ]) {
+      renderedHtml.length = 0;
+      await ok('report.plants', { cutoff: '2027-04-30', format: 'pdf', filters, plants });
+      expect(renderedHtml[0]).not.toContain('Ficha de Planta de ejemplo');
+    }
   });
 
   const SAVE = {
@@ -3403,6 +3413,13 @@ describe('reporte ejecutivo (spec reporte-ejecutivo, criterios 7, 8 y 9)', () =>
     pdfChoice = path.join(dir, 'filtrado.html');
     await ok('report.portfolio', { ...SAVE, filters: { ...SAVE.filters, includeClosed: true } });
     expect(pdfNames.at(-1)).toBe('Reporte ejecutivo (filtrado).html');
+  });
+
+  it('con un corte que no es hoy, tampoco se ofrece con el nombre del publicado', async () => {
+    await publishOne();
+    pdfChoice = path.join(dir, 'corte.html');
+    await ok('report.portfolio', { ...SAVE, cutoff: '2026-01-31' });
+    expect(pdfNames.at(-1)).toBe('Reporte ejecutivo (corte 2026-01-31).html');
   });
 
   it('CR-16, CR-17: en PDF sale la versión fija, con el corte y los filtros de la pestaña', async () => {

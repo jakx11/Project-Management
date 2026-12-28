@@ -75,3 +75,9 @@ describe('reporte HTML de Hitos y beneficios', () => {
     expect(out).not.toContain('<circle');
   });
 });
+
+it('un beneficio con valores numéricos dibuja su avance frente a la meta (CR-14)', () => {
+  const out = html({ benefits: [{ ...benefit, baseline: 100, target: 0, actual: 75 }] });
+  expect(out).toContain('<rect class="r-bar" width="25" height="10"/>');
+  expect(out).toContain('25 %');
+});

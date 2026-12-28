@@ -366,7 +366,7 @@ export function buildScheduleReport({
 }: ScheduleReportInput): string {
   const title = `${projectId} · ${name}`;
   const icon = { verde: '✓', ambar: '▲', rojo: '✕', gris: '○' }[data.light];
-  const label = data.light === 'gris' && data.hasBaseline ? 'Sin tareas' : LIGHT_LABEL[data.light];
+  const label = data.light === 'gris' && data.groups.length === 0 ? 'Sin tareas' : LIGHT_LABEL[data.light];
   // La frase ya empieza con el rótulo, que va en la píldora.
   const sentence = data.sentence.startsWith(`${label}: `)
     ? data.sentence.slice(label.length + 2)

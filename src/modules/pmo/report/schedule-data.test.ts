@@ -225,3 +225,32 @@ describe('cableado de las cifras del reporte', () => {
     ]);
   });
 });
+
+describe('avance por grupo y horizonte de 30 días', () => {
+  const at = (list: Parameters<typeof schedule>[0]) =>
+    buildScheduleReportData({ schedule: schedule(list), history: [], cutoff: CUT, steps: null });
+  const running = (id: string, owner: string, progressPct: number, end: string) =>
+    task({
+      id,
+      owner,
+      progressPct,
+      phase: 4,
+      durationDays: 10,
+      plannedStart: '2027-03-01',
+      plannedEnd: end,
+      actualStart: '2027-03-01',
+    });
+
+  it('cada responsable lleva su propio avance (CR-09)', () => {
+    const data = at([running('1', 'Ana', 0, '2027-03-20'), running('2', 'Luis', 100, '2027-03-20')]);
+    expect(data.byOwner.map((o) => [o.name, o.pct])).toEqual([
+      ['Ana', 0],
+      ['Luis', 100],
+    ]);
+  });
+
+  it('vence dentro de 30 días entra; a los 31, no (CR-08)', () => {
+    const data = at([running('1', 'Ana', 50, addDays(CUT, 30)), running('2', 'Luis', 50, addDays(CUT, 31))]);
+    expect(data.upcoming.map((a) => a.id)).toEqual(['1']);
+  });
+});

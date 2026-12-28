@@ -419,6 +419,7 @@ describe('ScheduleImportService.apply (T347)', () => {
     expect(after.keyDates.map((k) => k.name)).toEqual(['Comité de arranque', 'Cierre del contrato']);
     expect(repo.get(ID)?.general).toEqual(general);
     expect(readCopy(ID).data.schedule.tasks).toHaveLength(4);
+    expect(repo.get(ID)?.history).toHaveLength(1);
   });
 
   it('CR-33: lo que la app ya tiene no se pisa y lo distinto se queda en «Distinto en el Excel»', async () => {

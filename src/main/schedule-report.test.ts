@@ -108,3 +108,44 @@ describe('buildScheduleReport', () => {
     expect(empty).not.toContain('<select');
   });
 });
+
+describe('lo que el HTML dibuja, no solo lo calculado', () => {
+  const slipped = schedule(
+    [
+      task({
+        id: '1',
+        phase: 4,
+        owner: 'Proveedor',
+        plannedStart: '2027-03-01',
+        plannedEnd: '2027-04-09',
+        baselineStart: '2027-03-01',
+        baselineEnd: '2027-03-25',
+        actualStart: '2027-03-01',
+        progressPct: 30,
+      }),
+    ],
+    {
+      keyDates: [keyDate({ name: 'Energización', plannedDate: '2027-04-01', linkedTaskId: '1' })],
+    },
+  );
+  const figure = (html: string, label: string) =>
+    new RegExp(`${label}</span><b[^>]*>([^<]*)</b><span class="muted">([^<]*)<`).exec(html)?.slice(1);
+
+  it('semáforo, cifras, curva, Gantt, hitos y atención (CR-02 a CR-08)', () => {
+    const html = report(slipped);
+    expect(html).toContain('<section class="card status rojo">');
+    expect(figure(html, 'Avance real')).toEqual(['30 %', expect.stringMatching(/^planificado \d+ %$/)]);
+    expect(figure(html, 'Fin previsto')).toEqual(['09/04/2027', 'línea base 25/03/2027 · +15 días']);
+    expect(figure(html, 'Tareas atrasadas')?.[0]).toBe('0');
+    for (const part of ['class="base"', 'class="plan"', 'class="r-base"', 'class="r-late"', 'class="g sub"'])
+      expect(html).toContain(part);
+    expect(html).toContain(
+      '<td>Energización</td><td>Fecha clave</td><td>01/04/2027</td><td>09/04/2027</td><td><span class="mid">+8 días</span></td>',
+    );
+    expect(html).toContain('<td>1 Actividad 1</td><td>Proveedor</td>');
+  });
+
+  it('un cronograma sin tareas se rotula «Sin tareas»', () => {
+    expect(report(schedule([]))).toContain('Sin tareas</span>');
+  });
+});
