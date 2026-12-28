@@ -36,7 +36,7 @@ export const OPERATIONS = [
   'scheduleImport.apply',
   'schedule.exportExcel',
   'plant.exportExcel',
-  'schedule.exportPdf',
+  'schedule.report',
   'transfer.exportExcel',
   'transfer.exportPdf',
   'pdf.save',

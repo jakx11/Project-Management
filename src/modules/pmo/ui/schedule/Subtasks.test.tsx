@@ -263,13 +263,10 @@ describe('revisión de cierre', () => {
   const dated = () => indented().map((t) => ({ ...t, plannedStart: '2027-03-01', plannedEnd: '2027-03-05' }));
   const left = (el: Element | null | undefined) => (el as HTMLElement).style.paddingLeft;
 
-  it('la subtarea sale sangrada en la tabla, en el Gantt y en la impresión', async () => {
+  it('la subtarea sale sangrada en la tabla y en el Gantt', async () => {
     open(dated());
     expect(left(row('M-1.1').getByText('Hija').closest('td'))).not.toBe('');
     expect(left(row('M-1').getByText('Madre').closest('td'))).toBe('');
-    const printed = () =>
-      [...document.querySelectorAll('td')].filter((td) => td.textContent === 'Hija' && td.style.paddingLeft);
-    expect(printed().some((td) => left(td).endsWith('mm'))).toBe(true);
     await click('Gantt');
     const names = [...document.querySelectorAll('.cr-grow .nm')] as HTMLElement[];
     expect(left(names.find((n) => n.textContent?.includes('Hija')))).not.toBe('');

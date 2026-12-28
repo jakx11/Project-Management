@@ -3,9 +3,8 @@ import type { Client } from '../../../../renderer/api';
 import { Pill } from '../../../../renderer/ui/Pill';
 import { looksTechnical } from '../portfolio/DataTabModel';
 
-// «Exportar cronograma a Excel» (T354; boceto pmo-cronograma 30): el cuadro de guardar lo abre el proceso principal y
-// el libro es aparte (`{ID}-cronograma.xlsx`). Mismo patrón que `useSchedulePdf`: «Preparando…» con el botón aún
-// enfocable (`aria-disabled`) y una sola llamada a la vez. Exportar no cambia nada en la app.
+// «Archivo Excel» de «Generar…» (T354; boceto pmo-cronograma 30): el cuadro de guardar lo abre el proceso principal y
+// el libro es aparte (`{ID}-cronograma.xlsx`). Una sola llamada a la vez. Exportar no cambia nada en la app.
 
 export const EXCEL_EXPORTED = 'Cronograma exportado exitosamente';
 export const EXCEL_EXPORT_FAILED = 'No se pudo exportar el cronograma. Vuelva a intentarlo.';
@@ -38,31 +37,6 @@ export function useScheduleExcel(client: Client, projectId: string) {
     }
   }, [client, projectId]);
   return { exporting, note, run };
-}
-
-export function ExportExcelButton({
-  exporting,
-  empty,
-  onExport,
-}: {
-  exporting: boolean;
-  /** Sin tareas no hay nada que exportar. */
-  empty: boolean;
-  onExport: () => void;
-}) {
-  return (
-    <button
-      className="btn"
-      type="button"
-      disabled={empty}
-      aria-disabled={exporting ? true : undefined}
-      onClick={() => {
-        if (!exporting) onExport();
-      }}
-    >
-      {exporting ? 'Preparando…' : 'Exportar cronograma a Excel'}
-    </button>
-  );
 }
 
 export function ExcelNotice({ note }: { note: ExcelNote }) {

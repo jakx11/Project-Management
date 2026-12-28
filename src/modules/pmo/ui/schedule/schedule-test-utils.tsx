@@ -32,7 +32,7 @@ export interface ScheduleClient {
   update: ReturnType<typeof vi.fn>;
   saveDraft: ReturnType<typeof vi.fn>;
   discardDraft: ReturnType<typeof vi.fn>;
-  exportPdf: ReturnType<typeof vi.fn>;
+  report: ReturnType<typeof vi.fn>;
   exportExcel: ReturnType<typeof vi.fn>;
   inspect: ReturnType<typeof vi.fn>;
   apply: ReturnType<typeof vi.fn>;
@@ -46,7 +46,11 @@ export function scheduleClient(
   opts: {
     draft?: Record<string, unknown> | null;
     update?: (id: string, section: string, rows: unknown) => Promise<Result<ProjectView>>;
-    exportPdf?: (args: { projectId: string; view: string }) => Promise<Result<typeof PDF_DOC>>;
+    report?: (args: {
+      projectId: string;
+      format: 'html' | 'pdf';
+      comment: string;
+    }) => Promise<Result<typeof PDF_DOC>>;
     savePdf?: () => Promise<Result<{ saved: boolean }>>;
     exportExcel?: (projectId: string) => Promise<Result<{ saved: boolean }>>;
     inspect?: (args: { projectId: string }) => Promise<Result<ScheduleImportPreview | { canceled: true }>>;
@@ -61,7 +65,7 @@ export function scheduleClient(
   );
   const saveDraft = vi.fn(() => ok(null));
   const discardDraft = vi.fn(() => ok(null));
-  const exportPdf = vi.fn(opts.exportPdf ?? (() => ok(PDF_DOC)));
+  const report = vi.fn(opts.report ?? (() => ok(PDF_DOC)));
   const exportExcel = vi.fn(opts.exportExcel ?? (() => ok({ saved: true })));
   const inspect = vi.fn(opts.inspect ?? (() => ok({ canceled: true as const })));
   const apply = vi.fn(opts.apply);
@@ -78,7 +82,7 @@ export function scheduleClient(
     },
     drafts: { get: () => ok(opts.draft ?? null), save: saveDraft, discard: discardDraft },
     schedule: {
-      exportPdf: exportPdf as Client['schedule']['exportPdf'],
+      report: report as Client['schedule']['report'],
       exportExcel: exportExcel as Client['schedule']['exportExcel'],
     },
   });
@@ -87,7 +91,7 @@ export function scheduleClient(
     update,
     saveDraft,
     discardDraft,
-    exportPdf,
+    report,
     exportExcel,
     inspect,
     apply,

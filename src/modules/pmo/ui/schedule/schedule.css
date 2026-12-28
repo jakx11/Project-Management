@@ -853,122 +853,12 @@ table.data td.nw {
   }
 }
 
-/* ── Impresión (T337; boceto 26–29) ─────────────────────────────────────────────────────────────────────────── */
-.cr-print-head,
-.cr-print-table {
-  display: none;
-}
+/* Aviso tras guardar un reporte del cronograma. */
 .cr-pdfnote {
   margin: 0 0 var(--s3);
   font-size: var(--fs-data);
   color: var(--muted);
 }
-@media print {
-  /* La hoja lleva su propio encabezado: no se imprime la frase del proyecto ni lo que solo sirve en pantalla. */
-  body:has(.schedule-tab) .titlerow,
-  body:has(.schedule-tab) .notice,
-  body:has(.schedule-tab) .kpis:not(.cr-kpis),
-  .schedule-tab .cr-tools,
-  .schedule-tab .cr-ctx,
-  .schedule-tab .savebar,
-  .schedule-tab .cr-ghint,
-  .schedule-tab .panel-h .cr-right .btn {
-    display: none !important;
-  }
-  .schedule-tab .cr-print-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 10mm;
-    padding-bottom: 3mm;
-    margin-bottom: 4mm;
-    border-bottom: 2.5px solid var(--accent);
-  }
-  .schedule-tab .cr-print-head .org {
-    font-size: 8pt;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--accent-text);
-  }
-  .schedule-tab .cr-print-head .ttl {
-    margin: 1mm 0;
-    font-family: var(--display);
-    font-size: 17pt;
-    line-height: 1.15;
-    font-weight: 700;
-  }
-  .schedule-tab .cr-print-head .ttl .id {
-    font-family: var(--mono);
-    font-weight: 500;
-    color: var(--muted);
-  }
-  .schedule-tab .cr-print-head .meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1mm 6mm;
-    margin: 0;
-    color: var(--muted);
-  }
-  .schedule-tab .cr-print-head img {
-    height: 11mm;
-    width: auto;
-  }
-  /* Tabla: en papel va la completa y no la de pantalla. */
-  .schedule-tab .tablewrap:has(table.data.stackable) {
-    display: none;
-  }
-  .schedule-tab .cr-print-table {
-    display: table;
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 8.5pt;
-  }
-  .schedule-tab .cr-print-table th {
-    text-align: left;
-    font-size: 7.5pt;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--muted);
-    border-bottom: 2px solid var(--accent);
-    padding: 1.2mm 1.5mm;
-  }
-  .schedule-tab .cr-print-table td {
-    border-bottom: 1px solid var(--rule);
-    padding: 1mm 1.5mm;
-    vertical-align: top;
-  }
-  .schedule-tab .cr-print-table .r {
-    text-align: right;
-  }
-  .schedule-tab .cr-print-table tr {
-    page-break-inside: avoid;
-  }
-  .schedule-tab .cr-print-table thead {
-    display: table-header-group;
-  }
-  /* Resumen y Fechas clave sí se imprimen como están (la tabla de Fechas clave y la de hitos próximos). */
-  .schedule-tab .panel:has(#h-fc) .tablewrap,
-  .schedule-tab .panel:has(#h-prox) .tablewrap {
-    display: block;
-  }
-  .schedule-tab .cr-gantt {
-    --lab: 70mm;
-  }
-  .schedule-tab .cr-grow {
-    min-height: 7mm;
-    cursor: default;
-  }
-  .schedule-tab .cr-grow .lab .dt {
-    display: none;
-  }
-  .schedule-tab .cr-gwrap,
-  .schedule-tab .panel {
-    page-break-inside: auto;
-    box-shadow: none;
-  }
-}
-
 /* Los 12 pasos de una planta (plantas-cronograma CP-06): cabecera que pliega y despliega, en la Tabla y el Gantt. */
 /* Va en el cuerpo de la tabla: no hereda lo fijo ni el filete de los encabezados de columna. */
 .schedule-tab table.data tr.cr-step th {
@@ -1017,19 +907,6 @@ table.data td.nw {
   letter-spacing: 0;
   color: var(--muted);
   white-space: nowrap;
-}
-.schedule-tab .cr-print-table .cr-print-step th {
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--text);
-  border-bottom-width: 1px;
-  padding-top: 3mm;
-}
-@media print {
-  /* La hoja lleva todos los pasos, también los plegados en pantalla. */
-  .schedule-tab .cr-glist[hidden] {
-    display: block;
-  }
 }
 
 /* Fila nueva en blanco de la tabla de tareas (CA-09, T519): campos compactos dentro de las celdas. */

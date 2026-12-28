@@ -84,6 +84,7 @@ function open(name: string): App {
       chooseWorkbook: () => Promise.resolve(choice),
     },
     printPdf: () => Promise.resolve(new Uint8Array()),
+    renderPdf: () => Promise.resolve(new Uint8Array()),
   });
   apps.push(app);
   return app;

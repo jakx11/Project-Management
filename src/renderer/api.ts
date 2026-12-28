@@ -21,11 +21,7 @@ import type {
   Selection,
 } from '../modules/pmo/import/types';
 import type { UndoResult } from '../modules/pmo/import/service';
-import type {
-  ScheduleImportPreview,
-  ScheduleImportResult,
-  ScheduleView,
-} from '../modules/pmo/schedule-import/types';
+import type { ScheduleImportPreview, ScheduleImportResult } from '../modules/pmo/schedule-import/types';
 import type { PulseApi } from '../preload/api';
 import type { IpcResult } from '../shared/ipc/channels';
 
@@ -196,8 +192,12 @@ export interface Client {
   /** Exportar el cronograma de un proyecto (plan pmo-cronograma §3.2). Cancelar el cuadro = `{ saved: false }`. */
   schedule: {
     exportExcel(projectId: string): Promise<Result<{ saved: boolean }>>;
-    /** PDF de la vista visible, en horizontal, para la vista previa. Errores: `NotFound`, `PdfFailed`. */
-    exportPdf(args: { projectId: string; view: ScheduleView }): Promise<Result<PdfDocument>>;
+    /**
+     * Reporte ejecutivo del cronograma. `html` pide dónde guardarlo (`{ saved }`); `pdf` devuelve el documento para
+     * la vista previa. Errores: `NotFound`, `ReportNotSaved`, `PdfFailed`.
+     */
+    report(args: { projectId: string; format: 'html'; comment: string }): Promise<Result<{ saved: boolean }>>;
+    report(args: { projectId: string; format: 'pdf'; comment: string }): Promise<Result<PdfDocument>>;
   };
   /** Importar el cronograma desde un libro Excel (el cuadro y la lectura son del proceso principal; sin rutas). */
   scheduleImport: {

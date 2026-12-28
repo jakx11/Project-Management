@@ -54,11 +54,16 @@ async function openPreview(client: ReturnType<typeof scheduleClient>['client'], 
   return utils;
 }
 
+async function askExcel() {
+  await userEvent.click(screen.getByRole('button', { name: 'Generar…' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Archivo Excel' }));
+}
+
 describe('T354: exportar el cronograma a Excel', () => {
-  it('«Exportar cronograma a Excel» llama schedule.exportExcel con el proyecto y avisa al terminar', async () => {
+  it('«Archivo Excel» de «Generar…» llama schedule.exportExcel con el proyecto y avisa al terminar', async () => {
     const { client, exportExcel } = scheduleClient();
     showSchedule(client, view());
-    await userEvent.click(screen.getByRole('button', { name: 'Exportar cronograma a Excel' }));
+    await askExcel();
     expect(exportExcel).toHaveBeenCalledWith('P-014');
     expect(await screen.findByText('Cronograma exportado exitosamente')).toBeTruthy();
   });
@@ -69,19 +74,19 @@ describe('T354: exportar el cronograma a Excel', () => {
       exportExcel: () => new Promise((resolve) => (finish = resolve)) as never,
     });
     showSchedule(client, view());
-    await userEvent.click(screen.getByRole('button', { name: 'Exportar cronograma a Excel' }));
+    await askExcel();
     const busy = screen.getByRole('button', { name: 'Preparando…' });
     expect(busy.getAttribute('aria-disabled')).toBe('true');
     await userEvent.click(busy);
     expect(exportExcel).toHaveBeenCalledTimes(1);
     finish({ ok: true, value: { saved: false } });
-    expect(await screen.findByRole('button', { name: 'Exportar cronograma a Excel' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Generar…' })).toBeTruthy();
   });
 
   it('cancelar el cuadro de guardar no muestra ni aviso ni error', async () => {
     const { client, exportExcel } = scheduleClient({ exportExcel: () => ok({ saved: false }) });
     showSchedule(client, view());
-    await userEvent.click(screen.getByRole('button', { name: 'Exportar cronograma a Excel' }));
+    await askExcel();
     await waitFor(() => expect(exportExcel).toHaveBeenCalled());
     expect(screen.queryByText('Cronograma exportado exitosamente')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
@@ -91,22 +96,21 @@ describe('T354: exportar el cronograma a Excel', () => {
     const text = 'No se pudo guardar el archivo. Si está abierto en Excel, ciérrelo y vuelva a intentarlo.';
     const a = scheduleClient({ exportExcel: () => err('CannotWrite', text) });
     const first = showSchedule(a.client, view());
-    await userEvent.click(screen.getByRole('button', { name: 'Exportar cronograma a Excel' }));
+    await askExcel();
     expect((await screen.findByRole('alert')).textContent).toContain(text);
     first.unmount();
     const b = scheduleClient({ exportExcel: () => err('Unexpected', 'EBUSY: C:\\equipo\\x.xlsx') });
     showSchedule(b.client, view());
-    await userEvent.click(screen.getByRole('button', { name: 'Exportar cronograma a Excel' }));
+    await askExcel();
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).not.toContain('EBUSY');
     expect(alert.textContent).toContain('No se pudo exportar el cronograma');
   });
 
-  it('sin tareas no hay nada que exportar: el botón está inhabilitado', () => {
+  it('sin tareas no hay nada que exportar: el botón está inhabilitado', async () => {
     showSchedule(scheduleClient().client, viewWith());
-    expect(
-      (screen.getByRole('button', { name: 'Exportar cronograma a Excel' }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: 'Generar…' }));
+    expect((screen.getByRole('button', { name: 'Archivo Excel' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 

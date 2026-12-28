@@ -67,6 +67,9 @@ const corruptError = (): Error =>
     errstr: 'database disk image is malformed',
   });
 
+/** El HTML que se mandó a convertir en PDF. */
+const renderedHtml: string[] = [];
+
 const EMPTY_REPORT = { title: 'Reporte', meta: [], figures: [], blocks: [] };
 
 const start = (migrations?: AppOptions['migrations'], extra: Partial<AppOptions> = {}) =>
@@ -90,6 +93,10 @@ const start = (migrations?: AppOptions['migrations'], extra: Partial<AppOptions>
         workbookAsks += 1;
         return Promise.resolve(workbookChoice);
       },
+    },
+    renderPdf: (html) => {
+      renderedHtml.push(html);
+      return pdfRender();
     },
     printPdf: () => {
       pdfRenders += 1;
@@ -259,13 +266,14 @@ describe('cada operación rechaza argumentos inválidos (const. 16)', () => {
     ],
     'schedule.exportExcel': [[], [{}], ['x'], ['P-1'], ['P-001', 'sobra']],
     'plant.exportExcel': [[], [{}], ['x'], ['P-1'], ['P-001', 'sobra']],
-    'schedule.exportPdf': [
+    'schedule.report': [
       [],
       ['P-001'],
       [{ projectId: 'P-001' }],
-      [{ projectId: 'P-001', view: 'otra' }],
-      [{ projectId: 'x', view: 'tabla' }],
-      [{ projectId: 'P-001', view: 'tabla', extra: 1 }],
+      [{ projectId: 'P-001', format: 'otro', comment: '' }],
+      [{ projectId: 'x', format: 'pdf', comment: '' }],
+      [{ projectId: 'P-001', format: 'pdf', comment: 'a'.repeat(2001) }],
+      [{ projectId: 'P-001', format: 'pdf', comment: '', extra: 1 }],
     ],
     'transfer.exportExcel': [
       [],
@@ -2236,71 +2244,67 @@ describe('CR-28, CR-47: la copia publicada lleva cronograma y referencia, y se r
 });
 
 // T328/T329 (pmo-cronograma): el PDF del cronograma, el tope del borrador y lo que aún no está conectado.
-describe('CR-27: schedule.exportPdf', () => {
+describe('reportes-gerencia: schedule.report', () => {
   const create = async () => {
     await ok('setup.chooseTeamFolder');
     await ok('projects.create', 'P-001', COPY.data.general);
   };
-  const pdf = (view = 'tabla') => exportAndSave('schedule.exportPdf', { projectId: 'P-001', view });
+  const report = (format: 'html' | 'pdf', comment = '') => ({ projectId: 'P-001', format, comment });
+  const pdf = () => exportAndSave('schedule.report', report('pdf', 'Para el comité <b>'));
 
-  it('guarda el PDF con el nombre {ID}-cronograma-{vista}-{corte}; sin fecha de corte usa el día local de hoy', async () => {
-    await create();
-
-    expect(await pdf('gantt')).toEqual({ ok: true, value: { saved: true } });
-
-    expect(pdfNames).toEqual(['P-001-cronograma-gantt-2027-03-01.pdf']);
-    expect(pdfRenders).toBe(1);
-    expect(readFileSync(pdfChoice as string, 'utf8')).toBe('%PDF-1.4 prueba');
+  beforeEach(() => {
+    renderedHtml.length = 0;
   });
 
-  it('con fecha de corte en el cronograma, esa va en el nombre', async () => {
+  it('CR-01: el HTML se guarda con el nombre {ID}-cronograma-{corte} y lleva el comentario escapado', async () => {
     await create();
-    await ok('projects.update', 'P-001', 'schedule', {
-      cutoffDate: '2027-02-15',
-      baseline: null,
-      tasks: [],
-      keyDates: [],
+    pdfChoice = path.join(dir, 'reporte.html');
+
+    expect(await app.handle('schedule.report', [report('html', 'Para el comité <b>')])).toEqual({
+      ok: true,
+      value: { saved: true },
     });
-
-    await pdf('resumen');
-
-    expect(pdfNames).toEqual(['P-001-cronograma-resumen-2027-02-15.pdf']);
+    expect(pdfNames).toEqual(['P-001-cronograma-2027-03-01.html']);
+    const html = readFileSync(pdfChoice, 'utf8');
+    expect(html).toContain('Reporte de cronograma · P-001');
+    expect(html).toContain('Para el comité &lt;b&gt;');
   });
 
-  it('cancelar el cuadro → { saved: false } y no escribe', async () => {
+  it('CR-10: el PDF sale del mismo HTML, pasa por la vista previa y el comentario no se guarda', async () => {
+    await create();
+    const before = await ok('projects.get', 'P-001');
+
+    expect(await pdf()).toEqual({ ok: true, value: { saved: true } });
+
+    expect(pdfNames).toEqual(['P-001-cronograma-2027-03-01.pdf']);
+    expect(renderedHtml).toHaveLength(1);
+    expect(renderedHtml[0]).toContain('Para el comité &lt;b&gt;');
+    expect(await ok('projects.get', 'P-001')).toEqual(before);
+  });
+
+  it('cancelar el cuadro responde { saved: false }; un proyecto que no existe, NotFound', async () => {
     await create();
     pdfChoice = null;
-
-    expect(await pdf()).toEqual({ ok: true, value: { saved: false } });
+    expect(await app.handle('schedule.report', [report('html')])).toEqual({
+      ok: true,
+      value: { saved: false },
+    });
+    expect(await app.handle('schedule.report', [{ ...report('pdf'), projectId: 'P-002' }])).toMatchObject({
+      ok: false,
+      code: 'NotFound',
+    });
   });
 
-  it('un proyecto que no existe → NotFound y no abre el cuadro', async () => {
-    await ok('setup.chooseTeamFolder');
-
-    expect(await pdf()).toMatchObject({ ok: false, code: 'NotFound' });
-    expect(pdfNames).toEqual([]);
-  });
-
-  it('destino que no se puede escribir (abierto en otro programa) → CannotWrite con el texto aprobado y sin ruta', async () => {
-    await create();
-    pdfChoice = path.join(dir, 'no-existe', 'cronograma.pdf');
-
-    const result = (await pdf()) as { ok: false; code: string; message: string };
-
-    expect(result).toMatchObject({ ok: false, code: 'PdfNotSaved', message: MESSAGES.PdfNotSaved });
-    expect(result.message).not.toContain(dir);
-  });
-
-  it('si la generación falla o devuelve un PDF vacío → PdfFailed, sin el error crudo y sin escribir el archivo', async () => {
+  it('un fallo al generar el PDF o al escribir el HTML no muestra el error crudo', async () => {
     await create();
     pdfRender = () => Promise.reject(new Error(`falló en ${dir}`));
-    const thrown = (await pdf()) as { ok: false; code: string; message: string };
-    expect(thrown).toMatchObject({ ok: false, code: 'PdfFailed', message: MESSAGES.PdfFailed });
-    expect(thrown.message).not.toContain(dir);
-
+    const failed = await app.handle('schedule.report', [report('pdf')]);
+    expect(failed).toMatchObject({ ok: false, code: 'PdfFailed', message: MESSAGES.PdfFailed });
+    expect(JSON.stringify(failed)).not.toContain('falló');
     pdfRender = () => Promise.resolve(new Uint8Array());
-    expect(await pdf()).toMatchObject({ ok: false, code: 'PdfFailed' });
-    expect(existsSync(pdfChoice as string)).toBe(false);
+    expect(await app.handle('schedule.report', [report('pdf')])).toMatchObject({ code: 'PdfFailed' });
+    pdfChoice = path.join(dir, 'no-existe', 'reporte.html');
+    expect(await app.handle('schedule.report', [report('html')])).toMatchObject({ code: 'ReportNotSaved' });
   });
 });
 
@@ -2757,10 +2761,9 @@ describe('CT-23, T436: transfer.exportPdf', () => {
     expect(await exportPdf('transferencia')).toMatchObject({ ok: false, code: 'PdfFailed' });
   });
 
-  it('CT-23: el PDF del Tablero y el del cronograma siguen saliendo horizontales', async () => {
+  it('CT-23: el PDF del Tablero sigue saliendo horizontales', async () => {
     await ok('portfolio.exportPdf', PDF_REQUEST);
-    await ok('schedule.exportPdf', { projectId: 'P-001', view: 'tabla' });
-    expect(landscapes).toEqual([true, true]);
+    expect(landscapes).toEqual([true]);
   });
 
   it('CT-23: exportar no cambia nada en la base', async () => {

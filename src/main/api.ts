@@ -8,6 +8,7 @@ import { buildExecutiveData } from '../modules/pmo/report/executive-data';
 import { buildExecutiveReport } from './executive-report';
 import { createExecutivePublisher, EXECUTIVE_REPORT_FILE, reportStamp } from './executive-publisher';
 import { buildHtmlReport } from './html-report';
+import { buildScheduleReport } from './schedule-report';
 import { WEIGHTED_FACTORS, type TeamParams } from '../modules/pmo/domain/types';
 import { exportScheduleToXlsx } from '../modules/pmo/export/schedule-xlsx';
 import { buildTransferWorkbook } from '../modules/pmo/export/transfer-xlsx';
@@ -39,6 +40,7 @@ import type { HealthStatus } from '../modules/pmo/domain/types';
 import type { LevelFilter } from '../modules/pmo/portfolio/aggregate-types';
 import type { LoadResult } from '../modules/pmo/portfolio/model';
 import { SECTIONS } from '../modules/pmo/model';
+import { buildScheduleReportData } from '../modules/pmo/report/schedule-data';
 import { cutoffOf } from '../modules/pmo/schedule/compute';
 import { scheduleErrorText } from '../modules/pmo/schedule-import/reasons';
 import {
@@ -47,7 +49,6 @@ import {
   type ScheduleImportService,
   type ScheduleSlot,
 } from '../modules/pmo/schedule-import/service';
-import { SCHEDULE_VIEWS } from '../modules/pmo/schedule-import/types';
 import { backupBeforeMigration } from '../shared/db/backup';
 import { openDatabase } from '../shared/db/connection';
 import { causeOfError, migrate, type DbFailureCause, type Migration } from '../shared/db/migrations';
@@ -91,6 +92,8 @@ export interface AppOptions {
    * maquetación `@media print` del Tablero. El renderer nunca toca el disco: el principal pide el PDF y lo escribe.
    */
   printPdf(opts: { landscape: boolean }): Promise<Uint8Array>;
+  /** PDF de un reporte HTML, en una ventana oculta y aislada (reportes-gerencia, D-2). */
+  renderPdf(html: string, opts: { landscape: boolean }): Promise<Uint8Array>;
   /** Solo para pruebas: forzar una migración que falla. */
   migrations?: readonly Migration[];
   /** Solo para pruebas: forzar que apartar un archivo falle (por defecto, `fs.renameSync`). */
@@ -276,6 +279,9 @@ const teamParams = z.strictObject({
   durationRanges: limits,
 });
 
+/** Tope del comentario para el comité (reportes-gerencia, D-6). */
+export const MAX_COMMENT = 2000;
+
 /** Preferencia por equipo: este equipo publica el reporte ejecutivo (apagada al instalar). */
 const EXECUTIVE_PREFERENCE = 'executiveReport';
 
@@ -316,7 +322,9 @@ const ARGS: Record<Operation, z.ZodType<unknown[]>> = {
   ]),
   'schedule.exportExcel': z.tuple([projectId]),
   'plant.exportExcel': z.tuple([projectId]),
-  'schedule.exportPdf': z.tuple([z.strictObject({ projectId, view: z.enum(SCHEDULE_VIEWS) })]),
+  'schedule.report': z.tuple([
+    z.strictObject({ projectId, format: z.enum(['html', 'pdf']), comment: z.string().max(MAX_COMMENT) }),
+  ]),
   'transfer.exportExcel': z.tuple([projectId]),
   'transfer.exportPdf': z.tuple([z.strictObject({ projectId, act: z.enum(['transferencia', 'final']) })]),
   'pdf.save': z.tuple([z.strictObject({ id: z.string().min(1).max(100) })]),
@@ -597,9 +605,9 @@ export function createApp(options: AppOptions): App {
   // El PDF que se está viendo (spec cambios-2-4, D-2): solo en memoria y solo el último; su ID sirve una vez.
   let pendingPdf: { id: string; name: string; pdf: Uint8Array } | null = null;
 
-  const preview = async (name: string, page: { landscape: boolean }): Promise<Result> => {
+  const preview = async (name: string, render: () => Promise<Uint8Array>): Promise<Result> => {
     try {
-      const pdf = await options.printPdf(page);
+      const pdf = await render();
       if (pdf.byteLength === 0) return failure('PdfFailed');
       pendingPdf = { id: randomUUID(), name, pdf };
       return success(pendingPdf);
@@ -722,7 +730,9 @@ export function createApp(options: AppOptions): App {
       return success(await loadTeamPortfolio(configured));
     },
     'portfolio.exportPdf': (_r, [request]: [PdfRequest]) =>
-      preview(`Tablero-${PDF_TABS[request.tab]}-${request.cutoff}.pdf`, { landscape: true }),
+      preview(`Tablero-${PDF_TABS[request.tab]}-${request.cutoff}.pdf`, () =>
+        options.printPdf({ landscape: true }),
+      ),
     'pdf.save': async (_r, [{ id }]: [{ id: string }]) => {
       const held = pendingPdf;
       if (held === null || held.id !== id) return failure('PdfGone');
@@ -781,14 +791,45 @@ export function createApp(options: AppOptions): App {
       fromImport(r.importer.apply(args)),
     'import.undo': (r) => fromImport(r.importer.undo()),
     'import.status': (r) => fromImport(r.importer.status()),
-    // Cronograma (plan pmo-cronograma §3.2). `exportPdf` imprime la vista visible; el nombre lleva el corte usado.
-    'schedule.exportPdf': (r, [args]: [{ projectId: string; view: string }]) => {
-      const project = r.repo.get(args.projectId);
+    // Reporte ejecutivo del cronograma (reportes-gerencia, CR-01): HTML a un archivo, o el mismo HTML en PDF a la
+    // vista previa. Usa lo guardado; el comentario no se guarda.
+    'schedule.report': async (
+      r,
+      [args]: [{ projectId: string; format: 'html' | 'pdf'; comment: string }],
+    ) => {
+      const project = r.repo.getIgnoringTransfer(args.projectId);
       if (project === null) return failure('NotFound');
       const cutoff = cutoffOf(project.schedule, today());
-      return preview(`${args.projectId}-cronograma-${args.view}-${cutoff}.pdf`, { landscape: true });
+      const steps =
+        project.plant === null
+          ? null
+          : energyPlantPort
+              .digest(project.plant, { location: project.general.location })
+              .steps.map(({ n, name }) => ({ n, name }));
+      const html = buildScheduleReport({
+        projectId: project.id,
+        name: project.general.name,
+        comment: args.comment,
+        generatedLabel: reportStamp(new Date(now())),
+        data: buildScheduleReportData({
+          schedule: project.schedule,
+          history: project.history ?? [],
+          cutoff,
+          steps,
+        }),
+      });
+      const name = `${project.id}-cronograma-${cutoff}`;
+      if (args.format === 'pdf')
+        return preview(`${name}.pdf`, () => options.renderPdf(html, { landscape: true }));
+      const destination = await dialogs.chooseHtmlPath(`${name}.html`);
+      if (destination === null) return success({ saved: false });
+      try {
+        await writeFile(destination, html, 'utf8');
+      } catch {
+        return failure('ReportNotSaved');
+      }
+      return success({ saved: true });
     },
-    // Excel del cronograma (T350): libro aparte `{ID}-cronograma.xlsx`; no cambia la base ni la revisión de datos.
     'schedule.exportExcel': async (r, [id]: [string]) => {
       const project = r.repo.get(id);
       if (project === null) return failure('NotFound');
@@ -849,7 +890,9 @@ export function createApp(options: AppOptions): App {
       if (project === null) return failure('NotFound');
       if (project.transfer === null) return failure('NotStarted');
       const name = args.act === 'transferencia' ? 'acta-transferencia' : 'acta-aceptacion-final';
-      return preview(`${args.projectId}-${name}.pdf`, { landscape: args.act === 'transferencia' });
+      return preview(`${args.projectId}-${name}.pdf`, () =>
+        options.printPdf({ landscape: args.act === 'transferencia' }),
+      );
     },
     // Importar el cronograma (T348). `apply` es síncrono, como `import.apply`: `handle` sube la revisión solo si
     // `value.applied`. El renderer lleva solo el token; nunca ve la ruta ni el libro.

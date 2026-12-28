@@ -49,7 +49,3 @@ export interface ScheduleImportResult {
   publication: 'Publicado' | 'Pendiente de publicar';
   undoAvailable: boolean;
 }
-
-/** Vistas del cronograma que se pueden imprimir (`schedule.exportPdf`). */
-export const SCHEDULE_VIEWS = ['tabla', 'resumen', 'fechas', 'gantt'] as const;
-export type ScheduleView = (typeof SCHEDULE_VIEWS)[number];

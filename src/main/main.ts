@@ -8,6 +8,7 @@ import { selfCheckFile } from '../shared/db/connection';
 import { channelOf, OPERATIONS } from '../shared/ipc/channels';
 import { createApp, type App } from './api';
 import { windowIconPath } from './icon';
+import { renderReportPdf } from './pdf-window';
 import { userDataPath } from './paths';
 import { isTrustedSender, secureWebPreferences, shouldBlockNavigation } from './security';
 
@@ -137,6 +138,9 @@ const startApp = (): void => {
         return result.canceled ? null : (result.filePaths[0] ?? null);
       },
     },
+    // PDF de un reporte: su HTML en una ventana oculta y aislada (reportes-gerencia, D-2).
+    renderPdf: (html, { landscape }) =>
+      renderReportPdf(html, (options) => new BrowserWindow(options), { landscape }),
     // PDF de lo que la ventana muestra (T119): A4, horizontal salvo el Acta de Aceptación Final (vertical), con la maquetación `@media print` del Tablero.
     printPdf: async ({ landscape }) => {
       if (mainWindow === null) throw new Error('Sin ventana');

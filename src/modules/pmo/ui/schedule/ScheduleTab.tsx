@@ -5,7 +5,6 @@ import { Pill } from '../../../../renderer/ui/Pill';
 import { fixBaseline, openSchedule } from '../../schedule/edit';
 import { computeSchedule, cutoffOf, roundPct, type ScheduleComputed } from '../../schedule/compute';
 import type { ScheduleData } from '../../schedule/types';
-import { stepGroups } from '../../schedule/groups';
 import { normalizeSchedule } from '../../schedule/tree';
 import { fillDates, loadTemplate, stepOf } from '../../schedule/template';
 import { digest as scheduleDigest } from '../../schedule/vigentes';
@@ -25,12 +24,11 @@ import {
 } from './schedule-state';
 import { BaselineDialog } from './BaselineDialog';
 import { Gantt } from './Gantt';
-import { ExcelNotice, ExportExcelButton, useScheduleExcel } from './ScheduleExcel';
+import { ExcelNotice, useScheduleExcel } from './ScheduleExcel';
+import { GenerateButton, ReportNotice, useScheduleReport } from './ScheduleGenerate';
 import { ImportButton, useScheduleImport } from './ScheduleImport';
 import { KeyDates } from './KeyDates';
 import { ScheduleSummary } from './ScheduleSummary';
-import { PrintHeader, PrintNotice, PrintTable, useSchedulePdf } from './SchedulePrint';
-import { ReportButton } from '../../../../renderer/ui/ReportButton';
 import { TaskTable } from './TaskTable';
 import './schedule.css';
 
@@ -110,7 +108,7 @@ export function ScheduleTab({
   const [failure, setFailure] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
-  const pdf = useSchedulePdf(client, view.id);
+  const report = useScheduleReport(client, view.id);
   const excel = useScheduleExcel(client, view.id);
   const [savedTick, setSavedTick] = useState(0);
   // Si tras importar no se pudo releer el proyecto, la pantalla tiene el cronograma viejo: guardar lo pisaría.
@@ -378,20 +376,12 @@ export function ScheduleTab({
                 void draft.flush().then(scheduleImport.start);
               }}
             />
-            <ExportExcelButton
-              exporting={excel.exporting}
+            <GenerateButton
+              working={report.working || excel.exporting}
               empty={schedule.tasks.length === 0}
-              onExport={() => void excel.run()}
-            />
-            <ReportButton
-              busy={pdf.printing}
-              onPdf={() => void pdf.print(shown)}
-              onHtml={() =>
-                void pdf.saveHtml(
-                  `${view.id}-cronograma-${shown}-${cutoff}`,
-                  `Cronograma · ${view.id} ${view.general.name}`,
-                )
-              }
+              pending={changes > 0}
+              onReport={(format, comment) => void report.run(format, comment)}
+              onExcel={() => void excel.run()}
             />
           </div>
         </div>
@@ -401,18 +391,9 @@ export function ScheduleTab({
             <p>{dateNote}</p>
           </div>
         )}
-        <PrintNotice note={pdf.note} />
-        {pdf.preview}
+        <ReportNotice note={report.note} />
+        {report.preview}
         <ExcelNotice note={excel.note} />
-        <PrintHeader
-          projectId={view.id}
-          projectName={view.general.name}
-          view={shown}
-          cutoff={cutoff}
-          cutoffIsToday={schedule.cutoffDate === null}
-          baselineVersion={schedule.baseline === null ? undefined : schedule.baseline.version}
-          globalPct={computed.globalPct}
-        />
         <section className="panel cr-ctx" aria-label="Datos del cronograma">
           <div className="blk">
             <label className="k" htmlFor="corte">
@@ -485,16 +466,6 @@ export function ScheduleTab({
           </div>
         </section>
         {shown === 'tabla' ? <TaskTable {...props} /> : null}
-        {shown === 'tabla' || shown === 'gantt' ? (
-          // En el Gantt solo sirve al reporte HTML: los dibujos no pasan, sus datos sí (spec cambios-2-4, D-3).
-          <div hidden={shown === 'gantt'} data-html-only={shown === 'gantt' || undefined}>
-            <PrintTable
-              schedule={schedule}
-              computed={computed}
-              groups={plant === null ? null : stepGroups(schedule.tasks, plant.names)}
-            />
-          </div>
-        ) : null}
         {shown === 'resumen' ? <ScheduleSummary {...props} /> : null}
         {shown === 'fechas' ? <KeyDates {...props} /> : null}
         {shown === 'gantt' ? <Gantt {...props} /> : null}

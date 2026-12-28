@@ -282,16 +282,6 @@ describe('Tabla por pasos (CP-06)', () => {
     expect(screen.queryByText(hint)).toBeNull();
   });
 
-  it('la impresión va agrupada y completa aunque haya pasos plegados', () => {
-    show(plantView(data()));
-    const printed = document.querySelector('.cr-print-table') as HTMLElement;
-    const lines = [...printed.querySelectorAll('tbody tr')].map((r) => r.firstElementChild?.textContent);
-    expect(lines).toHaveLength(13 + 4);
-    expect(lines[0]).toContain('Paso 1 · Nombre 1');
-    expect(lines[0]).toContain('1 actividad · 100 %');
-    expect(lines[1]).toBe('P1-01');
-  });
-
   it('un proyecto que no es planta no agrupa', () => {
     showSchedule(scheduleClient().client, viewWith(data()));
     expect(document.querySelector('tr.cr-step')).toBeNull();
