@@ -167,3 +167,9 @@ pestaña (CR-16, CR-17). El archivo que se publica solo en la carpeta del equipo
   clave vencida; la spec pide ámbar «por cualquier atraso menor».
 - review ronda 2 (1 revisor, solo las correcciones): sin bloqueantes ni graves; 2 menores sin cambio — «Tareas
   atrasadas» solo se comprueba en 0 en la prueba nueva, y la fila de atención no se distingue de la de próximos 30 días.
+
+## T14 — 2026-12-28
+- status: complete (respuesta del usuario: «Sí, ponerlo ámbar»)
+- red: dos pruebas de `schedule-data.test` salían «verde»; green: ámbar y la frase dice por qué (CR-03).
+- risk: tier 1 — 1 revisor, sin errores de comportamiento; cubiertos sus tres huecos de prueba y el plural.
+- controls: tests ✅ (228 archivos, e2e 65/65) build ✅ (tsc, eslint, prettier, instalador) · security: sin entradas nuevas.
