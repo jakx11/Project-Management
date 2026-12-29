@@ -11,6 +11,7 @@ import type {
   TestRecord,
 } from '../model';
 import type { PlantDigest, PlantReport } from '../../../shared/plant/types';
+import type { KeyDate } from '../schedule/types';
 import type { ScheduleDigest, VigenteSource } from '../schedule/vigentes';
 import type { TransferDigest } from '../transfer/types';
 
@@ -61,6 +62,8 @@ export interface ProjectContent {
    * (sus hitos y % son la referencia); en una copia v2, el digest de su cronograma, aunque no tenga tareas.
    */
   scheduleDigest: ScheduleDigest | null;
+  /** Fechas clave del cronograma (solo en copias): las vencidas cuentan como hitos vencidos. */
+  keyDates?: KeyDate[];
   /**
    * Solo en un proyecto ya resuelto (`resolveVigentes`): con qué corte y de dónde salieron sus hitos y su % (el
    * cronograma, o la referencia capturada a mano). Quien lo trae no se vuelve a resolver con el mismo corte.

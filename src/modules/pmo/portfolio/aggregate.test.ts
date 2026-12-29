@@ -1490,3 +1490,30 @@ describe('transferencia en el Tablero (CT-22, CT-07, T441)', () => {
     expect(rows[0]?.transfer).toBeNull();
   });
 });
+
+describe('fechas clave vencidas del cronograma en el Tablero (reportes-pantallas, CR-09)', () => {
+  const keyDates = [
+    { name: 'Visita', plannedDate: '2027-01-10', actualDate: null, linkedTaskId: null },
+    { name: 'Cumplida', plannedDate: '2027-01-10', actualDate: '2027-01-12', linkedTaskId: null },
+    { name: 'Futura', plannedDate: '2029-01-10', actualDate: null, linkedTaskId: null },
+  ];
+  const late = proj('P-1', { keyDates });
+
+  it('cuentan como hitos vencidos, sin cambiar la salud, y salen en la lista', () => {
+    const summary = summarize([late], opts());
+    expect(summary.rows[0]?.overdueMilestones).toBe(1);
+    expect(summary.rows[0]?.health).toBe(summarize([proj('P-1')], opts()).rows[0]?.health);
+    expect(summary.kpis.overdueMilestones.count).toBe(1);
+    const alerts = milestoneAlerts([late], opts());
+    expect(alerts.overdue.map((a) => a.name)).toEqual(['Fecha clave: Visita']);
+    expect(alerts.upcoming).toEqual([]);
+  });
+
+  it('en una planta no se suman: ya cuenta las de su Levantamiento', () => {
+    const plant = proj('P-2', {
+      keyDates,
+      plantDigest: { checklistPct: 0, keyDates: [], steps: [] } as never,
+    });
+    expect(milestoneAlerts([plant], opts()).overdue).toEqual([]);
+  });
+});

@@ -120,6 +120,9 @@ export function fromPublishedCopy(copy: PublishedCopy, file: string, plantPort?:
     benefits: data.benefits,
     // Una v1 no tiene cronograma (`upgradeV1` lo deja vacío): sus hitos y % son la referencia (CR-47).
     scheduleDigest: meta.schemaVersion === 1 ? null : digest(data.schedule),
+    ...(meta.schemaVersion === 1 || data.schedule.keyDates.length === 0
+      ? {}
+      : { keyDates: data.schedule.keyDates }),
     transferDigest: copy.transfer === null ? null : transferDigest(copy.transfer),
     transferIssue: copy.transferIssue,
     ...(copy.plant === null || plantPort === undefined

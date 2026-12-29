@@ -71,6 +71,8 @@ Una prueba por criterio, capturas en claro y oscuro a 1440 y 375 px, y manual re
 - **CR-06** Sin línea base o sin tareas, Resumen lo dice y no dibuja gráficos vacíos.
 - **CR-07** Con cambios sin guardar, Resumen avisa que el reporte usa lo guardado.
 - **CR-08** El manual muestra la pantalla y el reporte nuevos.
+- **CR-09** El Tablero cuenta y lista las fechas clave vencidas como hitos vencidos, sin cambiar la salud; las
+  plantas siguen con las de su Levantamiento. Pedido del usuario del 2026-12-28.
 
 ## Points to clarify
 

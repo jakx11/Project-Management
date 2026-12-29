@@ -7,7 +7,7 @@ import { ALL_APPROVED_MESSAGE, controlPoints, nextControlPoint } from '../domain
 import { health, type HealthInput } from '../domain/health';
 import { riskLevel } from '../domain/risk';
 import { levelRank, PHASES, type HealthStatus, type Level } from '../domain/types';
-import { manualDatesOf, resolve, withPlant } from '../schedule/vigentes';
+import { manualDatesOf, overdueKeyDates, resolve, withPlant } from '../schedule/vigentes';
 import { resolveTransfer } from '../transfer/digest';
 import {
   NO_MANAGER,
@@ -189,9 +189,9 @@ function computeProject(project: PortfolioProject, cutoff: string): Computed {
     };
   });
 
-  const overdueMilestones = project.milestones.filter(
-    (m) => m.status !== 'Completado' && m.date !== null && m.date < cutoff,
-  ).length;
+  const overdueMilestones =
+    project.milestones.filter((m) => m.status !== 'Completado' && m.date !== null && m.date < cutoff).length +
+    lateKeyDates(project, cutoff).length;
 
   const nextView = nextControlPointView(project, level);
 
@@ -650,6 +650,11 @@ export function calendarEntries(projects: PortfolioProject[], opts: AggregateOpt
   return { cutoff: opts.cutoff, range, entries, withoutDates };
 }
 
+/** Una planta no: sus fechas clave ya llegan como hitos desde su Levantamiento. */
+function lateKeyDates(project: PortfolioProject, cutoff: string) {
+  return project.plantDigest == null ? overdueKeyDates(project.keyDates ?? [], cutoff) : [];
+}
+
 /**
  * Hitos pendientes vencidos (antes del corte) y los de los próximos 30 días (del día del corte en adelante). Un hito
  * sin fecha o Completado no es alerta; sin estado cuenta como pendiente.
@@ -675,6 +680,20 @@ export function milestoneAlerts(projects: PortfolioProject[], opts: AggregateOpt
         daysFromCutoff: days,
       };
       (days < 0 ? overdue : upcoming).push(alert);
+    }
+    for (const k of lateKeyDates(project, opts.cutoff)) {
+      const date = k.plannedDate as string;
+      overdue.push({
+        projectKey: row.key,
+        projectName: row.name,
+        milestoneId: null,
+        name: `Fecha clave: ${k.name}`,
+        owner: null,
+        acceptanceCriteria: null,
+        status: null,
+        date,
+        daysFromCutoff: isoDay(date) - cutoffDay,
+      });
     }
   }
   const byDate = (a: MilestoneAlert, b: MilestoneAlert) => compareText(a.date, b.date);

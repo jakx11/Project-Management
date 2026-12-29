@@ -4,7 +4,7 @@ import type { MilestoneRecord } from '../model';
 import { addDays, daysBetween } from './dates';
 import { effectivePctOf, statusAt, weightedPct } from './compute';
 import { leavesOf } from './tree';
-import type { IsoDay, ScheduleData, TaskStatus } from './types';
+import type { IsoDay, KeyDate, ScheduleData, TaskStatus } from './types';
 
 // Hitos y % de avance vigentes del proyecto (spec pmo-cronograma, *Hitos y % de avance del proyecto*; plan §2,
 // segunda decisión, y §3.1). Una sola regla, con la fecha de corte como argumento: la usan la pantalla del proyecto,
@@ -202,3 +202,7 @@ export function resolve(d: ScheduleDigest | null, ref: Reference, cutoff: IsoDay
 export function of(s: ScheduleData, ref: Reference, cutoff: IsoDay): Vigentes {
   return resolve(digest(s), ref, cutoff);
 }
+
+/** Fechas clave comprometidas antes de `day` y sin fecha real: la ficha y el Tablero las cuentan como hitos vencidos. */
+export const overdueKeyDates = (keyDates: readonly KeyDate[], day: IsoDay): KeyDate[] =>
+  keyDates.filter((k) => k.plannedDate !== null && k.plannedDate < day && k.actualDate === null);

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { ProjectView } from '../../../renderer/api';
 import { benefitProgress } from '../domain/benefits';
 import { riskLevel } from '../domain/risk';
+import { overdueKeyDates } from '../schedule/vigentes';
 import type { HealthStatus } from '../domain/types';
 import { fmt1, fmtInt } from '../../../renderer/ui/format';
 
@@ -42,9 +43,7 @@ export function kpiFigures(view: ProjectView, today: string): KpiFigures {
     // Más las fechas clave del cronograma vencidas sin cumplir: el semáforo del cronograma también las cuenta.
     overdueMilestones:
       view.milestones.filter((m) => m.status !== 'Completado' && m.date !== null && m.date < today).length +
-      view.schedule.keyDates.filter(
-        (d) => d.plannedDate !== null && d.plannedDate < today && d.actualDate === null,
-      ).length,
+      overdueKeyDates(view.schedule.keyDates, today).length,
     highRisks: view.raid.filter(
       (r) => (r.status ?? 'Abierto') !== 'Cerrado' && riskLevel(r, null).level === 'Alto',
     ).length,
