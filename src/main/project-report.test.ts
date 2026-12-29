@@ -101,3 +101,34 @@ describe('la ficha del reporte de proyecto es la del portafolio (reportes-pantal
     expect(out).toMatch(/\.more\{display:none\}[\s\S]*@media print\{\.more\{display:block\}\}/);
   });
 });
+
+describe('lo que dibuja la ficha del reporte de proyecto (CR-01)', () => {
+  const data = buildProjectReportData(portfolioProject('P-001'), {
+    cutoff: '2027-03-01',
+    generatedLabel: '2027-03-01 09:30',
+  });
+  const card = (over: object) => buildProjectReport({ ...data, ...over });
+  const route = ['A', 'N', 'P', '', '', '', ''] as const;
+  const next = (days: number) => ({ route: [...route], nextPc: { n: 3, date: '2027-03-01', days } });
+
+  it('rellena la dona según el avance', () => {
+    expect(card({ progressPct: 50 })).toContain('stroke-dasharray="150.8 301.6"');
+  });
+
+  it('marca la ruta: aprobado, no aplica y el próximo vencido o por vencer', () => {
+    expect(card(next(-3))).toContain('PC1<br><span class="muted">✓</span>');
+    expect(card(next(-3))).toContain('PC2<br><span class="muted">n/a</span>');
+    expect(card(next(-3))).toContain('PC3<br><span class="muted">vencido</span>');
+    expect(card(next(5))).toContain('PC3<br><span class="muted">en 5 d</span>');
+  });
+
+  it('en una planta muestra los puntos de cada paso', () => {
+    const steps = [{ n: 1, name: 'Sitio', done: 2, active: 5, gateReady: false }];
+    expect(card({ plant: { steps } })).toContain('P1<br><span class="muted">2/5</span>');
+  });
+
+  it('un proyecto cerrado dice Cerrado, y la causa de la salud se escribe', () => {
+    expect(card({ closed: true })).toMatch(/<h2>P-001 · [^<]* Cerrado<\/h2>/);
+    expect(card({ cause: 'Riesgos' })).toContain('La salud la define la señal de Riesgos.');
+  });
+});

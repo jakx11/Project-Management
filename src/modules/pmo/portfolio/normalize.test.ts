@@ -553,3 +553,16 @@ describe('transferDigest y transferIssue (CT-25, T439)', () => {
     }
   });
 });
+
+describe('fechas clave hacia el Tablero (reportes-pantallas, CR-09)', () => {
+  const read = (copy: PublishedCopy) => fromPublishedCopy(copy, 'a.json').projects[0];
+
+  it('la copia las entrega; sin ninguna, el modelo queda como el del libro', () => {
+    const base = copyOf(fullProject());
+    const keyDates = [{ name: 'Visita', plannedDate: '2027-01-10', actualDate: null, linkedTaskId: null }];
+    expect(
+      read({ ...base, data: { ...base.data, schedule: { ...base.data.schedule, keyDates } } })?.keyDates,
+    ).toEqual(keyDates);
+    expect(read(base)).not.toHaveProperty('keyDates');
+  });
+});

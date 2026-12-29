@@ -1517,3 +1517,14 @@ describe('fechas clave vencidas del cronograma en el Tablero (reportes-pantallas
     expect(milestoneAlerts([plant], opts()).overdue).toEqual([]);
   });
 });
+
+describe('fechas clave vencidas: borde y días (CR-09)', () => {
+  const on = (plannedDate: string) =>
+    proj('P-1', { keyDates: [{ name: 'Visita', plannedDate, actualDate: null, linkedTaskId: null }] });
+
+  it('la que vence el día del corte todavía no cuenta; la de la víspera sí, con un día de atraso', () => {
+    const cut = { cutoff: '2027-03-10' };
+    expect(milestoneAlerts([on('2027-03-10')], opts(cut)).overdue).toEqual([]);
+    expect(milestoneAlerts([on('2027-03-09')], opts(cut)).overdue.map((a) => a.daysFromCutoff)).toEqual([-1]);
+  });
+});

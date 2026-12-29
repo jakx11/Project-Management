@@ -252,3 +252,54 @@ describe('T334: vistas Resumen y Fechas clave', () => {
     await expectNoViolations();
   });
 });
+
+describe('Resumen: lo que se dibuja (reportes-pantallas, CR-04, CR-05)', () => {
+  const tasks = [
+    task({
+      id: 'P1-01',
+      plannedStart: '2027-03-01',
+      plannedEnd: '2027-03-05',
+      baselineStart: '2027-03-01',
+      baselineEnd: '2027-03-05',
+      progressPct: 50,
+    }),
+  ];
+  const data = schedule(tasks, { baseline: { version: 'v1', date: '2027-02-01' }, cutoffDate: '2027-03-10' });
+  const open = async (view: ReturnType<typeof viewWith>) => {
+    showSchedule(scheduleClient().client, view);
+    await pick('Resumen');
+  };
+
+  it('dibuja las líneas, las barras con su marca y el tono de la tarjeta atrasada', async () => {
+    await open(viewWith(data));
+    const curve = screen.getByRole('img', { name: /Curva S/ });
+    expect([...curve.querySelectorAll('path')].map((p) => p.getAttribute('class'))).toEqual(
+      expect.arrayContaining(['base', 'plan', 'est']),
+    );
+    const meter = screen
+      .getByRole('list', { name: 'Avance por fase' })
+      .querySelector('.meter') as HTMLElement;
+    expect((meter.querySelector('i') as HTMLElement).style.width).toBe('50%');
+    expect((meter.querySelector('b') as HTMLElement).style.left).toBe('99%');
+    const late = within(screen.getByRole('list', { name: 'Indicadores del cronograma' }))
+      .getByText('Tareas atrasadas')
+      .closest('li') as HTMLElement;
+    expect(late.querySelector('.kv')?.className).toContain('crit');
+  });
+
+  it('usa el historial guardado: la línea real registrada sale en pantalla', async () => {
+    const history = [
+      { day: '2027-03-02', actualPct: 10, plannedPct: 20 },
+      { day: '2027-03-08', actualPct: 40, plannedPct: 100 },
+    ];
+    await open(viewWith(data, { history }));
+    expect(screen.getByText('Real registrado')).toBeTruthy();
+  });
+
+  it('en una planta agrupa por paso', async () => {
+    const base = viewWith(data);
+    const plant = { checklistPct: 0, keyDates: [], steps: [{ n: 1, name: 'Sitio' }] };
+    await open({ ...base, computed: { ...base.computed, plant: plant as never } });
+    expect(screen.getByRole('list', { name: 'Avance por paso' }).textContent).toContain('Paso 1 · Sitio');
+  });
+});
