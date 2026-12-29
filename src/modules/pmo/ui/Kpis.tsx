@@ -39,11 +39,12 @@ export function kpiFigures(view: ProjectView, today: string): KpiFigures {
   return {
     health: { status: h.status, reason: cause?.reason ?? 'Las cuatro señales están bien' },
     controlPoints: points === null ? null : { approved, total: applicable.length },
-    // Fechas ISO: el orden de texto es el orden de fechas (igual que la señal de Hitos).
-    // Más las fechas clave del cronograma vencidas sin cumplir: el semáforo del cronograma también las cuenta.
+    // Se cuenta como en el Tablero: los hitos vigentes (los del cronograma si lo hay) y las fechas clave vencidas.
+    // En una planta las fechas clave ya vienen entre los hitos vigentes. Fechas ISO: el orden de texto es el de fechas.
     overdueMilestones:
-      view.milestones.filter((m) => m.status !== 'Completado' && m.date !== null && m.date < today).length +
-      overdueKeyDates(view.schedule.keyDates, today).length,
+      view.computed.vigentes.milestones.filter(
+        (m) => m.status !== 'Completado' && m.date !== null && m.date < today,
+      ).length + (view.computed.plant ? 0 : overdueKeyDates(view.schedule.keyDates, today).length),
     highRisks: view.raid.filter(
       (r) => (r.status ?? 'Abierto') !== 'Cerrado' && riskLevel(r, null).level === 'Alto',
     ).length,

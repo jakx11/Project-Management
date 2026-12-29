@@ -5,7 +5,7 @@ import { expectNoViolations } from '../../../renderer/test-utils';
 import type { Rating } from '../domain/types';
 import type { MilestoneRecord, RaidRecord } from '../model';
 import { Kpis, kpiFigures } from './Kpis';
-import { keyDate } from '../schedule/test-fixtures';
+import { keyDate, task } from '../schedule/test-fixtures';
 import { scadaView, TODAY } from './test-fixtures';
 
 // Tarjetas KPI de la pantalla del proyecto: cifras derivadas de la vista, estado siempre con glifo + texto.
@@ -89,5 +89,54 @@ describe('KPI del proyecto (look and feel de CMI)', () => {
     const k = kpiFigures(view, TODAY);
     expect(k.overdueMilestones).toBe(1);
     expect(k.health.status).toBe(kpiFigures(base, TODAY).health.status);
+  });
+
+  it('con cronograma cuenta sus hitos, no los anotados a mano, como el Tablero', () => {
+    const base = scadaView();
+    const view = scadaView({
+      milestones: [
+        {
+          milestoneId: null,
+          name: 'A mano',
+          owner: null,
+          date: '2026-11-01',
+          acceptanceCriteria: null,
+          status: 'Atención',
+        },
+      ],
+      schedule: {
+        ...base.schedule,
+        tasks: [
+          task({ id: '1', isMilestone: true, plannedStart: '2026-11-02', plannedEnd: '2026-11-02' }),
+          task({ id: '2', isMilestone: true, plannedStart: '2026-11-03', plannedEnd: '2026-11-03' }),
+        ],
+      },
+    });
+    expect(kpiFigures(view, TODAY).overdueMilestones).toBe(2);
+  });
+
+  it('en una planta no cuenta dos veces una fecha clave: ya viene entre los hitos vigentes', () => {
+    const base = scadaView();
+    const late = { milestoneId: 'LEV-visita', name: 'Visita', owner: null, date: '2026-11-01' };
+    const view = {
+      ...base,
+      schedule: { ...base.schedule, keyDates: [keyDate({ name: 'Visita', plannedDate: '2026-11-01' })] },
+      computed: {
+        ...base.computed,
+        plant: {} as never,
+        vigentes: {
+          ...base.computed.vigentes,
+          milestones: [
+            {
+              ...late,
+              acceptanceCriteria: null,
+              status: 'Saludable' as const,
+              source: 'levantamiento' as const,
+            },
+          ],
+        },
+      },
+    };
+    expect(kpiFigures(view, TODAY).overdueMilestones).toBe(1);
   });
 });
