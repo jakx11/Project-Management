@@ -4,14 +4,25 @@ import type {
   Curve,
   Group,
   Landmark,
-  Point,
   Range,
   ScheduleReportData,
   TaskRow,
 } from '../modules/pmo/report/schedule-data';
-import { LIGHT_LABEL } from '../modules/pmo/report/schedule-data';
-import { roundPct } from '../modules/pmo/schedule/compute';
-import { addDays, daysBetween } from '../modules/pmo/schedule/dates';
+import {
+  breakdownNote,
+  CURVE_ARIA,
+  curveLegend,
+  curveMarks,
+  curveNote,
+  dayText,
+  daysText,
+  LIGHT_ICON,
+  lightLabel,
+  NO_CURVE,
+  pctText,
+  scheduleFigures,
+} from '../modules/pmo/report/schedule-view';
+import { daysBetween } from '../modules/pmo/schedule/dates';
 import type { IsoDay } from '../modules/pmo/schedule/types';
 import { BASE_STYLE, escapeHtml, LOGO_IMG, PRINT_BASE, reportCsp, THEME_SCRIPT } from './report-shell';
 
@@ -106,11 +117,7 @@ export interface ScheduleReportInput {
 /** Filas de una lista que caben en el PDF; el resto queda en el HTML. */
 const PRINT_ROWS = 12;
 
-const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const day = (iso: IsoDay | null): string => (iso === null ? '—' : iso.split('-').reverse().join('/'));
-const month = (iso: IsoDay): string => `${MONTHS[Number(iso.slice(5, 7)) - 1] ?? ''} ${iso.slice(0, 4)}`;
-const pct = (v: number | null): string => (v === null ? '—' : `${String(roundPct(v))} %`);
-const days = (n: number): string => `${String(Math.abs(n))} ${Math.abs(n) === 1 ? 'día' : 'días'}`;
+const [day, pct, days] = [dayText, pctText, daysText];
 const n1 = (x: number): string => String(Math.round(x * 10) / 10);
 const e = escapeHtml;
 
@@ -118,89 +125,43 @@ const kpi = (label: string, value: string, note: string, tone = ''): string =>
   `<section class="card k"><span class="muted">${label}</span><b${tone === '' ? '' : ` class="${tone}"`}>${value}</b><span class="muted">${note}</span></section>`;
 
 function figures(d: ScheduleReportData): string {
-  const dev = d.deviationDays;
-  const shift =
-    dev === null ? '' : dev > 0 ? ` · +${days(dev)}` : dev < 0 ? ` · −${days(dev)}` : ' · sin desvío';
-  return [
-    kpi(
-      'Avance real',
-      pct(d.actualPct),
-      d.plannedPct === null ? 'sin línea base' : `planificado ${pct(d.plannedPct)}`,
-    ),
-    kpi(
-      'Fin previsto',
-      day(d.forecastEnd),
-      d.baselineEnd === null ? 'sin línea base' : `línea base ${day(d.baselineEnd)}${shift}`,
-      dev !== null && dev > 0 ? 'mid' : '',
-    ),
-    kpi('Tareas atrasadas', String(d.late), `en riesgo ${String(d.atRisk)}`, d.late > 0 ? 'bad' : ''),
-    kpi(
-      'Hitos cumplidos',
-      `${String(d.milestones.done)} de ${String(d.milestones.total)}`,
-      `${String(d.milestones.overdue)} ${d.milestones.overdue === 1 ? 'vencido' : 'vencidos'}`,
-      d.milestones.overdue > 0 ? 'bad' : '',
-    ),
-  ].join('\n');
+  return scheduleFigures(d)
+    .map((f) => kpi(f.label, f.value, f.note, f.tone))
+    .join('\n');
 }
 
 function curveSvg(curve: Curve, cutoff: IsoDay): string {
-  const W = 1000;
-  const H = 320;
-  const L = 48;
-  const R = 16;
-  const T = 14;
-  const B = 30;
-  const span = Math.max(1, daysBetween(curve.from, curve.to));
-  const x = (d: IsoDay): number => L + (daysBetween(curve.from, d) / span) * (W - L - R);
-  const y = (v: number): number => T + (1 - v / 100) * (H - T - B);
-  const path = (cls: string, points: readonly Point[]): string =>
-    points.length < 2
-      ? ''
-      : `<path class="${cls}" d="${points.map((p, i) => `${i === 0 ? 'M' : 'L'}${n1(x(p.day))} ${n1(y(p.pct))}`).join(' ')}"/>`;
-  const hits = (label: string, points: readonly Point[], cls: string): string =>
-    points
-      .map(
-        (p) =>
-          `<circle class="${cls}" cx="${n1(x(p.day))}" cy="${n1(y(p.pct))}" r="${cls === 'hit' ? '6' : '4'}"><title>${label} · ${day(p.day)}: ${pct(p.pct)}</title></circle>`,
-      )
-      .join('');
-  const grid = [0, 25, 50, 75, 100]
+  const m = curveMarks(curve, cutoff);
+  const grid = m.grid
     .map(
-      (v) =>
-        `<line class="grid" x1="${String(L)}" y1="${n1(y(v))}" x2="${String(W - R)}" y2="${n1(y(v))}"/><text class="axis" x="${String(L - 8)}" y="${n1(y(v) + 4)}" text-anchor="end">${String(v)}%</text>`,
+      (g) =>
+        `<line class="grid" x1="${String(m.left)}" y1="${g.y}" x2="${String(m.width - m.right)}" y2="${g.y}"/><text class="axis" x="${String(m.left - 8)}" y="${g.labelY}" text-anchor="end">${String(g.v)}%</text>`,
     )
     .join('');
-  const ticks = [0, 0.25, 0.5, 0.75, 1]
-    .map((f, i) => {
-      const d = addDays(curve.from, Math.round(span * f));
-      const anchor = i === 0 ? 'start' : i === 4 ? 'end' : 'middle';
-      return `<text class="axis" x="${n1(x(d))}" y="${String(H - 8)}" text-anchor="${anchor}">${month(d)}</text>`;
-    })
+  const ticks = m.ticks
+    .map(
+      (t) =>
+        `<text class="axis" x="${t.x}" y="${String(m.height - 8)}" text-anchor="${t.anchor}">${t.label}</text>`,
+    )
     .join('');
-  const cx = n1(x(cutoff));
-  const near = x(cutoff) > W - 90;
-  return `<svg viewBox="0 0 ${String(W)} ${String(H)}" role="img" aria-label="Curva S: línea base, plan vigente y avance real hasta la fecha de corte">${grid}${ticks}<line class="cut" x1="${cx}" y1="${String(T)}" x2="${cx}" y2="${String(H - B)}"/><text class="axis" x="${n1(x(cutoff) + (near ? -6 : 6))}" y="${String(T + 10)}" text-anchor="${near ? 'end' : 'start'}">corte</text>${path('base', curve.baseline)}${path('plan', curve.planned)}${path('est', curve.estimated)}${path('real', curve.recorded)}${hits('Línea base', curve.baseline, 'hit')}${hits('Plan vigente', curve.planned, 'hit')}${hits('Estimado', curve.estimated, 'hit')}${hits('Real', curve.recorded, 'dot')}</svg>`;
+  const lines = m.lines.map((l) => `<path class="${l.cls}" d="${l.d}"/>`).join('');
+  const points = m.points
+    .map(
+      (p) =>
+        `<circle class="${p.cls}" cx="${p.x}" cy="${p.y}" r="${String(p.r)}"><title>${p.title}</title></circle>`,
+    )
+    .join('');
+  return `<svg viewBox="0 0 ${String(m.width)} ${String(m.height)}" role="img" aria-label="${CURVE_ARIA}">${grid}${ticks}<line class="cut" x1="${m.cut.x}" y1="${String(m.top)}" x2="${m.cut.x}" y2="${String(m.height - m.bottom)}"/><text class="axis" x="${m.cut.labelX}" y="${String(m.top + 10)}" text-anchor="${m.cut.anchor}">corte</text>${lines}${points}</svg>`;
 }
 
 function curveCard(d: ScheduleReportData): string {
   const curve = d.curve;
   if (curve === null)
-    return '<section class="card c12"><h2>Curva S</h2><p class="empty">El cronograma no tiene fechas suficientes para dibujar la curva.</p></section>';
-  const legend = [
-    d.hasBaseline ? '<span><i class="l-base"></i>Línea base</span>' : '',
-    '<span><i class="l-plan"></i>Plan vigente</span>',
-    '<span><i class="l-est"></i>Real estimado</span>',
-    curve.recorded.length > 0 ? '<span><i class="l-real"></i>Real registrado</span>' : '',
-  ].join('');
-  const note = [
-    d.hasBaseline ? '' : 'Sin línea base: no se dibuja la línea comprometida.',
-    curve.recorded.length === 0
-      ? 'No hay avances registrados hasta la fecha de corte: la línea real es una estimación con las fechas reales y el avance actual.'
-      : `Antes del ${day(curve.recorded[0]?.day ?? null)} la línea real es una estimación con las fechas reales y el avance actual.`,
-  ]
-    .filter((t) => t !== '')
-    .join(' ');
-  return `<section class="card c12 curve"><h2>Curva S de avance</h2><div class="legend">${legend}</div><div class="scroll">${curveSvg(curve, d.cutoff)}</div><p class="muted">${note}</p></section>`;
+    return `<section class="card c12"><h2>Curva S</h2><p class="empty">${NO_CURVE}</p></section>`;
+  const legend = curveLegend(d, curve)
+    .map((l) => `<span><i class="${l.cls}"></i>${l.label}</span>`)
+    .join('');
+  return `<section class="card c12 curve"><h2>Curva S de avance</h2><div class="legend">${legend}</div><div class="scroll">${curveSvg(curve, d.cutoff)}</div><p class="muted">${curveNote(d, curve)}</p></section>`;
 }
 
 interface Scale {
@@ -302,7 +263,7 @@ function attentionTable(
 function breakdown(title: string, list: readonly Breakdown[]): string {
   const rows = list
     .map((b) => {
-      const note = `${String(b.count)} ${b.count === 1 ? 'tarea' : 'tareas'}${b.planned === null ? '' : ` · planificado ${pct(b.planned)}`}`;
+      const note = breakdownNote(b);
       const mark =
         b.planned === null
           ? ''
@@ -365,8 +326,8 @@ export function buildScheduleReport({
   generatedLabel,
 }: ScheduleReportInput): string {
   const title = `${projectId} · ${name}`;
-  const icon = { verde: '✓', ambar: '▲', rojo: '✕', gris: '○' }[data.light];
-  const label = data.light === 'gris' && data.groups.length === 0 ? 'Sin tareas' : LIGHT_LABEL[data.light];
+  const icon = LIGHT_ICON[data.light];
+  const label = lightLabel(data);
   // La frase ya empieza con el rótulo, que va en la píldora.
   const sentence = data.sentence.startsWith(`${label}: `)
     ? data.sentence.slice(label.length + 2)

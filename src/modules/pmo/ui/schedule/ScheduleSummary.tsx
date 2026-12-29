@@ -1,27 +1,18 @@
 import type { ReactNode } from 'react';
-import { StateIcon } from '../../../../renderer/ui/icons';
-import { PHASE_NAMES, roundPct } from '../../schedule/compute';
 import { leavesOf } from '../../schedule/tree';
 import { addDays, daysBetween } from '../../schedule/dates';
-import { PHASE_NUMBERS, TASK_STATUSES } from '../../schedule/types';
+import { TASK_STATUSES } from '../../schedule/types';
 import { longDate } from '../../../../renderer/ui/format';
-import { signed } from './key-date-form';
 import { Dash, TaskPill } from './parts';
+import { ScheduleStatus } from './ScheduleStatus';
 import type { ViewProps } from './ScheduleTab';
 
-// Resumen (boceto 15–17; formato-excel-cronograma §2.4): indicadores, avance por fase, tareas por estado e hitos
-// próximos. Todo sale de `computeSchedule`; los % se redondean solo al mostrar (CR-12).
+// Resumen: lo que abre el reporte del cronograma (reportes-pantallas) y debajo próximas fechas, tareas por estado e
+// hitos próximos. Todo sale de `computeSchedule`; los % se redondean solo al mostrar (CR-12).
 
 export const SUMMARY_TEXTS = {
-  global: 'Avance global',
-  end: 'Fin del proyecto',
-  deviation: 'Desviación (días)',
   nextKey: 'Próxima fecha clave',
   upcoming: 'Hitos pendientes próximos (14 días)',
-  noTasks: 'Sin tareas.',
-  noPhaseTasks: 'Sin tareas en esta fase.',
-  noEnd: 'Ninguna tarea tiene fin planificado.',
-  noBase: 'Sin línea base.',
   noNextKey: 'Ninguna fecha clave en o después de la fecha de corte.',
 } as const;
 
@@ -45,38 +36,10 @@ function Kpi({
   );
 }
 
-export function ScheduleSummary({ schedule, computed, cutoff, goToTask, showView }: ViewProps) {
+export function ScheduleSummary(props: ViewProps) {
+  const { schedule, computed, cutoff, goToTask, showView } = props;
   const n = leavesOf(schedule.tasks).length;
   const empty = n === 0;
-  const baseline = schedule.baseline;
-  const dev = computed.deviationDays;
-
-  const deviation =
-    dev === null ? (
-      <Kpi
-        label={SUMMARY_TEXTS.deviation}
-        value={<Dash label="Sin desviación" />}
-        sub={computed.deviationReason === 'sinFin' ? SUMMARY_TEXTS.noEnd : SUMMARY_TEXTS.noBase}
-        text
-      />
-    ) : (
-      <Kpi
-        label={SUMMARY_TEXTS.deviation}
-        value={
-          <>
-            {dev > 0 ? (
-              <span aria-hidden="true">
-                <StateIcon glyph="up" size={14} />
-              </span>
-            ) : null}
-            {signed(dev)}{' '}
-            <span className="u">{dev > 0 ? 'días de atraso' : dev < 0 ? 'días de adelanto' : 'días'}</span>
-          </>
-        }
-        sub={`${computed.projectEnd ?? ''} − fin de la línea base${baseline?.version ? ` ${baseline.version}` : ''} (${computed.baselineEnd ?? ''})`}
-        text
-      />
-    );
 
   const next = computed.nextKeyDate;
   const upcoming = computed.upcomingMilestones;
@@ -96,36 +59,8 @@ export function ScheduleSummary({ schedule, computed, cutoff, goToTask, showView
           </div>
         </div>
       ) : null}
-      <ul className={`kpis cr-kpis${empty ? ' section-gap' : ''}`} aria-label="Indicadores del cronograma">
-        <Kpi
-          label={SUMMARY_TEXTS.global}
-          value={
-            computed.globalPct === null ? (
-              <Dash label="Sin tareas" />
-            ) : (
-              <>
-                {roundPct(computed.globalPct)} <span className="u">%</span>
-              </>
-            )
-          }
-          sub={
-            computed.globalPct === null
-              ? SUMMARY_TEXTS.noTasks
-              : `ponderado por duración · ${String(n)} tareas`
-          }
-          text={computed.globalPct === null}
-        />
-        <Kpi
-          label={SUMMARY_TEXTS.end}
-          value={computed.projectEnd === null ? <Dash label="Sin fin" /> : longDate(computed.projectEnd)}
-          sub={
-            computed.projectEnd === null
-              ? SUMMARY_TEXTS.noEnd
-              : `${computed.projectEnd} · el mayor fin planificado`
-          }
-          text
-        />
-        {deviation}
+      {empty ? null : <ScheduleStatus {...props} />}
+      <ul className="kpis cr-kpis cr-four section-gap" aria-label="Próximas fechas">
         <Kpi
           label={SUMMARY_TEXTS.nextKey}
           value={next === null ? <Dash label="Sin fecha" /> : longDate(next.plannedDate)}
@@ -148,32 +83,7 @@ export function ScheduleSummary({ schedule, computed, cutoff, goToTask, showView
       </ul>
       {empty ? null : (
         <>
-          <div className="cr-two">
-            <section className="panel" aria-labelledby="h-fases">
-              <div className="panel-h">
-                <h2 id="h-fases">Avance por fase</h2>
-                <span className="meta">ponderado por duración</span>
-              </div>
-              <ul className="cr-phase" aria-label="Avance por fase">
-                {PHASE_NUMBERS.map((phase) => {
-                  const pct = computed.phasePct[phase];
-                  return pct === null ? (
-                    <li key={phase}>
-                      <span>{`${String(phase)} · ${PHASE_NAMES[phase]}`}</span>
-                      <span className="none">{SUMMARY_TEXTS.noPhaseTasks}</span>
-                    </li>
-                  ) : (
-                    <li key={phase}>
-                      <span>{`${String(phase)} · ${PHASE_NAMES[phase]}`}</span>
-                      <span className={`meter${pct >= 99.5 ? ' g' : ''}`} aria-hidden="true">
-                        <i style={{ width: `${String(pct)}%` }} />
-                      </span>
-                      <span className="pc">{`${String(roundPct(pct))} %`}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
+          <div className="section-gap">
             <section className="panel" aria-labelledby="h-est">
               <div className="panel-h">
                 <h2 id="h-est">Tareas por estado</h2>

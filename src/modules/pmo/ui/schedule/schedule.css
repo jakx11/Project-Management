@@ -282,6 +282,121 @@ table.data td.dim {
   color: var(--muted);
   font-size: var(--fs-small);
 }
+.cr-light {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  margin-top: var(--s5);
+}
+.cr-light .pill {
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-weight: 700;
+  background: var(--neutral-bg);
+}
+.cr-light.verde .pill {
+  background: var(--good-bg);
+  color: var(--good);
+}
+.cr-light.ambar .pill {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.cr-light.rojo .pill {
+  background: var(--crit-bg);
+  color: var(--crit);
+}
+.cr-phase .cr-note {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+.cr-phase .meter {
+  position: relative;
+}
+.cr-phase .meter b {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 3px;
+  background: var(--text);
+}
+.cr-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--s4);
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+.cr-legend i {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-top: 3px solid;
+}
+.cr-legend .l-base {
+  border-color: var(--muted);
+}
+.cr-legend .l-plan {
+  border-color: var(--accent);
+  border-top-style: dashed;
+}
+.cr-legend .l-real {
+  border-color: var(--good);
+}
+.cr-legend .l-est {
+  border-color: var(--good);
+  border-top-style: dotted;
+}
+.cr-scroll {
+  overflow-x: auto;
+}
+.cr-curve svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.cr-curve .grid {
+  stroke: var(--rule);
+}
+.cr-curve .axis {
+  fill: var(--muted);
+  font-size: 12px;
+}
+.cr-curve .cut {
+  stroke: var(--crit);
+  stroke-dasharray: 4 3;
+}
+.cr-curve path {
+  fill: none;
+  stroke-width: 3;
+}
+.cr-curve path.base {
+  stroke: var(--muted);
+}
+.cr-curve path.plan {
+  stroke: var(--accent);
+  stroke-dasharray: 7 5;
+}
+.cr-curve path.est {
+  stroke: var(--good);
+  stroke-dasharray: 2 4;
+}
+.cr-curve path.real {
+  stroke: var(--good);
+}
+.cr-curve .hit {
+  fill: transparent;
+}
+.cr-curve .dot {
+  fill: var(--good);
+}
+.kpis.cr-four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 .cr-counts {
   list-style: none;
   margin: 0;
@@ -319,10 +434,14 @@ table.data td.dim {
   }
 }
 @media (max-width: 760px) {
-  .cr-kpis {
+  .cr-curve svg {
+    min-width: 620px;
+  }
+  .cr-kpis,
+  .kpis.cr-four {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .cr-kpis .kpi:first-child {
+  .cr-kpis:not(.cr-four) .kpi:first-child {
     grid-column: 1 / -1;
   }
   .cr-phase li {
