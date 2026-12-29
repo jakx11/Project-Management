@@ -28,10 +28,10 @@ const data: ExecutiveData = {
 };
 
 describe('HTML del portafolio', () => {
-  it('sale idéntico al de la 2.5.0', () => {
+  it('no cambia sin querer (2.6.0: fechas dd/mm/aaaa, reportes-pantallas CR-03)', () => {
     const html = buildExecutiveReport(data);
     expect(createHash('sha256').update(html).digest('hex')).toBe(
-      'cde2870c022a94d3497f56ab35f94e3e70c74d243484e925dedab96f17b51fdd',
+      '13885cf134f77656c8557cd960afc5dac8af32a4626683e3e49b0fedc43c44d3',
     );
   });
 });

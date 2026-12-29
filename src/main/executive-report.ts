@@ -79,6 +79,7 @@ const SCRIPT = String.raw`
   var norm = function (s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
   var num = new Intl.NumberFormat('es', { maximumFractionDigits: 0 });
   var pct = function (v) { return v === null ? 'Sin dato' : num.format(v) + ' %'; };
+  var day = function (iso) { return iso.slice(0, 10).split('-').reverse().join('/') + iso.slice(10); };
   var sum = function (list, f) { return list.reduce(function (a, p) { return a + f(p); }, 0); };
   var grow = function (bar, value, max) {
     requestAnimationFrame(function () { requestAnimationFrame(function () {
@@ -299,14 +300,14 @@ const SCRIPT = String.raw`
     L.forEach(function (p) {
       var tr = el('tr');
       [label(p), H[p.health][1] + ' ' + p.health, p.phase || 'Sin fase', pct(p.progressPct), pct(p.executedPct), String(p.highRisks),
-        p.nextPc ? 'PC' + p.nextPc.n + (p.nextPc.date ? ' · ' + p.nextPc.date : ' · sin fecha') : '—'].forEach(function (v) {
+        p.nextPc ? 'PC' + p.nextPc.n + (p.nextPc.date ? ' · ' + day(p.nextPc.date) : ' · sin fecha') : '—'].forEach(function (v) {
         tr.append(el('td', '', v));
       });
       tb.append(tr);
     });
   }
 
-${THEME_SCRIPT}  $('cut').textContent = 'Corte ' + D.cutoff + ' · generado ' + D.generatedLabel;
+${THEME_SCRIPT}  $('cut').textContent = 'Corte ' + day(D.cutoff) + ' · generado ' + day(D.generatedLabel);
   draw();
 })();
 `;

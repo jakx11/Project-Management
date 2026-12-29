@@ -53,6 +53,46 @@ it('las cifras y la matriz salen de los datos (CR-12)', () => {
   });
   expect(out).toContain('41 %');
   expect(out).toContain('63 %');
-  expect(out).toContain('USD 630 de USD 1,000');
+  expect(out).toContain('USD 630 de USD 1000');
   expect(out).toMatch(/<div class="alto" title="Probabilidad \d, impacto \d">1<\/div>/);
+});
+
+describe('la ficha del reporte de proyecto es la del portafolio (reportes-pantallas, CR-01 a CR-03)', () => {
+  const data = buildProjectReportData(portfolioProject('P-001', { raid: [highRisk('R-1')] }), {
+    cutoff: '2027-03-01',
+    generatedLabel: '2027-03-01 09:30',
+  });
+  const out = buildProjectReport({
+    ...data,
+    progressPct: 52,
+    executedPct: 63,
+    approvedUsd: 480000,
+    executedUsd: 302000,
+    matrix: [{ p: 1, i: 5, n: 3, z: 'Medio' }],
+  });
+
+  it('abre con las dos donas, la ruta y la matriz, y el detalle debajo', () => {
+    expect(out).toContain('aria-label="Avance: 52 %"');
+    expect(out).toContain('aria-label="Presupuesto ejecutado: 63 %"');
+    const order = [
+      'class="card c12 one"',
+      'Ruta de Puntos de Control',
+      'class="matrix"',
+      'Riesgos altos (',
+    ].map((t) => out.indexOf(t));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(order[0]).toBeGreaterThan(-1);
+    expect(out).not.toContain('class="card k');
+  });
+
+  it('pone la probabilidad a lo ancho y el impacto hacia arriba', () => {
+    const cells = /<div class="matrix">(.*?)<\/div><\/div>/.exec(out)?.[1] ?? '';
+    // Impacto 5 es la fila de arriba; probabilidad 1, la primera columna.
+    expect(cells.startsWith('<div class="medio" title="Probabilidad 1, impacto 5">3</div>')).toBe(true);
+  });
+
+  it('escribe miles y fechas como el portafolio', () => {
+    expect(out).toContain('USD 302.000 de USD 480.000');
+    expect(out).toContain('generado 01/03/2027 09:30');
+  });
 });
