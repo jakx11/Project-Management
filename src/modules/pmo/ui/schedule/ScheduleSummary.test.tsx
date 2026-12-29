@@ -103,9 +103,9 @@ describe('T334: vistas Resumen y Fechas clave', () => {
     const phases = screen.getByRole('list', { name: 'Avance por fase' });
     const two = within(phases).getByText('Inicio').closest('li') as HTMLElement;
     expect(two.textContent).toContain('45 %');
-    expect(
-      (within(phases).getByText('Planificación').closest('li') as HTMLElement).textContent,
-    ).toContain('100 %');
+    expect((within(phases).getByText('Planificación').closest('li') as HTMLElement).textContent).toContain(
+      '100 %',
+    );
     expect(within(phases).queryByText('Ejecución')).toBeNull();
   });
 
@@ -218,6 +218,17 @@ describe('T334: vistas Resumen y Fechas clave', () => {
     const owners = screen.getByRole('list', { name: 'Avance por responsable' });
     expect(owners.textContent).toContain('Ana');
     expect(owners.textContent).toContain('1 tarea · planificado 100 %');
+  });
+
+  it('CR-07: con cambios sin guardar avisa que el reporte usa lo guardado', async () => {
+    showSchedule(scheduleClient().client, viewWith(schedule([task({ id: '1' })])));
+    await pick('Resumen');
+    const notice = /El reporte usa lo guardado/;
+    expect(screen.queryByText(notice)).toBeNull();
+    fireEvent.change(screen.getByLabelText('Fecha de corte del cronograma'), {
+      target: { value: '2027-03-20' },
+    });
+    expect(screen.getByText(notice)).toBeTruthy();
   });
 
   it('el avance global del cronograma también se ve junto a la fecha de corte, con su origen', () => {

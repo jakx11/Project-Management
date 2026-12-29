@@ -5,6 +5,7 @@ import { expectNoViolations } from '../../../renderer/test-utils';
 import type { Rating } from '../domain/types';
 import type { MilestoneRecord, RaidRecord } from '../model';
 import { Kpis, kpiFigures } from './Kpis';
+import { keyDate } from '../schedule/test-fixtures';
 import { scadaView, TODAY } from './test-fixtures';
 
 // Tarjetas KPI de la pantalla del proyecto: cifras derivadas de la vista, estado siempre con glifo + texto.
@@ -70,5 +71,23 @@ describe('KPI del proyecto (look and feel de CMI)', () => {
     expect(within(list).getByRole('img', { name: '29 por ciento del recorrido' })).toBeTruthy();
     expect(within(list).getByRole('img', { name: 'Sin datos' })).toBeTruthy();
     await expectNoViolations(container);
+  });
+
+  it('cuenta también las fechas clave vencidas sin cumplir, sin cambiar la salud (reportes-pantallas)', () => {
+    const base = scadaView();
+    const late = keyDate({ name: 'Visita', plannedDate: '2026-11-01' });
+    const view = scadaView({
+      schedule: {
+        ...base.schedule,
+        keyDates: [
+          late,
+          keyDate({ name: 'Cumplida', plannedDate: '2026-11-01', actualDate: '2026-11-02' }),
+          keyDate({ name: 'Futura', plannedDate: '2027-12-01' }),
+        ],
+      },
+    });
+    const k = kpiFigures(view, TODAY);
+    expect(k.overdueMilestones).toBe(1);
+    expect(k.health.status).toBe(kpiFigures(base, TODAY).health.status);
   });
 });

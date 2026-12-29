@@ -466,6 +466,11 @@ export function ScheduleTab({
           </div>
         </section>
         {shown === 'tabla' ? <TaskTable {...props} /> : null}
+        {shown === 'resumen' && changes > 0 ? (
+          <p className="notice section-gap" role="status">
+            Tiene cambios sin guardar. El reporte usa lo guardado: guarde el cronograma antes de generarlo.
+          </p>
+        ) : null}
         {shown === 'resumen' ? <ScheduleSummary {...props} /> : null}
         {shown === 'fechas' ? <KeyDates {...props} /> : null}
         {shown === 'gantt' ? <Gantt {...props} /> : null}
