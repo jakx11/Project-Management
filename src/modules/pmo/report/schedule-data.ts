@@ -166,13 +166,15 @@ export function lightOf(input: {
   actualPct: number | null;
   plannedPct: number | null;
   late: number;
+  /** Atrasos menores que no cuentan como tarea atrasada: deslizadas y fechas clave vencidas. */
+  minor?: number;
 }): { light: Light; gap: number } {
-  const { hasBaseline, deviationDays, actualPct, plannedPct, late } = input;
+  const { hasBaseline, deviationDays, actualPct, plannedPct, late, minor = 0 } = input;
   const gap = actualPct === null || plannedPct === null ? 0 : roundPct(plannedPct) - roundPct(actualPct);
   const days = deviationDays ?? 0;
   if (!hasBaseline) return { light: 'gris', gap };
   if (days > RED_DAYS || gap >= RED_POINTS) return { light: 'rojo', gap };
-  if (days > 0 || gap > 0 || late > 0) return { light: 'ambar', gap };
+  if (days > 0 || gap > 0 || late > 0 || minor > 0) return { light: 'ambar', gap };
   return { light: 'verde', gap };
 }
 
@@ -181,6 +183,8 @@ function sentenceOf(
   gap: number,
   deviationDays: number | null,
   late: number,
+  slipped: number,
+  overdueDates: number,
   hasTasks: boolean,
 ): string {
   if (!hasTasks) return 'El cronograma no tiene tareas.';
@@ -191,6 +195,17 @@ function sentenceOf(
     if ((deviationDays ?? 0) > 0) parts.push(`el fin se corre ${esDays(deviationDays ?? 0)}`);
   }
   if (lateText !== null) parts.push(lateText);
+  if (light !== 'gris') {
+    // Con el fin corrido, las tareas deslizadas ya están dichas.
+    if (slipped > 0 && (deviationDays ?? 0) <= 0)
+      parts.push(
+        `${String(slipped)} ${slipped === 1 ? 'tarea termina' : 'tareas terminan'} después de su línea base`,
+      );
+    if (overdueDates > 0)
+      parts.push(
+        `${String(overdueDates)} ${overdueDates === 1 ? 'fecha clave vencida' : 'fechas clave vencidas'}`,
+      );
+  }
   if (light === 'gris')
     return `Sin línea base: no se puede comparar con lo comprometido${parts.length === 0 ? '.' : `; ${parts.join('; ')}.`}`;
   if (parts.length === 0) {
@@ -449,19 +464,22 @@ export function buildScheduleReportData({
   const late = leaves.filter(
     (t) => statusAt({ ...t, effectivePct: effectivePctOf(t) }, cutoff) === 'Atrasada',
   ).length;
+  const slipped = rows.filter((r, i) => isLeaf[i] && r.late && r.status !== 'Atrasada').length;
+  const overdueDates = keyDates.filter((k) => k.overdue).length;
   const { light, gap } = lightOf({
     hasBaseline,
     deviationDays: computed.deviationDays,
     actualPct,
     plannedPct,
     late,
+    minor: slipped + overdueDates,
   });
 
   return {
     cutoff,
     groupKind: steps === null ? 'fase' : 'paso',
     light: hasTasks ? light : 'gris',
-    sentence: sentenceOf(light, gap, computed.deviationDays, late, hasTasks),
+    sentence: sentenceOf(light, gap, computed.deviationDays, late, slipped, overdueDates, hasTasks),
     hasTasks,
     hasBaseline,
     actualPct,

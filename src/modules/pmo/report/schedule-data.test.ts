@@ -254,3 +254,91 @@ describe('avance por grupo y horizonte de 30 días', () => {
     expect(data.upcoming.map((a) => a.id)).toEqual(['1']);
   });
 });
+
+describe('atrasos menores que no corren el fin (CR-03)', () => {
+  const at = (first: Parameters<typeof task>[0], keyDates = [] as ReturnType<typeof keyDate>[]) =>
+    buildScheduleReportData({
+      schedule: schedule(
+        [
+          task(first),
+          task({
+            id: '2',
+            plannedStart: '2027-03-20',
+            plannedEnd: '2027-04-30',
+            baselineStart: '2027-03-20',
+            baselineEnd: '2027-04-30',
+          }),
+        ],
+        { keyDates },
+      ),
+      history: [],
+      cutoff: CUT,
+      steps: null,
+    });
+  const onPlan = {
+    id: '1',
+    plannedStart: '2027-03-15',
+    plannedEnd: '2027-03-18',
+    baselineStart: '2027-03-15',
+    baselineEnd: '2027-03-18',
+  };
+
+  it('en plan es verde', () => {
+    expect(at(onPlan).light).toBe('verde');
+  });
+
+  it('una tarea que termina después de su línea base es ámbar y lo dice', () => {
+    const data = at({ ...onPlan, plannedEnd: '2027-03-19' });
+    expect(data.light).toBe('ambar');
+    expect(data.sentence).toBe('En riesgo: 1 tarea termina después de su línea base.');
+    expect(data.late).toBe(0);
+  });
+
+  it('una vencida que además pasa su línea base se cuenta una sola vez', () => {
+    const data = at({
+      ...onPlan,
+      plannedStart: '2027-03-01',
+      plannedEnd: '2027-03-09',
+      baselineStart: '2027-03-01',
+      baselineEnd: '2027-03-08',
+    });
+    expect(data.sentence).toContain('1 tarea atrasada');
+    expect(data.sentence).not.toContain('línea base');
+  });
+
+  it('una deslizada ya completada no cuenta', () => {
+    expect(at({ ...onPlan, plannedEnd: '2027-03-19', progressPct: 100 }).light).toBe('verde');
+  });
+
+  it('la fila resumen no se cuenta además de su subtarea, y el plural se dice', () => {
+    const slipped = { ...onPlan, plannedEnd: '2027-03-19' };
+    const data = buildScheduleReportData({
+      schedule: schedule(
+        [
+          task({ ...slipped, id: '1' }),
+          task({ ...slipped, id: '1.1' }),
+          task({ ...slipped, id: '1.2' }),
+          task({ id: '2', plannedEnd: '2027-04-30', baselineEnd: '2027-04-30' }),
+        ],
+        {
+          keyDates: [
+            keyDate({ name: 'Permiso', plannedDate: '2027-03-08' }),
+            keyDate({ name: 'Contrato', plannedDate: '2027-03-09' }),
+          ],
+        },
+      ),
+      history: [],
+      cutoff: CUT,
+      steps: null,
+    });
+    expect(data.sentence).toBe(
+      'En riesgo: 2 tareas terminan después de su línea base; 2 fechas clave vencidas.',
+    );
+  });
+
+  it('una fecha clave vencida es ámbar y lo dice', () => {
+    const data = at(onPlan, [keyDate({ name: 'Permiso', plannedDate: '2027-03-09' })]);
+    expect(data.light).toBe('ambar');
+    expect(data.sentence).toBe('En riesgo: 1 fecha clave vencida.');
+  });
+});

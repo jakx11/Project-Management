@@ -70,7 +70,8 @@ ejemplo que el usuario revisa; manual regenerado.
 
 - **Semáforo del cronograma:** rojo si el fin previsto pasa la línea base en más de 14 días o el avance
   real va 10 puntos o más por debajo del planificado; ámbar con cualquier atraso menor (incluida una
-  tarea atrasada); verde si va en plan; sin línea base, gris y «Sin línea base».
+  tarea atrasada, una sin terminar que acaba después de su línea base o una fecha clave vencida, aunque
+  no corran el fin); verde si va en plan; sin línea base, gris y «Sin línea base».
 - **Curva S:** línea base, plan vigente y real hasta la fecha de corte, con peso por duración.
 - **Curva real:** lo anterior al primer registro se estima con las fechas reales y el avance actual, y se
   rotula «estimado». Desde esta versión cada guardado del cronograma registra el avance, uno por día.
