@@ -94,7 +94,7 @@ describe('e2e: reporte ejecutivo (criterios 1 a 9)', () => {
     await inBrowser(file, async (page) => {
       expect(await page.locator('img.logo').getAttribute('alt')).toBe('CMI');
       expect(await page.locator('#cut').textContent()).toMatch(
-        /Corte \d{4}-\d{2}-\d{2} · generado \d{4}-\d{2}-\d{2} \d{2}:\d{2}/,
+        /Corte \d{2}\/\d{2}\/\d{4} · generado \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/,
       );
       // Criterio 1: cada opción dice solo ID y nombre, y el marcado capturado se ve como texto.
       const options = await page.locator('#opts label').allTextContents();

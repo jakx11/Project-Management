@@ -95,4 +95,9 @@ describe('la ficha del reporte de proyecto es la del portafolio (reportes-pantal
     expect(out).toContain('USD 302.000 de USD 480.000');
     expect(out).toContain('generado 01/03/2027 09:30');
   });
+
+  it('las señales y los hitos también salen en el PDF, que oculta lo plegado', () => {
+    expect(out).toMatch(/<section class="card c12 more"><h2>Señales de salud e hitos<\/h2>.*<table>/s);
+    expect(out).toMatch(/\.more\{display:none\}[\s\S]*@media print\{\.more\{display:block\}\}/);
+  });
 });

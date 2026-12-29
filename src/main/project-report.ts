@@ -18,6 +18,8 @@ li.done::before{background:var(--good)}li.next::before{background:var(--s1)}li.n
 .matrix{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}.matrix div{height:30px;display:grid;place-items:center;border-radius:4px;background:var(--track);font-weight:700;font-size:12px}
 .matrix .alto{background:color-mix(in srgb,var(--crit) 40%,var(--track))}.matrix .medio{background:color-mix(in srgb,var(--warn) 40%,var(--track))}.matrix .bajo{background:color-mix(in srgb,var(--good) 30%,var(--track))}
 @media screen and (max-width:600px){.steps{grid-template-columns:repeat(3,minmax(0,1fr))}.route{grid-template-columns:repeat(4,minmax(0,1fr))}.route li,.steps li{overflow-wrap:anywhere}}
+.more{display:none}
+@media print{.more{display:block}}
 `;
 
 export const PROJECT_REPORT_CSP = partsCsp(STYLE);
@@ -132,6 +134,7 @@ export function buildProjectReport(d: ProjectReportData): string {
     meta: `Proyecto · Corte ${day(d.cutoff)} · generado ${e(stamp(d.generatedLabel))}${meta === '' ? '' : ` · ${meta}`}`,
     body: `${card(d)}
 <section class="card c12"><h2>Riesgos altos (${String(d.risks.length)})</h2>${risks}</section>
-<details class="card c12"><summary>Señales de salud e hitos</summary>${signals}${milestones}</details>`,
+<details class="card c12"><summary>Señales de salud e hitos</summary>${signals}${milestones}</details>
+<section class="card c12 more"><h2>Señales de salud e hitos</h2>${signals}${milestones}</section>`,
   });
 }

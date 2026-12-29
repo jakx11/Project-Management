@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { expectNoViolations } from '../../../../renderer/test-utils';
 import { buildScheduleReportData } from '../../report/schedule-data';
-import { lightLabel, scheduleFigures } from '../../report/schedule-view';
+import { lightLabel, saidSentence, scheduleFigures } from '../../report/schedule-view';
 import { keyDate, schedule, task } from '../../schedule/test-fixtures';
 import { scheduleClient, showSchedule, viewWith } from './schedule-test-utils';
 
@@ -207,7 +207,7 @@ describe('T334: vistas Resumen y Fechas clave', () => {
     });
     const status = screen.getByRole('region', { name: 'Estado del cronograma' });
     expect(status.textContent).toContain(lightLabel(report));
-    expect(status.textContent).toContain(report.sentence);
+    expect(status.querySelector('b')?.textContent).toBe(saidSentence(report));
     const kpis = screen.getByRole('list', { name: 'Indicadores del cronograma' });
     expect(
       within(kpis)

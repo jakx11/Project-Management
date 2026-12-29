@@ -182,7 +182,7 @@ export function buildExecutivePrint(d: ExecutiveData): string {
     style: STYLE,
     title: 'Reporte ejecutivo · Portafolio',
     heading: 'Portafolio TI Energía',
-    meta: `Corte ${day(d.cutoff)} · generado ${e(d.generatedLabel)}${filters}`,
+    meta: `Corte ${day(d.cutoff)} · generado ${e(d.generatedLabel.replace(/^(\d{4}-\d{2}-\d{2})/, (iso) => day(iso)))}${filters}`,
     // Sin proyectos, las mismas cifras en cero que el HTML, con el aviso delante.
     body: `${d.projects.length === 0 ? card('c12', 'Sin proyectos', '<p class="muted">No hay proyectos con estos filtros.</p>') : ''}\n${body(d.projects)}`,
   });

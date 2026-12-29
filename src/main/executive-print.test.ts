@@ -47,6 +47,10 @@ const drawn = (d: ExecutiveData): Document =>
 const printed = (d: ExecutiveData): Document => new JSDOM(buildExecutivePrint(d)).window.document;
 
 describe('buildExecutivePrint', () => {
+  it('escribe la hora de generación como los demás reportes (reportes-pantallas, CR-03)', () => {
+    expect(printed(many).querySelector('header')?.textContent).toContain('generado 01/03/2027 09:30');
+  });
+
   it('da las mismas cifras de resumen y el mismo detalle que el HTML ejecutivo', () => {
     const html = drawn(many);
     const pdf = printed(many);

@@ -10,6 +10,7 @@ import {
   lightLabel,
   NO_CURVE,
   pctText,
+  saidSentence,
   scheduleFigures,
   type CurveMarks,
 } from '../../report/schedule-view';
@@ -30,8 +31,8 @@ function CurveChart({ m }: { m: CurveMarks }) {
           </text>
         </g>
       ))}
-      {m.ticks.map((t) => (
-        <text key={t.x} className="axis" x={t.x} y={m.height - 8} textAnchor={t.anchor}>
+      {m.ticks.map((t, i) => (
+        <text key={i} className="axis" x={t.x} y={m.height - 8} textAnchor={t.anchor}>
           {t.label}
         </text>
       ))}
@@ -96,7 +97,7 @@ export function ScheduleStatus({ schedule, cutoff, view }: ViewProps) {
         <span className="pill">
           {LIGHT_ICON[data.light]} {lightLabel(data)}
         </span>
-        <b>{data.sentence}</b>
+        <b>{saidSentence(data)}</b>
       </section>
       <ul className="kpis cr-kpis cr-four" aria-label="Indicadores del cronograma">
         {scheduleFigures(data).map((f) => (

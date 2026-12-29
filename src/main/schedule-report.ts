@@ -20,6 +20,7 @@ import {
   lightLabel,
   NO_CURVE,
   pctText,
+  saidSentence,
   scheduleFigures,
 } from '../modules/pmo/report/schedule-view';
 import { daysBetween } from '../modules/pmo/schedule/dates';
@@ -328,11 +329,7 @@ export function buildScheduleReport({
   const title = `${projectId} · ${name}`;
   const icon = LIGHT_ICON[data.light];
   const label = lightLabel(data);
-  // La frase ya empieza con el rótulo, que va en la píldora.
-  const sentence = data.sentence.startsWith(`${label}: `)
-    ? data.sentence.slice(label.length + 2)
-    : data.sentence;
-  const said = sentence.charAt(0).toUpperCase() + sentence.slice(1);
+  const said = saidSentence(data);
   const note = comment.trim();
   return `<!DOCTYPE html>
 <html lang="es">

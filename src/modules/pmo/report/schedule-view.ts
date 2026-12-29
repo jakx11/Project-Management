@@ -22,6 +22,13 @@ export const LIGHT_ICON: Readonly<Record<ScheduleReportData['light'], string>> =
 export const lightLabel = (d: ScheduleReportData): string =>
   d.light === 'gris' && d.groups.length === 0 ? 'Sin tareas' : LIGHT_LABEL[d.light];
 
+/** La frase de estado sin el rótulo, que ya va en la píldora. */
+export function saidSentence(d: ScheduleReportData): string {
+  const label = `${lightLabel(d)}: `;
+  const sentence = d.sentence.startsWith(label) ? d.sentence.slice(label.length) : d.sentence;
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1);
+}
+
 export interface Figure {
   label: string;
   value: string;

@@ -341,9 +341,14 @@ it('arma el manual de usuario', async () => {
     await view('Gantt');
     await at(page, '.schedule-tab .cr-ctx ~ .panel, .schedule-tab .cr-ctx ~ div .panel');
     await shot(page, 'Cronograma en Gantt');
+    text(
+      'La vista <b>Resumen</b> muestra lo mismo que abre el reporte: el semáforo y su frase, las cifras, la curva S y el avance por fase y por responsable. Debajo quedan las próximas fechas, las tareas por estado y los hitos próximos. Si tiene cambios sin guardar, avisa: el reporte usa lo guardado.',
+    );
     await view('Resumen');
-    await at(page, '.schedule-tab .cr-ctx ~ .panel, .schedule-tab .cr-ctx ~ div .panel');
-    await shot(page, 'Resumen del cronograma: avance por fase e hitos próximos');
+    await at(page, '.schedule-tab .cr-light');
+    await shot(page, 'Resumen del cronograma: semáforo, cifras y curva S');
+    await at(page, '.schedule-tab .cr-two');
+    await shot(page, 'Resumen del cronograma: avance por fase y por responsable');
 
     chapter('Reporte del cronograma');
     text(
@@ -494,6 +499,9 @@ it('arma el manual de usuario', async () => {
 
     text(
       'Cada pestaña guarda su propio reporte gráfico, con los filtros y el corte que usted puso. En <b>Portafolio</b> es el <b>reporte ejecutivo</b> (capítulo siguiente); con filtros se ofrece como «Reporte ejecutivo (filtrado)», para no reemplazar el del equipo. La pestaña <b>Datos</b> guarda su hoja en tabla, donde se busca, se filtra y se ordena.',
+    );
+    text(
+      'El reporte de <b>Proyecto</b> abre con la misma ficha que el reporte ejecutivo filtrado a ese proyecto: salud, avance, presupuesto, ruta de Puntos de Control y matriz de riesgos (probabilidad a lo ancho, impacto hacia arriba).',
     );
     for (const [tab, file, name] of [
       [/^Proyecto/, 'proyecto.html', 'Proyecto'],
