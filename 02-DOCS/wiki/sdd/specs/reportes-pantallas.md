@@ -6,14 +6,14 @@ tags: [sdd, spec, reporte]
 timestamp: 2026-12-28T20:00:00Z
 topic: sdd
 slug: reportes-pantallas
-status: draft
+status: clarified
 branch: claude/reportes-2-6-240f5a
 ---
 
 # Spec — Lo mismo en pantalla y en el reporte
 
 > Boceto aprobado el 2026-12-28 («Aprobado»): `../../../raw/bocetos/unificar-pantallas-y-reporte.html`
-> (datos inventados). **Esta spec espera su aprobación.** Base: `reportes-gerencia`.
+> (datos inventados). Aprobada el 2026-12-28 («Apruebo la spec»). Base: `reportes-gerencia`.
 
 ## Problem & why
 

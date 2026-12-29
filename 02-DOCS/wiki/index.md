@@ -82,4 +82,5 @@
 | Plan y tareas T01–T13: `reportes-gerencia` | `02-DOCS/wiki/sdd/plans/reportes-gerencia.md` |
 | Progreso y decisiones: `reportes-gerencia` | `02-DOCS/wiki/sdd/progress/reportes-gerencia.md` |
 | Verificación: `reportes-gerencia` (2.6.0) | `02-DOCS/wiki/sdd/verifications/reportes-gerencia-2026-12-28.md` |
-| Spec — Lo mismo en pantalla y en el reporte (`reportes-pantallas`, borrador) | `02-DOCS/wiki/sdd/specs/reportes-pantallas.md` |
+| Spec — Lo mismo en pantalla y en el reporte (`reportes-pantallas`, aprobada) | `02-DOCS/wiki/sdd/specs/reportes-pantallas.md` |
+| Plan y tareas T15–T19: `reportes-pantallas` | `02-DOCS/wiki/sdd/plans/reportes-pantallas.md` |
