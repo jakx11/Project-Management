@@ -84,3 +84,4 @@
 | Verificación: `reportes-gerencia` (2.6.0) | `02-DOCS/wiki/sdd/verifications/reportes-gerencia-2026-12-28.md` |
 | Spec — Lo mismo en pantalla y en el reporte (`reportes-pantallas`, aprobada) | `02-DOCS/wiki/sdd/specs/reportes-pantallas.md` |
 | Plan y tareas T15–T19: `reportes-pantallas` | `02-DOCS/wiki/sdd/plans/reportes-pantallas.md` |
+| Verificación: `reportes-pantallas` | `02-DOCS/wiki/sdd/verifications/reportes-pantallas-2026-12-28.md` |

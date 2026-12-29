@@ -18,3 +18,7 @@ Entregada en rama `claude/cambios-2-4-8813f1`. Manual de usuario obligatorio en 
 ## 2026-12-28 — 2.6.0: historial del avance con migración
 La 2.6.0 agrega la migración 8 y la copia publicada versión 6: el equipo actualiza a la vez y volver atrás pide el
 respaldo previo. Detalle en `02-DOCS/wiki/sdd/verifications/reportes-gerencia-2026-12-28.md`.
+
+## 2026-12-28 — Pantalla y reporte con el mismo cálculo
+El Resumen del cronograma usa la función y los textos del reporte (`report/schedule-view.ts`); el reporte de
+proyecto usa la ficha del portafolio. Detalle en `02-DOCS/wiki/sdd/specs/reportes-pantallas.md`.
