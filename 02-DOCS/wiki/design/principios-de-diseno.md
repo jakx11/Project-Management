@@ -92,3 +92,19 @@ pantalla del proyecto en `pmo-proyecto` (modo oscuro y claro), aprobado el 2026-
 **Ya cumplidos por el boceto aprobado:** sin degradados, brillos, vidrio, emoji ni tarjetas idénticas con ícono;
 dos familias (Plex Sans + Plex Mono); modo oscuro diseñado aparte; neutros cálidos; acento como señal; datos de
 ejemplo marcados. El boceto se ajustó el 2026-12-02 a la escala de 6 tamaños y a los detalles de pulido.
+
+## Enmienda 2026-12-29 · «sala de control» (Resumen y Tablero)
+
+Spec `rediseno-sala-de-control`. **Solo Resumen del proyecto y Tablero del portafolio (y su PDF); pendiente de
+ratificación del responsable.** El detalle de componentes y tokens está en `DESIGN.md` (misma fecha). Principios que
+esta enmienda agrega o ajusta para esas dos pantallas:
+
+1. **Una cifra manda.** Cada pantalla tiene una cifra protagonista (la salud) al menos 1,3 veces mayor que las demás.
+2. **El estado se lee sin color.** Rombo, triángulo y círculo más el nombre del estado; nunca solo color (también en el
+   PDF en blanco y negro).
+3. **Mono para leer cifras.** IBM Plex Mono en las cifras de lectura, además de los IDs.
+4. **Naranja escaso.** Solo acción principal, foco y punto actual; fuera título naranja, eyebrow en mayúsculas y línea
+   naranja de cabecera.
+5. **La matriz late.** El pulso muestra hasta dónde llegó el proyecto y cómo va su tramo actual; con movimiento
+   reducido queda quieto.
+6. **Marca sin placa blanca.** El logo se adapta al tema oscuro (provisional hasta tener el archivo oficial).

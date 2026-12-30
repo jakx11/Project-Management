@@ -195,3 +195,32 @@ abrir la pantalla. Con «reducir movimiento» se apaga todo.
   eyebrow y etiquetas, rojo/verde como única señal, recursos de internet, logo de CMI en la barra lateral.
 - Avisos del linter que se aceptan: `mono` (solo IDs) y `shadow` (son líneas de selección de 1 px hechas con
   `box-shadow: inset`, no sombras).
+
+## Enmienda 2026-12-29 · «sala de control» (Resumen y Tablero)
+
+Spec `rediseno-sala-de-control` (boceto aprobado B+C). Aplica **solo al Resumen del proyecto y al Tablero del
+portafolio (y su PDF)**; el resto de pantallas conserva las reglas de arriba hasta decisión aparte. **Pendiente de
+ratificación del responsable.** Donde choca con lo anterior, manda esta enmienda en esas dos pantallas:
+
+- **Cabecera (`ControlHeader`):** sin eyebrow, título entero en color de texto (ID en mono), línea fina `rule` debajo,
+  logo y botón de tema a la derecha. Reemplaza, en esas dos pantallas, la parte naranja del título y la línea naranja
+  de 3 px. `PageHeader` sigue igual para las demás.
+- **Franja de instrumentos (`InstrumentStrip`):** una sola tarjeta con celdas separadas por líneas finas, no una fila de
+  tarjetas con borde naranja. La celda protagonista es la salud (`StateMark` en Archivo 34 px, `--fs-hero`); las
+  lecturas van en IBM Plex Mono 26 px (`--fs-cell`): la protagonista es ≥ 1,3× mayor. «—» con nota cuando no hay valor.
+- **`StateMark`:** el estado se dice con **forma + texto**: rombo = Crítico, triángulo = Atención, círculo =
+  Saludable. El glifo es decorativo; el texto es el nombre accesible. Reemplaza a `HealthPill` en estas pantallas.
+- **Pulso (`PulseTrack`):** en la matriz de Puntos de Control, trazo de 3 px: tramo aprobado en gris tranquilo
+  (`--pulse-calm`), tramo vivo con el color de la salud y latido de amplitud según la salud, tramo futuro punteado
+  (`--pulse-ahead`). Con «reducir movimiento» no se anima. Bajo 1100 px la matriz es lista vertical por fase y el pulso
+  se oculta. Reemplaza la «línea de vida» de 1 px.
+- **Tipografía:** IBM Plex Mono también para **cifras de lectura** (franja, diferencias, fechas de la matriz), no solo
+  IDs. Se extiende la regla «Plex Mono solo para IDs y contadores».
+- **Naranja:** solo en la acción principal, el foco y el punto actual (anillo de la fase actual y marca del recorrido);
+  ya no en título, línea de cabecera ni borde de las cifras.
+- **Logo:** sin placa blanca. La placa es del color de superficie (`--logo-plate`) con borde fino (`--logo-line`); en
+  oscuro el PNG se invierte con `filter` (**provisional**: falta el archivo oficial para fondo oscuro).
+- **Tablero:** columnas «Diferencia» (ejecutado − avance, en puntos) y «Recorrido» (7 marcas); filtros como franja
+  compacta sin tarjeta. **PDF:** mismo aspecto (encabezado con línea fina, franja en una fila, recorrido estático), A4
+  horizontal y tema claro; la salud se distingue por forma y texto también en blanco y negro.
+- **Excel:** no cambia (conserva el formato PULSE original).
