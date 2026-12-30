@@ -28,10 +28,10 @@ const data: ExecutiveData = {
 };
 
 describe('HTML del portafolio', () => {
-  it('no cambia sin querer (2.6.0: fechas dd/mm/aaaa, reportes-pantallas CR-03)', () => {
+  it('no cambia sin querer (2.7.0: logo oscuro en el tema oscuro; antes 2.6.0 fechas dd/mm/aaaa, CR-03)', () => {
     const html = buildExecutiveReport(data);
     expect(createHash('sha256').update(html).digest('hex')).toBe(
-      '13885cf134f77656c8557cd960afc5dac8af32a4626683e3e49b0fedc43c44d3',
+      '66fe8ad154149e78cb0d8148cd6d46857c510fb48ca1e510bab0c563d9ebbcff',
     );
   });
 });

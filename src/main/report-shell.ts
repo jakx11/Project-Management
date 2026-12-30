@@ -13,6 +13,7 @@ body{margin:0;background:var(--page);color:var(--fg);font:14px/1.4 "Segoe UI",sy
 main{max-width:1180px;margin:auto;display:grid;gap:14px;grid-template-columns:repeat(12,1fr)}
 header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;border-bottom:4px solid var(--accent);padding-bottom:10px}
 .brand{display:flex;gap:14px;align-items:center}.logo{height:40px;background:#fff;border-radius:8px;padding:5px 8px}
+:root[data-theme=dark] .logo{background:var(--card);border:1px solid #857c6b;filter:invert(1) hue-rotate(180deg)}
 h1{margin:0;font-size:24px}h2{margin:0 0 10px;font-size:14px}
 .muted{color:var(--muted);font-size:12px}
 select,button,summary{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
@@ -27,6 +28,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible,.row:focus-visibl
 export const PRINT_BASE = `@page{size:A4 landscape;margin:10mm}
 :root,:root[data-theme=dark]{color-scheme:light;--page:#fff;--card:#fff;--fg:#0b0b0b;--muted:#52514e;--line:#e4e1da;--s1:#2a78d6;--s2:#1baa7a;--track:#ecebe6;--good:#0b7a0b;--warn:#a86f00;--crit:#d03b3b}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.logo{background:#fff;border:0;filter:none}
 body{padding:0;font-size:12px}
 main{display:grid;gap:8px;max-width:none}
 .card{break-inside:avoid;padding:10px}
