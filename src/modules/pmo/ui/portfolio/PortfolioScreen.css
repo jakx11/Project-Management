@@ -113,20 +113,19 @@
 .fbar {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s3) var(--s4);
+  gap: var(--s2) var(--s3);
   align-items: flex-end;
-  padding: var(--s3) var(--s4);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
+  /* Compacta (rediseño «sala de control»): una franja fina, sin tarjeta. */
+  padding: var(--s2) 0 var(--s3);
+  border-bottom: 1px solid var(--rule);
   margin-bottom: var(--s4);
 }
 .fbar .field {
   gap: 4px;
 }
 .fbar .input {
-  height: 36px;
-  font-size: 13px;
+  height: 32px;
+  font-size: var(--fs-data);
   padding: 0 10px;
 }
 .fbar select.input {

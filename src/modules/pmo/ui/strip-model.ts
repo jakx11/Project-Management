@@ -14,6 +14,8 @@ export interface Cell {
   unit?: string;
   note?: string;
   state?: HealthStatus;
+  /** Nombre accesible del «—» (por defecto «Sin dato»). */
+  dashLabel?: string;
 }
 export interface Strip {
   hero: Cell;
@@ -37,7 +39,12 @@ function projectStrip(view: ProjectView, today: string): Strip {
     },
     cells: [
       cp === null
-        ? { label: 'Puntos de Control aprobados', value: DASH, note: 'Falta la clasificación' }
+        ? {
+            label: 'Puntos de Control aprobados',
+            value: DASH,
+            note: 'Falta la clasificación',
+            dashLabel: 'Sin calcular',
+          }
         : {
             label: 'Puntos de Control aprobados',
             value: String(cp.approved),
@@ -60,7 +67,12 @@ function projectStrip(view: ProjectView, today: string): Strip {
         note: k.highRisks > 0 ? 'Sin cerrar, de nivel Alto' : 'Ninguno sin cerrar',
       },
       k.benefits === null
-        ? { label: 'Avance de beneficios', value: DASH, note: 'Sin valor real todavía' }
+        ? {
+            label: 'Avance de beneficios',
+            value: DASH,
+            note: 'Sin valor real todavía',
+            dashLabel: 'Sin datos',
+          }
         : {
             label: 'Avance de beneficios',
             value: fmt1(k.benefits.average),

@@ -10,50 +10,38 @@
   white-space: nowrap;
 }
 
-/* Indicadores */
-.portfolio .kpis.ptab-k6 {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 0;
+/* Columnas Diferencia y Recorrido (rediseño «sala de control») */
+.portfolio .gap-pts {
+  font-family: var(--mono);
+  font-size: var(--fs-data);
+  color: var(--muted);
+  white-space: nowrap;
 }
-.portfolio .kpis.ptab-k6 .kpi {
-  padding: 14px 16px 16px;
+.portfolio .gap-pts.over {
+  color: var(--text);
+  font-weight: 600;
 }
-.portfolio .kpis.ptab-k6 .kv {
-  font-size: 32px;
+.portfolio .route-marks {
+  display: inline-flex;
+  gap: var(--s1);
+  margin-right: var(--s2);
+  vertical-align: middle;
 }
-.portfolio .kpis.ptab-k6 .kv small {
-  font-size: 12.5px;
-}
-.portfolio .kpis.ptab-k6 .ks {
-  font-size: 12.5px;
-  line-height: 17px;
-}
-.portfolio .kv .sl {
-  color: var(--faint);
-  font-weight: 400;
-}
-.portfolio .ptab-stack3 {
-  display: flex;
-  height: 8px;
-  border-radius: 999px;
-  overflow: hidden;
-  margin-top: var(--s3);
-  gap: 2px;
-  background: var(--track);
-}
-.portfolio .ptab-stack3 i {
+.portfolio .route-marks i {
   display: block;
-  height: 100%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--pulse-ahead);
+  background: transparent;
 }
-.portfolio .ptab-stack3 .c {
-  background: var(--crit);
+.portfolio .route-marks i.on {
+  background: var(--pulse-calm);
+  border-color: var(--pulse-calm);
 }
-.portfolio .ptab-stack3 .a {
-  background: var(--warn);
-}
-.portfolio .ptab-stack3 .s {
-  background: var(--good);
+.portfolio .route-marks i.cur {
+  border: 2px solid var(--accent);
+  background: var(--surface);
 }
 
 /* Tabla: nombre de proyecto como botón con aspecto de enlace de fila; marca del proyecto como botón */
@@ -226,15 +214,7 @@
   margin: 0 4px 0 0;
 }
 
-@media (max-width: 1100px) {
-  .portfolio .kpis.ptab-k6 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
 @media (max-width: 760px) {
-  .portfolio .kpis.ptab-k6 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .portfolio .ptab-life li {
     grid-template-columns: 1fr 26px;
   }

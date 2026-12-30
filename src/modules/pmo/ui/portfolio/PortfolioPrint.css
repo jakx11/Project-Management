@@ -211,10 +211,6 @@
   html .portfolio .ptab-life li {
     grid-template-columns: 150px 26px minmax(0, 1fr);
   }
-  html .portfolio .kpis.ptab-k6 {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 3mm;
-  }
   .portfolio .sec {
     margin-top: 4mm;
   }

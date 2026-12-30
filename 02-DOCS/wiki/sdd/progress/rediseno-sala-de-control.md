@@ -53,3 +53,16 @@ Rama de trabajo: `claude/rediseno-sala-de-control-a6bd76` (worktree propio). Aut
 - review-after · T009 · pulso: la geometría sale de la fase actual y el texto cuenta los aprobados; pueden diferir (fase PC3 con 3 aprobados). Con fase = PC7 y <7 aprobados no hay tramo vivo (la salud solo va en el texto). Con fase desconocida el pulso arranca en el primer punto no aprobado. Confirmar semántica deseada.
 - review-after · T014 · logo oscuro: `filter: invert(1) hue-rotate(180deg)` es provisional; hace falta el archivo oficial para fondo oscuro.
 - review-after · T012 · la franja del Resumen también se ve en las demás pestañas del proyecto (antes ocurría con `Kpis`); la cabecera nueva solo en la pestaña Resumen.
+
+## T015 — 2026-12-29 (entrega 4: Tablero)
+- status: complete
+- red: PortfolioTab.test.tsx (indicadores, AC5, columnas), route-model.test.ts, tablero-estilo.test.ts rojos antes del código
+- green: la franja del Tablero es `InstrumentStrip` con `stripModel('portfolio')` (seis indicadores: Salud protagonista + cinco); columnas Diferencia (ejecutado − avance, puntos) y Recorrido (7 marcas, nombre accesible «N de 7 Puntos de Control aprobados»); `KpiStrip`, `.ptab-k6` y `.ptab-stack3` retirados; filtros compactos (franja fina sin tarjeta)
+- R4: pruebas de indicadores de PortfolioTab actualizadas (misma información: cifras, glifo, hitos vencidos al corte)
+- Revisión de la entrega 3: 0 bloqueantes. Atendidos: nombres accesibles del «—» conservados («Sin calcular», «Sin datos»), meta duplicado de la cabecera extraído a `metaRest`, estado de salud ya no se repite en la cabecera del Resumen, franja cableada en el Tablero.
+- suite `src`: 238 archivos, 4109 pasan · 9 omitidas
+- controls: tests ✅ build ✅ lint ✅ traceability ✅ AC5 AC13
+
+## Decision queue (adiciones)
+- review-after · T015 · el Recorrido muestra 7 marcas fijas con `approvedCount` (aprobados entre los PC que aplican); en un nivel con menos de 7 PC aplicables, la marca llena puede no corresponder a un PC concreto. Las plantas muestran «—».
+- review-after · T012 · se perdieron las barras `.meter` de Puntos de Control y Beneficios en la franja del Resumen (la cifra y el % siguen en texto).

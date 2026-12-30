@@ -188,43 +188,44 @@ export function ProjectScreen({
   const active = !isPlant || PLANT_TABS.some(([key]) => key === tab) ? tab : 'resumen';
   const onSaved = (v: ProjectView) => setLoad({ status: 'ready', view: v });
 
+  const metaRest = (
+    <>
+      {view.general.projectManager === null || view.general.projectManager === '' ? null : (
+        <span>
+          Gerente: <b>{view.general.projectManager}</b>
+        </span>
+      )}
+      {view.general.sponsor === null || view.general.sponsor === '' ? null : (
+        <span>
+          Patrocinador: <b>{view.general.sponsor}</b>
+        </span>
+      )}
+      {transfer === null ? null : (
+        <>
+          <span className="tc-hd">
+            {TEXTS.t001}{' '}
+            <Pill tone={transfer.verdictTransfer.ok ? 'good' : 'warn'}>
+              {transfer.verdictTransfer.ok ? TEXTS.t041 : TEXTS.t002}
+            </Pill>
+          </span>
+          <span>
+            {TEXTS.t003} <b>{transfer.critical.pending}</b>
+          </span>
+        </>
+      )}
+      <span>
+        Fecha de corte: <b>{longDate(today)}</b>
+      </span>
+    </>
+  );
+
   return (
     <>
       {active === 'resumen' ? (
         <ControlHeader
           title={title.lead === undefined ? title.accent : `${title.lead}${title.accent}`}
           id={view.id}
-          meta={
-            <>
-              <StateMark state={view.computed.health.status} />
-              {view.general.projectManager === null || view.general.projectManager === '' ? null : (
-                <span>
-                  Gerente: <b>{view.general.projectManager}</b>
-                </span>
-              )}
-              {view.general.sponsor === null || view.general.sponsor === '' ? null : (
-                <span>
-                  Patrocinador: <b>{view.general.sponsor}</b>
-                </span>
-              )}
-              {transfer === null ? null : (
-                <>
-                  <span className="tc-hd">
-                    {TEXTS.t001}{' '}
-                    <Pill tone={transfer.verdictTransfer.ok ? 'good' : 'warn'}>
-                      {transfer.verdictTransfer.ok ? TEXTS.t041 : TEXTS.t002}
-                    </Pill>
-                  </span>
-                  <span>
-                    {TEXTS.t003} <b>{transfer.critical.pending}</b>
-                  </span>
-                </>
-              )}
-              <span>
-                Fecha de corte: <b>{longDate(today)}</b>
-              </span>
-            </>
-          }
+          meta={metaRest}
         />
       ) : (
         <PageHeader
@@ -234,32 +235,7 @@ export function ProjectScreen({
           meta={
             <>
               <StateMark state={view.computed.health.status} />
-              {view.general.projectManager === null || view.general.projectManager === '' ? null : (
-                <span>
-                  Gerente: <b>{view.general.projectManager}</b>
-                </span>
-              )}
-              {view.general.sponsor === null || view.general.sponsor === '' ? null : (
-                <span>
-                  Patrocinador: <b>{view.general.sponsor}</b>
-                </span>
-              )}
-              {transfer === null ? null : (
-                <>
-                  <span className="tc-hd">
-                    {TEXTS.t001}{' '}
-                    <Pill tone={transfer.verdictTransfer.ok ? 'good' : 'warn'}>
-                      {transfer.verdictTransfer.ok ? TEXTS.t041 : TEXTS.t002}
-                    </Pill>
-                  </span>
-                  <span>
-                    {TEXTS.t003} <b>{transfer.critical.pending}</b>
-                  </span>
-                </>
-              )}
-              <span>
-                Fecha de corte: <b>{longDate(today)}</b>
-              </span>
+              {metaRest}
             </>
           }
         />

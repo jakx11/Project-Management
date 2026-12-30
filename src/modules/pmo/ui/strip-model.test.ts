@@ -42,7 +42,7 @@ describe('stripModel del proyecto', () => {
   it('sin beneficios medidos muestra «—» con su nota, nunca 0', () => {
     const c = model.cells[3];
     expect(k.benefits).toBeNull();
-    expect(c).toMatchObject({ value: '—', note: 'Sin valor real todavía' });
+    expect(c).toMatchObject({ value: '—', note: 'Sin valor real todavía', dashLabel: 'Sin datos' });
   });
 
   it('sin nivel, los Puntos de Control dicen «—» y que falta la clasificación', () => {

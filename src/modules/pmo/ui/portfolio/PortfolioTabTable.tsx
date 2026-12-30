@@ -4,12 +4,14 @@ import { summarize } from '../../portfolio/aggregate';
 import type { ProjectRow, SortColumn, SortSpec } from '../../portfolio/aggregate-types';
 import { dec, musd, pcTitle, plural, shortDate } from './portfolio-tab-format';
 import { LevelTag, RowHealth } from './PortfolioTabParts';
+import { gapPoints, routeMarks } from './route-model';
 import type { TabProps } from './tab-types';
 
 // Tabla «Estatus por proyecto»: ordenable por columnas (encabezado botón con aria-sort) y con avisos por fila.
 
 interface Column {
-  key: SortColumn;
+  /** `null`: columna de lectura que no se ordena (Diferencia y Recorrido). */
+  key: SortColumn | null;
   label: string;
   /** Nombre corto para «orden: …». */
   short: string;
@@ -22,7 +24,9 @@ const COLUMNS: Column[] = [
   { key: 'phase', label: 'Fase', short: 'fase' },
   { key: 'health', label: 'Salud', short: 'salud' },
   { key: 'progress', label: 'Avance', short: 'avance', right: true },
+  { key: null, label: 'Diferencia', short: 'diferencia', right: true },
   { key: 'budget', label: 'Presup.', short: 'presupuesto', right: true },
+  { key: null, label: 'Recorrido', short: 'recorrido' },
   { key: 'nextControlPoint', label: 'Próximo PC', short: 'próximo PC' },
   { key: 'highRisks', label: 'Altos', short: 'riesgos Altos', right: true },
 ];
@@ -31,6 +35,33 @@ const COLUMNS: Column[] = [
 const DEFAULT_SORT: SortSpec = { column: 'health', direction: 'desc' };
 
 const Dash = () => <span className="dash">—</span>;
+
+/** Diferencia ejecutado − avance, con signo y en puntos: «+23 pts» (se ejecuta más de lo que se avanza). */
+const gapText = (gap: number): string =>
+  `${gap >= 0 ? '+' : '−'}${Math.abs(gap).toLocaleString('es', { maximumFractionDigits: 1 })} pts`;
+
+function Gap({ row }: { row: ProjectRow }) {
+  const gap = gapPoints(row);
+  if (gap === null) return <Dash />;
+  return <span className={`gap-pts${gap > 0 ? ' over' : ''}`}>{gapText(gap)}</span>;
+}
+
+function Route({ row }: { row: ProjectRow }) {
+  const marks = routeMarks(row);
+  if (marks === null) return <Dash />;
+  const total = marks.length;
+  return (
+    <span
+      className="route-marks"
+      role="img"
+      aria-label={`${String(row.nextControlPoint.approvedCount)} de ${String(total)} Puntos de Control aprobados`}
+    >
+      {marks.map((m, i) => (
+        <i key={i} className={m === 'off' ? undefined : m} />
+      ))}
+    </span>
+  );
+}
 
 /** En una planta, la siguiente compuerta ocupa el lugar del próximo PC (CA-22). */
 function NextGate({ row }: { row: ProjectRow }) {
@@ -141,10 +172,17 @@ export function ProjectTable({ summary, projects, cutoff, filters, includeClosed
           <thead>
             <tr>
               {COLUMNS.map((c) => {
-                const on = active.column === c.key;
+                if (c.key === null)
+                  return (
+                    <th key={c.label} scope="col" className={c.right ? 'r' : undefined}>
+                      {c.label}
+                    </th>
+                  );
+                const key = c.key;
+                const on = active.column === key;
                 return (
                   <th
-                    key={c.key}
+                    key={key}
                     scope="col"
                     className={c.right ? 'r' : undefined}
                     aria-sort={on ? (ascending ? 'ascending' : 'descending') : undefined}
@@ -153,7 +191,7 @@ export function ProjectTable({ summary, projects, cutoff, filters, includeClosed
                       type="button"
                       aria-label={`Ordenar por ${c.label}${on ? (ascending ? ', ascendente' : ', descendente') : ''}`}
                       onClick={() => {
-                        choose(c.key);
+                        choose(key);
                       }}
                     >
                       {c.label}
@@ -225,6 +263,9 @@ export function ProjectTable({ summary, projects, cutoff, filters, includeClosed
                     )}
                   </td>
                   <td className="r">
+                    <Gap row={r} />
+                  </td>
+                  <td className="r">
                     {r.executedPct === null ? (
                       <Dash />
                     ) : (
@@ -232,6 +273,9 @@ export function ProjectTable({ summary, projects, cutoff, filters, includeClosed
                         {dec(r.executedPct, 0)} %<small>USD {musd(r.executedBudgetUsd ?? 0)}</small>
                       </>
                     )}
+                  </td>
+                  <td>
+                    <Route row={r} />
                   </td>
                   <td>
                     <NextControlPoint row={r} />

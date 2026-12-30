@@ -83,19 +83,21 @@ const kpis = () =>
   within(screen.getByRole('list', { name: 'Indicadores del portafolio' })).getAllByRole('listitem');
 
 describe('PortfolioTab: indicadores', () => {
-  it('muestra los seis indicadores con las cifras de summary', () => {
+  it('muestra los seis indicadores (la salud como protagonista) con las cifras de summary', () => {
     const p = props();
     show(p);
     const k = p.summary.kpis;
     const items = kpis();
     expect(items).toHaveLength(6);
     const text = items.map((i) => i.textContent ?? '');
-    expect(text[0]).toContain('Proyectos');
-    expect(text[0]).toContain(String(k.projects.total));
-    expect(text[0]).toContain('1 sin clasificar');
-    expect(text[1]).toContain('Salud');
-    expect(text[1]).toContain(`${k.health.Crítico}/${k.health.Atención}/${k.health.Saludable}`);
-    expect(text[1]).toContain('Crítico · Atención · Saludable');
+    expect(text[0]).toContain('Salud');
+    expect(text[0]).toContain('Crítico');
+    expect(text[0]).toContain(`${k.health.Crítico} crítico`);
+    expect(text[0]).toContain(`${k.health.Atención} en atención`);
+    expect(items[0]?.className).toBe('strip-hero');
+    expect(text[1]).toContain('Proyectos');
+    expect(text[1]).toContain(String(k.projects.total));
+    expect(text[1]).toContain('1 sin clasificar');
     expect(text[2]).toContain('Presupuesto ejecutado');
     expect(text[2]).toContain(`${Math.round(k.budget.executedPct ?? 0)}% del aprobado`);
     expect(text[2]).toContain('USD 0,30 M de 1,20 M');
@@ -107,10 +109,32 @@ describe('PortfolioTab: indicadores', () => {
     expect(text[5]).toContain('—');
   });
 
-  it('con riesgos Altos o hitos vencidos el indicador lleva glifo además del color (AC10)', () => {
+  it('AC5: los totales de la franja cuadran con las filas de la tabla', () => {
+    const p = props();
+    show(p);
+    const rows = p.summary.rows;
+    const by = Object.fromEntries(kpis().map((i) => [i.querySelector('.strip-label')?.textContent, i]));
+    expect(by['Proyectos']?.querySelector('.strip-value')?.textContent).toBe(String(rows.length));
+    const risks = rows.reduce((n, r) => n + r.highRisks, 0);
+    expect(by['Riesgos Altos vigentes']?.querySelector('.strip-value')?.textContent).toBe(String(risks));
+    const late = rows.reduce((n, r) => n + r.overdueMilestones, 0);
+    expect(by['Hitos vencidos']?.querySelector('.strip-value')?.textContent).toBe(String(late));
+    const worst = rows.some((r) => r.health === 'Crítico')
+      ? 'Crítico'
+      : rows.some((r) => r.health === 'Atención')
+        ? 'Atención'
+        : 'Saludable';
+    expect(by['Salud']?.querySelector('.state-text')?.textContent).toBe(worst);
+    const executed = rows.reduce((n, r) => n + (r.executedBudgetUsd ?? 0), 0);
+    const approved = rows.reduce((n, r) => n + (r.approvedBudgetUsd ?? 0), 0);
+    expect(p.summary.kpis.budget.executedUsd).toBe(executed);
+    expect(p.summary.kpis.budget.approvedUsd).toBe(approved);
+  });
+
+  it('con riesgos Altos o hitos vencidos el indicador lleva forma además del color (AC2)', () => {
     show();
     const risk = kpis()[3];
-    expect(risk?.querySelector('[aria-hidden="true"]')?.textContent).toBe('✕');
+    expect(risk?.querySelector('svg[aria-hidden="true"]')?.getAttribute('data-shape')).toBe('diamond');
   });
 });
 
@@ -245,14 +269,14 @@ describe('PortfolioTab: filtros, corte y cerrados', () => {
     expect(after.summary.kpis.overdueMilestones.count).toBe(1);
 
     const { unmount } = render(<PortfolioTab {...before} />);
-    expect(kpis()[4]?.textContent).toContain('0');
+    expect(kpis()[4]?.querySelector('.strip-value')?.textContent).toBe('0');
     expect(tableRows()[0]?.textContent).toContain(before.summary.rows[0]?.health);
     unmount();
 
     render(<PortfolioTab {...after} />);
     const overdueKpi = kpis()[4];
-    expect(overdueKpi?.textContent).toMatch(/!?1/);
-    expect(overdueKpi?.querySelector('[aria-hidden="true"]')?.textContent).toBe('!');
+    expect(overdueKpi?.querySelector('.strip-value')?.textContent).toBe('1');
+    expect(overdueKpi?.querySelector('svg[aria-hidden="true"]')?.getAttribute('data-shape')).toBe('triangle');
     expect(after.summary.rows[0]?.health).not.toBe(before.summary.rows[0]?.health);
     expect(tableRows()[0]?.textContent).toContain(after.summary.rows[0]?.health);
   });
@@ -337,6 +361,32 @@ describe('PortfolioTab: Puntos de Control, dispersión y ciclo de vida', () => {
   });
 });
 
+describe('PortfolioTab: columnas Diferencia y Recorrido', () => {
+  it('cada fila trae la diferencia ejecutado − avance y el recorrido de 7 marcas con su nombre accesible', () => {
+    const p = props();
+    show(p);
+    const heads = within(region('Estatus por proyecto'))
+      .getAllByRole('columnheader')
+      .map((h) => h.textContent);
+    expect(heads.some((h) => h?.includes('Diferencia'))).toBe(true);
+    expect(heads.some((h) => h?.includes('Recorrido'))).toBe(true);
+    const first = tableRows()[0] as HTMLElement;
+    const row = p.summary.rows[0];
+    const route = within(first).getByRole('img', { name: /Puntos de Control aprobados/ });
+    expect(route.querySelectorAll('i')).toHaveLength(7);
+    expect(route.getAttribute('aria-label')).toBe(
+      `${row?.nextControlPoint.approvedCount} de 7 Puntos de Control aprobados`,
+    );
+    const gap =
+      row?.progressPct == null || row.executedPct == null ? null : row.executedPct - row.progressPct;
+    expect(first.querySelector('.gap-pts')?.textContent ?? '—').toBe(
+      gap === null
+        ? '—'
+        : `${gap >= 0 ? '+' : '−'}${Math.abs(Math.round(gap * 10) / 10).toLocaleString('es')} pts`,
+    );
+  });
+});
+
 describe('PortfolioTab: vacío y accesibilidad', () => {
   it('sin proyectos muestra los estados vacíos sin romperse', () => {
     show(props({ projects: [] }));
@@ -344,7 +394,7 @@ describe('PortfolioTab: vacío y accesibilidad', () => {
     expect(
       within(region('Próximos Puntos de Control')).getByText(/No hay Puntos de Control con fecha/),
     ).toBeTruthy();
-    expect(kpis()[0]?.textContent).toContain('0');
+    expect(kpis()[1]?.textContent).toContain('0');
   });
 
   it('con filtros que no dejan nada, lo dice distinto', () => {

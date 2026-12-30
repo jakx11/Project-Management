@@ -1,5 +1,6 @@
 import { Lifecycle, HighRisks, NextControlPoints } from './PortfolioTabLists';
-import { KpiStrip } from './PortfolioTabParts';
+import { InstrumentStrip } from '../InstrumentStrip';
+import { stripModel } from '../strip-model';
 import { Scatter } from './PortfolioTabScatter';
 import { ProjectTable } from './PortfolioTabTable';
 import { TransferPanel } from './TransferPanel';
@@ -22,7 +23,7 @@ export function PortfolioTab({
 }: TabProps) {
   return (
     <>
-      <KpiStrip kpis={summary.kpis} />
+      <InstrumentStrip label="Indicadores del portafolio" model={stripModel('portfolio', summary.kpis)} />
       <div className="sec">
         <ProjectTable
           summary={summary}

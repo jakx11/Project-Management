@@ -7,7 +7,7 @@ import type { Cell, Strip } from './strip-model';
 
 const Value = ({ cell }: { cell: Cell }) =>
   cell.value === '—' ? (
-    <span className="strip-value dash" role="img" aria-label="Sin dato">
+    <span className="strip-value dash" role="img" aria-label={cell.dashLabel ?? 'Sin dato'}>
       —
     </span>
   ) : (

@@ -43,7 +43,7 @@ describe('InstrumentStrip', () => {
 
   it('«—» lleva su nota y nombre accesible; no se pinta un cero', () => {
     render(<InstrumentStrip label="Indicadores del proyecto" model={model} />);
-    expect(screen.getByRole('img', { name: 'Sin dato' }).textContent).toBe('—');
+    expect(screen.getByRole('img', { name: 'Sin datos' }).textContent).toBe('—');
     expect(screen.getByText('Sin valor real todavía')).toBeTruthy();
   });
 
