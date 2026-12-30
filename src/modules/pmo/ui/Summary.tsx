@@ -311,7 +311,7 @@ export function HealthPanel({ view }: { view: ProjectView }) {
     <section className="panel" aria-labelledby="h-salud">
       <div className="panel-h">
         <h2 id="h-salud">Salud</h2>
-        <span className="meta">La peor de 4 señales</span>
+        <span className="meta">Resume 4 señales: riesgos, hitos, calidad y presupuesto</span>
       </div>
       <div className="lead">
         <StateMark state={h.status} />
@@ -321,7 +321,7 @@ export function HealthPanel({ view }: { view: ProjectView }) {
           'Las cuatro señales están bien.'
         ) : (
           <>
-            Por la señal de <strong>{h.cause.toLowerCase()}</strong>.
+            La señal que hoy más atención pide es <strong>{h.cause.toLowerCase()}</strong>.
           </>
         )}
       </p>
