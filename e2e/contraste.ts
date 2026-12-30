@@ -24,8 +24,14 @@ export async function setTheme(page: Page, theme: Theme): Promise<void> {
 export async function expectNoContrastViolations(page: Page, where: string): Promise<void> {
   // Tras cambiar de tema los colores tardan ~200 ms en llegar: se espera a que acaben (la CSP de la página no deja
   // inyectar estilos para apagarlas) y axe mide los finales, no uno a medio camino.
+  // Las animaciones infinitas (el latido del pulso del Resumen) nunca terminan: solo se espera a las que acaban.
   await page.evaluate(() =>
-    Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))),
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
   );
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const loaded = await page.evaluate(() => typeof (window as unknown as { axe?: unknown }).axe);

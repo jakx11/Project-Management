@@ -254,6 +254,24 @@ describe('T119: encabezado de la hoja impresa', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
+  it('AC9: el encabezado del Tablero usa el aspecto nuevo: título entero, sin parte naranja', async () => {
+    show(() => ok(PDF_DOC));
+    await screen.findByRole('tablist');
+    expect(head().querySelector('.ttl .acc')).toBeNull();
+    expect(head().querySelector('.ttl')?.textContent).toMatch(/^Tablero del portafolio · /);
+  });
+
+  it('AC9, AC2: en la hoja la salud de cada fila lleva forma y texto (se distingue en blanco y negro)', async () => {
+    show(() => ok(PDF_DOC));
+    await screen.findByRole('tablist');
+    const marks = [...document.querySelectorAll('table.data .state-mark')];
+    expect(marks.length).toBeGreaterThan(0);
+    for (const m of marks) {
+      expect(m.querySelector('svg[data-shape]')).not.toBeNull();
+      expect(m.querySelector('.state-text')?.textContent).toMatch(/^(Crítico|Atención|Saludable)$/);
+    }
+  });
+
   it('sigue a la pestaña visible', async () => {
     const user = userEvent.setup();
     show(() => ok(PDF_DOC));

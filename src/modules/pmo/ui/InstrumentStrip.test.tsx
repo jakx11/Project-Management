@@ -34,6 +34,11 @@ describe('InstrumentStrip', () => {
     expect(css).toMatch(/\.strip-cell [^{]*\.strip-value[^{]*\{[^}]*font-size: var\(--fs-cell\)/);
   });
 
+  it('bajo 1100 px la protagonista ocupa su propia fila (no se encima con las lecturas)', () => {
+    const narrow = css.slice(css.indexOf('@media (max-width: 1100px) {\n  /* La protagonista'));
+    expect(narrow).toMatch(/\.strip > \.strip-hero \{[^}]*grid-column: 1 \/ -1/);
+  });
+
   it('es una lista con nombre; hero + celdas como elementos, cifras en mono', () => {
     render(<InstrumentStrip label="Indicadores del proyecto" model={model} />);
     const list = screen.getByRole('list', { name: 'Indicadores del proyecto' });

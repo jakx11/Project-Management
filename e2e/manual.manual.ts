@@ -21,11 +21,13 @@ import {
 // entrega, con datos inventados. Ninguna captura incluye la barra lateral (lleva el usuario de Windows).
 
 const OUT = process.env.PULSE_MANUAL_DIR ?? path.resolve(import.meta.dirname, '../out/manual');
-const VERSION = (
-  JSON.parse(readFileSync(path.resolve(import.meta.dirname, '../package.json'), 'utf8')) as {
-    version: string;
-  }
-).version;
+const VERSION =
+  process.env.PULSE_MANUAL_VERSION ??
+  (
+    JSON.parse(readFileSync(path.resolve(import.meta.dirname, '../package.json'), 'utf8')) as {
+      version: string;
+    }
+  ).version;
 
 const sandbox = new Sandbox();
 afterAll(() => sandbox.cleanup());
@@ -293,7 +295,10 @@ it('arma el manual de usuario', async () => {
     await visit(page, '#/');
     await shot(page, 'Mis proyectos, ordenados por ID');
     await visit(page, `#/p/${ID}`);
-    await shot(page, 'Resumen de un proyecto: lo pendiente aparece arriba');
+    text(
+      'En el <b>Resumen</b>, la salud es la cifra más grande: se dice con una forma y su nombre (rombo = Crítico, triángulo = Atención, círculo = Saludable), nunca solo con color. A su lado van las otras lecturas del proyecto. Bajo la tabla de Puntos de Control, una línea de pulso muestra hasta dónde llegó el proyecto: gris los puntos aprobados, con el color de la salud el tramo actual y punteado lo que falta. Si su sistema pide reducir el movimiento, la línea queda quieta.',
+    );
+    await shot(page, 'Resumen de un proyecto: salud, lecturas y línea de pulso');
 
     chapter('Crear una planta nueva');
     await visit(page, '#/');
@@ -400,7 +405,7 @@ it('arma el manual de usuario', async () => {
 
     chapter('Tablero');
     text(
-      'El <b>Tablero</b> lee las copias publicadas de todo el equipo. Filtre por archivo, gerente, tipo, nivel o salud, y elija la fecha de corte.',
+      'El <b>Tablero</b> lee las copias publicadas de todo el equipo. Filtre por archivo, gerente, tipo, nivel o salud, y elija la fecha de corte. Arriba, la salud del portafolio es la cifra protagonista y van sus otras cinco lecturas; en la tabla, <b>Diferencia</b> dice cuántos puntos se ha ejecutado de más (o de menos) frente al avance, y <b>Recorrido</b> muestra los siete Puntos de Control.',
     );
     await visit(page, '#/portafolio');
     await page.getByRole('tablist', { name: 'Secciones del Tablero' }).waitFor({ state: 'visible' });

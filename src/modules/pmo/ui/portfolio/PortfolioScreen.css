@@ -356,3 +356,15 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Rediseño «sala de control»: en el Tablero, etiquetas en minúscula normal y encabezado de tabla con línea fina
+   (fuera las mayúsculas con espaciado y la línea naranja). */
+.portfolio .fbar label,
+.portfolio table.data th {
+  font-size: var(--fs-small);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.portfolio table.data th {
+  border-bottom: 1px solid var(--border);
+}

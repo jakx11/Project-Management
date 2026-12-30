@@ -133,7 +133,7 @@ export function PrintHeader({
         <p className="ttl">
           {plants === null ? (
             <>
-              Tablero del <span className="acc">portafolio</span> · <span>{tabLabel}</span>
+              Tablero del portafolio · <span>{tabLabel}</span>
             </>
           ) : (
             <>
