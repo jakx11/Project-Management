@@ -1,5 +1,6 @@
 /* Matriz de Puntos de Control con la línea PULSE (boceto aprobado pmo-proyecto.html). */
 .matrix {
+  position: relative;
   display: grid;
   grid-template-columns: 168px repeat(7, minmax(0, 1fr));
   grid-template-rows: repeat(8, auto);
@@ -27,31 +28,54 @@
 .col.labels .cell.station {
   padding-left: 0;
 }
-/* la línea de vida: un trazo continuo que une las 7 estaciones */
-.cell.station::before {
-  content: '';
+/* el pulso: un SVG que cubre las 7 columnas (nodo al centro de cada una) y pasa por el eje de los nodos */
+.pulse-track {
   position: absolute;
-  left: 0;
+  left: 168px;
   right: 0;
-  top: 7px;
-  height: 1px;
-  background: var(--control);
+  top: 0;
+  width: calc(100% - 168px);
+  height: 15px;
+  overflow: visible;
+  pointer-events: none;
+  --pulse-live: var(--good);
 }
-.col:nth-child(2) .cell.station::before {
-  left: 10px;
+.pulse-track[data-health='Atención'] {
+  --pulse-live: var(--warn);
 }
-.col:last-child .cell.station::before {
-  right: auto;
-  width: 10px;
+.pulse-track[data-health='Crítico'] {
+  --pulse-live: var(--crit);
 }
-.col.labels .cell.station::before {
-  display: none;
+.pulse-seg.approved {
+  stroke: var(--pulse-calm);
 }
-.col.done .cell.station::before {
-  background: var(--muted);
+.pulse-seg.live {
+  stroke: var(--pulse-live);
+}
+.pulse-seg.future {
+  stroke: var(--pulse-ahead);
+}
+@keyframes pulse-beat {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.pulse-anim {
+  animation: pulse-beat 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse-anim {
+    animation: none;
+  }
 }
 .dot {
   position: relative;
+  margin-left: calc(50% - 7.5px); /* el nodo al centro de la columna, donde pasa el pulso */
+  z-index: 1;
   width: 15px;
   height: 15px;
   border-radius: 50%;
@@ -138,6 +162,12 @@
   .matrix > .col.labels {
     display: none;
   }
+  .pulse-track {
+    display: none;
+  }
+  .dot {
+    margin-left: 0;
+  }
   .col.next .cell:not(.station) {
     background: none;
   }
@@ -166,7 +196,7 @@
     gap: var(--s3);
     align-items: flex-start;
   }
-  .cell.station::before {
+  .cell[data-label='']::before {
     display: none;
   }
   .phase {

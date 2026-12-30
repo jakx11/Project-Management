@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { Client, ProjectView } from '../../../renderer/api';
 import { hrefOf } from '../../../renderer/route';
 import { PageHeader } from '../../../renderer/ui/PageHeader';
-import { HealthPill, Pill } from '../../../renderer/ui/Pill';
+import { Pill } from '../../../renderer/ui/Pill';
+import { StateMark } from '../../../renderer/ui/StateMark';
 import { StateIcon } from '../../../renderer/ui/icons';
 import { UI_TEXTS } from '../import/reasons';
 import { TEXTS } from '../transfer/texts';
@@ -193,7 +194,7 @@ export function ProjectScreen({
         {...title}
         meta={
           <>
-            <HealthPill status={view.computed.health.status} />
+            <StateMark state={view.computed.health.status} />
             {view.general.projectManager === null || view.general.projectManager === '' ? null : (
               <span>
                 Gerente: <b>{view.general.projectManager}</b>

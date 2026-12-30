@@ -1,13 +1,16 @@
 import type { ReactNode } from 'react';
 import type { ProjectView } from '../../../renderer/api';
 import { hrefOf } from '../../../renderer/route';
-import { HealthPill, Pill } from '../../../renderer/ui/Pill';
+import { Pill } from '../../../renderer/ui/Pill';
+import { StateMark } from '../../../renderer/ui/StateMark';
 import { anchorLevel } from '../domain/classify';
 import type { ControlPoint } from '../domain/control-points';
-import { ANCHOR_LABELS, ANCHORS, type Level } from '../domain/types';
+import { ANCHOR_LABELS, ANCHORS, type HealthStatus, type Level } from '../domain/types';
 import type { ControlPointRecord } from '../model';
 import { fmt1, fmt2, fmtInt } from '../../../renderer/ui/format';
 import { NO_PROGRESS, ORIGIN_TEXT } from './origin';
+import { PulseTrack, usePrefersReducedMotion } from './PulseTrack';
+import { pulseModel } from './pulse-model';
 
 // Resumen del proyecto (boceto pmo-proyecto.html): matriz de Puntos de Control con la línea de vida PULSE, y los
 // paneles Nivel de gobierno, Salud y Datos generales. Todo lo mostrado se deriva al leer (plan §2).
@@ -70,8 +73,17 @@ function Matrix({ view }: { view: ProjectView }) {
   }
   const next = view.computed.nextControlPoint;
   const nextN = next !== null && next.kind === 'next' ? next.n : null;
+  const approved = points.filter((p) => isApproved(view.controlPoints.find((r) => r.n === p.n))).length;
+  const phaseAt = points.findIndex((p) => p.phase === view.general.phase);
+  const model = pulseModel({
+    stations: 7,
+    approved,
+    currentIndex: phaseAt >= 0 ? phaseAt : Math.min(approved, points.length - 1),
+    health: view.computed.health.status,
+  });
   return (
     <div className="matrix">
+      <PulseLine model={model} health={view.computed.health.status} />
       <div className="col labels" aria-hidden="true">
         {MATRIX_LABELS.map((label, i) => (
           <div key={label || 'station'} className={`cell${i === 0 ? ' station' : ''}`}>
@@ -93,6 +105,13 @@ function Matrix({ view }: { view: ProjectView }) {
 }
 
 const APPROVED = new Set(['Aprobar', 'Aprobar con condiciones']);
+const isApproved = (record: ControlPointRecord | undefined): boolean =>
+  record !== undefined && APPROVED.has(record.decision);
+
+function PulseLine({ model, health }: { model: ReturnType<typeof pulseModel>; health: HealthStatus }) {
+  const animate = !usePrefersReducedMotion();
+  return <PulseTrack model={model} animate={animate} health={health} />;
+}
 
 function decisionCell(record: ControlPointRecord | undefined, isNext: boolean): ReactNode {
   switch (record?.decision) {
@@ -295,7 +314,7 @@ export function HealthPanel({ view }: { view: ProjectView }) {
         <span className="meta">La peor de 4 señales</span>
       </div>
       <div className="lead">
-        <HealthPill status={h.status} />
+        <StateMark state={h.status} />
       </div>
       <p className="lead-sub" style={{ marginBottom: 0 }}>
         {h.cause === undefined ? (
@@ -311,7 +330,7 @@ export function HealthPanel({ view }: { view: ProjectView }) {
           <li key={s.name}>
             <span className="name">{s.name}</span>
             <span>
-              {s.computed ? <HealthPill status={s.status} /> : <Pill tone="neutral">Sin calcular</Pill>}
+              {s.computed ? <StateMark state={s.status} /> : <Pill tone="neutral">Sin calcular</Pill>}
               <span className="why">{s.reason}</span>
             </span>
           </li>

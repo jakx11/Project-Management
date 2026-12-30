@@ -179,7 +179,9 @@ describe('T117 · AC2: lo mostrado coincide con «Mis proyectos»', () => {
   it('salud, causa y las cuatro señales con su texto son las del servicio', () => {
     show([scada], 'P-014');
     const salud = panel(/Salud: la peor de cuatro señales/);
-    expect(within(salud).getByText(computed.health.status, { selector: '.healthbig .pill' })).toBeTruthy();
+    expect(
+      within(salud).getByText(computed.health.status, { selector: '.healthbig .state-text' }),
+    ).toBeTruthy();
     if (computed.health.cause !== undefined) {
       expect(within(salud).getByText(`La define la señal de ${computed.health.cause}`)).toBeTruthy();
     }

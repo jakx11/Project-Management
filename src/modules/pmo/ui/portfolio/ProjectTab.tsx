@@ -1,5 +1,6 @@
 import { useMemo, type CSSProperties, type ReactNode } from 'react';
-import { Pill, HealthPill, type Tone } from '../../../../renderer/ui/Pill';
+import { Pill, type Tone } from '../../../../renderer/ui/Pill';
+import { StateMark } from '../../../../renderer/ui/StateMark';
 import { StateIcon } from '../../../../renderer/ui/icons';
 import { classify, type Classified } from '../../domain/classify';
 import { ALL_APPROVED_MESSAGE, controlPoints, type ControlPoint } from '../../domain/control-points';
@@ -142,7 +143,7 @@ function ProjectHead({ project, row }: { project: PortfolioProject; row: Project
       <h2>
         <span className="id">{project.key}</span> {g.name}
       </h2>
-      {row.closed ? <Pill tone="neutral">Cerrado</Pill> : <HealthPill status={row.health} />}
+      {row.closed ? <Pill tone="neutral">Cerrado</Pill> : <StateMark state={row.health} />}
       <span className="tag">{row.isPlant ? 'Planta nueva' : (row.level ?? 'Sin clasificar')}</span>
       {g.status === null ? null : <span className="tag">{g.status}</span>}
       <div className="meta">
@@ -170,7 +171,7 @@ function HealthPanel({ row }: { row: ProjectRow }) {
         <h2 id="prj-h-salud">Salud: la peor de cuatro señales</h2>
       </div>
       <div className="healthbig">
-        {row.closed ? <Pill tone="neutral">Cerrado</Pill> : <HealthPill status={row.health} />}
+        {row.closed ? <Pill tone="neutral">Cerrado</Pill> : <StateMark state={row.health} />}
         <span className="muted">
           {row.healthCause === null
             ? 'Las cuatro señales están en orden'
@@ -182,11 +183,7 @@ function HealthPanel({ row }: { row: ProjectRow }) {
           <li key={s.name} className={s.name === row.healthCause ? 'decider' : undefined}>
             <span className="name">{s.name}</span>
             <span>
-              {s.status === null ? (
-                <Pill tone="neutral">Sin calcular</Pill>
-              ) : (
-                <HealthPill status={s.status} />
-              )}
+              {s.status === null ? <Pill tone="neutral">Sin calcular</Pill> : <StateMark state={s.status} />}
               <span className="why">{s.reason}</span>
             </span>
           </li>

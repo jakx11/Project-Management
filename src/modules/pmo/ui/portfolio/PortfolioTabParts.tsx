@@ -1,4 +1,5 @@
-import { HealthPill, Pill } from '../../../../renderer/ui/Pill';
+import { Pill } from '../../../../renderer/ui/Pill';
+import { StateMark } from '../../../../renderer/ui/StateMark';
 import { StateIcon } from '../../../../renderer/ui/icons';
 import type { HealthStatus, Level } from '../../domain/types';
 import type { Kpis, ProjectRow } from '../../portfolio/aggregate-types';
@@ -47,7 +48,7 @@ export const LevelTag = ({ level, plant = false }: { level: Level | null; plant?
   );
 
 export const RowHealth = ({ row }: { row: ProjectRow }) =>
-  row.closed ? <Pill tone="neutral">Cerrado</Pill> : <HealthPill status={row.health} />;
+  row.closed ? <Pill tone="neutral">Cerrado</Pill> : <StateMark state={row.health} />;
 
 const LEVELS_DESC: Level[] = ['Estratégico', 'Estándar', 'Simple'];
 

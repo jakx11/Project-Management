@@ -2140,3 +2140,27 @@ th .hint {
   height: auto;
   background: #fff;
 }
+
+/* ── Rediseño «sala de control»: indicador de estado con forma + texto ─────────────── */
+.state-mark {
+  --c: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--c);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.state-mark[data-state='Saludable'] {
+  --c: var(--good);
+}
+.state-mark[data-state='Atención'] {
+  --c: var(--warn);
+}
+.state-mark[data-state='Crítico'] {
+  --c: var(--crit);
+}
+.state-glyph {
+  flex: none;
+  display: block;
+}
