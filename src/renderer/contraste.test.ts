@@ -194,6 +194,22 @@ function pairsFor(t: Tokens): Pair[] {
     fg: color(t, '--faint'),
     bg: color(t, '--surface'),
   });
+  // Rediseño «sala de control»: tramos del pulso (indicadores sin texto, ≥ 3:1 contra la capa donde se pintan).
+  for (const layer of ['ground', 'surface', 'raised'] as const)
+    for (const token of ['pulse-calm', 'pulse-ahead'] as const)
+      pairs.push({
+        what: `pulso ${token} sobre ${layer}`,
+        min: 3,
+        fg: color(t, `--${token}`),
+        bg: color(t, `--${layer}`),
+      });
+  // Marca del logo (provisional, sin placa blanca): borde fino de la placa y placa sobre el lienzo.
+  pairs.push({
+    what: 'borde de la placa del logo sobre su fondo',
+    min: 3,
+    fg: color(t, '--logo-line'),
+    bg: color(t, '--logo-plate'),
+  });
   return pairs;
 }
 

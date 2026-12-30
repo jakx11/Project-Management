@@ -29,6 +29,11 @@
   --wash: rgb(242 236 225 / 0.08);
   --track: #4a4234;
   --plate: #ffffff;
+  /* Rediseño «sala de control»: tramo aprobado (gris tranquilo) y tramo futuro del pulso; placa provisional del logo. */
+  --pulse-calm: #8f8674;
+  --pulse-ahead: #857c6b;
+  --logo-plate: #242019;
+  --logo-line: #857c6b;
   --focus: var(--accent-text);
   /* Barra lateral, variante A (tonal) */
   --sb-bg: #211d19;
@@ -60,6 +65,10 @@
   --crit: #a8281f;
   --wash: rgb(33 29 23 / 0.06);
   --track: #d9d1c2;
+  --pulse-calm: #7d7464;
+  --pulse-ahead: #8a8171;
+  --logo-plate: #ffffff;
+  --logo-line: #8a8171;
   --sb-bg: #ece5d8;
   --sb-ink: #211d17;
   --sb-muted: #54493a;
