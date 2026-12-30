@@ -97,6 +97,8 @@ describe('T023: pantalla del proyecto con los datos SCADA del boceto (CA-20)', (
     show(clientFor(scadaView()));
     const panel = (await screen.findByRole('heading', { name: 'Salud' })).closest('section') as HTMLElement;
     expect(panel.textContent).toContain('La señal que hoy más atención pide es riesgos.');
+    expect(panel.textContent).toContain('Resume 4 señales: riesgos, hitos, calidad y presupuesto');
+    expect(panel.textContent).not.toContain('La peor de 4 señales');
     const signals = within(panel).getAllByRole('listitem');
     expect(signals).toHaveLength(4);
     expect(signals.map((s) => s.querySelector('.name')?.textContent)).toEqual([
