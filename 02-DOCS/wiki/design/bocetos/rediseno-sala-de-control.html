@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rediseño «sala de control» — boceto para aprobación — PULSE PMO</title>
+<!--
+  Boceto del rediseño B («sala de control») con la línea de pulso C solo en la matriz de Puntos de Control.
+  Para aprobar ANTES de tocar la app. Conserva la paleta y las fuentes (Archivo, IBM Plex Sans, IBM Plex Mono).
+  Cambia: la fila de tarjetas iguales con raya naranja por UNA franja de instrumentos con una cifra líder;
+  las etiquetas en mayúsculas por texto normal; el naranja repartido por todas partes por naranja solo en la
+  acción principal y en la marca; los estados como indicadores de panel de control con forma propia
+  (rombo = crítico, triángulo = atención, círculo = saludable) además del texto.
+  Escalas del sistema: tamaños 12 · 14 · 15 · 18 · 22 · 26 · 30 · 34; espacios 4 · 8 · 12 · 16 · 20 · 24 · 32.
+  Datos de ejemplo con nombres inventados (caso SCADA / Umaña de los bocetos anteriores). Totales calculados en el script.
+  Sin internet: las fuentes están en la carpeta fonts-rediseno (licencia OFL); el logo viene de src/renderer/assets.
+  Estado por URL (hash): #pantalla=resumen|tablero & tema=dark|light & salud=critico|atencion|saludable & anim=on|off
+-->
+<style>
+@font-face { font-family: "Archivo"; font-weight: 600; font-display: swap; src: url("fonts-rediseno/archivo-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Archivo"; font-weight: 700; font-display: swap; src: url("fonts-rediseno/archivo-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url("fonts-rediseno/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-display: swap; src: url("fonts-rediseno/ibm-plex-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-display: swap; src: url("fonts-rediseno/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url("fonts-rediseno/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 500; font-display: swap; src: url("fonts-rediseno/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 600; font-display: swap; src: url("fonts-rediseno/ibm-plex-mono-latin-600-normal.woff2") format("woff2"); }
+
+/* ── Tokens: cada tema diseñado aparte, no invertido (valores de DESIGN.md) ───────── */
+:root, :root[data-theme="dark"] {
+  --ground:#1a1714; --surface:#221e19; --raised:#2d281f; --border:#3a3327; --rule:#2f291f; --control:#554b3c;
+  --ink:#f2ece1; --muted:#b5ab97; --faint:#a39a86;
+  --accent:#ff9a33; --accent-text:#ffa84d; --accent-soft:#3d2a10; --on-accent:#1b1815;
+  --good:#5ad1a0; --warn:#eab155; --crit:#f79288;
+  --good-bg:#1c2b21; --warn-bg:#33281a; --crit-bg:#3a221f;
+  --sb-bg:#1f1b17; --sb-line:#33301f;
+  --plate:#ffffff; color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --ground:#f6f3ee; --surface:#ffffff; --raised:#faf8f4; --border:#e0d9cc; --rule:#efeae2; --control:#cfc6b6;
+  --ink:#211d17; --muted:#5f574a; --faint:#6b6253;
+  --accent:#ff8800; --accent-text:#a84600; --accent-soft:#ffebd1; --on-accent:#211d17;
+  --good:#1b6b46; --warn:#8a5207; --crit:#a8281f;
+  --good-bg:#e3f3e8; --warn-bg:#fbefd9; --crit-bg:#fbe3e0;
+  --sb-bg:#ece5d8; --sb-line:#d9d0bf;
+  --plate:#ffffff; color-scheme: light;
+}
+:root {
+  --display:"Archivo","Segoe UI",system-ui,sans-serif; --font:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",Consolas,"Cascadia Mono",monospace;
+  --r:8px; --r-sm:6px; --ease:cubic-bezier(.2,.8,.2,1);
+}
+* { box-sizing:border-box; }
+html, body { margin:0; }
+body { background:var(--ground); color:var(--ink); font:400 15px/22px var(--font); -webkit-font-smoothing:antialiased; }
+button, select { font:inherit; color:inherit; }
+a { color:inherit; text-decoration:none; }
+h1, h2, p { margin:0; }
+.mono { font-family:var(--mono); font-weight:500; font-variant-numeric:tabular-nums; }
+.muted { color:var(--muted); }
+:focus-visible { outline:2px solid var(--accent-text); outline-offset:2px; }
+.ico { flex:none; display:block; }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }
+
+/* ── Barra de demo (no es parte del producto) ───────────────────────────── */
+.demo { display:flex; flex-wrap:wrap; gap:8px 20px; align-items:center; padding:8px 16px; background:#14110e; color:#f2ece1; font-size:12px; line-height:18px; border-bottom:1px solid #3a3327; position:sticky; top:0; z-index:30; }
+.demo b { font-weight:600; color:#ffa84d; }
+.demo .grp { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.demo .grp > span { color:#b5ab97; }
+.demo button { background:transparent; border:1px solid #554b3c; color:#f2ece1; border-radius:999px; padding:2px 12px; min-height:28px; cursor:pointer; font-size:12px; }
+.demo button[aria-pressed="true"] { background:#ff9a33; border-color:#ff9a33; color:#1b1815; font-weight:600; }
+
+/* ── Indicadores de panel de control: la forma dice el estado además del color ───── */
+.lamp { display:inline-block; width:12px; height:12px; flex:none; background:currentColor; vertical-align:-1px; }
+.lamp.crit { clip-path:polygon(50% 0, 100% 50%, 50% 100%, 0 50%); color:var(--crit); }
+.lamp.warn { clip-path:polygon(50% 0, 100% 100%, 0 100%); color:var(--warn); }
+.lamp.good { border-radius:50%; color:var(--good); }
+.lamp.off  { border-radius:50%; background:none; border:1.5px solid var(--faint); color:var(--faint); }
+.st { display:inline-flex; align-items:center; gap:8px; font-weight:500; white-space:nowrap; }
+.st.crit { color:var(--crit); } .st.warn { color:var(--warn); } .st.good { color:var(--good); }
+
+/* ── Estructura ─────────────────────────────────────────────────────────── */
+.app { display:grid; grid-template-columns:224px minmax(0,1fr); min-height:calc(100vh - 45px); }
+.sb { background:var(--sb-bg); border-right:1px solid var(--sb-line); padding:20px 12px; display:flex; flex-direction:column; gap:4px; position:sticky; top:45px; height:calc(100vh - 45px); align-self:start; overflow-y:auto; }
+.mark { display:flex; align-items:center; gap:12px; padding:0 8px 20px; margin-bottom:8px; border-bottom:1px solid var(--sb-line); }
+.mark svg { width:34px; height:22px; flex:none; }
+.mark b { display:block; font:700 18px/20px var(--display); letter-spacing:.02em; }
+.mark small { display:block; font-size:12px; line-height:16px; color:var(--muted); }
+.sb .grp-h { font-size:12px; line-height:16px; color:var(--faint); padding:16px 8px 4px; }
+.sb nav { display:flex; flex-direction:column; gap:2px; }
+.sb nav a { display:flex; align-items:center; gap:12px; min-height:36px; padding:0 8px; border:1px solid transparent; border-radius:var(--r-sm); color:var(--muted); font-size:14px; transition:background 120ms var(--ease), color 120ms var(--ease); cursor:pointer; }
+.sb nav a:hover { background:var(--raised); color:var(--ink); }
+.sb nav a[aria-current="page"] { background:var(--raised); color:var(--ink); font-weight:600; border-color:var(--border); }
+.sb .sp { flex:1; min-height:16px; }
+.sb .folder { padding:12px; border:1px solid var(--sb-line); border-radius:var(--r); font-size:12px; line-height:16px; color:var(--muted); }
+.sb .folder b { display:flex; align-items:center; gap:8px; color:var(--ink); font-weight:500; font-size:14px; line-height:20px; }
+.sb .who { display:flex; align-items:center; gap:12px; padding:12px 8px 0; font-size:14px; line-height:18px; }
+.sb .who small { display:block; font-size:12px; color:var(--muted); }
+.av { width:32px; height:32px; border-radius:50%; display:grid; place-items:center; font:600 12px var(--font); background:var(--raised); color:var(--ink); border:1px solid var(--border); flex:none; }
+
+.canvas { padding:24px 32px 56px; min-width:0; max-width:1400px; width:100%; }
+.crumb { font-size:14px; color:var(--muted); display:flex; gap:8px; align-items:center; }
+.crumb a:hover { color:var(--ink); }
+.toprow { display:flex; gap:16px 24px; justify-content:space-between; align-items:center; flex-wrap:wrap; min-height:36px; }
+h1 { margin-top:12px; font:700 26px/32px var(--display); letter-spacing:-.01em; text-wrap:balance; }
+h1 .id { font:500 18px/24px var(--mono); color:var(--muted); margin-right:12px; letter-spacing:0; }
+.meta { display:flex; flex-wrap:wrap; gap:4px 20px; align-items:center; margin-top:8px; font-size:14px; line-height:20px; color:var(--muted); }
+.meta b { color:var(--ink); font-weight:500; }
+.finding { margin-top:12px; max-width:780px; text-wrap:pretty; color:var(--muted); }
+.finding strong { color:var(--ink); font-weight:600; }
+.tools { display:flex; gap:8px; align-items:center; flex:0 1 auto; min-width:0; flex-wrap:wrap; justify-content:flex-end; }
+.plate { background:var(--plate); border-radius:var(--r-sm); height:36px; padding:4px 10px; display:grid; place-items:center; margin-left:8px; border:1px solid rgba(0,0,0,.08); }
+.plate img { height:26px; display:block; }
+.stamp { display:inline-flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); margin-right:8px; white-space:nowrap; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:34px; padding:0 16px; border-radius:var(--r-sm); border:1px solid var(--control); background:transparent; cursor:pointer; white-space:nowrap; font-size:14px; transition:background 120ms var(--ease), border-color 120ms var(--ease), transform 120ms var(--ease); }
+.btn:hover { background:var(--raised); border-color:var(--faint); }
+.btn:active { transform:scale(.97); }
+.btn.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:600; }
+.btn.primary:hover { border-color:var(--ink); }
+.btn.ghost { border-color:transparent; color:var(--muted); }
+.btn.ghost:hover { color:var(--ink); border-color:var(--border); }
+
+.tabs { display:flex; gap:24px; border-bottom:1px solid var(--border); margin:20px 0 16px; overflow-x:auto; }
+.tabs a { padding:10px 0; color:var(--muted); white-space:nowrap; font-size:14px; margin-bottom:-1px; border-bottom:2px solid transparent; transition:color 120ms var(--ease); cursor:pointer; }
+.tabs a:hover { color:var(--ink); }
+.tabs a[aria-current="page"] { color:var(--ink); font-weight:600; border-bottom-color:var(--ink); }
+
+/* ── Franja de instrumentos: una sola pieza, una cifra líder ───────────────── */
+.strip { display:grid; grid-template-columns:1.7fr repeat(4, minmax(0,1fr)); background:var(--surface); border:1px solid var(--border); border-radius:var(--r); }
+.cell { padding:16px 20px; border-left:1px solid var(--rule); min-width:0; }
+.cell:first-child { border-left:0; }
+.cell .k { font-size:12px; line-height:16px; color:var(--muted); }
+.cell .v { display:flex; align-items:baseline; gap:8px; margin-top:8px; }
+.cell .v .mono { font-size:26px; line-height:32px; }
+.cell .v .u { font-size:14px; color:var(--muted); }
+.cell .n { margin-top:4px; font-size:12px; line-height:16px; color:var(--muted); text-wrap:pretty; }
+.hero .v { align-items:center; gap:12px; }
+.hero .v .big { font:700 34px/40px var(--display); letter-spacing:-.01em; }
+.hero .v .lamp { width:20px; height:20px; }
+.hero .n { font-size:14px; line-height:20px; }
+.hero .n strong, .cell .n strong { color:var(--ink); font-weight:500; font-family:var(--mono); font-variant-numeric:tabular-nums; }
+.ticks { display:flex; gap:4px; margin-top:8px; }
+.ticks i { height:6px; flex:1; background:var(--rule); border-radius:1px; }
+.ticks i.on { background:var(--muted); }
+.ticks i.cur { background:none; border:1.5px solid var(--accent); }
+.ticks i.crit { background:var(--crit); } .ticks i.warn { background:var(--warn); } .ticks i.good { background:var(--good); }
+
+/* ── Paneles ────────────────────────────────────────────────────────────── */
+.panel { background:var(--surface); border:1px solid var(--border); border-radius:var(--r); padding:20px; min-width:0; }
+.panel-h { display:flex; justify-content:space-between; align-items:baseline; gap:16px; margin-bottom:12px; }
+.panel-h h2 { font:600 18px/24px var(--display); }
+.panel-h .m { font-size:12px; color:var(--muted); }
+.mt { margin-top:16px; }
+.link { color:var(--accent-text); font-size:14px; }
+.link:hover { text-decoration:underline; }
+
+/* ── Matriz de Puntos de Control con la línea de pulso (opción C) ──────────── */
+.mx { display:grid; grid-template-columns:152px repeat(7, minmax(0,1fr)); }
+.mx > * { min-width:0; }
+.mx .c { padding:10px 12px; border-top:1px solid var(--rule); font-size:14px; line-height:20px; }
+.mx .lab { color:var(--muted); padding-left:0; }
+.mx .cur { background:var(--raised); }
+.mx .th { border-top:0; padding-top:4px; padding-bottom:12px; }
+.mx .th b { display:block; font:600 15px/20px var(--display); }
+.mx .th .fase { display:block; margin-top:4px; font-size:12px; line-height:16px; color:var(--accent-text); font-weight:500; }
+.mx .pcid { font:600 14px/20px var(--mono); }
+.mx .pcid + small, .mx .c small { display:block; font-size:12px; line-height:16px; color:var(--muted); margin-top:2px; }
+.track { grid-column:2 / -1; position:relative; height:60px; padding:0; border-top:0; }
+.track svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+.tlab { border-top:0; display:flex; flex-direction:column; justify-content:center; padding-left:0; }
+.tlab b { font-size:12px; line-height:16px; font-weight:500; color:var(--muted); }
+.pcap { font-size:12px; line-height:16px; }
+.pill { display:inline-flex; align-items:center; gap:6px; height:22px; padding:0 8px; border-radius:4px; font-size:12px; font-weight:500; white-space:nowrap; }
+.pill.good { background:var(--good-bg); color:var(--good); }
+.pill.warn { background:var(--warn-bg); color:var(--warn); }
+.pill.crit { background:var(--crit-bg); color:var(--crit); }
+.pill.neutral { background:var(--rule); color:var(--muted); }
+.pill .lamp { width:9px; height:9px; }
+.dash { color:var(--faint); }
+.live { fill:none; stroke-linejoin:round; stroke-linecap:round; }
+html[data-anim="off"] .sweep { display:none; }
+.sweep { stroke-dasharray:12 88; animation:sweep 2.8s linear infinite; }
+@keyframes sweep { from { stroke-dashoffset:12; } to { stroke-dashoffset:-88; } }
+
+/* ── Dos paneles inferiores ─────────────────────────────────────────────── */
+.row2 { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:16px; margin-top:16px; align-items:stretch; }
+.todo { list-style:none; margin:0; padding:0; }
+.todo li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 16px; padding:12px 0; border-top:1px solid var(--rule); align-items:center; }
+.todo li:first-child { border-top:0; padding-top:4px; }
+.todo .t small { display:block; font-size:12px; line-height:16px; color:var(--muted); }
+.kv { display:grid; grid-template-columns:minmax(0,1fr) auto; margin:0; }
+.kv dt, .kv dd { margin:0; padding:10px 0; border-top:1px solid var(--rule); font-size:14px; line-height:20px; }
+.kv dt:first-of-type, .kv dd:nth-of-type(1) { border-top:0; padding-top:0; }
+.kv dt { color:var(--muted); }
+.kv dd { text-align:right; }
+
+/* ── Tablero ────────────────────────────────────────────────────────────── */
+.filters { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:16px; }
+.chip { display:inline-flex; align-items:center; gap:8px; height:32px; padding:0 12px; border:1px solid var(--border); border-radius:var(--r-sm); font-size:14px; color:var(--muted); background:transparent; cursor:pointer; transition:border-color 120ms var(--ease), color 120ms var(--ease); }
+.chip b { color:var(--ink); font-weight:500; }
+.chip:hover { border-color:var(--faint); }
+.filters .sp { flex:1; }
+.filters .note { font-size:12px; color:var(--muted); }
+table.data { width:100%; border-collapse:collapse; font-size:14px; line-height:20px; }
+table.data th { text-align:left; font-weight:400; color:var(--muted); font-size:12px; padding:8px 12px; border-bottom:1px solid var(--border); white-space:nowrap; }
+table.data th[aria-sort] { color:var(--ink); }
+table.data th.r, table.data td.r { text-align:right; }
+table.data td { padding:12px; border-top:1px solid var(--rule); vertical-align:middle; font-variant-numeric:tabular-nums; }
+table.data tr:first-child td { border-top:0; }
+table.data th:first-child, table.data td:first-child { padding-left:0; }
+table.data th:last-child, table.data td:last-child { padding-right:0; }
+table.data tbody tr { transition:background 120ms var(--ease); }
+table.data tbody tr:hover td { background:var(--raised); }
+.pname { display:flex; gap:12px; align-items:baseline; }
+.pname .id { font:500 12px/16px var(--mono); color:var(--muted); flex:none; }
+.pname a { font-weight:500; }
+.pname a:hover { color:var(--accent-text); }
+.pname small { display:block; font-size:12px; line-height:16px; color:var(--muted); }
+.route { display:inline-flex; align-items:center; gap:2px; }
+.route i { width:8px; height:14px; border-radius:1px; background:var(--rule); display:block; margin-right:2px; }
+.route i.on { background:var(--muted); }
+.route i.cur { background:none; border:1.5px solid var(--accent); }
+.route + .mono { margin-left:8px; font-size:12px; color:var(--muted); }
+.gap { font-family:var(--mono); font-weight:500; }
+.gap.crit { color:var(--crit); } .gap.warn { color:var(--warn); } .gap.good { color:var(--good); }
+.foot-note { margin-top:16px; font-size:12px; line-height:16px; color:var(--muted); }
+
+/* ── Estados de pantalla, tableta y teléfono ───────────────────────────── */
+.screen[hidden] { display:none; }
+.table-wrap { overflow-x:auto; }
+.phases { display:none; --hc:var(--crit); }
+.ph { position:relative; padding:0 0 20px 32px; }
+.ph::before { content:""; position:absolute; left:0; top:4px; width:14px; height:14px; border-radius:50%; background:var(--ground); border:2px solid var(--faint); }
+.ph::after { content:""; position:absolute; left:6px; top:22px; bottom:-2px; border-left:2px dotted var(--faint); }
+.ph:last-child::after { display:none; }
+.ph.done::before { background:var(--muted); border-color:var(--muted); }
+.ph.done::after { border-left:2px solid var(--muted); }
+.ph.cur::before { border-color:var(--accent); border-width:3px; }
+.ph.cur::after { border-left:2px dotted var(--faint); }
+.ph.live::after { border-left:2px solid var(--hc); }
+.ph h3 { margin:0; font:600 15px/22px var(--display); }
+.ph h3 span { margin-left:8px; font:500 12px/16px var(--font); color:var(--accent-text); }
+.ph .d { font-size:14px; line-height:20px; color:var(--muted); }
+.ph .d b { font:600 14px/20px var(--mono); color:var(--ink); margin-right:8px; }
+.ph .w { margin-top:4px; font-size:14px; line-height:20px; }
+.ph .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+@media (max-width:1100px) {
+  .demo { position:static; }
+  .mxwrap { display:none; }
+  .phases { display:block; }
+  table.data { min-width:860px; }
+  .app { grid-template-columns:minmax(0,1fr); }
+  .sb { display:none; }
+  .canvas { padding:20px 20px 40px; }
+  .titlerow { flex-direction:column; }
+  .tools { justify-content:flex-start; }
+  .strip { grid-template-columns:1fr 1fr; }
+  .cell { border-left:0; border-top:1px solid var(--rule); }
+  .hero { grid-column:1 / -1; border-top:0; }
+  .row2 { grid-template-columns:1fr; }
+}
+@media (max-width:760px) {
+  h1 { font-size:22px; line-height:28px; }
+  .strip { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="demo">
+  <b>Boceto · no es parte del producto</b>
+  <div class="grp"><span>Pantalla</span>
+    <button type="button" data-set="pantalla=resumen" aria-pressed="true">Resumen del proyecto</button>
+    <button type="button" data-set="pantalla=tablero" aria-pressed="false">Tablero del portafolio</button></div>
+  <div class="grp"><span>Tema</span>
+    <button type="button" data-set="tema=dark" aria-pressed="true">Oscuro</button>
+    <button type="button" data-set="tema=light" aria-pressed="false">Claro</button></div>
+  <div class="grp"><span>Salud del proyecto (cambia el pulso)</span>
+    <button type="button" data-set="salud=critico" aria-pressed="true">Crítico</button>
+    <button type="button" data-set="salud=atencion" aria-pressed="false">Atención</button>
+    <button type="button" data-set="salud=saludable" aria-pressed="false">Saludable</button></div>
+  <div class="grp"><span>Animación del pulso</span>
+    <button type="button" data-set="anim=on" aria-pressed="true">Sí</button>
+    <button type="button" data-set="anim=off" aria-pressed="false">No</button></div>
+</div>
+
+<div class="app">
+  <aside class="sb" aria-label="Navegación">
+    <div class="mark">
+      <svg viewBox="0 0 34 22" aria-hidden="true"><polyline points="1,12 9,12 12,8 15,17 19,2 23,20 26,12 33,12" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <div><b>PULSE</b><small>PMO TI Energía</small></div>
+    </div>
+    <div class="grp-h">Trabajo</div>
+    <nav>
+      <a data-go="resumen" id="nav-proyectos"><svg class="ico" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="12" height="12" rx="2"/><path d="M5 6h6M5 9h4"/></svg>Mis proyectos</a>
+      <a data-go="tablero" id="nav-tablero"><svg class="ico" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13V3M2 13h12M5 10V7M8 10V5M11 10V8"/></svg>Tablero del portafolio</a>
+    </nav>
+    <div class="grp-h">Ajustes</div>
+    <nav>
+      <a><svg class="ico" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2.5"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2"/></svg>Parámetros</a>
+      <a><svg class="ico" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v3h3"/></svg>Recuperar</a>
+    </nav>
+    <div class="sp"></div>
+    <div class="folder"><b><span class="lamp good"></span>Carpeta del equipo</b>Sincronizada · hoy 21:06</div>
+    <div class="who"><span class="av">LA</span><div>Lucía Andino<small>Gerente de proyecto</small></div></div>
+  </aside>
+
+  <main class="canvas">
+
+    <!-- ══════ Pantalla 1: Resumen del proyecto ══════ -->
+    <section class="screen" id="s-resumen" aria-labelledby="h-res">
+      <div class="toprow">
+        <div class="crumb"><a>Mis proyectos</a><span aria-hidden="true">/</span><span class="mono">P-014</span></div>
+        <div class="tools">
+          <span class="stamp"><span class="lamp good"></span>Publicado hoy 21:07</span>
+          <button class="btn ghost" type="button">Exportar a Excel</button>
+          <button class="btn ghost" type="button">Importar desde Excel</button>
+          <button class="btn primary" type="button">Registrar decisión de PC3</button>
+          <span class="plate"><img src="../../../../src/renderer/assets/somoscmi.png" alt="SomosCMI"></span>
+        </div>
+      </div>
+      <h1 id="h-res"><span class="id">P-014</span>Modernización SCADA Planta Umaña</h1>
+      <div class="meta">
+        <span class="pill neutral">Nivel estratégico</span>
+        <span>Gerente <b>Lucía Andino</b></span>
+        <span>Patrocinador <b>Ramón Castellanos</b></span>
+        <span>Fecha de corte <b class="mono">15 dic 2026</b></span>
+      </div>
+      <p class="finding">Próximo: <strong>PC3 Listo para Ejecutar</strong>, el <strong>15 dic 2026 (hoy)</strong>, ante el Comité Directivo. Faltan la conformidad Ciber/OT y la línea base del cronograma; el avance real todavía no refleja lo ejecutado.</p>
+
+      <nav class="tabs" aria-label="Secciones del proyecto">
+        <a aria-current="page">Resumen</a><a>Clasificación</a><a>Puntos de Control</a><a>Cronograma</a><a>Hitos</a><a>RAID</a><a>Pruebas</a><a>Beneficios</a><a>Transferencia y cierre</a>
+      </nav>
+
+      <div class="strip" id="strip-res"></div>
+
+      <div class="panel mt">
+        <div class="panel-h"><h2>Puntos de Control</h2><span class="m">Nivel estratégico · ancla activa: PC2 a PC5 con conformidad Ciber/OT</span></div>
+        <div class="mxwrap"><div class="mx" id="mx"></div></div>
+        <div class="phases" id="phases"></div>
+        <p class="pcap muted" id="pulse-cap" style="margin-top:12px"></p>
+      </div>
+
+      <div class="row2">
+        <div class="panel">
+          <div class="panel-h"><h2>Qué falta para PC3</h2><span class="m">3 de 5 entregables listos al corte</span></div>
+          <ul class="todo">
+            <li><div class="t">Plan del proyecto aprobado por TI<small>Lucía Andino · cerrado el 12 dic</small></div><span class="pill good"><span class="lamp good"></span>Listo</span></li>
+            <li><div class="t">Conformidad Ciber/OT<small>Equipo Ciber/OT · solicitada el 08 dic</small></div><span class="pill warn"><span class="lamp warn"></span>Pendiente</span></li>
+            <li><div class="t">Línea base del cronograma fijada<small>Lucía Andino · vencía el 14 dic</small></div><span class="pill crit"><span class="lamp crit"></span>Vencido</span></li>
+            <li><div class="t">Matriz de riesgos revisada con el patrocinador<small>Equipo PMO · cerrado el 11 dic</small></div><span class="pill good"><span class="lamp good"></span>Listo</span></li>
+            <li><div class="t">Presupuesto aprobado en el sistema financiero<small>Finanzas · cerrado el 10 dic</small></div><span class="pill good"><span class="lamp good"></span>Listo</span></li>
+          </ul>
+          <p style="margin-top:12px"><a class="link">Ver el Punto de Control completo</a></p>
+        </div>
+        <div class="panel">
+          <div class="panel-h"><h2>Datos generales</h2><a class="link">Editar</a></div>
+          <dl class="kv">
+            <dt>Nivel de gobierno</dt><dd>Estratégico</dd>
+            <dt>Presupuesto aprobado</dt><dd><span class="mono">USD 420 mil</span></dd>
+            <dt>Presupuesto ejecutado</dt><dd><span class="mono">USD 168 mil</span> <span class="muted">· 40,0 %</span></dd>
+            <dt>Fase actual</dt><dd>Planificación</dd>
+            <dt>Próximo Punto de Control</dt><dd><span class="mono">PC3</span> <span class="muted">· 15 dic</span></dd>
+            <dt>Inicio</dt><dd class="mono">03 nov 2026</dd>
+            <dt>Cierre previsto</dt><dd class="mono">28 feb 2027</dd>
+            <dt>Planta</dt><dd>Umaña</dd>
+          </dl>
+        </div>
+      </div>
+      <p class="foot-note">Datos de ejemplo con nombres inventados; se reemplazan por los datos reales del proyecto.</p>
+    </section>
+
+    <!-- ══════ Pantalla 2: Tablero del portafolio ══════ -->
+    <section class="screen" id="s-tablero" aria-labelledby="h-tab" hidden>
+      <div class="toprow">
+        <div class="crumb"><span>PULSE</span><span aria-hidden="true">/</span><span>Tablero</span></div>
+        <div class="tools">
+          <button class="btn ghost" type="button">Actualizar</button>
+          <button class="btn primary" type="button">Imprimir o guardar como PDF</button>
+          <span class="plate"><img src="../../../../src/renderer/assets/somoscmi.png" alt="SomosCMI"></span>
+        </div>
+      </div>
+      <h1 id="h-tab">Tablero del portafolio</h1>
+      <div class="meta"><span><b class="mono" id="t-count"></b> proyectos visibles de 4</span><span>Fecha de corte <b class="mono">15 dic 2026</b></span><span>Leído <b>hoy 21:06</b> · 4 archivos</span></div>
+      <p class="finding" id="t-finding"></p>
+      <nav class="tabs" aria-label="Vistas del tablero">
+        <a aria-current="page">Portafolio</a><a>Proyecto</a><a>Riesgos</a><a>Hitos y beneficios</a><a>Datos</a>
+      </nav>
+      <div class="filters">
+        <button class="chip" type="button">Archivo <b>Todos</b></button>
+        <button class="chip" type="button">Gerente <b>Todos</b></button>
+        <button class="chip" type="button">Tipo <b>Todos</b></button>
+        <button class="chip" type="button">Nivel <b>Todos</b></button>
+        <button class="chip" type="button">Salud <b>Todas</b></button>
+        <button class="chip" type="button">Fecha de corte <b class="mono">15/12/2026</b></button>
+        <button class="chip" type="button">Incluir cerrados <b>No</b></button>
+        <span class="sp"></span>
+        <span class="note">La fecha de corte recalcula hitos vencidos y salud.</span>
+      </div>
+      <div class="strip" id="strip-tab"></div>
+      <div class="panel mt">
+        <div class="panel-h"><h2>Estatus por proyecto</h2><span class="m" id="t-sub"></span></div>
+        <div class="table-wrap"><table class="data" id="tbl"></table></div>
+      </div>
+      <p class="foot-note">Datos de ejemplo con nombres inventados. Los totales se calculan con las filas de la tabla.</p>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* ── Estado por hash ─────────────────────────────────────────────────────── */
+const S = { pantalla:'resumen', tema:'dark', salud:'critico', anim:'on' };
+function readHash(){ location.hash.replace('#','').split('&').forEach(p => { const [k,v] = p.split('='); if (k in S && v) S[k] = v; }); }
+function writeHash(){ history.replaceState(null,'','#'+Object.entries(S).map(([k,v])=>k+'='+v).join('&')); }
+const $ = (s, r=document) => r.querySelector(s);
+const f1 = n => n.toFixed(1).replace('.', ',');
+const f2 = n => n.toFixed(2).replace('.', ',');
+
+/* ── Datos de ejemplo (todo lo derivado se calcula aquí) ──────────────────── */
+const PC = [
+  { id:'PC1', name:'Descubrimiento', desc:'Listo para el kickoff',            who:'Patrocinador + TI; Comité informado',            ciber:null,        fecha:'04 nov' },
+  { id:'PC2', name:'Inicio',         desc:'Listo para iniciar la planificación', who:'Patrocinador + TI + Finanzas',               ciber:'Aprobada',  fecha:'27 nov' },
+  { id:'PC3', name:'Planificación',  desc:'Listo para Ejecutar',               who:'Comité Directivo',                              ciber:'Pendiente', fecha:'15 dic' },
+  { id:'PC4', name:'Ejecución',      desc:'Listo para Desplegar',              who:'Patrocinador + Arquitectura',                   ciber:'Requerida', fecha:null },
+  { id:'PC5', name:'Despliegue',     desc:'Listo para Operar',                 who:'Operaciones + Patrocinador + Comité',           ciber:'Requerida', fecha:null },
+  { id:'PC6', name:'Cierre',         desc:'Listo para Cerrar',                 who:'Patrocinador + Dueño del Negocio',              ciber:null,        fecha:null },
+  { id:'PC7', name:'Realización de Beneficios', desc:'Beneficios Confirmados', who:'Dueño del Negocio + Finanzas; Comité informado', ciber:null,        fecha:null },
+];
+const CUR = 2; // índice del Punto de Control que viene (PC3)
+const HEALTH = {
+  critico:   { cls:'crit', label:'Crítico',   avance:0.0,  amp:27, color:'var(--crit)' },
+  atencion:  { cls:'warn', label:'Atención',  avance:31.0, amp:20, color:'var(--warn)' },
+  saludable: { cls:'good', label:'Saludable', avance:38.0, amp:15, color:'var(--good)' },
+};
+const EJEC = 40.0;
+const PROJ = [
+  { id:'P-014', name:'Modernización SCADA Planta Umaña', plant:'Umaña', fase:'Planificación', sal:'crit', aprob:420, ejec:168, avance:0.0,  cur:2, next:'PC3', date:'15 dic', altos:0 },
+  { id:'P-011', name:'Red industrial segmentada',         plant:'Cañas', fase:'Ejecución',     sal:'crit', aprob:310, ejec:140, avance:22.0, cur:3, next:'PC4', date:'18 dic', altos:0 },
+  { id:'P-009', name:'Migración del historiador',          plant:'Umaña', fase:'Planificación', sal:'warn', aprob:260, ejec:100, avance:31.0, cur:2, next:'PC3', date:'23 dic', altos:0 },
+  { id:'P-006', name:'Respaldo de controladores',          plant:'Cañas', fase:'Despliegue',    sal:'warn', aprob:150, ejec:62,  avance:35.0, cur:4, next:'PC5', date:'28 dic', altos:0 },
+];
+const LAB = { crit:'Crítico', warn:'En atención', good:'Saludable' };
+
+/* ── Franja de instrumentos ───────────────────────────────────────────────── */
+function stripResumen(){
+  const h = HEALTH[S.salud], gap = EJEC - h.avance;
+  const ticks = PC.map((_,i) => '<i class="'+(i<CUR?'on':i===CUR?'cur':'')+'"></i>').join('');
+  $('#strip-res').innerHTML =
+    '<div class="cell hero"><div class="k">Salud del proyecto</div>'+
+      '<div class="v"><span class="lamp '+h.cls+'"></span><span class="big" style="color:'+h.color+'">'+h.label+'</span></div>'+
+      '<div class="n">Ejecutado <strong>'+f1(EJEC)+' %</strong> con <strong>'+f1(h.avance)+' %</strong> de avance: <strong>'+f1(gap)+'</strong> puntos de diferencia</div></div>'+
+    '<div class="cell"><div class="k">Puntos de Control aprobados</div><div class="v"><span class="mono">'+CUR+'</span><span class="u">de '+PC.length+'</span></div>'+
+      '<div class="ticks" aria-hidden="true">'+ticks+'</div><div class="n">'+Math.round(CUR/PC.length*100)+' % del recorrido</div></div>'+
+    '<div class="cell"><div class="k">Hitos vencidos</div><div class="v"><span class="mono">0</span></div><div class="n">Ningún pendiente con fecha pasada</div></div>'+
+    '<div class="cell"><div class="k">Riesgos altos vigentes</div><div class="v"><span class="mono">0</span></div><div class="n">Ninguno sin cerrar</div></div>'+
+    '<div class="cell"><div class="k">Avance de beneficios</div><div class="v"><span class="mono dash">—</span></div><div class="n">Sin valor real todavía</div></div>';
+}
+
+/* ── Matriz de Puntos de Control ─────────────────────────────────────────── */
+function pillCiber(v){
+  if (!v) return '<span class="dash">—</span>';
+  const m = { Aprobada:['good','good'], Pendiente:['warn','warn'], Requerida:['neutral','off'] }[v];
+  return '<span class="pill '+m[0]+'"><span class="lamp '+m[1]+'"></span>'+v+'</span>';
+}
+function buildMatrix(){
+  let h = '<div class="c tlab"><b>Pulso del proyecto</b></div><div class="c track" id="track"></div>';
+  h += '<div class="c th lab"></div>';
+  PC.forEach((p,i) => { h += '<div class="c th'+(i===CUR?' cur':'')+'"><b>'+p.name+'</b>'+(i===CUR?'<span class="fase">Fase actual</span>':'')+'</div>'; });
+  h += '<div class="c lab">Punto de Control</div>';
+  PC.forEach((p,i) => { h += '<div class="c'+(i===CUR?' cur':'')+'"><span class="pcid">'+p.id+'</span><small>'+p.desc+'</small></div>'; });
+  h += '<div class="c lab">Modo de aprobación</div>';
+  PC.forEach((p,i) => { h += '<div class="c'+(i===CUR?' cur':'')+'">Formal</div>'; });
+  h += '<div class="c lab">Quién aprueba</div>';
+  PC.forEach((p,i) => { h += '<div class="c'+(i===CUR?' cur':'')+'">'+p.who+'</div>'; });
+  h += '<div class="c lab">Conformidad Ciber/OT</div>';
+  PC.forEach((p,i) => { h += '<div class="c'+(i===CUR?' cur':'')+'">'+pillCiber(p.ciber)+'</div>'; });
+  h += '<div class="c lab">Estado</div>';
+  PC.forEach((p,i) => {
+    const t = i<CUR ? '<span class="st good"><span class="lamp good"></span>Aprobado</span><small class="mono">'+p.fecha+'</small>'
+            : i===CUR ? '<span class="st">Hoy</span><small class="mono">'+p.fecha+'</small>'
+            : '<span class="dash">—</span>';
+    h += '<div class="c'+(i===CUR?' cur':'')+'">'+t+'</div>';
+  });
+  $('#mx').innerHTML = h;
+  const hc = HEALTH[S.salud].color;
+  $('#phases').style.setProperty('--hc', hc);
+  $('#phases').innerHTML = PC.map((p,i) => {
+    const k = i < CUR-1 ? 'done' : i === CUR-1 ? 'done live' : i === CUR ? 'cur' : '';
+    const est = i<CUR ? '<span class="st good"><span class="lamp good"></span>Aprobado · '+p.fecha+'</span>' : i===CUR ? '<span class="st">Hoy · '+p.fecha+'</span>' : '';
+    return '<div class="ph '+k+'"><h3>'+p.name+(i===CUR?'<span>Fase actual</span>':'')+'</h3><div class="d"><b>'+p.id+'</b>'+p.desc+'</div><div class="w">'+p.who+'</div><div class="row">'+(p.ciber?pillCiber(p.ciber):'')+est+'</div></div>';
+  }).join('');
+}
+
+/* ── La línea de pulso (opción C): una estación por Punto de Control ────── */
+function beat(x0, x1, y, amp, jitter){
+  const w = x1 - x0, P = (t, dy) => (x0 + w*t).toFixed(1)+','+(y+dy).toFixed(1);
+  const pts = [[0,0],[.22,0]];
+  if (jitter) pts.push([.27,0],[.29,-9],[.31,5],[.33,0]);   // latido adelantado (arritmia)
+  pts.push([.50,0],[.53,-5],[.57,0],[.62,0],[.645,6],[.675,-amp],[.705,10],[.73,0],[.80,0],[.85,-7],[.90,0],[1,0]);
+  return 'M'+pts.map(p => P(p[0],p[1])).join(' L');
+}
+function drawPulse(){
+  const track = $('#track'); if (!track) return;
+  const heads = $('#mx').querySelectorAll('.th:not(.lab)');
+  const tb = track.getBoundingClientRect(), W = tb.width, H = tb.height, y = 34;
+  const xs = [...heads].map(el => el.getBoundingClientRect().left - tb.left + 12 + 6);
+  const h = HEALTH[S.salud], jit = S.salud !== 'saludable';
+  let g = '';
+  for (let i = 0; i < xs.length - 1; i++) {
+    const a = xs[i] + 9, b = xs[i+1] - 9;
+    if (i < CUR - 1) g += '<path class="live" d="'+beat(a,b,y,14,false)+'" stroke="var(--muted)" stroke-width="1.75"/>';
+    else if (i === CUR - 1) {
+      const d = beat(a,b,y,h.amp,jit);
+      g += '<path class="live" d="'+d+'" stroke="'+h.color+'" stroke-width="2"/>';
+      g += '<path class="live sweep" pathLength="100" d="'+d+'" stroke="var(--ink)" stroke-width="2.5"/>';
+    } else g += '<line x1="'+a+'" y1="'+y+'" x2="'+b+'" y2="'+y+'" stroke="var(--faint)" stroke-width="1.5" stroke-dasharray="2 6" stroke-linecap="round"/>';
+  }
+  xs.forEach((x,i) => {
+    if (i < CUR) g += '<circle cx="'+x+'" cy="'+y+'" r="6" fill="var(--muted)"/><path d="M'+(x-3)+','+y+' l2.2,2.4 l4,-4.6" fill="none" stroke="var(--ground)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>';
+    else if (i === CUR) g += '<circle cx="'+x+'" cy="'+y+'" r="6.5" fill="var(--ground)" stroke="var(--accent)" stroke-width="2.5"/>';
+    else g += '<circle cx="'+x+'" cy="'+y+'" r="5.5" fill="var(--ground)" stroke="var(--faint)" stroke-width="1.5"/>';
+  });
+  track.innerHTML = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Línea de pulso del proyecto: '+CUR+' de '+PC.length+' Puntos de Control aprobados; salud '+h.label.toLowerCase()+'">'+g+'</svg>';
+  const gap = EJEC - h.avance;
+  $('#pulse-cap').innerHTML = 'Pulso: <b style="color:'+h.color+';font-weight:600">'+h.label.toLowerCase()+'</b> · '+CUR+' de '+PC.length+' aprobados · la línea llega hasta <b style="color:var(--ink);font-weight:500">'+PC[CUR].id+'</b>, donde está el proyecto, y su ritmo sigue la salud ('+f1(gap)+' puntos de diferencia entre lo ejecutado y el avance).';
+}
+
+/* ── Tablero ─────────────────────────────────────────────────────────────── */
+function renderTablero(){
+  const rows = PROJ.map(p => ({ ...p, pe:p.ejec/p.aprob*100 })).map(p => ({ ...p, gap:p.pe - p.avance }));
+  const ap = rows.reduce((s,p)=>s+p.aprob,0), ej = rows.reduce((s,p)=>s+p.ejec,0);
+  const n = { crit:0, warn:0, good:0 }; rows.forEach(p => n[p.sal]++);
+  const altos = rows.reduce((s,p)=>s+p.altos,0);
+  console.assert(ap === 1140 && ej === 470, 'los totales de presupuesto no coinciden con las filas');
+  console.assert(n.crit + n.warn + n.good === rows.length, 'los estados no suman los proyectos');
+  $('#t-count').textContent = rows.length;
+  const ticks = rows.map(p => '<i class="'+p.sal+'" title="'+p.id+' · '+LAB[p.sal]+'"></i>').join('');
+  $('#strip-tab').innerHTML =
+    '<div class="cell hero"><div class="k">Salud del portafolio</div>'+
+      '<div class="v"><span class="lamp crit"></span><span class="big" style="color:var(--crit)">'+n.crit+' críticos</span></div>'+
+      '<div class="ticks" aria-hidden="true">'+ticks+'</div>'+
+      '<div class="n" style="margin-top:8px"><strong>'+n.warn+'</strong> en atención · <strong>'+n.good+'</strong> saludables · de <strong>'+rows.length+'</strong> proyectos</div></div>'+
+    '<div class="cell"><div class="k">Presupuesto ejecutado</div><div class="v"><span class="mono">'+Math.round(ej/ap*100)+'</span><span class="u">% del aprobado</span></div><div class="n">USD '+ej+' mil de '+f2(ap/1000)+' M</div></div>'+
+    '<div class="cell"><div class="k">Puntos de Control próximos</div><div class="v"><span class="mono">'+rows.length+'</span><span class="u">en 14 días</span></div><div class="n">Del 15 al 28 dic</div></div>'+
+    '<div class="cell"><div class="k">Riesgos altos vigentes</div><div class="v"><span class="mono">'+altos+'</span></div><div class="n">en '+rows.filter(p=>p.altos>0).length+' proyectos</div></div>'+
+    '<div class="cell"><div class="k">Hitos vencidos</div><div class="v"><span class="mono">0</span></div><div class="n">Ningún pendiente anterior al corte</div></div>';
+  const worst = rows.filter(p => p.sal === 'crit').sort((a,b)=>b.gap-a.gap);
+  $('#t-finding').innerHTML = worst.map(p => '<strong>'+p.id+'</strong> ('+f1(p.gap)+' puntos)').join(' y ')+' son los que más se separan: se ejecuta presupuesto sin que el avance lo acompañe. Los '+rows.length+' próximos Puntos de Control caen entre el 15 y el 28 dic.';
+  $('#t-sub').textContent = rows.length+' proyectos · orden: salud, de peor a mejor';
+  const order = { crit:0, warn:1, good:2 };
+  rows.sort((a,b) => order[a.sal]-order[b.sal] || b.gap-a.gap);
+  let t = '<thead><tr><th>Proyecto</th><th>Fase</th><th aria-sort="ascending">Salud ↑</th><th class="r">Avance</th><th class="r">Diferencia</th><th class="r">Presupuesto</th><th>Recorrido</th><th>Próximo PC</th></tr></thead><tbody>';
+  rows.forEach(p => {
+    const route = PC.map((_,i) => '<i class="'+(i<p.cur?'on':i===p.cur?'cur':'')+'"></i>').join('');
+    t += '<tr><td><div class="pname"><span class="id">'+p.id+'</span><div><a>'+p.name+'</a><small>Planta '+p.plant+' · Estratégico</small></div></div></td>'+
+      '<td>'+p.fase+'</td>'+
+      '<td><span class="st '+p.sal+'"><span class="lamp '+p.sal+'"></span>'+LAB[p.sal]+'</span></td>'+
+      '<td class="r mono">'+f1(p.avance)+' %</td>'+
+      '<td class="r"><span class="gap '+p.sal+'">+'+f1(p.gap)+' pts</span></td>'+
+      '<td class="r"><span class="mono">'+p.ejec+'</span><span class="muted"> de '+p.aprob+' mil</span></td>'+
+      '<td><span class="route" role="img" aria-label="'+p.cur+' de 7 Puntos de Control aprobados">'+route+'</span><span class="mono">'+p.cur+'/7</span></td>'+
+      '<td><span class="mono">'+p.next+'</span> <span class="muted">· '+p.date+'</span></td></tr>';
+  });
+  $('#tbl').innerHTML = t + '</tbody>';
+}
+
+/* ── Aplicar el estado ───────────────────────────────────────────────────── */
+const SC = { resumen:$('#s-resumen'), tablero:$('#s-tablero') };
+function apply(){
+  document.documentElement.dataset.theme = S.tema;
+  document.documentElement.dataset.anim = S.anim;
+  Object.values(SC).forEach(el => { if (!el.isConnected) $('main.canvas').appendChild(el); el.hidden = false; });
+  $('#nav-proyectos').toggleAttribute('aria-current', S.pantalla === 'resumen'); if (S.pantalla==='resumen') $('#nav-proyectos').setAttribute('aria-current','page');
+  $('#nav-tablero').toggleAttribute('aria-current', S.pantalla === 'tablero'); if (S.pantalla==='tablero') $('#nav-tablero').setAttribute('aria-current','page');
+  document.querySelectorAll('.demo button').forEach(b => { const [k,v] = b.dataset.set.split('='); b.setAttribute('aria-pressed', String(S[k] === v)); });
+  stripResumen(); buildMatrix(); renderTablero();
+  SC[S.pantalla === 'resumen' ? 'tablero' : 'resumen'].remove();
+  requestAnimationFrame(drawPulse);
+  writeHash();
+}
+document.querySelectorAll('.demo button').forEach(b => b.addEventListener('click', () => { const [k,v] = b.dataset.set.split('='); S[k] = v; apply(); }));
+document.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', () => { S.pantalla = a.dataset.go; apply(); }));
+window.addEventListener('resize', () => requestAnimationFrame(drawPulse));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(drawPulse));
+readHash(); apply();
+</script>
+</body>
+</html>
