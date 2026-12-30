@@ -1,4 +1,4 @@
-import { PageHeader } from '../../../../renderer/ui/PageHeader';
+import { ControlHeader } from '../../../../renderer/ui/ControlHeader';
 import { ReportButton } from '../../../../renderer/ui/ReportButton';
 import { StateIcon } from '../../../../renderer/ui/icons';
 import type { Summary } from '../../portfolio/aggregate-types';
@@ -25,10 +25,8 @@ interface HeaderProps {
 export function PortfolioHeader({ view, load, summary, cutoff, readAt, stale, plants }: HeaderProps) {
   const readText = readAt === null ? null : when(readAt.toISOString());
   return (
-    <PageHeader
-      eyebrow="PULSE · PMO TI Energía"
-      lead="Tablero del "
-      accent="portafolio"
+    <ControlHeader
+      title="Tablero del portafolio"
       meta={
         view === 'noFolder' ? (
           <span>Sin carpeta del equipo</span>

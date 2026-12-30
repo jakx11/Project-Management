@@ -541,8 +541,8 @@ html {
   flex-wrap: wrap;
 }
 .plate {
-  background: var(--plate);
-  border: 1px solid #e6e0d6;
+  background: var(--logo-plate);
+  border: 1px solid var(--logo-line);
   border-radius: var(--radius-control);
   padding: 9px var(--s4);
   display: flex;
@@ -553,6 +553,10 @@ html {
   height: 26px;
   width: auto;
   display: block;
+}
+/* Provisional (decisión 2026-12-29): sin versión oscura del logo, en oscuro se invierte para que se lea sin placa blanca. */
+:root:not([data-theme='light']) .plate img {
+  filter: invert(1) hue-rotate(180deg);
 }
 /* ── Lienzo ───────────────────────────────────────── */
 .canvas {
@@ -2163,4 +2167,108 @@ th .hint {
 .state-glyph {
   flex: none;
   display: block;
+}
+
+/* ── Rediseño «sala de control»: franja de instrumentos (Resumen y Tablero) ───────────────────────────── */
+:root {
+  --fs-hero: 34px; /* cifra protagonista */
+  --fs-cell: 26px; /* cifras de lectura; 34 / 26 ≥ 1,3 */
+}
+.strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(auto-fit, minmax(150px, 1fr));
+  margin: var(--s5) 0 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+.strip > li {
+  padding: var(--s4) var(--s5);
+  min-width: 0;
+  border-left: 1px solid var(--rule);
+}
+.strip > li:first-child {
+  border-left: 0;
+}
+.strip-label {
+  margin: 0;
+  font-size: var(--fs-data);
+  line-height: 20px;
+  color: var(--muted);
+}
+.strip-hero-value {
+  margin-top: var(--s2);
+}
+.strip-hero .state-mark {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: var(--fs-hero);
+  line-height: 40px;
+}
+.strip-reading {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  margin-top: var(--s2);
+}
+.strip-cell .strip-reading .state-glyph {
+  align-self: center;
+  color: var(--c, var(--muted));
+}
+.strip-cell[data-state='Saludable'] {
+  --c: var(--good);
+}
+.strip-cell[data-state='Atención'] {
+  --c: var(--warn);
+}
+.strip-cell[data-state='Crítico'] {
+  --c: var(--crit);
+}
+.strip-cell .strip-value {
+  font-family: var(--mono);
+  font-weight: 500;
+  font-size: var(--fs-cell);
+  line-height: 34px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.strip-value small {
+  margin-left: var(--s1);
+  font: 400 var(--fs-data) / 20px var(--font);
+  color: var(--muted);
+}
+.strip-note {
+  margin: var(--s1) 0 0;
+  font-size: var(--fs-data);
+  line-height: 20px;
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  .strip {
+    grid-template-columns: 1fr 1fr;
+  }
+  .strip > li {
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .strip > .strip-hero {
+    grid-column: 1 / -1;
+    border-top: 0;
+  }
+}
+
+/* ── Rediseño «sala de control»: cabecera nueva (solo Resumen y Tablero) ───────────────────────────── */
+.top.ctl-top {
+  border-bottom: 1px solid var(--rule);
+  padding-top: var(--s5);
+}
+.ctl-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.ctl-top h1 {
+  color: var(--text);
 }

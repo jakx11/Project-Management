@@ -74,8 +74,6 @@
 }
 .dot {
   position: relative;
-  margin-left: calc(50% - 7.5px); /* el nodo al centro de la columna, donde pasa el pulso */
-  z-index: 1;
   width: 15px;
   height: 15px;
   border-radius: 50%;
@@ -83,6 +81,10 @@
   background: var(--surface);
   display: grid;
   place-items: center;
+}
+.matrix .dot {
+  margin-left: calc(50% - 7.5px); /* el nodo al centro de la columna, donde pasa el pulso */
+  z-index: 1;
 }
 .col.done .dot {
   background: var(--muted);
@@ -165,7 +167,7 @@
   .pulse-track {
     display: none;
   }
-  .dot {
+  .matrix .dot {
     margin-left: 0;
   }
   .col.next .cell:not(.station) {

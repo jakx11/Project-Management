@@ -16,7 +16,7 @@ import { classificationInputOf, teamParamsOf } from '../../portfolio/team-params
 import { digest as transferDigestOf } from '../../transfer/digest';
 import { newTransfer } from '../../transfer/template';
 import type { TransferDigest, Verdict } from '../../transfer/types';
-import { kpiFigures } from '../Kpis';
+import { kpiFigures } from '../kpi-figures';
 import { scadaProject, TODAY } from '../test-fixtures';
 import { ProjectTab } from './ProjectTab';
 import type { TabProps } from './tab-types';

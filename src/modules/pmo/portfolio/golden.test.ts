@@ -10,7 +10,7 @@ import { ANNEX_A_PARAMS, type Rating } from '../domain/types';
 import type { Project } from '../model';
 import { schedule as scheduleOf, task } from '../schedule/test-fixtures';
 import { digest } from '../schedule/vigentes';
-import { kpiFigures } from '../ui/Kpis';
+import { kpiFigures } from '../ui/kpi-figures';
 import { scadaProject, TODAY } from '../ui/test-fixtures';
 import { NO_FILTERS, type SummaryOptions } from './aggregate-types';
 import { summarize } from './aggregate';

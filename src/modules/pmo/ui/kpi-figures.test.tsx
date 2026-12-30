@@ -1,16 +1,13 @@
-// @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { expectNoViolations } from '../../../renderer/test-utils';
 import type { Rating } from '../domain/types';
 import type { MilestoneRecord, RaidRecord } from '../model';
-import { Kpis, kpiFigures } from './Kpis';
+import { kpiFigures } from './kpi-figures';
 import { keyDate, task } from '../schedule/test-fixtures';
 import { scadaView, TODAY } from './test-fixtures';
 
-// Tarjetas KPI de la pantalla del proyecto: cifras derivadas de la vista, estado siempre con glifo + texto.
+// Cifras de lectura del proyecto: derivadas de la vista (la franja de instrumentos las muestra).
 
-describe('KPI del proyecto (look and feel de CMI)', () => {
+describe('cifras del proyecto (kpiFigures)', () => {
   it('deriva las cinco cifras de los datos SCADA', () => {
     const k = kpiFigures(scadaView(), TODAY);
     expect(k.health.status).toBe('Atención');
@@ -54,23 +51,6 @@ describe('KPI del proyecto (look and feel de CMI)', () => {
     const k = kpiFigures(view, TODAY);
     expect(k.overdueMilestones).toBe(1);
     expect(k.highRisks).toBe(1);
-  });
-
-  it('cada estado lleva glifo y texto, la cifra va en su tarjeta y no hay violaciones axe', async () => {
-    const { container } = render(
-      <main>
-        <Kpis view={scadaView()} today={TODAY} />
-      </main>,
-    );
-    const list = screen.getByRole('list', { name: 'Indicadores del proyecto' });
-    expect(within(list).getAllByRole('listitem')).toHaveLength(5);
-    const health = within(list).getByText('Salud del proyecto').closest('li') as HTMLElement;
-    expect(health.querySelector('.kv')?.textContent).toBe('▲ Atención');
-    expect(health.querySelector('.kv [aria-hidden="true"]')?.textContent).toBe('▲');
-    expect(within(list).getByText('de 7')).toBeTruthy();
-    expect(within(list).getByRole('img', { name: '29 por ciento del recorrido' })).toBeTruthy();
-    expect(within(list).getByRole('img', { name: 'Sin datos' })).toBeTruthy();
-    await expectNoViolations(container);
   });
 
   it('cuenta también las fechas clave vencidas sin cumplir, sin cambiar la salud (reportes-pantallas)', () => {

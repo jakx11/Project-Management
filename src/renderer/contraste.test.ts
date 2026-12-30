@@ -210,6 +210,15 @@ function pairsFor(t: Tokens): Pair[] {
     fg: color(t, '--logo-line'),
     bg: color(t, '--logo-plate'),
   });
+  // El logo (PNG transparente; «CMI» en gris ≈ #505050). En oscuro se invierte con `filter` (gris → #afafaf, naranja a
+  // naranja claro) sobre la placa del color de superficie; en claro va tal cual sobre la placa clara.
+  const inverted = t === dark;
+  pairs.push({
+    what: inverted ? 'logo invertido sobre la placa (oscuro)' : 'logo sobre la placa (claro)',
+    min: 4.5,
+    fg: inverted ? [0xaf, 0xaf, 0xaf] : [0x50, 0x50, 0x50],
+    bg: color(t, '--logo-plate'),
+  });
   return pairs;
 }
 
@@ -246,6 +255,19 @@ describe('contraste de los tokens (WCAG 2.2 AA)', () => {
     it('un token de estado bajado a ~2:1 haría fallar el tema', () => {
       const weak: Tokens = { ...light, '--warn': '#d9a24a' };
       expect(failing(pairsFor(weak)).some((f) => f.includes('píldora warn'))).toBe(true);
+    });
+  });
+
+  describe('logo sin placa blanca en oscuro (AC8)', () => {
+    it('la placa usa el token del color de superficie y el logo se invierte solo en oscuro', () => {
+      expect(PULSE).toMatch(/\.plate \{[^}]*background: var\(--logo-plate\)/);
+      expect(PULSE).toMatch(/\.plate \{[^}]*border: 1px solid var\(--logo-line\)/);
+      expect(PULSE).toMatch(/:root:not\(\[data-theme='light'\]\) \.plate img \{[^}]*filter: invert\(1\)/);
+      expect(PULSE).not.toMatch(/\.plate \{[^}]*var\(--plate\)/);
+    });
+    it('en oscuro la placa no es blanca', () => {
+      expect(color(dark, '--logo-plate')).not.toEqual([255, 255, 255]);
+      expect(ratio(color(dark, '--logo-plate'), color(dark, '--surface'))).toBeLessThan(1.1);
     });
   });
 });

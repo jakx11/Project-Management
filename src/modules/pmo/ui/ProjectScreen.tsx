@@ -2,6 +2,7 @@ import { ExportButton, ExportNotice, type ExportOutcome } from './ExportButton';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { Client, ProjectView } from '../../../renderer/api';
 import { hrefOf } from '../../../renderer/route';
+import { ControlHeader } from '../../../renderer/ui/ControlHeader';
 import { PageHeader } from '../../../renderer/ui/PageHeader';
 import { Pill } from '../../../renderer/ui/Pill';
 import { StateMark } from '../../../renderer/ui/StateMark';
@@ -10,7 +11,8 @@ import { UI_TEXTS } from '../import/reasons';
 import { TEXTS } from '../transfer/texts';
 import { splitTitle } from '../../../renderer/ui/title';
 import { GeneralTab } from './GeneralTab';
-import { Kpis } from './Kpis';
+import { InstrumentStrip } from './InstrumentStrip';
+import { stripModel } from './strip-model';
 import { nextStep } from './next-step';
 import { PlantKpis } from './PlantKpis';
 import type { PlantScreens } from './plant-slots';
@@ -188,42 +190,80 @@ export function ProjectScreen({
 
   return (
     <>
-      <PageHeader
-        eyebrow={`Proyecto · ${isPlant ? 'Planta nueva' : classification.kind === 'classified' ? `Nivel ${classification.level}` : 'Sin clasificar'}`}
-        id={view.id}
-        {...title}
-        meta={
-          <>
-            <StateMark state={view.computed.health.status} />
-            {view.general.projectManager === null || view.general.projectManager === '' ? null : (
-              <span>
-                Gerente: <b>{view.general.projectManager}</b>
-              </span>
-            )}
-            {view.general.sponsor === null || view.general.sponsor === '' ? null : (
-              <span>
-                Patrocinador: <b>{view.general.sponsor}</b>
-              </span>
-            )}
-            {transfer === null ? null : (
-              <>
-                <span className="tc-hd">
-                  {TEXTS.t001}{' '}
-                  <Pill tone={transfer.verdictTransfer.ok ? 'good' : 'warn'}>
-                    {transfer.verdictTransfer.ok ? TEXTS.t041 : TEXTS.t002}
-                  </Pill>
-                </span>
+      {active === 'resumen' ? (
+        <ControlHeader
+          title={title.lead === undefined ? title.accent : `${title.lead}${title.accent}`}
+          id={view.id}
+          meta={
+            <>
+              <StateMark state={view.computed.health.status} />
+              {view.general.projectManager === null || view.general.projectManager === '' ? null : (
                 <span>
-                  {TEXTS.t003} <b>{transfer.critical.pending}</b>
+                  Gerente: <b>{view.general.projectManager}</b>
                 </span>
-              </>
-            )}
-            <span>
-              Fecha de corte: <b>{longDate(today)}</b>
-            </span>
-          </>
-        }
-      />
+              )}
+              {view.general.sponsor === null || view.general.sponsor === '' ? null : (
+                <span>
+                  Patrocinador: <b>{view.general.sponsor}</b>
+                </span>
+              )}
+              {transfer === null ? null : (
+                <>
+                  <span className="tc-hd">
+                    {TEXTS.t001}{' '}
+                    <Pill tone={transfer.verdictTransfer.ok ? 'good' : 'warn'}>
+                      {transfer.verdictTransfer.ok ? TEXTS.t041 : TEXTS.t002}
+                    </Pill>
+                  </span>
+                  <span>
+                    {TEXTS.t003} <b>{transfer.critical.pending}</b>
+                  </span>
+                </>
+              )}
+              <span>
+                Fecha de corte: <b>{longDate(today)}</b>
+              </span>
+            </>
+          }
+        />
+      ) : (
+        <PageHeader
+          eyebrow={`Proyecto · ${isPlant ? 'Planta nueva' : classification.kind === 'classified' ? `Nivel ${classification.level}` : 'Sin clasificar'}`}
+          id={view.id}
+          {...title}
+          meta={
+            <>
+              <StateMark state={view.computed.health.status} />
+              {view.general.projectManager === null || view.general.projectManager === '' ? null : (
+                <span>
+                  Gerente: <b>{view.general.projectManager}</b>
+                </span>
+              )}
+              {view.general.sponsor === null || view.general.sponsor === '' ? null : (
+                <span>
+                  Patrocinador: <b>{view.general.sponsor}</b>
+                </span>
+              )}
+              {transfer === null ? null : (
+                <>
+                  <span className="tc-hd">
+                    {TEXTS.t001}{' '}
+                    <Pill tone={transfer.verdictTransfer.ok ? 'good' : 'warn'}>
+                      {transfer.verdictTransfer.ok ? TEXTS.t041 : TEXTS.t002}
+                    </Pill>
+                  </span>
+                  <span>
+                    {TEXTS.t003} <b>{transfer.critical.pending}</b>
+                  </span>
+                </>
+              )}
+              <span>
+                Fecha de corte: <b>{longDate(today)}</b>
+              </span>
+            </>
+          }
+        />
+      )}
       <div className="titlerow">
         {isPending(view) ? (
           <p className="finding pending">
@@ -279,7 +319,11 @@ export function ProjectScreen({
           <p>{notice}</p>
         </div>
       ))}
-      {isPlant ? <PlantKpis view={view} today={today} /> : <Kpis view={view} today={today} />}
+      {isPlant ? (
+        <PlantKpis view={view} today={today} />
+      ) : (
+        <InstrumentStrip label="Indicadores del proyecto" model={stripModel('project', { view, today })} />
+      )}
       <nav className="tabs" aria-label="Secciones del proyecto">
         {tabs.map(([key, label]) => (
           <a key={key} href={hrefOf.project(view.id, key)} aria-current={key === active ? 'page' : undefined}>
