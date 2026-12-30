@@ -85,3 +85,11 @@ Rama de trabajo: `claude/rediseno-sala-de-control-a6bd76` (worktree propio). Aut
 ## T022 — 2026-12-29 (cierre)
 - `npx eslint . --max-warnings 0` ✅ · `npx tsc --noEmit` ✅ · `npx prettier --check .` solo falla en los 8 fixtures `fixtures/copia-publicada-*` (igual que la línea base) · `npm test`: 238 archivos, **4117 pasan · 9 omitidas** (4126) frente a 4047 + 9 de T001 (+70) · `npm run e2e`: 24 archivos, **68 pasan** (65 en la línea base + 3 nuevos).
 - AC1–AC13 cubiertos: AC1 InstrumentStrip.test · AC2 StateMark.test/PortfolioPrint.test · AC3 pulse-model/PulseTrack/Summary.test · AC4 PulseTrack/Summary.test + CSS · AC5 PortfolioTab.test · AC6 Summary.test + e2e sala-de-control · AC7 contraste.test + e2e contraste · AC8 contraste.test (logo) · AC9 ver review-after IMPORTANTE · AC10 export sin diff · AC11 cabecera.test · AC12 Summary.test · AC13 suites previas + e2e.
+
+## Decisiones del responsable — 2026-12-30
+- Capturas y manual: aprobados.
+- Logo oscuro: se queda el actual (PNG invertido sobre placa del color de superficie).
+- Enmienda de `DESIGN.md` y `principios-de-diseno.md`: **ratificada**.
+- AC9: el Reporte ejecutivo del portafolio queda como está; AC9 se cumple con la hoja de ventana.
+- Versión: 2.7.0 (`package.json` y `package-lock.json`).
+- Integración: autorizada.

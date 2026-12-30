@@ -199,8 +199,8 @@ abrir la pantalla. Con «reducir movimiento» se apaga todo.
 ## Enmienda 2026-12-29 · «sala de control» (Resumen y Tablero)
 
 Spec `rediseno-sala-de-control` (boceto aprobado B+C). Aplica **solo al Resumen del proyecto y al Tablero del
-portafolio (y su PDF)**; el resto de pantallas conserva las reglas de arriba hasta decisión aparte. **Pendiente de
-ratificación del responsable.** Donde choca con lo anterior, manda esta enmienda en esas dos pantallas:
+portafolio (y su PDF)**; el resto de pantallas conserva las reglas de arriba hasta decisión aparte. **Ratificada por el
+responsable (2026-12-30).** Donde choca con lo anterior, manda esta enmienda en esas dos pantallas:
 
 - **Cabecera (`ControlHeader`):** sin eyebrow, título entero en color de texto (ID en mono), línea fina `rule` debajo,
   logo y botón de tema a la derecha. Reemplaza, en esas dos pantallas, la parte naranja del título y la línea naranja

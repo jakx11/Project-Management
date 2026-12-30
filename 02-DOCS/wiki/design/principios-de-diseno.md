@@ -95,8 +95,8 @@ ejemplo marcados. El boceto se ajustó el 2026-12-02 a la escala de 6 tamaños y
 
 ## Enmienda 2026-12-29 · «sala de control» (Resumen y Tablero)
 
-Spec `rediseno-sala-de-control`. **Solo Resumen del proyecto y Tablero del portafolio (y su PDF); pendiente de
-ratificación del responsable.** El detalle de componentes y tokens está en `DESIGN.md` (misma fecha). Principios que
+Spec `rediseno-sala-de-control`. **Solo Resumen del proyecto y Tablero del portafolio (y su PDF); ratificada por el
+responsable el 2026-12-30.** El detalle de componentes y tokens está en `DESIGN.md` (misma fecha). Principios que
 esta enmienda agrega o ajusta para esas dos pantallas:
 
 1. **Una cifra manda.** Cada pantalla tiene una cifra protagonista (la salud) al menos 1,3 veces mayor que las demás.
